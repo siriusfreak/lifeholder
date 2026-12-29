@@ -1,0 +1,55 @@
+syntax = "proto3";
+
+package lifeholder.fx.v1;
+
+import "buf/validate/validate.proto";
+import "lifeholder/common/v1/rules.proto";
+
+// FxService is the ECB reference rates (api/fx.yaml, which stays until the web app has moved
+// over): the daily fixings the other modules convert with.
+service FxService {
+  // The newest stored fixing and the currencies quoted on it.
+  rpc GetFxStatus(GetFxStatusRequest) returns (GetFxStatusResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // One currency's fixings between two days (at most 400 days).
+  rpc GetFxRates(GetFxRatesRequest) returns (GetFxRatesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+message Quote {
+  // YYYY-MM-DD.
+  string day = 1;
+  // Units of the currency per euro (decimal string).
+  string per_eur = 2;
+}
+
+message GetFxStatusRequest {}
+
+message GetFxStatusResponse {
+  // The daily sync runs (FX_ECB_URL is not "off").
+  bool enabled = 1;
+  // YYYY-MM-DD.
+  optional string latest_day = 2;
+  repeated string currencies = 3;
+}
+
+message GetFxRatesRequest {
+  // ISO 4217, either case.
+  string currency = 1 [(buf.validate.field).string.pattern = "^[A-Za-z]{3}$"];
+  string from = 2 [
+    (buf.validate.field).string.min_len = 1,
+    (buf.validate.field).string.(lifeholder.common.v1.iso_date) = true
+  ];
+  string to = 3 [
+    (buf.validate.field).string.min_len = 1,
+    (buf.validate.field).string.(lifeholder.common.v1.iso_date) = true
+  ];
+}
+
+message GetFxRatesResponse {
+  // Upper case.
+  string currency = 1;
+  repeated Quote quotes = 2;
+}

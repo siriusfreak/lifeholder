@@ -1,0 +1,1265 @@
+{
+  "chosen": "joint",
+  "drafts": [
+    {
+      "Cites": [
+        {
+          "Kind": "law",
+          "Label": "§46 Abs. 2 Nr. 8 EStG, §169 Abs. 2 AO",
+          "URL": "https://www.gesetze-im-internet.de/ao_1977/__169.html"
+        }
+      ],
+      "Deadline": "2029-12-31",
+      "Effect": "4579",
+      "Form": "main",
+      "Key": "filing",
+      "Params": {
+        "deadline": "2029-12-31"
+      },
+      "RuleID": "R001",
+      "Severity": "info",
+      "Variant": "voluntary"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "evidence",
+          "Label": "Monitor",
+          "Ref": "tax_item:sheet/id-2"
+        }
+      ],
+      "Form": "N",
+      "Key": "sheet/id-2",
+      "Params": {
+        "amount_eur": "279.00",
+        "item": "Monitor"
+      },
+      "Person": "sheet/owner",
+      "RuleID": "R005",
+      "Severity": "warn"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "evidence",
+          "Label": "=HYPERLINK(\"x\")",
+          "Ref": "tax_item:sheet/id-4"
+        }
+      ],
+      "Form": "Sonderausgaben",
+      "Key": "sheet/id-4",
+      "Params": {
+        "amount_eur": "150.00",
+        "item": "=HYPERLINK(\"x\")"
+      },
+      "RuleID": "R005",
+      "Severity": "warn"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "evidence",
+          "Label": "Maler",
+          "Ref": "tax_item:sheet/id-5"
+        }
+      ],
+      "Form": "Haushaltsnahe",
+      "Key": "sheet/id-5",
+      "Params": {
+        "amount_eur": "620.00",
+        "item": "Maler"
+      },
+      "RuleID": "R005",
+      "Severity": "warn"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "param",
+          "Label": "Entfernungspauschale km 1–20 = 0.3 EUR/km (§9 Abs. 2 EStG)",
+          "URL": "https://www.gesetze-im-internet.de/estg/__9.html",
+          "Verified": true
+        },
+        {
+          "Kind": "param",
+          "Label": "Entfernungspauschale ab km 21 = 0.38 EUR/km (§9 Abs. 2 EStG)",
+          "URL": "https://www.gesetze-im-internet.de/estg/__9.html",
+          "Verified": true
+        },
+        {
+          "Kind": "law",
+          "Label": "§9 Abs. 2 EStG",
+          "URL": "https://www.gesetze-im-internet.de/estg/__9.html"
+        }
+      ],
+      "Effect": "65",
+      "Form": "N",
+      "Key": "sheet/owner",
+      "Params": {
+        "amount_eur": "302.40",
+        "days": "72",
+        "km": "14",
+        "person": "Vera"
+      },
+      "Person": "sheet/owner",
+      "RuleID": "R010",
+      "Severity": "info"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "param",
+          "Label": "Homeoffice-Pauschale = 6 EUR/day (§4 Abs. 5 Satz 1 Nr. 6c EStG)",
+          "URL": "https://www.gesetze-im-internet.de/estg/__4.html",
+          "Verified": false
+        },
+        {
+          "Kind": "param",
+          "Label": "Homeoffice max. Tage = 210 days (§4 Abs. 5 Satz 1 Nr. 6c EStG)",
+          "URL": "https://www.gesetze-im-internet.de/estg/__4.html",
+          "Verified": false
+        }
+      ],
+      "Effect": "65",
+      "Form": "N",
+      "Key": "sheet/owner",
+      "Params": {
+        "amount_eur": "888.00",
+        "az_days": "0",
+        "counted": "148",
+        "days": "148",
+        "free_days": "148",
+        "office_days": "72",
+        "person": "Vera"
+      },
+      "Person": "sheet/owner",
+      "RuleID": "R011",
+      "Severity": "info"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "param",
+          "Label": "Arbeitnehmer-Pauschbetrag = 1230 EUR (steuertipps – Pauschbeträge 2025/2026)",
+          "URL": "https://www.steuertipps.de/steuererklaerung-finanzamt/themen/pauschbetraege-freibetraege-und-hoechstbetraege-fuer-die-steuererklaerung",
+          "Verified": true
+        }
+      ],
+      "Effect": "65",
+      "Form": "N",
+      "Key": "sheet/owner",
+      "Params": {
+        "above_eur": "239.40",
+        "actual_eur": "1469.40",
+        "lump_eur": "1230.00",
+        "person": "Vera"
+      },
+      "Person": "sheet/owner",
+      "RuleID": "R012",
+      "Severity": "info",
+      "Variant": "itemised"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "param",
+          "Label": "Arbeitnehmer-Pauschbetrag = 1230 EUR (steuertipps – Pauschbeträge 2025/2026)",
+          "URL": "https://www.steuertipps.de/steuererklaerung-finanzamt/themen/pauschbetraege-freibetraege-und-hoechstbetraege-fuer-die-steuererklaerung",
+          "Verified": true
+        }
+      ],
+      "Form": "N",
+      "Key": "sheet/owner",
+      "Params": {
+        "actual_eur": "1469.40",
+        "gain_eur": "65.00",
+        "gain_if_eur": "20.00",
+        "gap_eur": "0.00",
+        "lump_eur": "1230.00",
+        "person": "Vera",
+        "suggested_eur": "65.50"
+      },
+      "Person": "sheet/owner",
+      "RuleID": "R016",
+      "Severity": "info",
+      "Variant": "beats"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "param",
+          "Label": "Sparer-Pauschbetrag = 1000 EUR (§20 Abs. 9 EStG)",
+          "URL": "https://www.gesetze-im-internet.de/estg/__20.html",
+          "Verified": true
+        },
+        {
+          "Kind": "law",
+          "Label": "§20 Abs. 9 EStG",
+          "URL": "https://www.gesetze-im-internet.de/estg/__20.html"
+        }
+      ],
+      "Effect": "42",
+      "Form": "KAP",
+      "Key": "sheet/owner",
+      "Params": {
+        "brokers": "TR",
+        "left_eur": "160.00",
+        "person": "Vera"
+      },
+      "Person": "sheet/owner",
+      "RuleID": "R020",
+      "Severity": "hint",
+      "Variant": "unused"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "law",
+          "Label": "§32d Abs. 1 EStG",
+          "URL": "https://www.gesetze-im-internet.de/estg/__32d.html"
+        },
+        {
+          "Kind": "evidence",
+          "Label": "IBKR",
+          "Ref": "broker_event:sheet/id-7"
+        }
+      ],
+      "Form": "KAP-INV",
+      "Key": "sheet/owner:IBKR",
+      "Params": {
+        "broker": "IBKR",
+        "fund_eur": "300.00",
+        "income_eur": "200.00",
+        "person": "Vera"
+      },
+      "Person": "sheet/owner",
+      "RuleID": "R023",
+      "Severity": "warn"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "param",
+          "Label": "bAV steuerfrei = 7728 EUR (§3 Nr. 63 EStG (8 % der BBG West))",
+          "URL": "https://www.gesetze-im-internet.de/estg/__3.html",
+          "Verified": false
+        }
+      ],
+      "Effect": "283",
+      "Form": "N",
+      "Key": "sheet/owner",
+      "Params": {
+        "cap_eur": "7728.00",
+        "person": "Vera"
+      },
+      "Person": "sheet/owner",
+      "RuleID": "R035",
+      "Severity": "info"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "evidence",
+          "Label": "Maler",
+          "Ref": "tax_item:sheet/id-5"
+        },
+        {
+          "Kind": "law",
+          "Label": "§35a Abs. 5 Satz 3 EStG (unbare Zahlung)",
+          "URL": "https://www.gesetze-im-internet.de/estg/__35a.html"
+        }
+      ],
+      "Form": "Haushaltsnahe",
+      "Key": "sheet/id-5",
+      "Params": {
+        "item": "Maler"
+      },
+      "RuleID": "R040",
+      "Severity": "warn",
+      "Variant": "no_evidence"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "param",
+          "Label": "Kontoführungspauschale = 16 EUR (Kontoführungspauschale 16 € (Verwaltungspraxis, OFD-Verfügungen; ohne Nachweis))",
+          "URL": "https://www.steuertipps.de/steuererklaerung-finanzamt/themen/kontofuehrungsgebuehren-absetzen",
+          "Verified": false
+        },
+        {
+          "Kind": "law",
+          "Label": "Anlage N 2025, Zeilen 61–77 (Kz 380, 410, 420, 470–474, 490)",
+          "URL": "https://www.steuertipps.de/downloads/article/aav_11786726806/1/Anlage_N_2025.pdf"
+        }
+      ],
+      "Effect": "7",
+      "Form": "N",
+      "Key": "sheet/owner",
+      "Params": {
+        "amount_eur": "16.00",
+        "person": "Vera"
+      },
+      "Person": "sheet/owner",
+      "RuleID": "R062",
+      "Severity": "hint",
+      "Suggest": [
+        {
+          "Amount": "16",
+          "Category": "wk.other",
+          "Description": "Kontoführungspauschale",
+          "Kz": "380",
+          "OriginKey": "kontofuehrung:sheet/owner",
+          "Person": "sheet/owner"
+        }
+      ]
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "law",
+          "Label": "§26, §26a, §26b EStG",
+          "URL": "https://www.gesetze-im-internet.de/estg/__26.html"
+        }
+      ],
+      "Form": "main",
+      "Key": "assessment",
+      "Params": {
+        "diff_eur": "5192.38",
+        "joint_eur": "5240.72",
+        "separate_eur": "10433.10"
+      },
+      "RuleID": "R070",
+      "Severity": "info",
+      "Variant": "joint"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "law",
+          "Label": "§39a Abs. 1 Satz 1 Nr. 1–5 EStG (Werbungskosten über dem Arbeitnehmer-Pauschbetrag, Sonderausgaben über 36 €, agB, 4 × §35a)",
+          "URL": "https://www.gesetze-im-internet.de/estg/__39a.html"
+        },
+        {
+          "Kind": "law",
+          "Label": "§39a Abs. 2 EStG (Antrag 1. November des Vorjahres bis 30. November; Verteilung auf die folgenden Monate; 600 €)",
+          "URL": "https://www.gesetze-im-internet.de/estg/__39a.html"
+        },
+        {
+          "Kind": "law",
+          "Label": "§39a Abs. 3 EStG (Ehegatten: Nr. 2–5 gemeinsam, je zur Hälfte)",
+          "URL": "https://www.gesetze-im-internet.de/estg/__39a.html"
+        },
+        {
+          "Kind": "law",
+          "Label": "§46 Abs. 2 Nr. 4 EStG (Pflichtveranlagung bei einem Freibetrag)",
+          "URL": "https://www.gesetze-im-internet.de/estg/__46.html"
+        }
+      ],
+      "Deadline": "2026-11-30",
+      "Form": "N",
+      "Key": "2026",
+      "Params": {
+        "amount_eur": "1337.40",
+        "base": "2025",
+        "date": "2025-11-01",
+        "deadline": "2026-11-30",
+        "limit_eur": "600.00",
+        "months": "1",
+        "net_eur": "347.72",
+        "split": "Vera: 1337 €",
+        "target": "2026",
+        "test_eur": "6863.80"
+      },
+      "RuleID": "R111",
+      "Severity": "hint",
+      "Variant": "current"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "law",
+          "Label": "§20 Abs. 9 EStG (Sparer-Pauschbetrag 1.000 €, Ehegatten 2.000 €)",
+          "URL": "https://www.gesetze-im-internet.de/estg/__20.html"
+        },
+        {
+          "Kind": "law",
+          "Label": "§44a Abs. 2 Satz 1 Nr. 1 EStG (Freistellungsauftrag; Ehegatten gemeinsam)",
+          "URL": "https://www.gesetze-im-internet.de/estg/__44a.html"
+        },
+        {
+          "Kind": "param",
+          "Label": "Sparer-Pauschbetrag = 1000 EUR (§20 Abs. 9 EStG)",
+          "URL": "https://www.gesetze-im-internet.de/estg/__20.html",
+          "Verified": true
+        }
+      ],
+      "Form": "KAP",
+      "Key": "fsa",
+      "Params": {
+        "kind": "gemeinsam",
+        "limit_eur": "2000.00",
+        "next": "2026",
+        "split": "TR 2000 €",
+        "used_eur": "1000.00"
+      },
+      "RuleID": "R112",
+      "Severity": "hint",
+      "Variant": "reallocate"
+    }
+  ],
+  "estimate": {
+    "current": {
+      "Best": "joint",
+      "Note": "Self-help estimate for the own household (§6 Nr. 2 StBerG), not tax advice. Children, Progressionsvorbehalt and außergewöhnliche Belastungen are not modelled.",
+      "RuerupRoom": {
+        "Assessment": "joint",
+        "Cap": "58688.00",
+        "GRV": "11160.00",
+        "Persons": [
+          {
+            "GRV": "11160.00",
+            "OwnRoom": "18184.00",
+            "Person": "Vera",
+            "Suggested": "18184.00"
+          },
+          {
+            "GRV": "0.00",
+            "OwnRoom": "29344.00",
+            "Person": "Oleg",
+            "Suggested": "29344.00"
+          }
+        ],
+        "Room": "47528.00",
+        "Ruerup": "0.00",
+        "Scheduled": "0.00"
+      },
+      "Variants": [
+        {
+          "AltersvorsorgeCap": "58688.00",
+          "AltersvorsorgeDeductible": "5580.00",
+          "AltersvorsorgeGRV": "11160.00",
+          "Assessment": "joint",
+          "CapitalTax": "0.00",
+          "ChurchTax": "432.72",
+          "IncomeTax": "4808.00",
+          "MarginalRate": "0.2600",
+          "Refund": "4579.28",
+          "RuerupRoom": "47528.00",
+          "Soli": "0.00",
+          "Total": "5240.72",
+          "Withheld": "9820.00",
+          "ZvE": "46326.00"
+        },
+        {
+          "AltersvorsorgeCap": "58688.00",
+          "AltersvorsorgeDeductible": "5580.00",
+          "AltersvorsorgeGRV": "11160.00",
+          "Assessment": "separate",
+          "CapitalTax": "190.37",
+          "ChurchTax": "845.73",
+          "IncomeTax": "9397.00",
+          "MarginalRate": "0.3400",
+          "Refund": "-613.10",
+          "RuerupRoom": "47528.00",
+          "Soli": "0.00",
+          "Total": "10433.10",
+          "Withheld": "9820.00",
+          "ZvE": "46401.00"
+        }
+      ],
+      "Year": 2025
+    },
+    "what_if": {
+      "Best": "joint",
+      "Note": "Self-help estimate for the own household (§6 Nr. 2 StBerG), not tax advice. Children, Progressionsvorbehalt and außergewöhnliche Belastungen are not modelled.",
+      "RuerupRoom": {
+        "Assessment": "joint",
+        "Cap": "58688.00",
+        "GRV": "11160.00",
+        "Persons": [
+          {
+            "GRV": "11160.00",
+            "OwnRoom": "16184.00",
+            "Person": "Vera",
+            "Suggested": "16184.00"
+          },
+          {
+            "GRV": "0.00",
+            "OwnRoom": "29344.00",
+            "Person": "Oleg",
+            "Suggested": "29344.00"
+          }
+        ],
+        "Room": "45528.00",
+        "Ruerup": "2000.00",
+        "Scheduled": "0.00"
+      },
+      "Variants": [
+        {
+          "AltersvorsorgeCap": "58688.00",
+          "AltersvorsorgeDeductible": "7580.00",
+          "AltersvorsorgeGRV": "11160.00",
+          "Assessment": "joint",
+          "CapitalTax": "0.00",
+          "ChurchTax": "351.90",
+          "IncomeTax": "3910.00",
+          "MarginalRate": "0.2600",
+          "Refund": "5558.10",
+          "RuerupRoom": "45528.00",
+          "Soli": "0.00",
+          "Total": "4261.90",
+          "Withheld": "9820.00",
+          "ZvE": "43226.00"
+        },
+        {
+          "AltersvorsorgeCap": "58688.00",
+          "AltersvorsorgeDeductible": "7580.00",
+          "AltersvorsorgeGRV": "11160.00",
+          "Assessment": "separate",
+          "CapitalTax": "190.37",
+          "ChurchTax": "748.80",
+          "IncomeTax": "8320.00",
+          "MarginalRate": "0.3400",
+          "Refund": "560.83",
+          "RuerupRoom": "45528.00",
+          "Soli": "0.00",
+          "Total": "9259.17",
+          "Withheld": "9820.00",
+          "ZvE": "43351.00"
+        }
+      ],
+      "Year": 2025
+    }
+  },
+  "persons": [
+    {
+      "Church": "ev",
+      "CommuteKm": "14",
+      "DisplayName": "Vera",
+      "Employed": true,
+      "Role": "owner",
+      "UserID": "sheet/owner"
+    },
+    {
+      "Church": "none",
+      "DisplayName": "Oleg",
+      "Role": "spouse",
+      "UserID": "sheet/spouse"
+    }
+  ],
+  "result": {
+    "Joint": {
+      "AGB": {
+        "Gap": "2847.14",
+        "GdE": "58530.6",
+        "Zumutbar": "2847.14"
+      },
+      "Altersvorsorge": {
+        "Cap": "58688",
+        "Deductible": "5580",
+        "Employer": "5580",
+        "Room": "47528",
+        "Statutory": "11160"
+      },
+      "Credit35a": "80",
+      "ESt": "4808",
+      "KiSt": "432.72",
+      "Kind": "joint",
+      "MarginalRate": "0.26",
+      "PerPerson": [
+        {
+          "CapitalReview": true,
+          "CapitalWithheld": "120",
+          "ESt": "4808",
+          "KiSt": "432.72",
+          "MarginalRate": "0.26",
+          "UserID": "sheet/owner"
+        },
+        {
+          "MarginalRate": "0.26",
+          "UserID": "sheet/spouse"
+        }
+      ],
+      "Refund": "4579.28",
+      "Total": "5240.72",
+      "Vorsorge": {
+        "Absorbed": true,
+        "Basis": "5774.4",
+        "Cap": "3800",
+        "Deductible": "5774.4",
+        "Other": "780"
+      },
+      "Withheld": "9820",
+      "ZvE": "46326"
+    },
+    "Persons": [
+      {
+        "AllowanceLeft": "160",
+        "Altersvorsorge": "5580",
+        "EinkuenfteN": "58530.6",
+        "Entfernung": "302.4",
+        "Homeoffice": "888",
+        "HomeofficeDays": 148,
+        "Pauschale": "302.4",
+        "SonstigeVors": "5774.4",
+        "UserID": "sheet/owner",
+        "VorsBasis": "5774.4",
+        "VorsCap": "1900",
+        "VorsOther": "780",
+        "WK": "1469.4",
+        "WKActual": "1469.4"
+      },
+      {
+        "AllowanceLeft": "160",
+        "UserID": "sheet/spouse",
+        "VorsCap": "1900"
+      }
+    ],
+    "Separate": {
+      "Altersvorsorge": {
+        "Cap": "58688",
+        "Deductible": "5580",
+        "Employer": "5580",
+        "Room": "47528",
+        "Statutory": "11160"
+      },
+      "CapitalTax": "190.37",
+      "Credit35a": "40",
+      "ESt": "9397",
+      "KiSt": "845.73",
+      "Kind": "separate",
+      "MarginalRate": "0.34",
+      "PerPerson": [
+        {
+          "CapitalTax": "190.37",
+          "CapitalWithheld": "120",
+          "ESt": "9397",
+          "KiSt": "845.73",
+          "MarginalRate": "0.34",
+          "UserID": "sheet/owner",
+          "ZvE": "46401"
+        },
+        {
+          "UserID": "sheet/spouse"
+        }
+      ],
+      "Refund": "-613.1",
+      "Total": "10433.1",
+      "Vorsorge": {
+        "Basis": "5774.4",
+        "Cap": "3800",
+        "Deductible": "5774.4",
+        "Headroom": "1900",
+        "Other": "780"
+      },
+      "Withheld": "9820",
+      "ZvE": "46401"
+    }
+  },
+  "sheet": {
+    "Assessment": "joint",
+    "Forms": [
+      {
+        "Filled": 3,
+        "Form": "main",
+        "Total": 3
+      },
+      {
+        "Filled": 2,
+        "Form": "N",
+        "Pending": 4,
+        "Person": "sheet/owner",
+        "Total": 3
+      },
+      {
+        "Filled": 4,
+        "Form": "Vorsorgeaufwand",
+        "Person": "sheet/owner",
+        "Total": 4
+      },
+      {
+        "Filled": 1,
+        "Form": "KAP",
+        "Pending": 2,
+        "Person": "sheet/owner",
+        "Total": 1
+      },
+      {
+        "Filled": 1,
+        "Form": "KAP-INV",
+        "Pending": 1,
+        "Person": "sheet/owner",
+        "Total": 1
+      },
+      {
+        "Form": "Sonderausgaben",
+        "Pending": 1
+      },
+      {
+        "Form": "Haushaltsnahe",
+        "Pending": 2
+      }
+    ],
+    "Lines": [
+      {
+        "Field": "veranlagungsart",
+        "Form": "main",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "law",
+            "Label": "§26, §26a, §26b EStG",
+            "URL": "https://www.gesetze-im-internet.de/estg/__26.html"
+          }
+        ],
+        "Unit": "text",
+        "Value": "Zusammenveranlagung"
+      },
+      {
+        "Field": "religion",
+        "Form": "main",
+        "Person": "sheet/owner",
+        "Required": true,
+        "Unit": "text",
+        "Value": "EV"
+      },
+      {
+        "Field": "religion",
+        "Form": "main",
+        "Person": "sheet/spouse",
+        "Required": true,
+        "Unit": "text",
+        "Value": "VD (keine)"
+      },
+      {
+        "Field": "brutto",
+        "Form": "N",
+        "Kz": "110",
+        "KzVerified": true,
+        "Person": "sheet/owner",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:sheet/id-6"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "60000.00"
+      },
+      {
+        "Field": "lohnsteuer",
+        "Form": "N",
+        "Kz": "140",
+        "KzVerified": true,
+        "Person": "sheet/owner",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:sheet/id-6"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "9000.00"
+      },
+      {
+        "Field": "soli",
+        "Form": "N",
+        "Kz": "150",
+        "KzVerified": true,
+        "Person": "sheet/owner",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:sheet/id-6"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "kist",
+        "Form": "N",
+        "Kz": "142",
+        "KzVerified": true,
+        "Person": "sheet/owner",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:sheet/id-6"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "700.00"
+      },
+      {
+        "Field": "arbeitstage",
+        "Form": "N",
+        "Kz": "110",
+        "KzVerified": true,
+        "Person": "sheet/owner",
+        "Sources": [
+          {
+            "Kind": "source",
+            "Label": "calendar"
+          }
+        ],
+        "Unit": "days",
+        "Value": "72"
+      },
+      {
+        "Field": "entfernung_km",
+        "Form": "N",
+        "Kz": "111",
+        "KzVerified": true,
+        "Person": "sheet/owner",
+        "Sources": [
+          {
+            "Kind": "param",
+            "Label": "Entfernungspauschale km 1–20 = 0.3 EUR/km (§9 Abs. 2 EStG)",
+            "URL": "https://www.gesetze-im-internet.de/estg/__9.html",
+            "Verified": true
+          }
+        ],
+        "Unit": "km",
+        "Value": "14"
+      },
+      {
+        "Field": "ag_fahrtkosten",
+        "Form": "N",
+        "Kz": "290",
+        "KzVerified": true,
+        "Person": "sheet/owner",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:sheet/id-6"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "ag_fahrtkosten_pauschal",
+        "Form": "N",
+        "Kz": "295",
+        "KzVerified": true,
+        "Person": "sheet/owner",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:sheet/id-6"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "homeoffice_tage",
+        "Form": "N",
+        "Kz": "335",
+        "KzVerified": true,
+        "Person": "sheet/owner",
+        "Sources": [
+          {
+            "Kind": "source",
+            "Label": "calendar"
+          },
+          {
+            "Kind": "param",
+            "Label": "Homeoffice-Pauschale = 6 EUR/day (§4 Abs. 5 Satz 1 Nr. 6c EStG)",
+            "URL": "https://www.gesetze-im-internet.de/estg/__4.html",
+            "Verified": false
+          }
+        ],
+        "Unit": "days",
+        "Value": "148"
+      },
+      {
+        "Field": "gewerkschaft",
+        "Form": "N",
+        "Kz": "310",
+        "KzVerified": true,
+        "Person": "sheet/owner",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "arbeitsmittel",
+        "Form": "N",
+        "Kz": "320",
+        "KzVerified": true,
+        "Person": "sheet/owner",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "Monitor",
+            "Ref": "tax_item:sheet/id-2"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "279.00"
+      },
+      {
+        "Field": "fortbildung",
+        "Form": "N",
+        "Kz": "330",
+        "KzVerified": true,
+        "Person": "sheet/owner",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "weitere_wk",
+        "Form": "N",
+        "Kz": "380",
+        "KzVerified": true,
+        "Person": "sheet/owner",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "rv_an",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "300",
+        "KzVerified": true,
+        "Person": "sheet/owner",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:sheet/id-6"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "5580.00"
+      },
+      {
+        "Field": "rv_ag",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "304",
+        "KzVerified": true,
+        "Person": "sheet/owner",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:sheet/id-6"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "5580.00"
+      },
+      {
+        "Field": "kv_an",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "320",
+        "KzVerified": true,
+        "Person": "sheet/owner",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:sheet/id-6"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "4890.00"
+      },
+      {
+        "Field": "pv_an",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "323",
+        "KzVerified": true,
+        "Person": "sheet/owner",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:sheet/id-6"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "1080.00"
+      },
+      {
+        "Field": "av_an",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "370",
+        "KzVerified": true,
+        "Person": "sheet/owner",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:sheet/id-6"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "780.00"
+      },
+      {
+        "Field": "ruerup",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "303",
+        "KzVerified": true,
+        "Person": "sheet/owner",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "guenstiger",
+        "Form": "KAP",
+        "Kz": "201",
+        "KzVerified": true,
+        "Person": "sheet/owner",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "law",
+            "Label": "§32d Abs. 6 EStG (Günstigerprüfung)",
+            "URL": "https://www.gesetze-im-internet.de/estg/__32d.html"
+          }
+        ],
+        "Unit": "text",
+        "Value": "nein"
+      },
+      {
+        "Field": "ueberpruefung",
+        "Form": "KAP",
+        "Kz": "202",
+        "KzVerified": true,
+        "Person": "sheet/owner",
+        "Sources": [
+          {
+            "Kind": "law",
+            "Label": "§32d Abs. 4 EStG (Antrag auf Überprüfung des Steuereinbehalts, z. B. nicht ausgeschöpfter Sparer-Pauschbetrag)",
+            "URL": "https://www.gesetze-im-internet.de/estg/__32d.html"
+          }
+        ],
+        "Unit": "text",
+        "Value": "ja"
+      },
+      {
+        "Field": "ertraege_inland",
+        "Form": "KAP",
+        "Kz": "210",
+        "KzVerified": true,
+        "Person": "sheet/owner",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "IBKR",
+            "Ref": "broker_event:sheet/id-7"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "1480.00"
+      },
+      {
+        "Field": "aktienverluste",
+        "Form": "KAP",
+        "Kz": "216",
+        "KzVerified": true,
+        "Person": "sheet/owner",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "IBKR",
+            "Ref": "broker_event:sheet/id-7"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "ertraege_ausland",
+        "Form": "KAP",
+        "Kz": "234",
+        "Person": "sheet/owner",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "IBKR",
+            "Ref": "broker_event:sheet/id-7"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "200.00"
+      },
+      {
+        "Field": "sparer_genutzt",
+        "Form": "KAP",
+        "Kz": "217",
+        "KzVerified": true,
+        "Person": "sheet/owner",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "IBKR",
+            "Ref": "broker_event:sheet/id-7"
+          },
+          {
+            "Kind": "param",
+            "Label": "Sparer-Pauschbetrag = 1000 EUR (§20 Abs. 9 EStG)",
+            "URL": "https://www.gesetze-im-internet.de/estg/__20.html",
+            "Verified": true
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "1000.00"
+      },
+      {
+        "Field": "kapest",
+        "Form": "KAP",
+        "Kz": "280",
+        "KzVerified": true,
+        "Person": "sheet/owner",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "IBKR",
+            "Ref": "broker_event:sheet/id-7"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "120.00"
+      },
+      {
+        "Field": "soli_kap",
+        "Form": "KAP",
+        "Kz": "281",
+        "KzVerified": true,
+        "Person": "sheet/owner",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "IBKR",
+            "Ref": "broker_event:sheet/id-7"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "kist_kap",
+        "Form": "KAP",
+        "Kz": "282",
+        "KzVerified": true,
+        "Person": "sheet/owner",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "IBKR",
+            "Ref": "broker_event:sheet/id-7"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "auslaendische_steuer",
+        "Form": "KAP",
+        "Kz": "284",
+        "KzVerified": true,
+        "Person": "sheet/owner",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "IBKR",
+            "Ref": "broker_event:sheet/id-7"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "fonds_ertraege",
+        "Form": "KAP-INV",
+        "Person": "sheet/owner",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "IBKR",
+            "Ref": "broker_event:sheet/id-7"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "300.00"
+      },
+      {
+        "Field": "kirchensteuer",
+        "Form": "Sonderausgaben",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:sheet/id-6"
+          },
+          {
+            "Kind": "law",
+            "Label": "§10 Abs. 1 Nr. 4 EStG (Kirchensteuer als Sonderausgabe)",
+            "URL": "https://www.gesetze-im-internet.de/estg/__10.html"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "700.00"
+      },
+      {
+        "Field": "spenden",
+        "Form": "Sonderausgaben",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "=HYPERLINK(\"x\")",
+            "Ref": "tax_item:sheet/id-4"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "150.00"
+      },
+      {
+        "Field": "haushaltsnah",
+        "Form": "Haushaltsnahe",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "handwerker",
+        "Form": "Haushaltsnahe",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "Maler",
+            "Ref": "tax_item:sheet/id-5"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "400.00"
+      },
+      {
+        "Field": "minijob",
+        "Form": "Haushaltsnahe",
+        "Unit": "EUR",
+        "Value": "0.00"
+      }
+    ],
+    "Year": 2025
+  },
+  "today": "2026-11-20T10:00:00Z",
+  "viewer": "nil",
+  "year": 2025
+}

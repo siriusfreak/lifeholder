@@ -1,0 +1,23 @@
+# docs/operations/allowlists/x5.yaml: X5, the brokers ibkr, traderepublic and equateplus as plugins
+# (docs/roadmap.md §8, ADR 0001 §4).
+#
+# Expected differences of `lifeholder verify` (ADR 0011 §3) between the build before X5 and X5's.
+# - No migration, no ledger. The Flex client moved into the plugin ibkr, the Transaktionsexport reader into
+#   traderepublic; equateplus switches the employee share plans on. All three are always on (no configuration),
+#   so every snapshot has them in the units section as enabled modules and in Me.enabled_modules.
+# - The broker and source keys of broker_accounts.broker, broker_imports.source, broker_events.source and
+#   instrument_prices.source are registered by the plugins instead of invest: the same keys, so no vocabulary
+#   orphans while the plugins are enabled.
+# Nothing else may change: accounts, events, positions, imports, connections and every tax figure are invest's as before.
+allow:
+  - path: /households/*/units/modules/ibkr
+    kind: added
+    reason: X5's plugin ibkr (the Flex Web Service client), always on
+  - path: /households/*/units/modules/traderepublic
+    kind: added
+    reason: X5's plugin traderepublic (the Transaktionsexport reader), always on
+  - path: /households/*/units/modules/equateplus
+    kind: added
+    reason: X5's plugin equateplus (employee share plans), always on
+  - path: /households/*/members/*/identity/enabled_modules/**
+    reason: Me.enabled_modules lists the build's units, now with ibkr, traderepublic and equateplus

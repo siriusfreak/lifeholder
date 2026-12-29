@@ -1,0 +1,22 @@
+/* Static layout of EquatePlusFlow.tsx (moved out of inline styles). */
+.eqp-notes {
+  margin: var(--space-1) 0 0;
+}
+.eqp-fields {
+  display: flex;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  align-items: flex-end;
+}
+.eqp-file-name {
+  min-width: 0;
+}
+.eqp-actions {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  margin-top: var(--space-2);
+}
+.eqp-line {
+  display: block;
+}

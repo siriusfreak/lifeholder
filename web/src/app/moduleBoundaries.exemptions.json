@@ -1,0 +1,108 @@
+{
+  "$comment": "Imports from one web unit (src/modules/<m>, src/plugins/<id>, src/packs/<id>) into another that the module boundary lint (src/app/moduleBoundaries.test.ts) still lets through: importing file -> imported files, relative to web/. The list only shrinks: move what two modules share into the shell (app, ui, components) or behind a manifest field, and delete the line.",
+  "src/modules/agents/JournalPage.tsx": ["src/modules/chat/parts/AssistantHeader.tsx"],
+  "src/modules/agents/SessionsPage.tsx": ["src/modules/chat/parts/AssistantHeader.tsx"],
+  "src/modules/agents/SystemAgentsPage.tsx": ["src/modules/settings/McpCard.tsx"],
+  "src/modules/budget/Aside.tsx": ["src/modules/money/forecast/queries.ts"],
+  "src/modules/budget/BudgetPage.test.tsx": ["src/modules/money/forecast/queries.ts"],
+  "src/modules/budget/BudgetPage.tsx": ["src/modules/syshealth/FreshnessStamps.tsx"],
+  "src/modules/budget/ConfigureDrawer.tsx": ["src/modules/money/forecast/Thresholds.tsx"],
+  "src/modules/budget/EnvelopeDrawer.tsx": ["src/modules/money/links.ts"],
+  "src/modules/capture/CapturePage.test.tsx": [
+    "src/modules/cash/index.ts",
+    "src/modules/cash/queue.ts",
+    "src/modules/cash/useQueue.ts"
+  ],
+  "src/modules/capture/CashForm.tsx": [
+    "src/modules/cash/api.ts",
+    "src/modules/cash/queue.ts",
+    "src/modules/cash/useQueue.ts",
+    "src/modules/money/queries.ts"
+  ],
+  "src/modules/capture/index.ts": ["src/modules/documents/keys.ts"],
+  "src/modules/capture/useOutbox.ts": [
+    "src/modules/documents/keys.ts",
+    "src/modules/documents/upload.ts"
+  ],
+  "src/modules/cash/CashParts.tsx": ["src/modules/money/shared.tsx"],
+  "src/modules/cash/CashWallets.tsx": ["src/modules/money/queries.ts"],
+  "src/modules/cash/keys.ts": ["src/modules/money/keys.ts"],
+  "src/modules/cash/QuickAddSheet.tsx": ["src/modules/money/queries.ts"],
+  "src/modules/cash/useQueue.ts": ["src/modules/documents/upload.ts"],
+  "src/modules/comments/CommentsPage.test.tsx": ["src/modules/decisions/index.ts"],
+  "src/modules/decisions/index.ts": [
+    "src/modules/documents/keys.ts",
+    "src/modules/money/keys.ts",
+    "src/modules/pipelines/keys.ts"
+  ],
+  "src/modules/decisions/parts/HumanRow.tsx": ["src/modules/tasks/queries.ts"],
+  "src/modules/decisions/parts/StatePanel.tsx": [
+    "src/modules/money/forecast/queries.ts",
+    "src/modules/money/ops/PinnedViews.tsx",
+    "src/modules/syshealth/i18n.ts"
+  ],
+  "src/modules/decisions/queries.ts": [
+    "src/modules/money/lazyApi.ts",
+    "src/modules/tasks/queries.ts"
+  ],
+  "src/modules/decisions/useHomeQueue.ts": [
+    "src/modules/money/keys.ts",
+    "src/modules/money/lazyApi.ts",
+    "src/modules/tasks/queries.ts"
+  ],
+  "src/modules/documents/CalendarSettingsCard.tsx": [
+    "src/modules/syshealth/ConnectionIssue.tsx",
+    "src/modules/syshealth/SourceHealthLink.tsx"
+  ],
+  "src/modules/documents/DocumentPage.tsx": [
+    "src/modules/share/action.tsx",
+    "src/modules/tasks/CaseLinks.tsx"
+  ],
+  "src/modules/documents/DocumentsPage.tsx": ["src/modules/share/action.tsx"],
+  "src/modules/documents/DriveSettingsCard.tsx": [
+    "src/modules/syshealth/ConnectionIssue.tsx",
+    "src/modules/syshealth/SourceHealthLink.tsx"
+  ],
+  "src/modules/dunning/LetterDrawer.tsx": ["src/modules/tasks/CaseLinks.tsx"],
+  "src/modules/emergency/EmergencyPage.test.tsx": ["src/modules/permits/queries.ts"],
+  "src/modules/emergency/EmergencyPage.tsx": ["src/modules/share/action.tsx"],
+  "src/modules/inbox/GoogleSettingsCard.tsx": [
+    "src/modules/syshealth/ConnectionIssue.tsx",
+    "src/modules/syshealth/SourceHealthLink.tsx"
+  ],
+  "src/modules/inbox/parts.tsx": ["src/modules/money/links.ts"],
+  "src/modules/inventory/ItemDrawer.tsx": ["src/modules/documents/upload.ts"],
+  "src/modules/money/AccountsTab.tsx": ["src/modules/cash/CashWallets.tsx"],
+  "src/modules/money/analysis/AnalysisPage.tsx": ["src/modules/fees/i18n.ts"],
+  "src/modules/money/drawers/TxDrawer.tsx": ["src/modules/payroll/TxSalary.tsx"],
+  "src/modules/money/forecast/ForecastPage.tsx": ["src/modules/syshealth/FreshnessStamps.tsx"],
+  "src/modules/money/invalidateFinance.test.ts": ["src/modules/cash/keys.ts"],
+  "src/modules/money/ops/ViewsTab.tsx": ["src/modules/tasks/cases.ts"],
+  "src/modules/money/review/queueSources.ts": ["src/modules/decisions/queries.ts"],
+  "src/modules/networth/NetworthPage.tsx": [
+    "src/modules/money/forecast/LineChart.tsx",
+    "src/modules/syshealth/FreshnessStamps.tsx"
+  ],
+  "src/modules/payroll/IncomePage.test.tsx": ["src/modules/money/financeTestServer.ts"],
+  "src/modules/payroll/IncomePage.tsx": ["src/modules/documents/WorkdaySummary.tsx"],
+  "src/modules/retention/RetentionPage.tsx": ["src/modules/export/DataHeader.tsx"],
+  "src/modules/shipments/parcels.test.tsx": ["src/modules/inbox/mailTestData.ts"],
+  "src/modules/shipments/scenario.test.tsx": ["src/modules/inbox/mailTestData.ts"],
+  "src/modules/syshealth/FreshnessStamps.test.tsx": [
+    "src/modules/budget/index.ts",
+    "src/modules/networth/index.ts"
+  ],
+  "src/modules/syshealth/SourceAccounts.tsx": [
+    "src/modules/invest/ImportView.tsx",
+    "src/modules/invest/i18n.ts",
+    "src/modules/money/financeApi.ts"
+  ],
+  "src/modules/tasks/live.test.tsx": ["src/modules/money/forecast/queries.ts"],
+  "src/modules/tax/fixtures.test-utils.ts": [
+    "src/packs/de/tax/NoticesSection.tsx",
+    "src/packs/de/tax/SimulatorSection.tsx",
+    "src/packs/de/tax/SmallChecks.tsx"
+  ],
+  "src/packs/de/tax/SmallChecks.test.tsx": ["src/modules/tax/fixtures.test-utils.ts"],
+  "src/packs/de/tax/YearSections.test.tsx": ["src/modules/tax/fixtures.test-utils.ts"]
+}

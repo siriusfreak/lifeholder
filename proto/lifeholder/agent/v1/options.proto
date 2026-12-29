@@ -1,0 +1,144 @@
+syntax = "proto3";
+
+package lifeholder.agent.v1;
+
+import "google/protobuf/descriptor.proto";
+
+// Agent tools are the methods of *AgentService services (ARCH-V2 §3). Each carries
+// (lifeholder.agent.v1.tool); protoc-gen-lh-tools turns it into the tool registry that MCP, the
+// in-app assistant and schedules serve, with the method's comment as the description and an input
+// JSON Schema built from the request message (proto field names, short enum values, field comments
+// as descriptions, buf.validate rules as constraints). The *AgentService servers are in-process
+// only: there is no HTTP path to a tool past the token that called it.
+
+// Risk is the base class of what a call can do (AGENT-FIRST §1.2). The server may raise a plan's
+// final class from its preview, never lower it.
+enum Risk {
+  RISK_UNSPECIFIED = 0;
+  // Reads; changes nothing.
+  RISK_R = 1;
+  // Proposes: stores a proposal or a question the person decides in the app.
+  RISK_P = 2;
+  // A small change to the person's own records, easy to revert.
+  RISK_C1 = 3;
+  // A change across many records, or to shared records.
+  RISK_C2 = 4;
+  // A change that is hard to take back (deletes, money, tax filings).
+  RISK_C3 = 5;
+  // An effect outside lifeholder (mail, bank, calendar, the web): never applied by an agent alone.
+  RISK_X = 6;
+}
+
+// ToolKind is the step of the diagnose → plan → apply flow a tool is.
+enum ToolKind {
+  TOOL_KIND_UNSPECIFIED = 0;
+  // Diagnostics and lookups (read_only).
+  TOOL_KIND_READ = 1;
+  // plan_*: records a plan with a dry-run preview; apply_changes applies it. Returns Plan.
+  TOOL_KIND_PLAN = 2;
+  // propose_*: records a proposal the person approves in the app.
+  TOOL_KIND_PROPOSE = 3;
+  // Applies or reverts plans (apply_changes, revert_change, discard_plans).
+  TOOL_KIND_APPLY = 4;
+  // Operator tools over the person's own jobs and changes (retry_jobs, run_job, list_changes).
+  TOOL_KIND_OPS = 5;
+  // Asks the person a question.
+  TOOL_KIND_ASK = 6;
+}
+
+// Surface is where a tool is offered.
+enum Surface {
+  SURFACE_UNSPECIFIED = 0;
+  // /mcp: the person's MCP clients (personal tokens, OAuth).
+  SURFACE_MCP = 1;
+  // The in-app assistant.
+  SURFACE_CHAT = 2;
+  // Scheduled runs: only R, P and ASK (ag-schedule-autonomy).
+  SURFACE_SCHEDULE = 3;
+}
+
+// Mode is the autonomy policy's default for an action kind (be-Q15); the agent_policies table
+// overrides it, and the strictest of class ceiling, policy and token rights wins.
+enum Mode {
+  MODE_UNSPECIFIED = 0;
+  // The agent may apply it after the person agreed in the conversation.
+  MODE_AGENT_APPLY = 1;
+  // Only the person applies it, in the app. Always for mail.
+  MODE_HUMAN_IN_APP = 2;
+  // Nobody applies it through an agent.
+  MODE_FORBIDDEN = 3;
+}
+
+// Source is a kind of untrusted text a tool's result can carry (AGENT-FIRST §1.4, ADR 0001 §9): the
+// server marks the agent session that read it (agent_sessions.read_untrusted, sources) before the
+// call runs. Mail is not a value here: reads_mail declares it, because it also taints the session
+// with the owner's mail.
+enum Source {
+  SOURCE_UNSPECIFIED = 0;
+  // The result carries no untrusted text (the household's own words only); alone in the list.
+  SOURCE_NONE = 1;
+  // Text read from a scanned or uploaded document (OCR, a PDF's text, an LLM's reading of it).
+  SOURCE_SCAN = 2;
+  // Bank and broker statement text: merchant names, purposes, counterparties.
+  SOURCE_STATEMENT = 3;
+  // Text a member typed (notes, titles, comments): another member's words to this one.
+  SOURCE_USER = 4;
+  // Pages and search results from the web.
+  SOURCE_WEB = 5;
+}
+
+// Tool describes one agent tool. The description is the method's leading comment.
+message Tool {
+  // The stable tool name, ^[a-z][a-z0-9_]{0,63}$. The 51 tools of today keep their names (frozen);
+  // new ones start with their area (tasks_, finance_, ...).
+  string name = 1;
+  // A short human title; empty for the frozen tools, which have none today.
+  string title = 2;
+  ToolKind kind = 3;
+  Risk risk = 4;
+  // MCP ToolAnnotations: hints for the client's permission prompt, never a check.
+  bool read_only = 5;
+  bool destructive = 6;
+  bool idempotent = 7;
+  bool open_world = 8;
+  repeated Surface surfaces = 9;
+  // Token scopes the call needs: records:read, records:plan, records:apply, jobs:run,
+  // mail:read:self. A tool needing mail:read:self is listed only to a mail token.
+  repeated string scopes = 10;
+  // The autonomy policy's key (the actions.Action kind a plan or proposal records).
+  string action_kind = 11;
+  Mode default_mode = 12;
+  // The answer is an MCP resource (a file).
+  bool returns_resource = 13;
+  // Long help lives at lh://help/<topic>, not in the description.
+  string help_topic = 14;
+  // One of the 51 tools of today: name, description, input schema and annotations are pinned by
+  // internal/mcp/testdata/tools.golden.json, so the new-tool limit on the description's length
+  // does not apply.
+  bool frozen = 15;
+  // What untrusted text the result can carry (ADR 0001 §9). Every tool declares its taint:
+  // untrusted_sources, reads_mail or both; [SOURCE_NONE] for a result without untrusted text.
+  // Generation fails for a tool that declares neither.
+  repeated Source untrusted_sources = 16;
+  // The result can carry text from the owner's mail (mail tools, and records made from mail:
+  // workday reasons, parcels, receipts): the session is marked mail-tainted, and its sources
+  // include mail. Only units whose manifest declares the mail capability may set it.
+  bool reads_mail = 17;
+}
+
+// Field marks a field of a tool's or an editable record's message.
+message Field {
+  // Not part of the tool's input schema: set by the server, never by the agent.
+  bool hidden = 1;
+  // A record field the shared change engine may edit (be-Q13); listed in the registry's
+  // editable table, which the history archtest checks against the database triggers.
+  bool editable = 2;
+}
+
+extend google.protobuf.MethodOptions {
+  Tool tool = 51001;
+}
+
+extend google.protobuf.FieldOptions {
+  Field field = 51002;
+}

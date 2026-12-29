@@ -1,0 +1,500 @@
+syntax = "proto3";
+
+package lifeholder.taxextras.v1;
+
+import "buf/validate/validate.proto";
+import "lifeholder/common/v1/money.proto";
+import "lifeholder/common/v1/rules.proto";
+import "lifeholder/common/v1/scope.proto";
+
+// NebenkostenService is the Nebenkosten statements (§9.34) with their §35a lines. The 4 operations
+// of api/tax.yaml, which stays until the web app has moved over (ARCH-V2 §7.2). Field names are the
+// REST API's JSON names, enum values its strings (a set of values that are no identifiers, such as
+// categories or tax classes, is a string); an amount in euros is Money, a share, rate, area or
+// distance a decimal string as REST writes it, and an amount a person sends a decimal string as
+// REST takes it. The answers are the REST views (internal/tax views), so both APIs return the same.
+service NebenkostenService {
+  // GET /api/tax/nebenkosten: The Neben-/Betriebskostenabrechnungen the caller sees (§9.34): parsed
+  // §35a lines, the allocation to tax years (BMF 09.11.2016 Rn. 47/48) and the §556 Abs. 3 BGB
+  // deadlines.
+  rpc ListTaxNebenkosten(ListTaxNebenkostenRequest) returns (ListTaxNebenkostenResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // POST /api/tax/nebenkosten/refresh: Re-read the caller's own statement documents now (the
+  // nightly and document events do it too).
+  rpc RefreshTaxNebenkosten(RefreshTaxNebenkostenRequest) returns (RefreshTaxNebenkostenResponse);
+  // PATCH /api/tax/nebenkosten/{id}: Owner only: the allocation choice (abrechnung | vorauszahlung)
+  // and the day the statement actually arrived (Zugang, for §556 Abs. 3 BGB). Re-evaluates the
+  // affected years.
+  rpc UpdateTaxNebenkosten(UpdateTaxNebenkostenRequest) returns (UpdateTaxNebenkostenResponse);
+  // GET /api/tax/nebenkosten/{id}/letter: The request to the landlord for the §35a Bescheinigung
+  // (German letter + explanation in the caller's language).
+  rpc GetTaxNebenkostenLetter(GetTaxNebenkostenLetterRequest) returns (GetTaxNebenkostenLetterResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+// MedicalService is the medical track (§9.36): Krankheitskosten, care entries and the zumutbare
+// Belastung. The 5 operations of api/tax.yaml, which stays until the web app has moved over
+// (ARCH-V2 §7.2). Field names are the REST API's JSON names, enum values its strings (a set of
+// values that are no identifiers, such as categories or tax classes, is a string); an amount in
+// euros is Money, a share, rate, area or distance a decimal string as REST writes it, and an amount
+// a person sends a decimal string as REST takes it. The answers are the REST views (internal/tax
+// views), so both APIs return the same.
+service MedicalService {
+  // GET /api/tax/years/{year}/medical: The caller's own medical costs of the year (ARCHITECTURE.md
+  // §9.36): Krankheitskosten lines of their register, insurer reimbursements, the stepwise
+  // zumutbare Belastung of the chosen assessment, care entries (Pflege-Pauschbetrag) and bonus
+  // payouts. Always private to the caller.
+  rpc GetTaxMedical(GetTaxMedicalRequest) returns (GetTaxMedicalResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // PUT /api/tax/years/{year}/medical/share: Move the caller's confirmed private Krankheitskosten
+  // for a person into the joint return as one total (share true; updates an existing total) or
+  // remove that total (share false). Only the total is shared.
+  rpc ShareTaxMedical(ShareTaxMedicalRequest) returns (ShareTaxMedicalResponse);
+  // POST /api/tax/years/{year}/care: Confirm a Pflege-Pauschbetrag claim (§33b Abs. 6 EStG);
+  // private to the caller until shared.
+  rpc CreateTaxCare(CreateTaxCareRequest) returns (CreateTaxCareResponse);
+  // PUT /api/tax/care/{id}: Change the caller's care entry (shared moves the Pauschbetrag into the
+  // joint return).
+  rpc UpdateTaxCare(UpdateTaxCareRequest) returns (UpdateTaxCareResponse);
+  // DELETE /api/tax/care/{id}: Delete the caller's care entry and its Pauschbetrag item.
+  rpc DeleteTaxCare(DeleteTaxCareRequest) returns (DeleteTaxCareResponse);
+}
+
+message ListTaxNebenkostenRequest {}
+
+enum NebenkostenStatementAllocation {
+  NEBENKOSTEN_STATEMENT_ALLOCATION_UNSPECIFIED = 0;
+  NEBENKOSTEN_STATEMENT_ALLOCATION_ABRECHNUNG = 1;
+  NEBENKOSTEN_STATEMENT_ALLOCATION_VORAUSZAHLUNG = 2;
+}
+
+enum NebenkostenStatementLateness {
+  NEBENKOSTEN_STATEMENT_LATENESS_UNSPECIFIED = 0;
+  NEBENKOSTEN_STATEMENT_LATENESS_ON_TIME = 1;
+  NEBENKOSTEN_STATEMENT_LATENESS_LATE = 2;
+  NEBENKOSTEN_STATEMENT_LATENESS_LATE_CHECK = 3;
+}
+
+enum NebenkostenClass {
+  NEBENKOSTEN_CLASS_UNSPECIFIED = 0;
+  NEBENKOSTEN_CLASS_HAUSHALTSNAH = 1;
+  NEBENKOSTEN_CLASS_HANDWERKER = 2;
+}
+
+enum NebenkostenLineSource {
+  NEBENKOSTEN_LINE_SOURCE_UNSPECIFIED = 0;
+  NEBENKOSTEN_LINE_SOURCE_CERTIFICATE = 1;
+  NEBENKOSTEN_LINE_SOURCE_EINVOICE = 2;
+  NEBENKOSTEN_LINE_SOURCE_STATEMENT = 3;
+}
+
+message NebenkostenLine {
+  string desc = 1;
+  // hausmeister, reinigung, gartenpflege, winterdienst, schornsteinfeger, rauchwarnmelder, wartung,
+  // reparatur, sum, other
+  string kind = 2;
+  NebenkostenClass class = 3;
+  lifeholder.common.v1.Money amount_eur = 4;
+  // The tenant's labour share as stated; absent = not stated (needs the Bescheinigung).
+  lifeholder.common.v1.Money labour_eur = 5;
+  bool recurring = 6;
+  NebenkostenLineSource source = 7;
+}
+
+message NebenkostenYear {
+  int32 year = 1;
+  lifeholder.common.v1.Money haushaltsnah_eur = 2;
+  lifeholder.common.v1.Money handwerker_eur = 3;
+  // Eligible cost whose labour share the statement does not state.
+  lifeholder.common.v1.Money unknown_eur = 4;
+  // 20 % of the stated labour, before the caps (whole euros).
+  lifeholder.common.v1.Money credit_eur = 5;
+}
+
+message NebenkostenStatement {
+  string id = 1;
+  string document_id = 2;
+  string title = 3;
+  string landlord = 4;
+  lifeholder.common.v1.Visibility visibility = 5;
+  bool is_mine = 6;
+  string period_label = 7;
+  optional string period_from = 8;
+  optional string period_to = 9;
+  optional string issued_on = 10;
+  // When the document reached lifeholder (upload or mail).
+  optional string received_on = 11;
+  // The actual Zugang as the owner entered it.
+  optional string received_manual = 12;
+  // Positive = Nachzahlung, negative = Guthaben.
+  lifeholder.common.v1.Money balance_eur = 13;
+  lifeholder.common.v1.Money advances_eur = 14;
+  bool has_certificate = 15;
+  bool needs_certificate = 16;
+  NebenkostenStatementAllocation allocation = 17;
+  // Last day the statement had to reach the tenant (§556 Abs. 3 Satz 2 BGB).
+  optional string abrechnung_due = 18;
+  // Last day for Einwendungen (§556 Abs. 3 Satz 5 BGB, the earlier reading).
+  optional string objection_due = 19;
+  NebenkostenStatementLateness lateness = 20;
+  repeated NebenkostenLine lines = 21;
+  repeated NebenkostenYear years = 22;
+}
+
+message NebenkostenList {
+  repeated NebenkostenStatement statements = 1;
+}
+
+message ListTaxNebenkostenResponse {
+  NebenkostenList list = 1;
+}
+
+message RefreshTaxNebenkostenRequest {}
+
+message RefreshTaxNebenkostenResponse {
+  NebenkostenList list = 1;
+}
+
+enum UpdateTaxNebenkostenRequestAllocation {
+  UPDATE_TAX_NEBENKOSTEN_REQUEST_ALLOCATION_UNSPECIFIED = 0;
+  UPDATE_TAX_NEBENKOSTEN_REQUEST_ALLOCATION_ABRECHNUNG = 1;
+  UPDATE_TAX_NEBENKOSTEN_REQUEST_ALLOCATION_VORAUSZAHLUNG = 2;
+}
+
+message UpdateTaxNebenkostenRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  optional UpdateTaxNebenkostenRequestAllocation allocation = 2 [(buf.validate.field).enum = {defined_only: true}];
+  optional string received_on = 3 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  optional bool clear_received = 4;
+}
+
+message UpdateTaxNebenkostenResponse {
+  NebenkostenStatement statement = 1;
+}
+
+message GetTaxNebenkostenLetterRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message NebenkostenLetter {
+  string subject = 1;
+  string body = 2;
+  string explanation = 3;
+}
+
+message GetTaxNebenkostenLetterResponse {
+  NebenkostenLetter letter = 1;
+}
+
+message GetTaxMedicalRequest {
+  int32 year = 1 [(buf.validate.field).int32 = {
+    gte: 2020
+    lte: 2100
+  }];
+}
+
+message MedicalPerson {
+  string user_id = 1;
+  string name = 2;
+  // The caller's confirmed private Krankheitskosten for this person.
+  lifeholder.common.v1.Money private = 3;
+  // The total the caller moved into the joint return (null = none).
+  optional string shared = 4;
+  optional string shared_item_id = 5;
+  bool stale = 6;
+  // Other household Krankheitskosten items for this person (e.g. the spouse's shared total).
+  lifeholder.common.v1.Money household = 7;
+}
+
+enum PurchaseLineFxSource {
+  PURCHASE_LINE_FX_SOURCE_UNSPECIFIED = 0;
+  PURCHASE_LINE_FX_SOURCE_BOOKING = 1;
+  PURCHASE_LINE_FX_SOURCE_ECB = 2;
+  PURCHASE_LINE_FX_SOURCE_USER = 3;
+}
+
+enum PurchaseLinePaymentChannel {
+  PURCHASE_LINE_PAYMENT_CHANNEL_UNSPECIFIED = 0;
+  PURCHASE_LINE_PAYMENT_CHANNEL_BANK = 1;
+  PURCHASE_LINE_PAYMENT_CHANNEL_CARD = 2;
+  PURCHASE_LINE_PAYMENT_CHANNEL_KLARNA = 3;
+  PURCHASE_LINE_PAYMENT_CHANNEL_PAYPAL = 4;
+  PURCHASE_LINE_PAYMENT_CHANNEL_AMAZON_PAY = 5;
+  PURCHASE_LINE_PAYMENT_CHANNEL_APPLE_PAY = 6;
+  PURCHASE_LINE_PAYMENT_CHANNEL_CASH = 7;
+  PURCHASE_LINE_PAYMENT_CHANNEL_UNKNOWN = 8;
+}
+
+enum PurchaseLinePurchaseStatus {
+  PURCHASE_LINE_PURCHASE_STATUS_UNSPECIFIED = 0;
+  PURCHASE_LINE_PURCHASE_STATUS_PAID = 1;
+  PURCHASE_LINE_PURCHASE_STATUS_UNPAID = 2;
+  PURCHASE_LINE_PURCHASE_STATUS_CANCELLED = 3;
+  PURCHASE_LINE_PURCHASE_STATUS_REFUNDED = 4;
+  PURCHASE_LINE_PURCHASE_STATUS_ORPHANED = 5;
+  PURCHASE_LINE_PURCHASE_STATUS_POSSIBLE_DUPLICATE = 6;
+}
+
+enum LineDecision {
+  LINE_DECISION_UNSPECIFIED = 0;
+  LINE_DECISION_PENDING = 1;
+  LINE_DECISION_ACCEPTED = 2;
+  LINE_DECISION_REJECTED = 3;
+  LINE_DECISION_PRIVATE = 4;
+  LINE_DECISION_REIMBURSED = 5;
+}
+
+enum Depreciation {
+  DEPRECIATION_UNSPECIFIED = 0;
+  DEPRECIATION_IMMEDIATE = 1;
+  DEPRECIATION_GWG = 2;
+  DEPRECIATION_ONE_YEAR = 3;
+  DEPRECIATION_LINEAR = 4;
+}
+
+message PurchaseLineGwgStatus {
+  lifeholder.common.v1.Money unit_net = 1;
+  Depreciation method = 2;
+}
+
+enum ItemStatus {
+  ITEM_STATUS_UNSPECIFIED = 0;
+  ITEM_STATUS_SUGGESTED = 1;
+  ITEM_STATUS_CONFIRMED = 2;
+  ITEM_STATUS_REJECTED = 3;
+}
+
+// A record backing an item or purchase line. A hidden entry (a record the caller may not see, e.g.
+// the spouse's private receipt) carries only kind, role, hidden=true and the owner's name: no id,
+// title or link.
+message Evidence {
+  optional string id = 1;
+  // document, transaction, mail_extraction, subscription, payslip, broker_event, …
+  string subject_kind = 2;
+  optional string subject_id = 3;
+  // receipt, order, invoice, payment, refund, certificate, contract or evidence.
+  string role = 4;
+  // The record's name (merchant, counterparty) without the date and amount, which come as date,
+  // amount and currency for the UI to format.
+  optional string title = 5;
+  // The record's date when its title carries one (a booking).
+  optional string date = 6;
+  // The record's amount as an exact decimal ("699.00"), in currency.
+  optional string amount = 7;
+  // ISO 4217 code of amount.
+  optional string currency = 8;
+  // In-app link (resolver URL).
+  optional string url = 9;
+  bool hidden = 10;
+  // Whose record it is (for a hidden entry «из почты <owner>»).
+  optional string owner_name = 11;
+}
+
+enum LineFlag {
+  LINE_FLAG_UNSPECIFIED = 0;
+  LINE_FLAG_NEEDS_FX = 1;
+  LINE_FLAG_ESTIMATED = 2;
+  LINE_FLAG_REFUNDED = 3;
+  LINE_FLAG_UNPAID = 4;
+  LINE_FLAG_KLARNA_CHECK = 5;
+  LINE_FLAG_LOW_CONFIDENCE = 6;
+  LINE_FLAG_NO_PAYMENT_PROOF = 7;
+  LINE_FLAG_PAYMENT_MISMATCH = 8;
+  LINE_FLAG_YEAR_BOUNDARY = 9;
+  LINE_FLAG_POSSIBLE_DUPLICATE = 10;
+  LINE_FLAG_IN_SUBSCRIPTION = 11;
+  LINE_FLAG_CASH_PAID = 12;
+}
+
+message PurchaseLine {
+  string id = 1;
+  string purchase_id = 2;
+  string merchant = 3;
+  string merchant_norm = 4;
+  string description = 5;
+  optional string qty = 6;
+  // The line's EUR amount after refunds; null while it waits for an EUR amount (needs_fx).
+  lifeholder.common.v1.Money amount_eur = 7;
+  optional string amount_orig = 8;
+  string currency = 9;
+  // Where the EUR amount of a foreign-currency purchase comes from: the linked EUR booking, the ECB
+  // reference rate (fx_rate, fx_rate_day; replaced by an EUR booking linked later) or an amount
+  // entered by hand. Null for EUR purchases and while it waits for an EUR amount (needs_fx).
+  optional PurchaseLineFxSource fx_source = 10;
+  // The ECB fixing used (units of the currency per euro); only with fx_source ecb.
+  optional string fx_rate = 11;
+  // The fixing's day (the purchase day, or the last earlier business day); only with fx_source ecb.
+  optional string fx_rate_day = 12;
+  string paid_on = 13;
+  string acquired_on = 14;
+  PurchaseLinePaymentChannel payment_channel = 15;
+  PurchaseLinePurchaseStatus purchase_status = 16;
+  string category = 17;
+  optional string subcategory = 18;
+  optional double confidence = 19;
+  // rule:<id>, pref, llm:<model> or user.
+  optional string classifier = 20;
+  // The classifier's reason code (rendered in the UI language).
+  optional string reason = 21;
+  LineDecision decision = 22;
+  optional string person_user_id = 23;
+  string work_share = 24;
+  // The share is the classifier's default, not set by a person.
+  bool work_share_default = 25;
+  // The default 100 % needs the «used almost only for work (≥ 90 %)» confirmation.
+  bool confirm_work_use = 26;
+  optional Depreciation depreciation = 27;
+  optional int32 useful_life_months = 28;
+  lifeholder.common.v1.Money labour_eur = 29;
+  lifeholder.common.v1.Money deductible_this_year_eur = 30;
+  int32 tax_year = 31;
+  PurchaseLineGwgStatus gwg_status = 32;
+  optional string item_id = 33;
+  optional ItemStatus item_status = 34;
+  optional lifeholder.common.v1.Visibility item_visibility = 35;
+  lifeholder.common.v1.Visibility visibility = 36;
+  bool is_mine = 37;
+  repeated Evidence evidence = 38;
+  repeated LineFlag flags = 39;
+}
+
+message MedicalRefund {
+  string transaction_id = 1;
+  string date = 2;
+  lifeholder.common.v1.Money amount = 3;
+  string payer = 4;
+  optional string item_id = 5;
+  optional ItemStatus item_status = 6;
+  repeated Evidence evidence = 7;
+}
+
+message CareEntry {
+  string id = 1;
+  int32 year = 2;
+  string cared_name = 3;
+  int32 pflegegrad = 4;
+  bool helpless = 5;
+  int32 carers = 6;
+  optional string document_id = 7;
+  bool shared = 8;
+  // The entry's Pauschbetrag share of the year (0 for Pflegegrad 1).
+  lifeholder.common.v1.Money amount = 9;
+}
+
+message BonusPayout {
+  int32 programme_year = 1;
+  lifeholder.common.v1.Money amount = 2;
+  string paid_on = 3;
+  bool manual = 4;
+}
+
+message MedicalOverview {
+  int32 year = 1;
+  // The chosen assessment is joint (Splitting rates).
+  bool joint = 2;
+  lifeholder.common.v1.Money gde = 3;
+  // Confirmed Krankheitskosten net of reimbursements.
+  lifeholder.common.v1.Money costs = 4;
+  lifeholder.common.v1.Money zumutbar = 5;
+  // Krankheitskosten above the zumutbare Belastung.
+  lifeholder.common.v1.Money deductible = 6;
+  lifeholder.common.v1.Money pflege = 7;
+  // How much more Krankheitskosten reach the threshold (0 above it).
+  lifeholder.common.v1.Money gap = 8;
+  // Krankheitskosten lines not decided yet.
+  lifeholder.common.v1.Money pending = 9;
+  // Tax saved by the außergewöhnliche Belastungen in the chosen assessment (whole euros).
+  lifeholder.common.v1.Money saving = 10;
+  // The three band rates used (0.04 = 4 %).
+  repeated string rates = 11;
+  lifeholder.common.v1.Money band1_end = 12;
+  lifeholder.common.v1.Money band2_end = 13;
+  repeated MedicalPerson persons = 14;
+  repeated PurchaseLine lines = 15;
+  repeated MedicalRefund refunds = 16;
+  repeated CareEntry care = 17;
+  // The caller's documents that look like a Pflegegrad decision.
+  repeated Evidence care_documents = 18;
+  repeated BonusPayout bonus = 19;
+}
+
+message GetTaxMedicalResponse {
+  MedicalOverview overview = 1;
+}
+
+message ShareTaxMedicalRequest {
+  int32 year = 1 [(buf.validate.field).int32 = {
+    gte: 2020
+    lte: 2100
+  }];
+  string person_user_id = 2 [(buf.validate.field).string.uuid = true];
+  bool share = 3;
+}
+
+message ShareTaxMedicalResponse {
+  MedicalOverview overview = 1;
+}
+
+message CreateTaxCareRequest {
+  int32 year = 1 [(buf.validate.field).int32 = {
+    gte: 2020
+    lte: 2100
+  }];
+  string cared_name = 2 [(buf.validate.field).string.max_len = 120];
+  int32 pflegegrad = 3 [(buf.validate.field).int32 = {
+    gte: 1
+    lte: 5
+  }];
+  // Merkzeichen H (1,800 € like PG 4/5).
+  bool helpless = 4;
+  int32 carers = 5 [(buf.validate.field).int32 = {
+    gte: 1
+    lte: 10
+  }];
+  // Must be true — care in the carer's or the cared person's home (EU/EEA).
+  bool at_home = 6;
+  // Must be true — no pay received for the care.
+  bool unpaid = 7;
+  optional string document_id = 8 [(buf.validate.field).string.uuid = true];
+  // Move the Pauschbetrag into the joint return.
+  bool shared = 9;
+}
+
+message CreateTaxCareResponse {
+  CareEntry entry = 1;
+}
+
+message UpdateTaxCareRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  string cared_name = 2 [(buf.validate.field).string.max_len = 120];
+  int32 pflegegrad = 3 [(buf.validate.field).int32 = {
+    gte: 1
+    lte: 5
+  }];
+  // Merkzeichen H (1,800 € like PG 4/5).
+  bool helpless = 4;
+  int32 carers = 5 [(buf.validate.field).int32 = {
+    gte: 1
+    lte: 10
+  }];
+  // Must be true — care in the carer's or the cared person's home (EU/EEA).
+  bool at_home = 6;
+  // Must be true — no pay received for the care.
+  bool unpaid = 7;
+  optional string document_id = 8 [(buf.validate.field).string.uuid = true];
+  // Move the Pauschbetrag into the joint return.
+  bool shared = 9;
+}
+
+message UpdateTaxCareResponse {
+  CareEntry entry = 1;
+}
+
+message DeleteTaxCareRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message DeleteTaxCareResponse {}

@@ -1,0 +1,33 @@
+# docs/operations/allowlists/o2a.yaml: O2a, the private overlay's hooks become plugins (ADR 0010 §2 step 1).
+#
+# Expected differences of `lifeholder verify` (ADR 0011 §3) between snapshot A (the build before O2a)
+# and snapshot B (O2a), both built with -tags private. No migration, no backfill, no stored value
+# changes. Only an overlay build differs: its three plugins (timeoffsession, extracarriers, officemail) are
+# units of the graph now, so the installation's units list them as enabled and Me.enabled_modules
+# names them (sorted in, so the entries after them shift by one, and three are appended). A public
+# build (no tag) has no difference at all. Nothing else may change: tax estimates, findings, sheets,
+# wage summaries, ledger totals, retention decisions, due dates, settle balances, net worth. In the
+# rollback comparison (A against C) nothing differs: the old build composes as before.
+# The ids are the ones O2r gave the plugins in wave 6; o2r.yaml allows that rename.
+allow:
+  - path: /households/*/units/modules/timeoffsession
+    kind: added
+    to: '^enabled$'
+    reason: O2a, the overlay's time-off session sync is a plugin unit
+  - path: /households/*/units/modules/extracarriers
+    kind: added
+    to: '^enabled$'
+    reason: O2a, the overlay's extra carrier adapters are a plugin unit
+  - path: /households/*/units/modules/officemail
+    kind: added
+    to: '^enabled$'
+    reason: O2a, the overlay's mail workday rule is a plugin unit
+  - path: /households/*/members/*/identity/enabled_modules/*
+    kind: changed
+    from: '^[a-z][a-z0-9]*$'
+    to: '^[a-z][a-z0-9]*$'
+    reason: O2a, Me.enabled_modules is sorted and names the three plugin units, so later entries shift
+  - path: /households/*/members/*/identity/enabled_modules/*
+    kind: added
+    to: '^[a-z][a-z0-9]*$'
+    reason: O2a, Me.enabled_modules grows by the three plugin units

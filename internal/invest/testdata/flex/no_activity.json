@@ -1,0 +1,29 @@
+[
+ {
+  "AccountRef": "U7000001",
+  "From": "2026-11-19T00:00:00Z",
+  "To": "2026-11-19T00:00:00Z",
+  "Instruments": null,
+  "Events": null,
+  "Prices": null,
+  "Holdings": {
+   "Day": "2026-11-19T00:00:00Z",
+   "Positions": {},
+   "Unreadable": false
+  },
+  "Trades": {
+   "read": 0,
+   "skipped": 0
+  },
+  "Cash": {
+   "read": 0,
+   "skipped": 0
+  },
+  "Corporate": {
+   "read": 0,
+   "skipped": 0
+  },
+  "Positions": 0,
+  "UnreadablePositions": 0
+ }
+]

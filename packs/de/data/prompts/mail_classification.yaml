@@ -1,0 +1,10 @@
+# The German pack's fragment of mail triage (internal/mail/classify.go, task mail_classification):
+# whose mailbox it is. With it a German household's instruction is R1's word for word.
+catalog: prompts
+schema: 1
+version: 2026-12-26
+task: mail_classification
+entries:
+  - key: household
+    text:
+      en: "a German household's"

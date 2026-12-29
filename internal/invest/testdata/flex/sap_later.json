@@ -1,0 +1,55 @@
+[
+ {
+  "AccountRef": "U7000001",
+  "From": "2026-11-18T00:00:00Z",
+  "To": "2026-11-18T00:00:00Z",
+  "Instruments": {
+   "DE0007164600": {
+    "ISIN": "DE0007164600",
+    "Symbol": "SAP",
+    "Name": "",
+    "Currency": "EUR",
+    "Kind": "stock"
+   }
+  },
+  "Events": null,
+  "Prices": [
+   {
+    "ISIN": "DE0007164600",
+    "AsOf": "2026-11-18T00:00:00Z",
+    "PriceEUR": "120"
+   }
+  ],
+  "Holdings": {
+   "Day": "2026-11-18T00:00:00Z",
+   "Positions": {
+    "DE0007164600": {
+     "ISIN": "DE0007164600",
+     "Quantity": "8",
+     "Currency": "EUR",
+     "FX": "1",
+     "MarkPrice": "120",
+     "CostMoney": "840",
+     "CostPrice": "0",
+     "OpenDate": "2023-01-05T00:00:00Z",
+     "Description": ""
+    }
+   },
+   "Unreadable": false
+  },
+  "Trades": {
+   "read": 0,
+   "skipped": 0
+  },
+  "Cash": {
+   "read": 0,
+   "skipped": 0
+  },
+  "Corporate": {
+   "read": 0,
+   "skipped": 0
+  },
+  "Positions": 1,
+  "UnreadablePositions": 0
+ }
+]

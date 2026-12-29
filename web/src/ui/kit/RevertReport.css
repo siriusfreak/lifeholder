@@ -1,0 +1,44 @@
+/* RevertReport (RevertReport.tsx): shell/dialogs.html, the revert report box. */
+.kit-revert-report {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-3);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  list-style: none;
+  font-size: var(--fs-md);
+  line-height: var(--lh-md);
+}
+
+.kit-revert-report-row {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+}
+
+.kit-revert-report-icon {
+  display: inline-flex;
+  flex: none;
+  padding-top: 1px;
+  color: var(--text-3);
+}
+
+.kit-revert-report-row[data-tone="ok"] .kit-revert-report-icon {
+  color: var(--ok);
+}
+
+.kit-revert-report-row[data-tone="warn"] .kit-revert-report-icon {
+  color: var(--warn);
+}
+
+.kit-revert-report-row[data-tone="danger"] .kit-revert-report-icon {
+  color: var(--danger);
+}
+
+.kit-revert-report-list {
+  margin: var(--space-1) 0 0;
+  padding-left: var(--space-4);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}

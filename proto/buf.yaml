@@ -1,0 +1,17 @@
+# The lifeholder API: one package lifeholder.<module>.v1 per Go module internal/<module>
+# (docs/development.md, "Protobuf API"). Lint and breaking rules are checked by `make lint` and
+# `make proto-breaking`.
+version: v2
+modules:
+  - path: .
+deps:
+  - buf.build/bufbuild/protovalidate # buf/validate/validate.proto
+lint:
+  use: [STANDARD]
+  enum_zero_value_suffix: _UNSPECIFIED
+  service_suffix: Service
+  rpc_allow_google_protobuf_empty_requests: false
+  rpc_allow_google_protobuf_empty_responses: false
+breaking:
+  # JSON names matter as much as field numbers: the web app and MCP speak JSON.
+  use: [FILE, WIRE_JSON]

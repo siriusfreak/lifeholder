@@ -1,0 +1,297 @@
+syntax = "proto3";
+
+package lifeholder.cash.v1;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+import "lifeholder/common/v1/money.proto";
+import "lifeholder/common/v1/rules.proto";
+import "lifeholder/common/v1/scope.proto";
+
+// CashService is quick cash entry («Наличные», api/cash.yaml, which stays until the web app has
+// moved over). A cash wallet is a finance account and every entry an ordinary booking on it, so
+// budgets, the review, the tax purchase register and the receipt matcher read cash like any
+// booking. ATM withdrawals (bank debits categorised cash.withdrawal) feed the wallet as transfers
+// between own accounts; the balance is withdrawals − spending, and a count books the difference.
+// Wallets are per person (private) or shared with the household. Field names are the REST names,
+// enum values its strings; an amount a person types is a decimal string as typed («12,50»).
+service CashService {
+  // The caller's wallets with balances, the last used categories and receipts paid in cash without
+  // an entry.
+  rpc GetCashOverview(GetCashOverviewRequest) returns (GetCashOverviewResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Creates a wallet, perhaps with an opening amount.
+  rpc CreateCashWallet(CreateCashWalletRequest) returns (CreateCashWalletResponse);
+  // Renames or (un)shares a wallet (owner), or makes it the one the caller's own ATM withdrawals
+  // feed.
+  rpc UpdateCashWallet(UpdateCashWalletRequest) returns (UpdateCashWalletResponse);
+  // Deletes a wallet with its entries (owner; refused while the other member has entries in it).
+  rpc DeleteCashWallet(DeleteCashWalletRequest) returns (DeleteCashWalletResponse);
+  // A wallet's counts, newest first.
+  rpc ListCashCounts(ListCashCountsRequest) returns (ListCashCountsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // «Сверить наличные»: records what is in the wallet; the difference to the balance is booked as
+  // an adjustment.
+  rpc CountCash(CountCashRequest) returns (CountCashResponse);
+  // Entries the caller sees, newest first.
+  rpc ListCashEntries(ListCashEntriesRequest) returns (ListCashEntriesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Books a cash payment. The same client_id again answers the stored entry (created false)
+  // instead of a second one.
+  rpc CreateCashEntry(CreateCashEntryRequest) returns (CreateCashEntryResponse);
+  // Changes an entry.
+  rpc UpdateCashEntry(UpdateCashEntryRequest) returns (UpdateCashEntryResponse);
+  // Deletes an entry.
+  rpc DeleteCashEntry(DeleteCashEntryRequest) returns (DeleteCashEntryResponse);
+  // Bank debits categorised as cash withdrawals the caller sees, with the wallet each feeds.
+  rpc ListCashWithdrawals(ListCashWithdrawalsRequest) returns (ListCashWithdrawalsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // The caller's bank debit feeds this wallet.
+  rpc LinkCashWithdrawal(LinkCashWithdrawalRequest) returns (LinkCashWithdrawalResponse);
+  // The caller's bank debit is not wallet cash (out of its wallet, never fed again).
+  rpc UnlinkCashWithdrawal(UnlinkCashWithdrawalRequest) returns (UnlinkCashWithdrawalResponse);
+}
+
+// EntryKind: spend = a payment from the wallet; withdrawal = an ATM withdrawal feeding the wallet;
+// adjustment = a count's difference; opening = the starting amount.
+enum EntryKind {
+  ENTRY_KIND_UNSPECIFIED = 0;
+  ENTRY_KIND_SPEND = 1;
+  ENTRY_KIND_WITHDRAWAL = 2;
+  ENTRY_KIND_ADJUSTMENT = 3;
+  ENTRY_KIND_OPENING = 4;
+}
+
+enum CashReceiptSource {
+  CASH_RECEIPT_SOURCE_UNSPECIFIED = 0;
+  CASH_RECEIPT_SOURCE_MAIL = 1;
+  CASH_RECEIPT_SOURCE_DOCUMENT = 2;
+}
+
+message Count {
+  string id = 1;
+  // YYYY-MM-DD.
+  string counted_on = 2;
+  lifeholder.common.v1.Money counted = 3;
+  lifeholder.common.v1.Money expected = 4;
+  lifeholder.common.v1.Money difference = 5;
+  // The booking of the difference; unset when there was none.
+  optional string adjustment_id = 6;
+  bool is_mine = 7;
+}
+
+message Wallet {
+  string id = 1;
+  string name = 2;
+  lifeholder.common.v1.Money balance = 3;
+  lifeholder.common.v1.Money month_in = 4;
+  lifeholder.common.v1.Money month_out = 5;
+  int32 entries = 6;
+  lifeholder.common.v1.Visibility visibility = 7;
+  bool is_mine = 8;
+  // The caller's own ATM withdrawals feed this wallet.
+  bool feeds = 9;
+  // YYYY-MM-DD: withdrawals from this day on.
+  optional string feed_since = 10;
+  // The other household member booked or counted in it (cannot be unshared or deleted).
+  bool other_entries = 11;
+  Count last_count = 12;
+}
+
+message Entry {
+  string id = 1;
+  string wallet_id = 2;
+  string wallet_name = 3;
+  EntryKind kind = 4;
+  // YYYY-MM-DD.
+  string date = 5;
+  lifeholder.common.v1.Money amount = 6;
+  string category = 7;
+  optional string tax_tag = 8;
+  string note = 9;
+  lifeholder.common.v1.Visibility visibility = 10;
+  bool is_mine = 11;
+  google.protobuf.Timestamp created_at = 12;
+  // A withdrawal's bank booking.
+  optional string bank_transaction_id = 13;
+  optional string bank_account = 14;
+  repeated string receipt_documents = 15;
+  // A receipt photo was taken with it and is still being read.
+  bool receipt_pending = 16;
+  // A §35a category or tag: a cash payment is never deductible there (§35a Abs. 5 Satz 3 EStG).
+  bool cash_35a = 17;
+}
+
+message CashReceipt {
+  string id = 1;
+  CashReceiptSource source = 2;
+  string merchant = 3;
+  lifeholder.common.v1.Money total = 4;
+  // YYYY-MM-DD.
+  string date = 5;
+}
+
+message Withdrawal {
+  string transaction_id = 1;
+  string account_name = 2;
+  // YYYY-MM-DD.
+  string date = 3;
+  lifeholder.common.v1.Money amount = 4;
+  string name = 5;
+  lifeholder.common.v1.Visibility visibility = 6;
+  bool is_mine = 7;
+  optional string wallet_id = 8;
+  optional string wallet_name = 9;
+  bool skipped = 10;
+  bool linkable = 11;
+}
+
+message GetCashOverviewRequest {}
+
+message GetCashOverviewResponse {
+  repeated Wallet wallets = 1;
+  repeated string recent_categories = 2;
+  repeated CashReceipt unrecorded_receipts = 3;
+}
+
+message CreateCashWalletRequest {
+  string name = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 120
+  }];
+  bool shared = 2;
+  // As typed: «12,50».
+  optional string opening = 3 [(buf.validate.field).string.pattern = "^[0-9]{1,9}([.,][0-9]{1,2})?$"];
+  bool feed = 4;
+  optional string feed_since = 5 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+}
+
+message CreateCashWalletResponse {
+  Wallet wallet = 1;
+}
+
+message UpdateCashWalletRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  optional string name = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 120
+  }];
+  optional bool shared = 3;
+  optional bool feed = 4;
+  optional string feed_since = 5 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+}
+
+message UpdateCashWalletResponse {
+  Wallet wallet = 1;
+}
+
+message DeleteCashWalletRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message DeleteCashWalletResponse {}
+
+message ListCashCountsRequest {
+  // The wallet.
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message ListCashCountsResponse {
+  repeated Count items = 1;
+}
+
+message CountCashRequest {
+  // The wallet.
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  // As typed: «12,50».
+  string counted = 2 [(buf.validate.field).string.pattern = "^[0-9]{1,9}([.,][0-9]{1,2})?$"];
+}
+
+message CountCashResponse {
+  Count count = 1;
+}
+
+message ListCashEntriesRequest {
+  optional string wallet = 1 [(buf.validate.field).string.uuid = true];
+  optional string from = 2 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  optional string to = 3 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  optional int32 limit = 4 [(buf.validate.field).int32 = {
+    gte: 1
+    lte: 500
+  }];
+}
+
+message ListCashEntriesResponse {
+  repeated Entry items = 1;
+}
+
+message CreateCashEntryRequest {
+  // The offline queue's key: the same id again answers the stored entry.
+  optional string client_id = 1 [(buf.validate.field).string.pattern = "^[A-Za-z0-9_-]{8,64}$"];
+  string wallet_id = 2 [(buf.validate.field).string.uuid = true];
+  // YYYY-MM-DD; default today.
+  optional string date = 3 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  // As typed: «12,50».
+  string amount = 4 [(buf.validate.field).string.pattern = "^[0-9]{1,9}([.,][0-9]{1,2})?$"];
+  // Money into the wallet (found, given back) instead of a payment.
+  bool inflow = 5;
+  string category = 6 [(buf.validate.field).string.max_len = 60];
+  optional string note = 7 [(buf.validate.field).string.max_len = 200];
+  // A photo of the receipt: one of the caller's documents.
+  optional string receipt_document_id = 8 [(buf.validate.field).string.uuid = true];
+  // A receipt from the caller's mail.
+  optional string receipt_mail_id = 9 [(buf.validate.field).string.uuid = true];
+}
+
+message CreateCashEntryResponse {
+  Entry entry = 1;
+  // false: the client_id was booked before and this is that entry.
+  bool created = 2;
+}
+
+message UpdateCashEntryRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  optional string date = 2 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  optional string amount = 3 [(buf.validate.field).string.pattern = "^[0-9]{1,9}([.,][0-9]{1,2})?$"];
+  optional bool inflow = 4;
+  optional string category = 5 [(buf.validate.field).string.max_len = 60];
+  optional string note = 6 [(buf.validate.field).string.max_len = 200];
+}
+
+message UpdateCashEntryResponse {
+  Entry entry = 1;
+}
+
+message DeleteCashEntryRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message DeleteCashEntryResponse {}
+
+message ListCashWithdrawalsRequest {
+  // YYYY-MM-DD.
+  optional string since = 1 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+}
+
+message ListCashWithdrawalsResponse {
+  repeated Withdrawal items = 1;
+}
+
+message LinkCashWithdrawalRequest {
+  // The bank booking.
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  string wallet_id = 2 [(buf.validate.field).string.uuid = true];
+}
+
+message LinkCashWithdrawalResponse {}
+
+message UnlinkCashWithdrawalRequest {
+  // The bank booking.
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message UnlinkCashWithdrawalResponse {}

@@ -1,0 +1,167 @@
+/* «Инвестиции» (PLAN §3 stage 5, in the language of money/budget.html): the tab's view beside the
+   sources, the vests and the tax notes (under it from 1100px of content down), the lists' toolbars,
+   the position's and the event's drawers. The lists, the drawers and the figures are the kit's; the
+   transfer drawer and the import flows keep invest.css. */
+.page {
+  min-width: 0;
+  container-type: inline-size;
+}
+
+.layout {
+  display: grid;
+  margin-top: var(--space-4);
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+@container (min-width: 1100px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr) var(--drawer-w);
+    align-items: start;
+  }
+}
+
+.main {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.aside {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.col {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.colTight {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.colEnd {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.muted {
+  margin: 0;
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-sm);
+}
+
+.error {
+  margin: 0;
+  color: var(--danger);
+  font-size: var(--fs-sm);
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.mono[data-sign="pos"] {
+  color: var(--ok);
+}
+
+.mono[data-sign="neg"] {
+  color: var(--danger);
+}
+
+.title {
+  display: inline-flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+
+.desc {
+  overflow-wrap: anywhere;
+}
+
+.toolbar {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.filter {
+  min-width: 0;
+  flex: 0 1 calc(var(--space-9) * 3);
+}
+
+.spacer {
+  flex: 1;
+}
+
+.notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--warn-bg);
+  font-size: var(--fs-sm);
+}
+
+.rows {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  flex-direction: column;
+  list-style: none;
+}
+
+.lot {
+  display: flex;
+  min-height: var(--target-min);
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--line);
+}
+
+.lot:first-child {
+  border-top: 0;
+}
+
+.actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.kv {
+  display: grid;
+  margin: 0;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--space-2) var(--space-4);
+}
+
+.kv dt {
+  color: var(--text-3);
+}
+
+.kv dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}

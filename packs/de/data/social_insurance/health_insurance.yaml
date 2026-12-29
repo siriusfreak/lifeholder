@@ -1,0 +1,54 @@
+# The German pack's social insurance parameters (ADR 0004 §3, ADR 0007 §3): the one home of the average
+# Zusatzbeitrag of the statutory health insurance (§242a SGB V), a rate per calendar year (a fraction of the
+# contribution base: 0.029 = 2.9 %). Payroll (the KV part of a Firmenzahler's joint KV/PV line,
+# internal/payroll/voluntary.go), the German tax system (R131/R132, internal/tax/params_payroll.go) and health
+# (the Zusatzbeitrag watch, packs/de/health/params.go) read it; each kept a copy before.
+#
+# A new year: add its entry when the BMG announces the average (Bundesanzeiger, by 1 November, §242a Abs. 2
+# SGB V), provisional from the BMG's press release, final from the announcement; bump `version`.
+# `verified: true` needs a URL, a `checked` day and a reviewer other than the author (ADR 0004 §10).
+catalog: social_insurance
+schema: 1
+version: 2026-12-25
+entries:
+  - key: kv.zusatz_average
+    valid_from: 2024-01-01
+    valid_to: 2024-12-31
+    rate: "0.017"
+    status: final
+    source:
+      label: Bekanntmachung des durchschnittlichen Zusatzbeitragssatzes 2024, BAnz AT 02.11.2023 (1,7 %)
+      url: https://www.bundesgesundheitsministerium.de/zusatzbeitragssatz
+      verified: false
+      checked: 2026-11-21
+  - key: kv.zusatz_average
+    valid_from: 2025-01-01
+    valid_to: 2025-12-31
+    rate: "0.025"
+    status: final
+    source:
+      label: Bekanntmachung des durchschnittlichen Zusatzbeitragssatzes 2025, BAnz AT 07.11.2024 B1 (2,5 %)
+      url: https://www.bundesgesundheitsministerium.de/zusatzbeitragssatz
+      verified: true
+      checked: 2026-11-22
+  - key: kv.zusatz_average
+    valid_from: 2026-01-01
+    valid_to: 2026-12-31
+    rate: "0.029"
+    status: final
+    source:
+      label: Bekanntmachung des durchschnittlichen Zusatzbeitragssatzes 2026, BAnz AT 10.11.2025 (2,9 %)
+      url: https://www.bundesgesundheitsministerium.de/zusatzbeitragssatz
+      verified: true
+      checked: 2026-11-22
+  - key: kv.zusatz_average
+    valid_from: 2027-01-01
+    valid_to: 2027-12-31
+    rate: "0.029"
+    status: provisional
+    source:
+      label: BMG, Pressemitteilung vom 30.10.2026 (durchschnittlicher Zusatzbeitragssatz 2027 unverändert 2,9 %)
+      url: https://www.bundesgesundheitsministerium.de/zusatzbeitragssatz
+      verified: false
+      checked: 2026-11-21
+    note: the Bundesanzeiger announcement of the 2027 average is not recorded yet [V]

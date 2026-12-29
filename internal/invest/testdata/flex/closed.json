@@ -1,0 +1,55 @@
+[
+ {
+  "AccountRef": "U7000001",
+  "From": "2026-11-20T00:00:00Z",
+  "To": "2026-11-20T00:00:00Z",
+  "Instruments": {
+   "IE00BK5BQT80": {
+    "ISIN": "IE00BK5BQT80",
+    "Symbol": "VWCE",
+    "Name": "VANGUARD FTSE ALL-WORLD ACC",
+    "Currency": "EUR",
+    "Kind": "etf"
+   }
+  },
+  "Events": null,
+  "Prices": [
+   {
+    "ISIN": "IE00BK5BQT80",
+    "AsOf": "2026-11-20T00:00:00Z",
+    "PriceEUR": "105"
+   }
+  ],
+  "Holdings": {
+   "Day": "2026-11-20T00:00:00Z",
+   "Positions": {
+    "IE00BK5BQT80": {
+     "ISIN": "IE00BK5BQT80",
+     "Quantity": "2",
+     "Currency": "EUR",
+     "FX": "1",
+     "MarkPrice": "105",
+     "CostMoney": "201",
+     "CostPrice": "0",
+     "OpenDate": "0001-01-01T00:00:00Z",
+     "Description": "VANGUARD FTSE ALL-WORLD ACC"
+    }
+   },
+   "Unreadable": false
+  },
+  "Trades": {
+   "read": 0,
+   "skipped": 0
+  },
+  "Cash": {
+   "read": 0,
+   "skipped": 0
+  },
+  "Corporate": {
+   "read": 0,
+   "skipped": 0
+  },
+  "Positions": 1,
+  "UnreadablePositions": 0
+ }
+]

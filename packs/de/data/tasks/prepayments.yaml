@@ -1,0 +1,27 @@
+# The German pack's prepayment notices (internal/tasks/docplan.go): a Vorauszahlungsbescheid sets the
+# Einkommensteuer-Vorauszahlungen (§37 EStG), due 10.3., 10.6., 10.9., 10.12., moved off weekends and the Land's
+# holidays (§108 Abs. 3 AO). An Einkommensteuerbescheid that only mentions the prepayments already paid (in the
+# Abrechnung) is no such notice. Patterns are RE2, case-insensitive.
+catalog: tasks.prepayments
+schema: 1
+version: 2026-12-27
+entries:
+  - key: einkommensteuer
+    issuer: finanzamt
+    head: vorauszahlung
+    notice: vorauszahlungsbescheid
+    text: vorauszahlung
+    # A notice that sets the prepayments to nothing («Vorauszahlungen ... auf 0 € festgesetzt», «keine Vorauszahlungen»).
+    zero: '(?s)(keine vorauszahlungen|vorauszahlungen[^.]{0,80}?\bauf 0(,00)? ?(€|eur))'
+    # A due day as the notice prints it («10.03.», with or without the year): groups month and year.
+    due: '\b10\.(03|06|09|12)\.(20[0-9]{2})?'
+    days: ["03-10", "06-10", "09-10", "12-10"]
+    title:
+      en: 'Pay the Einkommensteuer-Vorauszahlung (§37 EStG): {name}'
+      ru: 'Оплатить Einkommensteuer-Vorauszahlung (§37 EStG): {name}'
+      de: 'Einkommensteuer-Vorauszahlung zahlen (§37 EStG): {name}'
+    notes:
+      en: 'Amount and the Finanzamt''s account are on the Vorauszahlungsbescheid. Due 10.3., 10.6., 10.9., 10.12.'
+      ru: 'Сумма и счёт Finanzamt — в Vorauszahlungsbescheid. Сроки: 10.3., 10.6., 10.9., 10.12.'
+      de: 'Betrag und Konto des Finanzamts stehen im Vorauszahlungsbescheid. Fällig am 10.3., 10.6., 10.9., 10.12.'
+    source: {label: '§ 37 Abs. 1 EStG; § 108 Abs. 3 AO', url: 'https://www.gesetze-im-internet.de/estg/__37.html', verified: false, checked: 2026-11-21}

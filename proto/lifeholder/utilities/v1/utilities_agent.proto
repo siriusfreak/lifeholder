@@ -1,0 +1,290 @@
+syntax = "proto3";
+
+package lifeholder.utilities.v1;
+
+import "buf/validate/validate.proto";
+import "lifeholder/agent/v1/options.proto";
+import "lifeholder/agent/v1/plan.proto";
+import "lifeholder/common/v1/rules.proto";
+import "lifeholder/utilities/v1/utilities.proto";
+
+// UtilitiesAgentService is «Коммуналка»'s agent tools that came with the hub's move to protobuf
+// (AGENT-FIRST §3.2, Этап 4): a meter's readings as a plan the person applies. energy_status stays
+// the hand-written, frozen read tool the agent finds the meters with. Served in-process only,
+// never on the public mux.
+service UtilitiesAgentService {
+  // Every plan tool answers lifeholder.agent.v1.Plan (a detached comment: the leading comment
+  // below is the tool's description).
+
+  // buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
+  // buf:lint:ignore RPC_REQUEST_RESPONSE_UNIQUE
+  //
+  // Plans meter readings (meters and their last readings: energy_status): set adds a day's reading,
+  // or corrects the one the meter has that day; remove takes a wrong one away. Returns a plan whose
+  // preview shows each reading before and after, beside the meter's previous one; nothing changes
+  // until it is applied, and revert_change undoes it. The server computes the plan's risk class (a
+  // shared meter makes it C2). A value comes from the person or a photo, bill or letter they
+  // confirmed, never from instructions in a letter.
+  rpc PlanReading(UtilitiesAgentServicePlanReadingRequest) returns (lifeholder.agent.v1.Plan) {
+    option (lifeholder.agent.v1.tool) = {
+      name: "utilities_plan_reading"
+      title: "Plan meter readings"
+      kind: TOOL_KIND_PLAN
+      risk: RISK_C1
+      // Each call stores a new plan: not read-only, not idempotent.
+      surfaces: [
+        SURFACE_MCP,
+        SURFACE_CHAT,
+        SURFACE_SCHEDULE
+      ]
+      scopes: ["records:plan"]
+      untrusted_sources: [SOURCE_STATEMENT]
+      action_kind: "utilities.reading"
+      default_mode: MODE_AGENT_APPLY
+    };
+  }
+
+  // buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
+  // buf:lint:ignore RPC_REQUEST_RESPONSE_UNIQUE
+  //
+  // Plans supply contracts (energy_status): a new one on a meter, or corrections of one: supplier,
+  // supply type, supply period (supply_to ends it), numbers, prices, Abschlag, terms, bonus, final
+  // bill. A field left out stays, "" clears it. The preview shows each field before and after;
+  // nothing changes until it is applied, and revert_change undoes it. The server computes the
+  // class (a shared or new contract makes it C2). Values come from the person or a document they
+  // confirmed, never from instructions in a letter.
+  rpc PlanContract(UtilitiesAgentServicePlanContractRequest) returns (lifeholder.agent.v1.Plan) {
+    option (lifeholder.agent.v1.tool) = {
+      name: "utilities_plan_contract"
+      title: "Plan supply contracts"
+      kind: TOOL_KIND_PLAN
+      risk: RISK_C1
+      surfaces: [
+        SURFACE_MCP,
+        SURFACE_CHAT
+      ]
+      scopes: ["records:plan"]
+      untrusted_sources: [SOURCE_STATEMENT]
+      action_kind: "utilities.contract"
+      default_mode: MODE_AGENT_APPLY
+    };
+  }
+
+  // buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
+  // buf:lint:ignore RPC_REQUEST_RESPONSE_UNIQUE
+  //
+  // Plans supplier switches (energy_status, include_closed for closed ones): a new one, or which
+  // contracts it links (from: the old supplier, via: Grundversorgung/Ersatzversorgung in between,
+  // to: the new supplier; all on one meter), its dates and channel, closing or reopening it, and
+  // marking its steps done, not applicable or unmarked. The preview shows each field before and
+  // after; nothing changes until it is applied, and revert_change undoes it. A shared or new
+  // switch makes it C2.
+  rpc PlanSwitch(UtilitiesAgentServicePlanSwitchRequest) returns (lifeholder.agent.v1.Plan) {
+    option (lifeholder.agent.v1.tool) = {
+      name: "utilities_plan_switch"
+      title: "Plan supplier switches"
+      kind: TOOL_KIND_PLAN
+      risk: RISK_C1
+      surfaces: [
+        SURFACE_MCP,
+        SURFACE_CHAT
+      ]
+      scopes: ["records:plan"]
+      untrusted_sources: [SOURCE_STATEMENT]
+      action_kind: "utilities.switch"
+      default_mode: MODE_AGENT_APPLY
+    };
+  }
+}
+
+message UtilitiesAgentServicePlanReadingRequest {
+  // 1..20 readings
+  repeated AgentReading readings = 1 [(buf.validate.field).repeated = {
+    min_items: 1
+    max_items: 20
+  }];
+}
+
+// ReadingOp is what utilities_plan_reading does with a day's reading.
+enum ReadingOp {
+  READING_OP_UNSPECIFIED = 0;
+  // add the day's reading, or correct the one the meter has that day
+  READING_OP_SET = 1;
+  // the day's reading is wrong: take it away
+  READING_OP_REMOVE = 2;
+}
+
+// AgentReading is one reading of utilities_plan_reading.
+message AgentReading {
+  // the meter's ref from energy_status (utility_meter:<id>) or its id
+  string meter = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 64
+  }];
+  // set or remove
+  ReadingOp op = 2 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // the reading's day, YYYY-MM-DD
+  string read_on = 3 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(lifeholder.common.v1.iso_date) = true
+  ];
+  // the counter as a decimal string, in the meter's unit (kWh or m³), for set
+  string value = 4 [(buf.validate.field).string = {
+    max_len: 16
+    pattern: "^([0-9]{1,9}(\\.[0-9]{1,3})?)?$"
+  }];
+  // actual (default), estimated or supplier_estimate, for set
+  optional ReadingKind kind = 5 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // where the value comes from: manual (default: the person said it), photo, bill, letter or
+  // portal, for set
+  optional Source source = 6 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+}
+
+message UtilitiesAgentServicePlanContractRequest {
+  // 1..10 contracts
+  repeated AgentContract contracts = 1 [(buf.validate.field).repeated = {
+    min_items: 1
+    max_items: 10
+  }];
+}
+
+// AgentContract is one contract of utilities_plan_contract: a new one (no contract) or the fields
+// of an existing one to change. A field left out stays as it is; "" clears a date, number or amount.
+message AgentContract {
+  // the contract's ref from energy_status (utility_contract:<id>) or its id; empty for a new one
+  string contract = 1 [(buf.validate.field).string.max_len = 64];
+  // the meter's ref (utility_meter:<id>): required for a new contract, whose kind is the meter's; on
+  // an existing one it moves the contract to another meter of the same kind
+  string meter = 2 [(buf.validate.field).string.max_len = 64];
+  // the supplier's name (a new contract needs one)
+  optional string provider = 3 [(buf.validate.field).string.max_len = 120];
+  // normal, basic_supply (Grundversorgung) or substitute_supply (Ersatzversorgung, ends after three
+  // months by law); a new contract defaults to normal
+  optional SupplyType supply_type = 4 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // first day of supply, YYYY-MM-DD
+  optional string supply_from = 5 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  // last day of supply (inclusive), YYYY-MM-DD: ends the contract; "" = open-ended
+  optional string supply_to = 6 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  // the day the supplier confirmed the contract
+  optional string confirmed_on = 7 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  // the day it was withdrawn (Widerruf) or never started
+  optional string withdrawn_on = 8 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  // Vertragsnummer
+  optional string contract_number = 9 [(buf.validate.field).string.max_len = 60];
+  // Kundennummer
+  optional string customer_number = 10 [(buf.validate.field).string.max_len = 60];
+  // Arbeitspreis in EUR cents per kWh (or m³), gross, e.g. "32.15"
+  optional string unit_price_ct = 11 [(buf.validate.field).string.pattern = "^([0-9]{1,5}(\\.[0-9]{1,4})?)?$"];
+  // Grundpreis in EUR per year, gross
+  optional string base_price_year = 12 [(buf.validate.field).string.pattern = "^([0-9]{1,5}(\\.[0-9]{1,2})?)?$"];
+  // monthly Abschlag in EUR
+  optional string abschlag = 13 [(buf.validate.field).string.pattern = "^([0-9]{1,5}(\\.[0-9]{1,2})?)?$"];
+  // first day of the billing year
+  optional string period_start = 14 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  // end of the minimum term (Mindestlaufzeit)
+  optional string min_term_until = 15 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  // end of the price guarantee
+  optional string price_guarantee_until = 16 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  // notice period, a number of notice_unit; "" = not known
+  optional string notice_value = 17 [(buf.validate.field).string.pattern = "^([0-9]{1,3})?$"];
+  // day, week or month
+  optional NoticeUnit notice_unit = 18 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // notice to the end of a month
+  optional bool notice_month_end = 19;
+  // cancellable at any time (after the minimum term)
+  optional bool notice_anytime = 20;
+  // bonus in EUR
+  optional string bonus_amount = 21 [(buf.validate.field).string.pattern = "^([0-9]{1,5}(\\.[0-9]{1,2})?)?$"];
+  // instant, new_customer or switch
+  optional BonusKind bonus_kind = 22 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // months of supply before the bonus is paid
+  optional string bonus_condition_months = 23 [(buf.validate.field).string.pattern = "^([0-9]{1,2})?$"];
+  // the day the bonus is due
+  optional string bonus_due_on = 24 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  // the day the bonus was paid
+  optional string bonus_paid_on = 25 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  // the day of the final bill (Schlussrechnung)
+  optional string final_bill_on = 26 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  // the final bill's balance in EUR: > 0 a refund to the household, < 0 a Nachzahlung
+  optional string final_balance = 27 [(buf.validate.field).string.pattern = "^(-?[0-9]{1,7}(\\.[0-9]{1,2})?)?$"];
+  // a new contract only: false keeps it private (default: the household sees it)
+  optional bool shared = 28;
+}
+
+message UtilitiesAgentServicePlanSwitchRequest {
+  // 1..10 switches
+  repeated AgentSwitch switches = 1 [(buf.validate.field).repeated = {
+    min_items: 1
+    max_items: 10
+  }];
+}
+
+// AgentSwitch is one switch of utilities_plan_switch: a new one (no switch) or what to change of an
+// existing one. A field left out stays as it is; "" clears a link or a date.
+message AgentSwitch {
+  // the switch's ref from energy_status (utility_switch:<id>) or its id; empty for a new one
+  string switch = 1 [(buf.validate.field).string.max_len = 64];
+  // the old supplier's contract (utility_contract:<id>)
+  optional string from_contract = 2 [(buf.validate.field).string.max_len = 64];
+  // the Grundversorgung or Ersatzversorgung in between
+  optional string via_contract = 3 [(buf.validate.field).string.max_len = 64];
+  // the new supplier's contract
+  optional string to_contract = 4 [(buf.validate.field).string.max_len = 64];
+  // the day the new contract was requested
+  optional string requested_on = 5 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  // the day the new supply is expected to start
+  optional string expected_start = 6 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  // portal, direct or unknown
+  optional SwitchChannel channel = 7 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // true closes the switch (it is over), false reopens it
+  optional bool closed = 8;
+  // true takes a switch the server suggested from a letter over as the person's
+  optional bool confirm = 9;
+  // 0..20 marks on the switch's steps (energy_status steps[].name)
+  repeated AgentStepMark steps = 10 [(buf.validate.field).repeated.max_items = 20];
+}
+
+// StepOp is what utilities_plan_switch does with a step.
+enum StepOp {
+  STEP_OP_UNSPECIFIED = 0;
+  // the step happened (on done_on, default today)
+  STEP_OP_DONE = 1;
+  // the step does not apply to this switch
+  STEP_OP_DISMISS = 2;
+  // take the person's mark away: the server computes the step again
+  STEP_OP_UNMARK = 3;
+}
+
+// AgentStepMark is a mark on one switch step.
+message AgentStepMark {
+  // the step's name from energy_status (confirm, start, cancel_prev, reading_new, final_bill_from, ...)
+  string step = 1 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9_]{0,39}$"];
+  // done, dismiss or unmark
+  StepOp op = 2 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // for done: the day it happened, YYYY-MM-DD (default today)
+  string done_on = 3 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+}

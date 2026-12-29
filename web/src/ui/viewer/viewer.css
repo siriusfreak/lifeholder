@@ -1,0 +1,286 @@
+/* Document viewer (ui/viewer). Tokens only. The .pv-text rules follow pdf.js's own text layer CSS
+   (web/pdf_viewer.css): transparent, selectable text over the canvas, sized by
+   --total-scale-factor. */
+
+.pv {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+}
+.pv.pv-is-full {
+  border-radius: 0;
+  border: 0;
+}
+.pv.pv-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+}
+
+.pv-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-sunken);
+}
+.pv-tool {
+  min-width: 32px;
+  font-size: 16px;
+}
+.pv-tool[aria-pressed="true"] {
+  background: var(--accent-soft);
+  border-color: var(--accent-soft-border);
+  color: var(--accent);
+}
+.pv-pages,
+.pv-zoom,
+.pv-find,
+.pv-tail {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.pv-tail {
+  margin-left: auto;
+}
+.pv-page-input {
+  width: 3.4em;
+  text-align: center;
+  padding-inline: 4px;
+}
+.pv-pages-total,
+.pv-zoom-pct {
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.pv-zoom-pct {
+  min-width: 3.2em;
+  text-align: center;
+}
+.pv-find input {
+  width: 180px;
+}
+.pv-find-status {
+  white-space: nowrap;
+}
+
+.pv-body {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+  position: relative;
+}
+.pv-scroll {
+  flex: 1;
+  overflow: auto;
+  padding: 16px;
+  background: var(--surface-muted);
+  min-height: 0;
+  touch-action: pan-x pan-y;
+  overscroll-behavior: contain;
+}
+.pv-scroll.pv-grabbing {
+  cursor: grabbing;
+  user-select: none;
+}
+.pv-stage {
+  margin: 0 auto;
+  width: max-content;
+  transform-origin: 50% 0;
+}
+.pv-msg {
+  margin: 40px auto;
+  max-width: 420px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.pv-page {
+  position: relative;
+  background: #fff;
+  box-shadow: var(--shadow-pop);
+  margin: 0 auto;
+  --scale-round-x: 1px;
+  --scale-round-y: 1px;
+}
+.pv-canvas-holder,
+.pv-canvas {
+  display: block;
+}
+
+.pv-text {
+  color-scheme: only light;
+  position: absolute;
+  text-align: initial;
+  inset: 0;
+  overflow: clip;
+  opacity: 1;
+  line-height: 1;
+  letter-spacing: normal;
+  word-spacing: normal;
+  text-size-adjust: none;
+  forced-color-adjust: none;
+  transform-origin: 0 0;
+  caret-color: CanvasText;
+  z-index: 0;
+  --min-font-size: 1;
+  --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
+  --min-font-size-inv: calc(1 / var(--min-font-size));
+}
+.pv-text :is(span, br) {
+  color: transparent;
+  position: absolute;
+  white-space: pre;
+  cursor: text;
+  transform-origin: 0% 0%;
+  user-select: text;
+}
+.pv-text > :not(.markedContent),
+.pv-text .markedContent span:not(.markedContent) {
+  z-index: 1;
+  --font-height: 0;
+  font-size: calc(var(--text-scale-factor) * var(--font-height));
+  --scale-x: 1;
+  --rotate: 0deg;
+  transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv));
+}
+.pv-text .markedContent {
+  display: contents;
+}
+.pv-text ::selection {
+  background: color-mix(in srgb, AccentColor, transparent 50%);
+  color: transparent;
+}
+.pv-text[data-main-rotation="90"] {
+  transform: rotate(90deg) translateY(-100%);
+}
+.pv-text[data-main-rotation="180"] {
+  transform: rotate(180deg) translate(-100%, -100%);
+}
+.pv-text[data-main-rotation="270"] {
+  transform: rotate(270deg) translateX(-100%);
+}
+.pv-text mark.pv-hit {
+  color: transparent;
+  background: rgb(255 200 0 / 0.45);
+  border-radius: 2px;
+  position: static;
+}
+.pv-text mark.pv-hit.sel {
+  background: rgb(255 120 0 / 0.6);
+  outline: 2px solid rgb(255 120 0 / 0.8);
+}
+
+.pv-thumbs {
+  width: 124px;
+  flex: none;
+  overflow-y: auto;
+  border-right: 1px solid var(--border);
+  padding: 10px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: var(--surface-sunken);
+}
+.pv-thumb {
+  border: 2px solid transparent;
+  border-radius: var(--radius-sm);
+  background: none;
+  padding: 2px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+.pv-thumb[aria-current="page"] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.pv-thumb-img {
+  display: block;
+  min-height: 120px;
+  width: 96px;
+  background: #fff;
+  box-shadow: var(--shadow-pop);
+}
+.pv-thumb-img canvas {
+  display: block;
+}
+
+.pv-image-stage {
+  position: relative;
+}
+.pv-image {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  max-width: none;
+  user-select: none;
+  background: #fff;
+  box-shadow: var(--shadow-pop);
+}
+
+.pv-text-scroll {
+  background: var(--surface);
+}
+.pv-plain {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.pv-toast {
+  position: absolute;
+  right: 16px;
+  margin-top: 52px;
+  z-index: 5;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--text);
+  color: var(--surface);
+  font-size: 13px;
+}
+
+/* Phones: the toolbar wraps into two rows, the find field takes a row of its own; thumbnails
+   would eat the screen, so the page fills it. */
+@media (max-width: 640px) {
+  .pv-toolbar {
+    gap: 4px;
+    padding: 4px 6px;
+  }
+  .pv-find {
+    order: 10;
+    flex: 1 1 100%;
+  }
+  .pv-find input {
+    flex: 1;
+    width: auto;
+  }
+  .pv-thumbs {
+    display: none;
+  }
+  .pv-scroll {
+    padding: 8px;
+  }
+  .pv-zoom [data-testid="viewer-fit-page"] {
+    display: none;
+  }
+}

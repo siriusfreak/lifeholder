@@ -1,0 +1,34 @@
+# The PayPal «Aktivitäten» download as a statement format of the paypal plugin (roadmap X7), in the
+# schema of the packs' statement profiles (packs/de/data/finance/bank_csv.yaml explains every field).
+# Moved unchanged from the German pack's profiles, where it was the entry «paypal» with the finish
+# step «paypal»: that step is the plugin's Go code now (finish.go).
+catalog: bank_csv
+schema: 1
+version: 2026-12-27
+source: {label: "lifeholder maintainers: the issuers' current export layouts (research banks.md)"}
+entries:
+  # The «Aktivitäten» download, German layout. Memo lines (an authorisation, a hold) are no
+  # bookings; a booking in another currency than the account's is left out by the finish step.
+  - key: paypal
+    bank: PayPal
+    separators: [","]
+    decimal: auto
+    kind: wallet
+    account_prefix: "paypal:"
+    dates: [DD.MM.YYYY, DD.MM.YY]
+    signatures: [[Datum, Uhrzeit, Zeitzone, Name, Typ, Status, Währung, Netto, Transaktionscode]]
+    columns:
+      booking: [Datum]
+      counterparty: [Name]
+      booking_text: [Typ]
+      status: [Status]
+      currency: [Währung]
+      amount: [Netto, Brutto]
+      reference: [Transaktionscode]
+      related: [Zugehöriger Transaktionscode]
+      purpose: [Artikelbezeichnung, Betreff, Hinweis]
+      impact: [Auswirkung auf Guthaben]
+      email_from: [Absender E-Mail-Adresse]
+      email_to: [Empfänger E-Mail-Adresse]
+    booked: [Abgeschlossen]
+    skip_rows: {column: impact, values: [Memo]}

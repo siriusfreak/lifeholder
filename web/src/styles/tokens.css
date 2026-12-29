@@ -1,0 +1,596 @@
+/*
+ * Design tokens v2, ported from the v2 design system (the visual source of truth; its colour
+ * values are the ones tokens.test.ts checks against WCAG AA).
+ * Components only use these variables, so the dark theme is a token swap and never a second set of
+ * component rules. A [data-theme] wrapper re-themes its subtree, [data-density] sets the row and
+ * control heights. The v1 names the stylesheets still use are aliases at the end of this file.
+ * Fonts are self-hosted from /fonts (OFL, see public/fonts/LICENSE-*.txt): a private app must not
+ * call Google Fonts on every page load, and a private network may have no route to them.
+ */
+
+@font-face {
+  font-family: Inter;
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("/fonts/inter-cyrillic-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: Inter;
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("/fonts/inter-latin-wght-normal.woff2") format("woff2-variations");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url("/fonts/ibm-plex-mono-cyrillic-400-normal.woff2") format("woff2");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url("/fonts/ibm-plex-mono-latin-400-normal.woff2") format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 500;
+  src: url("/fonts/ibm-plex-mono-cyrillic-500-normal.woff2") format("woff2");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 500;
+  src: url("/fonts/ibm-plex-mono-latin-500-normal.woff2") format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+
+  /* surfaces */
+  --canvas: #f4f3ef;
+  --sidebar: #ecebe6;
+  --surface: #ffffff;
+  --surface-2: #f8f7f4;
+  --surface-3: #efeee9;
+  --hover: #f3f2ee;
+  --selected: #e9f2f1;
+
+  /* lines */
+  --line: #e6e4dd;
+  --line-strong: #d6d3cb;
+  --field-border: #86837c;
+  --icon-faint: #86837c;
+
+  /* text, strongest first; every tier passes 4.5:1 on every surface */
+  --text: #17181a;
+  --text-2: #45484d;
+  --text-3: #5d6065;
+  --text-4: #66696e;
+
+  /* accent (teal) */
+  --accent: #0b5552;
+  --accent-solid: #0b5552;
+  --accent-hover: #073b39;
+  --accent-soft: #e4efee;
+  --on-accent: #ffffff;
+
+  /* inverse: toast, bulk bar, offline banner */
+  --inverse-bg: #1f2524;
+  --inverse-text: #f2f3f1;
+  --inverse-2: #b9bfbc;
+  --inverse-accent: #8fd3cc;
+  --inverse-btn: #343b3a;
+
+  /* semantic status: text colour, its background, the dot (non-text, 3:1) */
+  --ok: #2f6b4a;
+  --ok-bg: #e8f1eb;
+  --ok-dot: #3d8a5e;
+  --warn: #87510e;
+  --warn-bg: #f8eedd;
+  --warn-dot: #c27a2c;
+  --danger: #9b3326;
+  --danger-bg: #f8e6e2;
+  --danger-dot: #c0503f;
+  --danger-solid: #a8382a;
+  --on-danger: #ffffff;
+  --info: #2f4f7a;
+  --info-bg: #e8edf5;
+  --info-dot: #5c7fae;
+  --private: #5a4a7e;
+  --private-bg: #eeebf4;
+  --private-dot: #7d6ca8;
+  --agent: #8a3767;
+  --agent-bg: #f6e8f0;
+  --agent-dot: #b0508a;
+  --neutral-bg: #efeee9;
+  --positive: #1f6b43;
+  --diff-old-bg: #fbefec;
+  --diff-new-bg: #ebf4ee;
+
+  /* chart series */
+  --series-1: #0b5552;
+  --series-2: #3e8c87;
+  --series-3: #c27a2c;
+  --series-4: #7a93b8;
+  --series-5: #c9c6bc;
+
+  /* elevation and focus */
+  --shadow-1: 0 1px 2px rgba(23, 24, 26, 0.04), 0 0 0 1px rgba(23, 24, 26, 0.05);
+  --shadow-2: 0 2px 8px rgba(23, 24, 26, 0.06), 0 0 0 1px rgba(23, 24, 26, 0.05);
+  --shadow-pop: 0 8px 24px rgba(23, 24, 26, 0.14), 0 0 0 1px rgba(23, 24, 26, 0.06);
+  --shadow-drawer: -1px 0 0 rgba(23, 24, 26, 0.06), -12px 0 32px rgba(23, 24, 26, 0.07);
+  --shadow-sheet: 0 -8px 30px rgba(23, 24, 26, 0.16);
+  --scrim: rgba(20, 22, 22, 0.36);
+  --focus: 0 0 0 2px var(--surface), 0 0 0 4px #0b5552;
+  --skel-a: #ecebe6;
+  --skel-b: #f6f5f1;
+
+  /* v1 status borders the mockups dropped: 25-30% of the dot over its background */
+  --amber-border: #ead1b1;
+  --red-border: #eac0b9;
+  --blue-border: #c5d2e3;
+  --accent-soft-border: #bdd3d2;
+  /* The page a mail's HTML is shown on (inbox MailBody): light in both themes, as mail is
+     designed for one. */
+  --mail-paper: #ffffff;
+}
+
+/* Dark theme: the system preference unless the user forced light, or an explicit choice (also on a
+   wrapper). The two blocks are the same; tokens.test.ts checks that. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+
+    /* surfaces */
+    --canvas: #111313;
+    --sidebar: #0c0e0e;
+    --surface: #1a1d1d;
+    --surface-2: #161919;
+    --surface-3: #262a29;
+    --hover: #202423;
+    --selected: #152a28;
+
+    /* lines */
+    --line: #2a2e2d;
+    --line-strong: #3a3f3e;
+    --field-border: #737977;
+    --icon-faint: #7a807e;
+
+    /* text, strongest first; every tier passes 4.5:1 on every surface */
+    --text: #ecedeb;
+    --text-2: #c3c7c4;
+    --text-3: #9a9f9c;
+    --text-4: #929794;
+
+    /* accent (teal) */
+    --accent: #5bb3ac;
+    --accent-solid: #5bb3ac;
+    --accent-hover: #7cc8c1;
+    --accent-soft: #163331;
+    --on-accent: #08201e;
+
+    /* inverse: toast, bulk bar, offline banner */
+    --inverse-bg: #2c3332;
+    --inverse-text: #ecedeb;
+    --inverse-2: #b3b9b6;
+    --inverse-accent: #8fd3cc;
+    --inverse-btn: #3d4544;
+
+    /* semantic status: text colour, its background, the dot (non-text, 3:1) */
+    --ok: #82c99f;
+    --ok-bg: #17281e;
+    --ok-dot: #4caf72;
+    --warn: #e8b06b;
+    --warn-bg: #2d2213;
+    --warn-dot: #d99343;
+    --danger: #f09d90;
+    --danger-bg: #341b17;
+    --danger-dot: #d9675a;
+    --danger-solid: #f09d90;
+    --on-danger: #2a0f0b;
+    --info: #a2bde3;
+    --info-bg: #17223a;
+    --info-dot: #7d9fd0;
+    --private: #bcaee3;
+    --private-bg: #241f33;
+    --private-dot: #9a88cc;
+    --agent: #eba3cd;
+    --agent-bg: #321a29;
+    --agent-dot: #cc6fa5;
+    --neutral-bg: #262a29;
+    --positive: #74cf98;
+    --diff-old-bg: #2b1a17;
+    --diff-new-bg: #162a1f;
+
+    /* chart series */
+    --series-1: #4aa9a2;
+    --series-2: #7cc8c1;
+    --series-3: #d99343;
+    --series-4: #8fa8cc;
+    --series-5: #4f5452;
+
+    /* elevation and focus */
+    --shadow-1: 0 0 0 1px rgba(255, 255, 255, 0.05);
+    --shadow-2: 0 2px 8px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.06);
+    --shadow-pop: 0 8px 24px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.08);
+    --shadow-drawer: -1px 0 0 rgba(255, 255, 255, 0.06), -12px 0 32px rgba(0, 0, 0, 0.45);
+    --shadow-sheet: 0 -8px 30px rgba(0, 0, 0, 0.6);
+    --scrim: rgba(0, 0, 0, 0.6);
+    --focus: 0 0 0 2px var(--surface), 0 0 0 4px #5bb3ac;
+    --skel-a: #232726;
+    --skel-b: #2c302f;
+
+    /* v1 status borders the mockups dropped: 25-30% of the dot over its background */
+    --amber-border: #614421;
+    --red-border: #66322b;
+    --blue-border: #364867;
+    --accent-soft-border: #2b5956;
+    --mail-paper: #ffffff;
+  }
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* surfaces */
+  --canvas: #111313;
+  --sidebar: #0c0e0e;
+  --surface: #1a1d1d;
+  --surface-2: #161919;
+  --surface-3: #262a29;
+  --hover: #202423;
+  --selected: #152a28;
+
+  /* lines */
+  --line: #2a2e2d;
+  --line-strong: #3a3f3e;
+  --field-border: #737977;
+  --icon-faint: #7a807e;
+
+  /* text, strongest first; every tier passes 4.5:1 on every surface */
+  --text: #ecedeb;
+  --text-2: #c3c7c4;
+  --text-3: #9a9f9c;
+  --text-4: #929794;
+
+  /* accent (teal) */
+  --accent: #5bb3ac;
+  --accent-solid: #5bb3ac;
+  --accent-hover: #7cc8c1;
+  --accent-soft: #163331;
+  --on-accent: #08201e;
+
+  /* inverse: toast, bulk bar, offline banner */
+  --inverse-bg: #2c3332;
+  --inverse-text: #ecedeb;
+  --inverse-2: #b3b9b6;
+  --inverse-accent: #8fd3cc;
+  --inverse-btn: #3d4544;
+
+  /* semantic status: text colour, its background, the dot (non-text, 3:1) */
+  --ok: #82c99f;
+  --ok-bg: #17281e;
+  --ok-dot: #4caf72;
+  --warn: #e8b06b;
+  --warn-bg: #2d2213;
+  --warn-dot: #d99343;
+  --danger: #f09d90;
+  --danger-bg: #341b17;
+  --danger-dot: #d9675a;
+  --danger-solid: #f09d90;
+  --on-danger: #2a0f0b;
+  --info: #a2bde3;
+  --info-bg: #17223a;
+  --info-dot: #7d9fd0;
+  --private: #bcaee3;
+  --private-bg: #241f33;
+  --private-dot: #9a88cc;
+  --agent: #eba3cd;
+  --agent-bg: #321a29;
+  --agent-dot: #cc6fa5;
+  --neutral-bg: #262a29;
+  --positive: #74cf98;
+  --diff-old-bg: #2b1a17;
+  --diff-new-bg: #162a1f;
+
+  /* chart series */
+  --series-1: #4aa9a2;
+  --series-2: #7cc8c1;
+  --series-3: #d99343;
+  --series-4: #8fa8cc;
+  --series-5: #4f5452;
+
+  /* elevation and focus */
+  --shadow-1: 0 0 0 1px rgba(255, 255, 255, 0.05);
+  --shadow-2: 0 2px 8px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.06);
+  --shadow-pop: 0 8px 24px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.08);
+  --shadow-drawer: -1px 0 0 rgba(255, 255, 255, 0.06), -12px 0 32px rgba(0, 0, 0, 0.45);
+  --shadow-sheet: 0 -8px 30px rgba(0, 0, 0, 0.6);
+  --scrim: rgba(0, 0, 0, 0.6);
+  --focus: 0 0 0 2px var(--surface), 0 0 0 4px #5bb3ac;
+  --skel-a: #232726;
+  --skel-b: #2c302f;
+
+  /* v1 status borders the mockups dropped: 25-30% of the dot over its background */
+  --amber-border: #614421;
+  --red-border: #66322b;
+  --blue-border: #364867;
+  --accent-soft-border: #2b5956;
+  --mail-paper: #ffffff;
+}
+
+/* Non-colour tokens. */
+:root {
+  --font-sans: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  /* type scale: each size with its line height (always use both) */
+  --fs-xs: 11px; /* meta, kbd, counters; never body copy */
+  --lh-xs: 16px;
+  --fs-sm: 12px; /* labels, secondary lines, th */
+  --lh-sm: 16px;
+  --fs-base: 13px; /* default UI text, table cells */
+  --lh-base: 20px;
+  --fs-md: 14px; /* nav, tabs, row titles, mobile body */
+  --lh-md: 20px;
+  --fs-lg: 16px; /* card titles on mobile, inputs on touch */
+  --lh-lg: 24px;
+  --fs-xl: 20px; /* drawer title, mobile page title, KPI value */
+  --lh-xl: 28px;
+  --fs-2xl: 24px; /* page title */
+  --lh-2xl: 32px;
+  --fs-3xl: 28px; /* record amount in a drawer */
+  --lh-3xl: 36px;
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-semi: 600;
+  --fw-bold: 650;
+  /* letter spacing (ds.css): amounts and h2, page titles, large amounts and KPIs, the drawer's
+     record amount, small caps labels */
+  --tracking-tight: -0.01em;
+  --tracking-title: -0.015em;
+  --tracking-tighter: -0.02em;
+  --tracking-amount: -0.03em;
+  --tracking-caps: 0.04em;
+  /* a paragraph's line length */
+  --measure: 44ch;
+
+  /* spacing: 4-pt scale */
+  --space-0: 2px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 32px;
+  --space-8: 48px;
+  --space-9: 64px;
+
+  /* shape */
+  --radius-xs: 5px;
+  --radius-sm: 7px;
+  --radius: 9px;
+  --radius-card: 12px;
+  --radius-sheet: 20px;
+  --radius-pill: 999px;
+
+  /* layout */
+  --content-max: 1200px;
+  --sidebar-w: 232px;
+  --sidebar-width: var(--sidebar-w); /* v1 name */
+  --header-h: 56px;
+  --drawer-w: 440px;
+  --panel-w: 400px;
+  --target-min: 44px;
+
+  /* fixed sizes of the ui/ kit components (ds.css where it gives them); the kit stylesheets take
+     every length from a token, so a size the kit needs is named here */
+  --tab-h: 40px;
+  --tab-underline: 2px;
+  --pop-w-min: 220px;
+  --pop-w-max: 420px;
+  --pop-h-max: 520px;
+  --pop-h-viewport: 70vh; /* a popover's share of the viewport height */
+  --sheet-h-max: 80vh; /* a phone bottom sheet's */
+  --period-min-w: 10em; /* the period picker's label */
+  --showcase-w: 64rem; /* Storybook's showcase */
+  --showcase-col: 16rem;
+  --pop-w-help: 300px;
+  --pop-w-period: 296px;
+  --search-w-min: 120px;
+  --search-w: 140px;
+  --search-w-max: 360px;
+  --chip-w-max: 260px;
+  --mail-frame-h: min(75vh, 900px); /* a mail's HTML frame, which scrolls on its own */
+  --mail-frame-h-min: 200px;
+  --link-page-w: 640px;
+  /* kit v2 (ui/kit/), sizes from ds.css */
+  --field-h: 36px;
+  --money-h: 40px;
+  --textarea-h-min: 72px;
+  --chip-h: 22px;
+  --actor-ico: 16px;
+  --check-size: 18px;
+  --switch-w: 36px;
+  --switch-h: 20px;
+  --switch-knob: 16px;
+  --menu-item-h: 34px;
+  --cal-cell: 32px;
+  --dialog-w: 480px;
+  --dialog-w-sm: 400px;
+  --dialog-ico: 36px;
+  --toast-h: 48px;
+  --toast-w-max: 560px;
+  --tooltip-w-max: 280px;
+  --state-ico: 48px;
+  --state-ico-sm: 36px;
+  --skel-h: 12px;
+  --skel-h-title: 18px;
+  --skel-w-amt: 72px;
+  --skel-circle: 32px;
+  --diff-field-w: 96px;
+  --ring-w: 1.5px; /* a focused field's inner ring */
+  --ring-halo: 3px; /* and its soft halo */
+  --selected-bar: 3px; /* the accent edge of the active row of a list */
+  --logo: 26px;
+  --kbd-h: 18px;
+  --avatar: 30px;
+  --avatar-sm: 22px;
+  --palette-w: 680px;
+  --palette-input-h: 56px;
+  --palette-ico: 28px;
+  --palette-list-h: 520px;
+  --sheet-handle-w: 36px;
+  --sheet-handle-h: 5px;
+  --badge-h: 18px;
+  /* the shell (app/), sizes from ds.css: sidebar items, header search, phone bottom bar */
+  --nav-item-h: 36px;
+  --shell-search-w: 340px;
+  --bnav-h: 56px;
+  --bnav-plus-w: 48px;
+  --bnav-plus-h: 44px;
+  --bnav-ico: 22px;
+
+  /* breakpoints, for reference only (a custom property cannot be used in @media): write the px */
+  --bp-sm: 560px;
+  --bp-md: 760px;
+  --bp-lg: 1280px;
+
+  /* stacking order, lowest first; a scrim sits one below what it belongs to */
+  --z-base: 0;
+  --z-sticky: 10;
+  --z-header: 20;
+  --z-bulk: 30;
+  --z-scrim: 40;
+  --z-drawer: 41;
+  --z-popover: 50;
+  --z-dialog-scrim: 60;
+  --z-dialog: 61;
+  --z-toast: 70;
+  --z-tooltip: 80;
+
+  /* motion */
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --dur-fast: 120ms;
+  --dur: 200ms;
+
+  /* density: comfortable is the default */
+  --row-h: 44px;
+  --row-h-2: 52px;
+  --ctl-h: 32px;
+  --ctl-h-sm: 28px;
+  --cell-px: 12px;
+  --fs-cell: var(--fs-base);
+}
+[data-density="compact"] {
+  --row-h: 32px;
+  --row-h-2: 40px;
+  --ctl-h: 28px;
+  --ctl-h-sm: 24px;
+  --cell-px: 8px;
+}
+/* Touch: 44px targets whatever the density. */
+[data-touch] {
+  --row-h: 56px;
+  --row-h-2: 64px;
+  --ctl-h: 44px;
+  --ctl-h-sm: 44px;
+  --cell-px: 16px;
+  --field-h: 48px;
+  --money-h: 52px;
+  --menu-item-h: 44px;
+  --cal-cell: 44px;
+  --switch-w: 51px;
+  --switch-h: 31px;
+  --switch-knob: 27px;
+}
+@media (pointer: coarse) {
+  :root,
+  [data-density="compact"] {
+    --row-h: 56px;
+    --row-h-2: 64px;
+    --ctl-h: 44px;
+    --ctl-h-sm: 44px;
+    --cell-px: 16px;
+    --field-h: 48px;
+    --money-h: 52px;
+    --menu-item-h: 44px;
+    --cal-cell: 44px;
+    --switch-w: 51px;
+    --switch-h: 31px;
+    --switch-knob: 27px;
+  }
+}
+
+/* Tokens derived from the palette. They are declared on every themed element, not only on :root,
+   so a [data-theme] wrapper recolours them too (a var() resolves where it is declared). */
+:root,
+[data-theme] {
+  /* risk class, computed by the server: R/P neutral, C1 ok, C2 info, C3 danger outline, X solid */
+  --risk-neutral-bg: var(--neutral-bg);
+  --risk-neutral-fg: var(--text-2);
+  --risk-c1-bg: var(--ok-bg);
+  --risk-c1-fg: var(--ok);
+  --risk-c2-bg: var(--info-bg);
+  --risk-c2-fg: var(--info);
+  --risk-c3-bg: var(--surface);
+  --risk-c3-fg: var(--danger);
+  --risk-c3-border: var(--danger-dot);
+  --risk-x-bg: var(--danger-solid);
+  --risk-x-fg: var(--on-danger);
+
+  /* actor: who did it (a person, the second person of the household, an agent, a rule) */
+  --actor-human-bg: var(--accent-soft);
+  --actor-human-fg: var(--accent);
+  --actor-human-b-bg: var(--info-bg);
+  --actor-human-b-fg: var(--info);
+  --actor-agent-bg: var(--agent-bg);
+  --actor-agent-fg: var(--agent);
+  --actor-rule-bg: var(--neutral-bg);
+  --actor-rule-fg: var(--text-2);
+
+  /* v1 names, kept as aliases of the v2 palette until the stylesheets move to the v2 names */
+  --bg: var(--canvas);
+  --surface-sunken: var(--surface-2);
+  --surface-muted: var(--surface-3);
+  --surface-hover: var(--hover);
+  --seg-bg: var(--surface-3);
+  --row-selected: var(--selected);
+  --border: var(--line);
+  --border-strong: var(--line-strong);
+  --border-dashed: var(--line-strong);
+  --divider: var(--line);
+  --text-muted: var(--text-3);
+  --text-faint: var(--text-4);
+  --text-on-accent: var(--on-accent);
+  --amber-bg: var(--warn-bg);
+  --amber-text: var(--warn);
+  --red-bg: var(--danger-bg);
+  --red-text: var(--danger);
+  --blue-bg: var(--info-bg);
+  --blue-text: var(--info);
+  --shadow-seg: var(--shadow-1);
+  --focus-ring: var(--focus);
+}

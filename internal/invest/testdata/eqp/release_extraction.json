@@ -1,0 +1,47 @@
+{
+ "extraction": {
+  "Rows": [
+   {
+    "Kind": "vest",
+    "Date": "2026-03-16T00:00:00Z",
+    "ISIN": "{isin}",
+    "Name": "EXAMPLE WIDGETS INC",
+    "Plan": "",
+    "Quantity": "100",
+    "Price": "110",
+    "Currency": "USD",
+    "Amount": "11000",
+    "AmountEUR": null,
+    "Fee": "0",
+    "SourceID": "vest:pdf:00000000-0000-0000-0000-000000000000:v0",
+    "Raw": {
+     "date": "2026-03-16",
+     "price": "110.00",
+     "reference": "REL-0001",
+     "shares": "100"
+    }
+   },
+   {
+    "Kind": "vest",
+    "Date": "2026-09-01T00:00:00Z",
+    "ISIN": "{isin}",
+    "Name": "EXAMPLE WIDGETS INC",
+    "Plan": "",
+    "Quantity": "20",
+    "Price": "125",
+    "Currency": "USD",
+    "Amount": "2500",
+    "AmountEUR": null,
+    "Fee": "0",
+    "SourceID": "vest:pdf:00000000-0000-0000-0000-000000000000:v1",
+    "Raw": {
+     "date": "2026-09-01",
+     "price": "125.00",
+     "reference": "REL-0005",
+     "shares": "20"
+    }
+   }
+  ],
+  "Skipped": 0
+ }
+}

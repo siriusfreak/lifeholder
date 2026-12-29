@@ -1,0 +1,171 @@
+# lifeholder in Docker Compose. Credentials here are throwaway dev values; never reuse them for a
+# real install (override them in .env, see "app" below).
+#
+#   docker compose up -d db                      Postgres only (`make run-dev` adds minio by name)
+#   docker compose --profile app up -d --build   the app on http://localhost:8080, built from this checkout
+#   docker compose --profile demo up --build     a throwaway demo household on http://localhost:8088
+#                                                (DEMO_MEMBERS=1|2|3, default 2; see README "Quick start")
+#   --profile s3                                 MinIO, for BLOB_BACKEND=s3
+#   --profile embed                              CPU embeddings (TEI) for semantic search
+#
+# Without --build, compose reuses an existing lifeholder:local image (also what `make image-load`
+# builds), however old.
+#
+# Ports are bound to 127.0.0.1 only; put a TLS reverse proxy in front for anything else.
+name: lifeholder
+
+x-app-build: &app-build
+  context: .
+  args:
+    VERSION: compose
+
+# Wiring between the services. Values with ${...} come from the shell or from .env next to this
+# file; everything else the app reads (OIDC_*, SEAL_KEYS, HOUSEHOLD_MEMBERS, LLM keys, ...) goes into
+# configs/env/compose.env, see configs/env/platform.env.example for every variable. The values
+# below win over that file.
+x-app-env: &app-env
+  HTTP_ADDR: ":8080"
+  METRICS_ADDR: ":9090"
+  DATABASE_URL: postgres://lifeholder_app:${LIFEHOLDER_APP_PASSWORD:-app}@db:5432/lifeholder?sslmode=disable
+  MIGRATE_DATABASE_URL: postgres://lifeholder_owner:${LIFEHOLDER_OWNER_PASSWORD:-owner}@db:5432/lifeholder?sslmode=disable
+  SYSTEM_DATABASE_URL: postgres://lifeholder_system:${LIFEHOLDER_SYSTEM_PASSWORD:-system}@db:5432/lifeholder?sslmode=disable
+  # Files on a volume instead of S3 (BLOB_BACKEND=fs). For MinIO: BLOB_BACKEND=s3 in .env or the
+  # shell (this value wins over compose.env), the S3_* variables in compose.env, --profile s3.
+  BLOB_BACKEND: ${BLOB_BACKEND:-fs}
+  BLOB_FS_DIR: /var/lib/lifeholder/blobs
+
+services:
+  # Named on the command line (`docker compose up -d db`, make run-dev) or pulled in by the app; not
+  # part of the demo, which has its own throwaway database.
+  db:
+    profiles: ["app", "db"]
+    image: pgvector/pgvector:0.8.7-pg18
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: lifeholder
+      # The four roles of deploy/db-init.sql; it runs once, on an empty data volume.
+      LIFEHOLDER_OWNER_PASSWORD: ${LIFEHOLDER_OWNER_PASSWORD:-owner}
+      LIFEHOLDER_APP_PASSWORD: ${LIFEHOLDER_APP_PASSWORD:-app}
+      LIFEHOLDER_SYSTEM_PASSWORD: ${LIFEHOLDER_SYSTEM_PASSWORD:-system}
+      LIFEHOLDER_BACKUP_PASSWORD: ${LIFEHOLDER_BACKUP_PASSWORD:-backup}
+    ports: ["127.0.0.1:5432:5432"]
+    volumes:
+      - ./deploy/db-init.sql:/docker-entrypoint-initdb.d/10-db-init.sql:ro
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      # TCP, not the socket: during the init scripts the server listens on the socket only, so the
+      # check passes once the roles exist.
+      test: ["CMD-SHELL", "pg_isready -U postgres -d lifeholder -h 127.0.0.1"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # Upstream minio/minio images are no longer published on Docker Hub/Quay; Chainguard's build is
+  # the freely pullable one (only :latest is free).
+  minio:
+    profiles: ["s3"]
+    image: chainguard/minio:latest
+    command: ["server", "/data", "--console-address", ":9001"]
+    user: "0:0" # named volume is root-owned on first start; dev only
+    environment:
+      MINIO_ROOT_USER: lifeholder
+      MINIO_ROOT_PASSWORD: lifeholder-dev
+    ports: ["127.0.0.1:9000:9000", "127.0.0.1:9001:9001"]
+    volumes:
+      - minio-data:/data
+
+  # Optional CPU embeddings (bge-m3, 1024-d): `docker compose --profile embed up -d tei`.
+  # First start downloads ~2 GB of weights into the tei-data volume. From the host:
+  # EMBED_URL=http://localhost:8081; from the app container: EMBED_URL=http://tei (compose.env).
+  tei:
+    profiles: ["embed"]
+    image: ghcr.io/huggingface/text-embeddings-inference:cpu-1.9.4
+    command: ["--model-id", "BAAI/bge-m3", "--port", "80"]
+    ports: ["127.0.0.1:8081:80"]
+    volumes:
+      - tei-data:/data
+
+  # The app, built from this checkout. Needs at least the sign-in (AUTH_MODE=login with OIDC_*),
+  # SEAL_KEYS/SEAL_ACTIVE_KEY and HOUSEHOLD_MEMBERS in configs/env/compose.env. Migrations run at
+  # start.
+  app:
+    profiles: ["app"]
+    build: *app-build
+    image: lifeholder:local
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - path: configs/env/compose.env
+        required: false
+    environment:
+      <<: *app-env
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://localhost:8080}
+      AUTH_MODE: ${AUTH_MODE:-login}
+    ports: ["127.0.0.1:8080:8080"]
+    volumes:
+      - blob-data:/var/lib/lifeholder
+    restart: unless-stopped
+
+  # The demo: a synthetic household (`lifeholder seed-demo`: invented people, bookings, documents,
+  # contracts, tasks and a tax year) in its own database, files and database on tmpfs, so every
+  # start begins fresh. AUTH_MODE=demo: a page lists the members and signs in as the one picked,
+  # without a password; a banner says demo mode on every page. LLM_PRIMARY_PROVIDER=fake: a
+  # scripted model answers instead of a real one, no LLM call leaves the machine. DEMO_MEMBERS (1 to 3,
+  # default 2) sets the household's size. Never expose it beyond localhost.
+  demo:
+    profiles: ["demo"]
+    build: *app-build
+    image: lifeholder:local
+    depends_on:
+      demo-db:
+        condition: service_healthy
+    entrypoint: ["/bin/sh", "-c"]
+    command: ["/usr/local/bin/lifeholder seed-demo && exec /usr/local/bin/lifeholder"]
+    environment:
+      <<: *app-env
+      DATABASE_URL: postgres://lifeholder_app:app@demo-db:5432/lifeholder?sslmode=disable
+      MIGRATE_DATABASE_URL: postgres://lifeholder_owner:owner@demo-db:5432/lifeholder?sslmode=disable
+      SYSTEM_DATABASE_URL: postgres://lifeholder_system:system@demo-db:5432/lifeholder?sslmode=disable
+      BLOB_BACKEND: fs
+      PUBLIC_ORIGIN: http://localhost:8088
+      AUTH_MODE: demo
+      # Both switches, or the app refuses to start: a demo signs anyone in as any member.
+      LIFEHOLDER_DEMO: "1"
+      LIFEHOLDER_DEMO_MEMBERS: ${DEMO_MEMBERS:-2}
+      # fake answers by fixed rules; DEMO_LLM_PROVIDER=anthropic with ANTHROPIC_API_KEY in the shell
+      # tries the real assistant.
+      LLM_PRIMARY_PROVIDER: ${DEMO_LLM_PROVIDER:-fake}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      # Demo-only sealing key (32 zero bytes): the demo data is synthetic and thrown away.
+      SEAL_KEYS: demo:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+      SEAL_ACTIVE_KEY: demo
+    ports: ["127.0.0.1:8088:8080"]
+    tmpfs:
+      - /var/lib/lifeholder/blobs:uid=10001,gid=10001,mode=0750
+
+  demo-db:
+    profiles: ["demo"]
+    image: pgvector/pgvector:0.8.7-pg18
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: lifeholder
+      LIFEHOLDER_OWNER_PASSWORD: owner
+      LIFEHOLDER_APP_PASSWORD: app
+      LIFEHOLDER_SYSTEM_PASSWORD: system
+      LIFEHOLDER_BACKUP_PASSWORD: backup
+    volumes:
+      - ./deploy/db-init.sql:/docker-entrypoint-initdb.d/10-db-init.sql:ro
+    tmpfs:
+      - /var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d lifeholder -h 127.0.0.1"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  db-data:
+  minio-data:
+  tei-data:
+  blob-data:

@@ -1,0 +1,296 @@
+syntax = "proto3";
+
+package lifeholder.pipelines.v1;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/struct.proto";
+import "google/protobuf/timestamp.proto";
+import "lifeholder/common/v1/scope.proto";
+
+// PipelineService is «Автоматизация» (ARCHITECTURE.md §3, §9.2): rules that turn events into proposed or applied
+// actions, their dry runs, their runs and the catalogue of triggers and actions. The 9 operations
+// of api/pipelines.yaml, which stays until the web app has moved over (ARCH-V2 §7.2). Field names
+// are the REST API's JSON names and enum values its strings; every RPC runs the REST operation's
+// handler, so both APIs answer with the same data.
+service PipelineService {
+  // GET /api/pipelines/rules: Rules visible to the caller (own and household), user rules first.
+  rpc ListRules(ListRulesRequest) returns (ListRulesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // POST /api/pipelines/rules: Create a rule. 422 with field errors when the condition or a step
+  // does not type-check.
+  rpc CreateRule(CreateRuleRequest) returns (CreateRuleResponse);
+  // GET /api/pipelines/rules/{id}: One rule.
+  rpc GetRule(GetRuleRequest) returns (GetRuleResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // PATCH /api/pipelines/rules/{id}: Change or switch a rule (owner only; built-in rules can only
+  // be switched). Enabling a trial rule accepts it.
+  rpc UpdateRule(UpdateRuleRequest) returns (UpdateRuleResponse);
+  // DELETE /api/pipelines/rules/{id}: Delete a rule and its runs (owner only; not built-in rules).
+  rpc DeleteRule(DeleteRuleRequest) returns (DeleteRuleResponse);
+  // POST /api/pipelines/rules/{id}/dry-run: Evaluate a stored rule over the last events of its
+  // trigger. Changes nothing.
+  rpc DryRunRule(DryRunRuleRequest) returns (DryRunRuleResponse);
+  // POST /api/pipelines/dry-run: Validate an unsaved rule and evaluate it over the last events of
+  // its trigger. Changes nothing.
+  rpc DryRunDraft(DryRunDraftRequest) returns (DryRunDraftResponse);
+  // GET /api/pipelines/runs: The run journal, newest first.
+  rpc ListRuns(ListRunsRequest) returns (ListRunsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // GET /api/pipelines/catalog: Event kinds rules can react to (with the fields conditions may use)
+  // and the registered actions.
+  rpc GetCatalog(GetCatalogRequest) returns (GetCatalogResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+enum ListScope {
+  LIST_SCOPE_UNSPECIFIED = 0;
+  LIST_SCOPE_MINE = 1;
+  LIST_SCOPE_HOUSEHOLD = 2;
+  LIST_SCOPE_ALL = 3;
+}
+
+message ListRulesRequest {
+  optional ListScope scope = 1 [(buf.validate.field).enum = {defined_only: true}];
+}
+
+message Step {
+  // Registered action kind, e.g. task.create.
+  string action = 1;
+  // Action params. A string starting with "=" is an expression ("==" escapes a literal "=").
+  google.protobuf.Struct params = 2;
+  // Approve right away; allowed only for actions marked auto-approvable.
+  optional bool auto = 3;
+}
+
+// system = built in (only switchable); user; agent = proposed in chat.
+enum Origin {
+  ORIGIN_UNSPECIFIED = 0;
+  ORIGIN_SYSTEM = 1;
+  ORIGIN_USER = 2;
+  ORIGIN_AGENT = 3;
+}
+
+message Rule {
+  string id = 1;
+  string owner_id = 2;
+  bool is_mine = 3;
+  lifeholder.common.v1.Visibility visibility = 4;
+  string name = 5;
+  string trigger_kind = 6;
+  string condition = 7;
+  repeated Step steps = 8;
+  bool enabled = 9;
+  // Proposed by the agent and not accepted yet ("пробный прогон").
+  bool trial = 10;
+  Origin origin = 11;
+  // Matched runs of this rule that the caller may see (a shared rule never counts the owner's
+  // private runs).
+  int32 run_count = 12;
+  // Time of the newest matched run the caller may see.
+  google.protobuf.Timestamp last_run_at = 13;
+  google.protobuf.Timestamp created_at = 14;
+  google.protobuf.Timestamp updated_at = 15;
+}
+
+message ListRulesResponse {
+  repeated Rule items = 1;
+}
+
+message CreateRuleRequest {
+  string name = 1 [(buf.validate.field).string = {max_len: 200}];
+  string trigger_kind = 2 [(buf.validate.field).string = {max_len: 100}];
+  optional string condition = 3 [(buf.validate.field).string = {max_len: 4000}];
+  repeated Step steps = 4 [(buf.validate.field).repeated = {max_items: 5}];
+  optional lifeholder.common.v1.Visibility visibility = 5 [(buf.validate.field).enum = {defined_only: true}];
+  // Start enabled (default false, so a dry run comes first).
+  optional bool enabled = 6;
+}
+
+message CreateRuleResponse {
+  Rule rule = 1;
+}
+
+message GetRuleRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message GetRuleResponse {
+  Rule rule = 1;
+}
+
+message UpdateRuleRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  optional string name = 2 [(buf.validate.field).string = {max_len: 200}];
+  optional string trigger_kind = 3 [(buf.validate.field).string = {max_len: 100}];
+  optional string condition = 4 [(buf.validate.field).string = {max_len: 4000}];
+  repeated Step steps = 5 [(buf.validate.field).repeated = {max_items: 5}];
+  optional lifeholder.common.v1.Visibility visibility = 6 [(buf.validate.field).enum = {defined_only: true}];
+  optional bool enabled = 7;
+}
+
+message UpdateRuleResponse {
+  Rule rule = 1;
+}
+
+message DeleteRuleRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message DeleteRuleResponse {}
+
+message DryRunRuleRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  // How many of the newest trigger events to evaluate.
+  optional int32 limit = 2 [(buf.validate.field).int32 = {
+    gte: 1
+    lte: 500
+  }];
+}
+
+// Reference to a source record used as a citation (chat) or evidence (tax items).
+message EvidenceRef {
+  // Kind of the referenced record, e.g. document, email, transaction, broker_event, shipment.
+  string subject_kind = 1;
+  string subject_id = 2;
+  // Display text resolved for the viewer (already localized).
+  optional string label = 3;
+  // Short quoted fragment supporting the claim.
+  optional string excerpt = 4;
+  optional double confidence = 5;
+}
+
+message RenderedStep {
+  string action = 1;
+  google.protobuf.Struct params = 2;
+  bool auto = 3;
+}
+
+message DryRunSample {
+  string event_id = 1;
+  string event_kind = 2;
+  EvidenceRef subject = 3;
+  google.protobuf.Timestamp created_at = 4;
+  repeated RenderedStep steps = 5;
+}
+
+message DryRunResult {
+  int32 evaluated = 1;
+  int32 matched = 2;
+  int32 failed = 3;
+  optional string first_error = 4;
+  // The newest matches (at most 20).
+  repeated DryRunSample samples = 5;
+}
+
+message DryRunRuleResponse {
+  DryRunResult dry_run_result = 1;
+}
+
+message RuleInput {
+  string name = 1 [(buf.validate.field).string = {max_len: 200}];
+  string trigger_kind = 2 [(buf.validate.field).string = {max_len: 100}];
+  optional string condition = 3 [(buf.validate.field).string = {max_len: 4000}];
+  repeated Step steps = 4 [(buf.validate.field).repeated = {max_items: 5}];
+  optional lifeholder.common.v1.Visibility visibility = 5 [(buf.validate.field).enum = {defined_only: true}];
+  // Start enabled (default false, so a dry run comes first).
+  optional bool enabled = 6;
+}
+
+message DryRunDraftRequest {
+  RuleInput rule = 1;
+  optional int32 limit = 2 [(buf.validate.field).int32 = {
+    gte: 1
+    lte: 500
+  }];
+}
+
+message DryRunDraftResponse {
+  DryRunResult dry_run_result = 1;
+}
+
+message ListRunsRequest {
+  optional string rule_id = 1 [(buf.validate.field).string.uuid = true];
+  optional int32 limit = 2 [(buf.validate.field).int32 = {
+    gte: 1
+    lte: 200
+  }];
+}
+
+enum RunStatus {
+  RUN_STATUS_UNSPECIFIED = 0;
+  RUN_STATUS_MATCHED = 1;
+  RUN_STATUS_FAILED = 2;
+  RUN_STATUS_LOOP_CUT = 3;
+}
+
+message RunStep {
+  string action = 1;
+  string proposal_id = 2;
+  bool auto = 3;
+  // Current status of the proposal (proposed, approved, rejected, executed, reverted, failed).
+  string status = 4;
+}
+
+message Run {
+  string id = 1;
+  string rule_id = 2;
+  string rule_name = 3;
+  bool is_mine = 4;
+  lifeholder.common.v1.Visibility visibility = 5;
+  string event_id = 6;
+  string event_kind = 7;
+  EvidenceRef subject = 8;
+  RunStatus status = 9;
+  optional string error = 10;
+  repeated RunStep steps = 11;
+  google.protobuf.Timestamp created_at = 12;
+}
+
+message ListRunsResponse {
+  repeated Run items = 1;
+}
+
+message GetCatalogRequest {}
+
+enum FieldType {
+  FIELD_TYPE_UNSPECIFIED = 0;
+  FIELD_TYPE_STRING = 1;
+  FIELD_TYPE_INT = 2;
+  FIELD_TYPE_NUMBER = 3;
+  FIELD_TYPE_BOOL = 4;
+  FIELD_TYPE_TIME = 5;
+  FIELD_TYPE_STRING_LIST = 6;
+}
+
+message Field {
+  // Path as written in a condition, e.g. payload.expires_at or shipment.status.
+  string name = 1;
+  FieldType type = 2;
+}
+
+message Trigger {
+  string kind = 1;
+  string subject_kind = 2;
+  string description = 3;
+  repeated Field fields = 4;
+}
+
+message ActionInfo {
+  string kind = 1;
+  google.protobuf.Struct params_schema = 2;
+  // Steps may run it without approval.
+  bool auto_approve = 3;
+  // Changes an external system (Gmail, ...); not allowed in household rules.
+  bool external = 4;
+}
+
+message GetCatalogResponse {
+  repeated Trigger triggers = 1;
+  repeated ActionInfo actions = 2;
+  // Helper functions besides expr's builtins, e.g. "day(time) string".
+  repeated string functions = 3;
+}

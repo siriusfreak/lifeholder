@@ -1,0 +1,1005 @@
+{
+  "chosen": "joint",
+  "drafts": [
+    {
+      "Cites": [
+        {
+          "Kind": "law",
+          "Label": "§46 Abs. 2 Nr. 8 EStG, §169 Abs. 2 AO",
+          "URL": "https://www.gesetze-im-internet.de/ao_1977/__169.html"
+        }
+      ],
+      "Deadline": "2029-12-31",
+      "Effect": "2518",
+      "Form": "main",
+      "Key": "filing",
+      "Params": {
+        "deadline": "2029-12-31"
+      },
+      "RuleID": "R001",
+      "Severity": "info",
+      "Variant": "voluntary"
+    },
+    {
+      "Form": "N",
+      "Key": "insurance-low-basis/spouse",
+      "Params": {
+        "person": "Oleg"
+      },
+      "Person": "insurance-low-basis/spouse",
+      "RuleID": "R002",
+      "Severity": "warn",
+      "Variant": "missing"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "param",
+          "Label": "Arbeitnehmer-Pauschbetrag = 1230 EUR (steuertipps – Pauschbeträge 2025/2026)",
+          "URL": "https://www.steuertipps.de/steuererklaerung-finanzamt/themen/pauschbetraege-freibetraege-und-hoechstbetraege-fuer-die-steuererklaerung",
+          "Verified": true
+        }
+      ],
+      "Form": "N",
+      "Key": "insurance-low-basis/owner",
+      "Params": {
+        "actual_eur": "0.00",
+        "lump_eur": "1230.00",
+        "person": "Vera"
+      },
+      "Person": "insurance-low-basis/owner",
+      "RuleID": "R012",
+      "Severity": "info",
+      "Variant": "lump_sum"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "param",
+          "Label": "bAV steuerfrei = 7728 EUR (§3 Nr. 63 EStG (8 % der BBG West))",
+          "URL": "https://www.gesetze-im-internet.de/estg/__3.html",
+          "Verified": false
+        }
+      ],
+      "Effect": "270",
+      "Form": "N",
+      "Key": "insurance-low-basis/owner",
+      "Params": {
+        "cap_eur": "7728.00",
+        "person": "Vera"
+      },
+      "Person": "insurance-low-basis/owner",
+      "RuleID": "R035",
+      "Severity": "info"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "evidence",
+          "Label": "Example Haftpflicht",
+          "Ref": "tax_insurance:insurance-low-basis/id-3"
+        },
+        {
+          "Kind": "law",
+          "Label": "§10 Abs. 4 EStG",
+          "URL": "https://www.gesetze-im-internet.de/estg/__10.html"
+        }
+      ],
+      "Effect": "18",
+      "Form": "Vorsorgeaufwand",
+      "Key": "insurance-low-basis/id-3",
+      "Params": {
+        "amount_eur": "64.80",
+        "av_cap_eur": "29344.00",
+        "basis_eur": "0.00",
+        "cap_eur": "3800.00",
+        "explain": "sonstige",
+        "insurer": "Example Haftpflicht",
+        "kz": "502",
+        "name": "Example Haftpflicht",
+        "paid_eur": "64.80",
+        "person": "Vera",
+        "pool": "sonstige"
+      },
+      "Person": "insurance-low-basis/owner",
+      "RuleID": "R036",
+      "Severity": "hint",
+      "Suggest": [
+        {
+          "Amount": "64.8",
+          "Category": "vors.versicherung",
+          "Description": "Example Haftpflicht",
+          "Evidence": [
+            {
+              "ID": "insurance-low-basis/id-4",
+              "Kind": "transaction",
+              "Role": "payment"
+            }
+          ],
+          "InsuranceID": "insurance-low-basis/id-3",
+          "Kz": "502",
+          "OriginKey": "insurance:insurance-low-basis/id-3:main",
+          "Person": "insurance-low-basis/owner",
+          "Status": "suggested",
+          "Sync": true
+        }
+      ],
+      "Variant": "suggested"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "law",
+          "Label": "§10 Abs. 4 EStG",
+          "URL": "https://www.gesetze-im-internet.de/estg/__10.html"
+        },
+        {
+          "Kind": "param",
+          "Label": "Höchstbetrag sonstige Vorsorge = 1900 EUR (§10 Abs. 4 EStG)",
+          "URL": "https://www.gesetze-im-internet.de/estg/__10.html",
+          "Verified": true
+        }
+      ],
+      "Form": "Vorsorgeaufwand",
+      "Key": "household",
+      "Params": {
+        "av_eur": "780.00",
+        "basis_eur": "0.00",
+        "cap_eur": "3800.00",
+        "deductible_eur": "780.00",
+        "headroom_eur": "3800.00",
+        "other_eur": "780.00",
+        "pending_eur": "64.80",
+        "policies_eur": "0.00",
+        "zusatz_eur": "0.00"
+      },
+      "RuleID": "R037",
+      "Severity": "info",
+      "Variant": "headroom"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "param",
+          "Label": "Arbeitnehmer-Pauschbetrag = 1230 EUR (steuertipps – Pauschbeträge 2025/2026)",
+          "URL": "https://www.steuertipps.de/steuererklaerung-finanzamt/themen/pauschbetraege-freibetraege-und-hoechstbetraege-fuer-die-steuererklaerung",
+          "Verified": true
+        },
+        {
+          "Kind": "law",
+          "Label": "§9a Satz 1 Nr. 1 Buchst. a EStG",
+          "URL": "https://www.gesetze-im-internet.de/estg/__9a.html"
+        }
+      ],
+      "Form": "N",
+      "Key": "insurance-low-basis/owner",
+      "Params": {
+        "actual_eur": "0.00",
+        "employer_eur": "0.00",
+        "entfernung_eur": "0.00",
+        "homeoffice_eur": "0.00",
+        "left_eur": "1230.00",
+        "lump_eur": "1230.00",
+        "other_eur": "0.00",
+        "person": "Vera",
+        "union_eur": "0.00"
+      },
+      "Person": "insurance-low-basis/owner",
+      "RuleID": "R060",
+      "Severity": "info",
+      "Variant": "gap"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "law",
+          "Label": "§26, §26a, §26b EStG",
+          "URL": "https://www.gesetze-im-internet.de/estg/__26.html"
+        }
+      ],
+      "Form": "main",
+      "Key": "assessment",
+      "Params": {
+        "diff_eur": "5061.00",
+        "joint_eur": "6482.00",
+        "separate_eur": "11543.00"
+      },
+      "RuleID": "R070",
+      "Severity": "info",
+      "Variant": "joint"
+    }
+  ],
+  "estimate": {
+    "current": {
+      "Best": "joint",
+      "Note": "Self-help estimate for the own household (§6 Nr. 2 StBerG), not tax advice. Children, Progressionsvorbehalt and außergewöhnliche Belastungen are not modelled.",
+      "RuerupRoom": {
+        "Assessment": "joint",
+        "Cap": "58688.00",
+        "GRV": "11160.00",
+        "Persons": [
+          {
+            "GRV": "11160.00",
+            "OwnRoom": "18184.00",
+            "Person": "Vera",
+            "Suggested": "18184.00"
+          },
+          {
+            "GRV": "0.00",
+            "OwnRoom": "29344.00",
+            "Person": "Oleg",
+            "Suggested": "29344.00"
+          }
+        ],
+        "Room": "47528.00",
+        "Ruerup": "0.00",
+        "Scheduled": "0.00"
+      },
+      "Variants": [
+        {
+          "AltersvorsorgeCap": "58688.00",
+          "AltersvorsorgeDeductible": "5580.00",
+          "AltersvorsorgeGRV": "11160.00",
+          "Assessment": "joint",
+          "CapitalTax": "0.00",
+          "ChurchTax": "0.00",
+          "IncomeTax": "6482.00",
+          "MarginalRate": "0.2600",
+          "Refund": "2518.00",
+          "RuerupRoom": "47528.00",
+          "Soli": "0.00",
+          "Total": "6482.00",
+          "Withheld": "9000.00",
+          "ZvE": "52338.00"
+        },
+        {
+          "AltersvorsorgeCap": "58688.00",
+          "AltersvorsorgeDeductible": "5580.00",
+          "AltersvorsorgeGRV": "11160.00",
+          "Assessment": "separate",
+          "CapitalTax": "0.00",
+          "ChurchTax": "0.00",
+          "IncomeTax": "11543.00",
+          "MarginalRate": "0.3600",
+          "Refund": "-2543.00",
+          "RuerupRoom": "47528.00",
+          "Soli": "0.00",
+          "Total": "11543.00",
+          "Withheld": "9000.00",
+          "ZvE": "52374.00"
+        }
+      ],
+      "Year": 2025
+    },
+    "what_if": {
+      "Best": "joint",
+      "Note": "Self-help estimate for the own household (§6 Nr. 2 StBerG), not tax advice. Children, Progressionsvorbehalt and außergewöhnliche Belastungen are not modelled.",
+      "RuerupRoom": {
+        "Assessment": "joint",
+        "Cap": "58688.00",
+        "GRV": "11160.00",
+        "Persons": [
+          {
+            "GRV": "11160.00",
+            "OwnRoom": "16184.00",
+            "Person": "Vera",
+            "Suggested": "16184.00"
+          },
+          {
+            "GRV": "0.00",
+            "OwnRoom": "29344.00",
+            "Person": "Oleg",
+            "Suggested": "29344.00"
+          }
+        ],
+        "Room": "45528.00",
+        "Ruerup": "2000.00",
+        "Scheduled": "0.00"
+      },
+      "Variants": [
+        {
+          "AltersvorsorgeCap": "58688.00",
+          "AltersvorsorgeDeductible": "7580.00",
+          "AltersvorsorgeGRV": "11160.00",
+          "Assessment": "joint",
+          "CapitalTax": "0.00",
+          "ChurchTax": "0.00",
+          "IncomeTax": "5836.00",
+          "MarginalRate": "0.2800",
+          "Refund": "3164.00",
+          "RuerupRoom": "45528.00",
+          "Soli": "0.00",
+          "Total": "5836.00",
+          "Withheld": "9000.00",
+          "ZvE": "50310.00"
+        },
+        {
+          "AltersvorsorgeCap": "58688.00",
+          "AltersvorsorgeDeductible": "7580.00",
+          "AltersvorsorgeGRV": "11160.00",
+          "Assessment": "separate",
+          "CapitalTax": "0.00",
+          "ChurchTax": "0.00",
+          "IncomeTax": "10769.00",
+          "MarginalRate": "0.3500",
+          "Refund": "-1769.00",
+          "RuerupRoom": "45528.00",
+          "Soli": "0.00",
+          "Total": "10769.00",
+          "Withheld": "9000.00",
+          "ZvE": "50360.00"
+        }
+      ],
+      "Year": 2025
+    }
+  },
+  "persons": [
+    {
+      "Church": "none",
+      "DisplayName": "Vera",
+      "Employed": true,
+      "Role": "owner",
+      "UserID": "insurance-low-basis/owner"
+    },
+    {
+      "Church": "none",
+      "DisplayName": "Oleg",
+      "Employed": true,
+      "Role": "spouse",
+      "UserID": "insurance-low-basis/spouse"
+    }
+  ],
+  "result": {
+    "Joint": {
+      "AGB": {
+        "Gap": "2861.5",
+        "GdE": "58770",
+        "Zumutbar": "2861.5"
+      },
+      "Altersvorsorge": {
+        "Cap": "58688",
+        "Deductible": "5580",
+        "Employer": "5580",
+        "Room": "47528",
+        "Statutory": "11160"
+      },
+      "ESt": "6482",
+      "Kind": "joint",
+      "MarginalRate": "0.26",
+      "PerPerson": [
+        {
+          "ESt": "6482",
+          "MarginalRate": "0.26",
+          "UserID": "insurance-low-basis/owner"
+        },
+        {
+          "MarginalRate": "0.26",
+          "UserID": "insurance-low-basis/spouse"
+        }
+      ],
+      "Refund": "2518",
+      "Total": "6482",
+      "Vorsorge": {
+        "Cap": "3800",
+        "Deductible": "780",
+        "Headroom": "3800",
+        "Other": "780"
+      },
+      "Withheld": "9000",
+      "ZvE": "52338"
+    },
+    "Persons": [
+      {
+        "AllowanceLeft": "1000",
+        "Altersvorsorge": "5580",
+        "EinkuenfteN": "58770",
+        "LumpSum": true,
+        "SonstigeVors": "780",
+        "UserID": "insurance-low-basis/owner",
+        "VorsCap": "1900",
+        "VorsOther": "780",
+        "WK": "1230"
+      },
+      {
+        "AllowanceLeft": "1000",
+        "UserID": "insurance-low-basis/spouse",
+        "VorsCap": "1900"
+      }
+    ],
+    "Separate": {
+      "Altersvorsorge": {
+        "Cap": "58688",
+        "Deductible": "5580",
+        "Employer": "5580",
+        "Room": "47528",
+        "Statutory": "11160"
+      },
+      "ESt": "11543",
+      "Kind": "separate",
+      "MarginalRate": "0.36",
+      "PerPerson": [
+        {
+          "ESt": "11543",
+          "MarginalRate": "0.36",
+          "UserID": "insurance-low-basis/owner",
+          "ZvE": "52374"
+        },
+        {
+          "UserID": "insurance-low-basis/spouse"
+        }
+      ],
+      "Refund": "-2543",
+      "Total": "11543",
+      "Vorsorge": {
+        "Cap": "3800",
+        "Deductible": "780",
+        "Headroom": "3800",
+        "Other": "780"
+      },
+      "Withheld": "9000",
+      "ZvE": "52374"
+    }
+  },
+  "sheet": {
+    "Assessment": "joint",
+    "Forms": [
+      {
+        "Filled": 3,
+        "Form": "main",
+        "Total": 3
+      },
+      {
+        "Filled": 2,
+        "Form": "N",
+        "Person": "insurance-low-basis/owner",
+        "Total": 3
+      },
+      {
+        "Filled": 2,
+        "Form": "Vorsorgeaufwand",
+        "Pending": 1,
+        "Person": "insurance-low-basis/owner",
+        "Total": 4
+      },
+      {
+        "Form": "N",
+        "Pending": 1,
+        "Person": "insurance-low-basis/spouse",
+        "Total": 3
+      },
+      {
+        "Form": "Vorsorgeaufwand",
+        "Person": "insurance-low-basis/spouse",
+        "Total": 4
+      },
+      {
+        "Form": "Sonderausgaben"
+      }
+    ],
+    "Lines": [
+      {
+        "Field": "veranlagungsart",
+        "Form": "main",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "law",
+            "Label": "§26, §26a, §26b EStG",
+            "URL": "https://www.gesetze-im-internet.de/estg/__26.html"
+          }
+        ],
+        "Unit": "text",
+        "Value": "Zusammenveranlagung"
+      },
+      {
+        "Field": "religion",
+        "Form": "main",
+        "Person": "insurance-low-basis/owner",
+        "Required": true,
+        "Unit": "text",
+        "Value": "VD (keine)"
+      },
+      {
+        "Field": "religion",
+        "Form": "main",
+        "Person": "insurance-low-basis/spouse",
+        "Required": true,
+        "Unit": "text",
+        "Value": "VD (keine)"
+      },
+      {
+        "Field": "brutto",
+        "Form": "N",
+        "Kz": "110",
+        "KzVerified": true,
+        "Person": "insurance-low-basis/owner",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:insurance-low-basis/id-2"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "60000.00"
+      },
+      {
+        "Field": "lohnsteuer",
+        "Form": "N",
+        "Kz": "140",
+        "KzVerified": true,
+        "Person": "insurance-low-basis/owner",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:insurance-low-basis/id-2"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "9000.00"
+      },
+      {
+        "Field": "soli",
+        "Form": "N",
+        "Kz": "150",
+        "KzVerified": true,
+        "Person": "insurance-low-basis/owner",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:insurance-low-basis/id-2"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "kist",
+        "Form": "N",
+        "Kz": "142",
+        "KzVerified": true,
+        "Person": "insurance-low-basis/owner",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:insurance-low-basis/id-2"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "arbeitstage",
+        "Form": "N",
+        "Kz": "110",
+        "KzVerified": true,
+        "Person": "insurance-low-basis/owner",
+        "Unit": "days",
+        "Value": "0"
+      },
+      {
+        "Field": "entfernung_km",
+        "Form": "N",
+        "Kz": "111",
+        "KzVerified": true,
+        "Person": "insurance-low-basis/owner",
+        "Sources": [
+          {
+            "Kind": "param",
+            "Label": "Entfernungspauschale km 1–20 = 0.3 EUR/km (§9 Abs. 2 EStG)",
+            "URL": "https://www.gesetze-im-internet.de/estg/__9.html",
+            "Verified": true
+          }
+        ],
+        "Unit": "km",
+        "Value": "0"
+      },
+      {
+        "Field": "ag_fahrtkosten",
+        "Form": "N",
+        "Kz": "290",
+        "KzVerified": true,
+        "Person": "insurance-low-basis/owner",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:insurance-low-basis/id-2"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "ag_fahrtkosten_pauschal",
+        "Form": "N",
+        "Kz": "295",
+        "KzVerified": true,
+        "Person": "insurance-low-basis/owner",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:insurance-low-basis/id-2"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "homeoffice_tage",
+        "Form": "N",
+        "Kz": "335",
+        "KzVerified": true,
+        "Person": "insurance-low-basis/owner",
+        "Sources": [
+          {
+            "Kind": "param",
+            "Label": "Homeoffice-Pauschale = 6 EUR/day (§4 Abs. 5 Satz 1 Nr. 6c EStG)",
+            "URL": "https://www.gesetze-im-internet.de/estg/__4.html",
+            "Verified": false
+          }
+        ],
+        "Unit": "days",
+        "Value": "0"
+      },
+      {
+        "Field": "gewerkschaft",
+        "Form": "N",
+        "Kz": "310",
+        "KzVerified": true,
+        "Person": "insurance-low-basis/owner",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "arbeitsmittel",
+        "Form": "N",
+        "Kz": "320",
+        "KzVerified": true,
+        "Person": "insurance-low-basis/owner",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "fortbildung",
+        "Form": "N",
+        "Kz": "330",
+        "KzVerified": true,
+        "Person": "insurance-low-basis/owner",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "weitere_wk",
+        "Form": "N",
+        "Kz": "380",
+        "KzVerified": true,
+        "Person": "insurance-low-basis/owner",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "rv_an",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "300",
+        "KzVerified": true,
+        "Person": "insurance-low-basis/owner",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:insurance-low-basis/id-2"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "5580.00"
+      },
+      {
+        "Field": "rv_ag",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "304",
+        "KzVerified": true,
+        "Person": "insurance-low-basis/owner",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:insurance-low-basis/id-2"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "5580.00"
+      },
+      {
+        "Field": "kv_an",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "320",
+        "KzVerified": true,
+        "Person": "insurance-low-basis/owner",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:insurance-low-basis/id-2"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "pv_an",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "323",
+        "KzVerified": true,
+        "Person": "insurance-low-basis/owner",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:insurance-low-basis/id-2"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "av_an",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "370",
+        "KzVerified": true,
+        "Person": "insurance-low-basis/owner",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:insurance-low-basis/id-2"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "780.00"
+      },
+      {
+        "Field": "ruerup",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "303",
+        "KzVerified": true,
+        "Person": "insurance-low-basis/owner",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "brutto",
+        "Form": "N",
+        "Kz": "110",
+        "KzVerified": true,
+        "Person": "insurance-low-basis/spouse",
+        "Required": true,
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "lohnsteuer",
+        "Form": "N",
+        "Kz": "140",
+        "KzVerified": true,
+        "Person": "insurance-low-basis/spouse",
+        "Required": true,
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "soli",
+        "Form": "N",
+        "Kz": "150",
+        "KzVerified": true,
+        "Person": "insurance-low-basis/spouse",
+        "Required": true,
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "kist",
+        "Form": "N",
+        "Kz": "142",
+        "KzVerified": true,
+        "Person": "insurance-low-basis/spouse",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "arbeitstage",
+        "Form": "N",
+        "Kz": "110",
+        "KzVerified": true,
+        "Person": "insurance-low-basis/spouse",
+        "Unit": "days",
+        "Value": "0"
+      },
+      {
+        "Field": "entfernung_km",
+        "Form": "N",
+        "Kz": "111",
+        "KzVerified": true,
+        "Person": "insurance-low-basis/spouse",
+        "Sources": [
+          {
+            "Kind": "param",
+            "Label": "Entfernungspauschale km 1–20 = 0.3 EUR/km (§9 Abs. 2 EStG)",
+            "URL": "https://www.gesetze-im-internet.de/estg/__9.html",
+            "Verified": true
+          }
+        ],
+        "Unit": "km",
+        "Value": "0"
+      },
+      {
+        "Field": "ag_fahrtkosten",
+        "Form": "N",
+        "Kz": "290",
+        "KzVerified": true,
+        "Person": "insurance-low-basis/spouse",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "ag_fahrtkosten_pauschal",
+        "Form": "N",
+        "Kz": "295",
+        "KzVerified": true,
+        "Person": "insurance-low-basis/spouse",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "homeoffice_tage",
+        "Form": "N",
+        "Kz": "335",
+        "KzVerified": true,
+        "Person": "insurance-low-basis/spouse",
+        "Sources": [
+          {
+            "Kind": "param",
+            "Label": "Homeoffice-Pauschale = 6 EUR/day (§4 Abs. 5 Satz 1 Nr. 6c EStG)",
+            "URL": "https://www.gesetze-im-internet.de/estg/__4.html",
+            "Verified": false
+          }
+        ],
+        "Unit": "days",
+        "Value": "0"
+      },
+      {
+        "Field": "gewerkschaft",
+        "Form": "N",
+        "Kz": "310",
+        "KzVerified": true,
+        "Person": "insurance-low-basis/spouse",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "arbeitsmittel",
+        "Form": "N",
+        "Kz": "320",
+        "KzVerified": true,
+        "Person": "insurance-low-basis/spouse",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "fortbildung",
+        "Form": "N",
+        "Kz": "330",
+        "KzVerified": true,
+        "Person": "insurance-low-basis/spouse",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "weitere_wk",
+        "Form": "N",
+        "Kz": "380",
+        "KzVerified": true,
+        "Person": "insurance-low-basis/spouse",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "rv_an",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "400",
+        "KzVerified": true,
+        "Person": "insurance-low-basis/spouse",
+        "Required": true,
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "rv_ag",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "404",
+        "KzVerified": true,
+        "Person": "insurance-low-basis/spouse",
+        "Required": true,
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "kv_an",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "420",
+        "KzVerified": true,
+        "Person": "insurance-low-basis/spouse",
+        "Required": true,
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "pv_an",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "423",
+        "KzVerified": true,
+        "Person": "insurance-low-basis/spouse",
+        "Required": true,
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "av_an",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "470",
+        "KzVerified": true,
+        "Person": "insurance-low-basis/spouse",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "ruerup",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "403",
+        "KzVerified": true,
+        "Person": "insurance-low-basis/spouse",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "kirchensteuer",
+        "Form": "Sonderausgaben",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:insurance-low-basis/id-2"
+          },
+          {
+            "Kind": "law",
+            "Label": "§10 Abs. 1 Nr. 4 EStG (Kirchensteuer als Sonderausgabe)",
+            "URL": "https://www.gesetze-im-internet.de/estg/__10.html"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "spenden",
+        "Form": "Sonderausgaben",
+        "Unit": "EUR",
+        "Value": "0.00"
+      }
+    ],
+    "Year": 2025
+  },
+  "today": "2026-11-20T10:00:00Z",
+  "viewer": "nil",
+  "year": 2025
+}

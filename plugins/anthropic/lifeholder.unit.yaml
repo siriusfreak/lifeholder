@@ -1,0 +1,18 @@
+# The Anthropic provider of the LLM registry (ADR 0001 §4, X3): Claude over the Messages API. The
+# provider registers its spec with the platform's LLM registry from its init (register/), next to
+# this unit; the composition root runs it only while the unit is enabled and reads its settings
+# through the keys declared here. The shared LLM settings (LLM_PRIMARY_PROVIDER, LLM_MODEL_AGENT,
+# LLM_PRICES, LLM_DAILY_BUDGET_USD) stay the core's.
+id: anthropic
+kind: plugin
+version: 0.1.0
+sdk: ">=0.1 <0.2"
+title: {en: Anthropic (Claude), de: Anthropic (Claude), ru: Anthropic (Claude)}
+licence: MIT
+activation: when_configured
+config:
+  - {key: ANTHROPIC_API_KEY, type: string, secret: true, required: true, doc: "API key of the Anthropic console; set, Claude is the primary provider unless LLM_PRIMARY_PROVIDER names another"}
+  - {key: LLM_EFFORT, type: string, default: low, doc: "output_config.effort of every request: low, medium, high, xhigh or max (checked at start even without a key)"}
+  - {key: ANTHROPIC_PRICE_IN_USD_PER_MTOK, type: string, doc: "Input price in USD per million tokens of the models the list prices do not name"}
+  - {key: ANTHROPIC_PRICE_OUT_USD_PER_MTOK, type: string, doc: "Output price in USD per million tokens of the models the list prices do not name"}
+egress: [api.anthropic.com]

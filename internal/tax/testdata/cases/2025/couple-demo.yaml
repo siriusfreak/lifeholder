@@ -1,0 +1,55 @@
+description: >
+  The demo household's wages, persons and manual items (cmd/lifeholder seed-demo): both in class IV
+  in Berlin, commuting 14 and 22 km, a donation, union dues, the liability insurance's Kz 502
+  amount and a painter's invoice with 600 EUR labour (§35a Abs. 3), assessed jointly.
+source:
+  kind: own
+  title: Edge case of the German tax golden (G2); the figures are the engine's own as of rules 2026.12.6
+  date: 2026-12-25
+settings: {assessment: joint}
+unit:
+  kind: de:couple
+  members:
+    - id: anna
+      name: Anna Beispiel
+      role: de:taxpayer
+      attrs: {tax_class: IV, church: none, state: BE, commute_km: 14, commute_mode: auto}
+    - id: boris
+      name: Boris Beispiel
+      role: de:spouse
+      attrs: {tax_class: IV, church: none, state: BE, commute_km: 22, commute_mode: auto}
+items:
+  - {category: sa.spende, person: anna, description: Spende Tafel Beispielstadt e.V., amount: 150, evidence: [transaction]}
+  - {category: wk.gewerkschaft, person: boris, description: Gewerkschaftsbeitrag, amount: 216}
+  - {category: vors.versicherung, person: anna, description: Privathaftpflicht, amount: 66, evidence: [document]}
+  - {category: 35a.handwerker, description: Malerarbeiten Wohnzimmer, amount: 1000, qualifying: 600, evidence: [document, transaction]}
+facts:
+  wages:
+    - {person: anna, employer: Beispiel Software GmbH, gross: 64000.00, lohnsteuer: 12480.00, rv_employee: 5952.00, rv_employer: 5952.00, kv_employee: 5280.00, pv_employee: 1152.00, av_employee: 832.00}
+    - {person: boris, employer: Muster Logistik AG, gross: 52000.00, lohnsteuer: 8960.00, rv_employee: 4836.00, rv_employer: 4836.00, kv_employee: 4290.00, pv_employee: 936.00, av_employee: 676.00}
+expect:
+  chosen: de:joint
+  variants:
+    - key: de:joint
+      total: 18252.00
+      withheld: 21440.00
+      refund: 3188.00
+      lines:
+        de:zve: 91326.00
+        de:est: 18252.00
+        de:credit_35a: 120.00
+    - key: de:separate
+      total: 18321.00
+      withheld: 21440.00
+      refund: 3119.00
+      lines:
+        de:zve: 91290.00
+        de:est: 18321.00
+        de:credit_35a: 120.00
+  findings:
+    - {rule: R001, key: filing, variant: voluntary, effect: 3188.00}
+    - {rule: R005, key: item-2, severity: warn, person: boris}
+    - {rule: R064, key: boris, variant: in_wk, person: boris}
+    - {rule: R035, key: anna, person: anna, effect: 340.00}
+    - {rule: R035, key: boris, person: boris, effect: 340.00}
+  absent: [R043]

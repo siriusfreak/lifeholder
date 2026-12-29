@@ -1,0 +1,175 @@
+/* «Система → Источники» on the record tracker (the tracker, the lists, the drawer and the figures
+   are the kit's): the lead, the list headings, the LLM card's bars and the drawer's sections. */
+.page {
+  min-width: 0;
+}
+
+.lead {
+  margin: 0 0 var(--space-3);
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-sm);
+}
+
+.stamp {
+  white-space: nowrap;
+}
+
+.h {
+  margin: 0;
+  font-size: var(--fs-md);
+  line-height: var(--lh-md);
+  font-weight: var(--fw-semi);
+}
+
+.muted {
+  margin: 0;
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-sm);
+}
+
+.line {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.sub {
+  overflow-wrap: anywhere;
+}
+
+.todo {
+  font-size: var(--fs-sm);
+  overflow-wrap: anywhere;
+}
+
+.fail {
+  margin: 0;
+  color: var(--danger);
+  overflow-wrap: anywhere;
+}
+
+.error {
+  margin: 0 0 var(--space-2);
+  color: var(--danger);
+  font-size: var(--fs-sm);
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* LLM card */
+.llm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.llmKpi {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.llmToday {
+  font-size: var(--fs-xl);
+  line-height: var(--lh-xl);
+  font-weight: var(--fw-semi);
+  font-variant-numeric: tabular-nums;
+}
+
+.days {
+  display: block;
+  width: 100%;
+  height: var(--space-8);
+}
+
+.dayTrack {
+  fill: var(--surface-sunken);
+}
+
+.dayBar {
+  fill: var(--accent-solid);
+}
+
+/* drawer */
+.drawer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.sectionTitle {
+  margin: 0;
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+  line-height: var(--lh-xs);
+  font-weight: var(--fw-semi);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-caps);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: minmax(0, calc(var(--space-9) * 2.5)) minmax(0, 1fr);
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  font-size: var(--fs-sm);
+}
+
+.facts dt {
+  color: var(--text-3);
+}
+
+.facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.kinds {
+  margin: 0;
+  padding-left: var(--space-5);
+  font-size: var(--fs-sm);
+  overflow-wrap: anywhere;
+}
+
+.details {
+  font-size: var(--fs-sm);
+  max-width: 100%;
+}
+
+.details summary {
+  cursor: pointer;
+  min-height: var(--target-min);
+  display: flex;
+  align-items: center;
+  color: var(--text-3);
+}
+
+@media (max-width: 480px) {
+  .facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .facts dd {
+    margin-bottom: var(--space-2);
+  }
+}

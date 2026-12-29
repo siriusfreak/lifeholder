@@ -1,0 +1,16 @@
+# The Dutch country pack (ADR 0001 §2, ADR 0004 §1 and §8; roadmap §11, NL-0). Until the generator
+# writes unit_gen.go from this file, the Go manifest in pack.go is the source; pack_test.go fails
+# when the two differ.
+id: nl
+kind: pack
+version: 0.1.0
+title: {en: Netherlands, nl: Nederland, de: Niederlande, ru: Нидерланды}
+licence: MIT
+country: NL
+regions:
+  - {code: NL, name: Nederland}
+defaults: {region: NL, timezone: Europe/Amsterdam, currency: EUR, locale: nl, address_format: nl, fts_language: nl}
+languages: [nl]
+legal_terms: nl
+disclaimer: nl.disclaimer
+catalogs: data/

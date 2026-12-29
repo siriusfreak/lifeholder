@@ -1,0 +1,55 @@
+/* DateInput and MonthInput (DateInputs.tsx). Chrome and Safari draw an empty <input type="date">
+   with the browser's «dd.mm.yyyy» and ignore lang. Where that native field exists
+   (::-webkit-datetime-edit), an empty, unfocused input hides it and shows the app-language
+   placeholder instead; focused, the native fields come back for typing. Firefox formats by lang
+   and keeps its own placeholder. */
+.ui-date-inputs-date {
+  position: relative;
+  display: inline-flex;
+  min-width: 0;
+  max-width: 100%;
+}
+.ui-date-inputs-date > input {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.ui-date-inputs-placeholder {
+  display: none;
+}
+@supports selector(::-webkit-datetime-edit) {
+  .ui-date-inputs-date[data-empty] > input:not(:focus)::-webkit-datetime-edit {
+    color: transparent;
+  }
+  .ui-date-inputs-date[data-empty] > input:not(:focus) + .ui-date-inputs-placeholder {
+    display: block;
+    position: absolute;
+    top: 50%;
+    left: calc(var(--space-3) + 1px);
+    transform: translateY(-50%);
+    font-size: var(--fs-base);
+    color: var(--text-3);
+    white-space: nowrap;
+    pointer-events: none;
+  }
+}
+
+/* MonthInput: a month and a year select side by side. */
+.ui-date-inputs-month {
+  display: flex;
+  gap: var(--space-1);
+  min-width: 0;
+  max-width: 100%;
+}
+/* Two classes deep: the field rules of a form around it (select.fld, .field > select) set widths. */
+.ui-date-inputs-month > .ui-date-inputs-month-name,
+.ui-date-inputs-month > .ui-date-inputs-month-year {
+  width: auto;
+  min-width: 0;
+}
+.ui-date-inputs-month > .ui-date-inputs-month-name {
+  flex: 2 1 0;
+}
+.ui-date-inputs-month > .ui-date-inputs-month-year {
+  flex: 1 1 0;
+}

@@ -1,0 +1,20 @@
+# docs/operations/allowlists/x1.yaml: X1, the push channels ntfy and webhook as plugins (docs/roadmap.md §7,
+# ADR 0001 §7). Written by the wave-5 integrator: X1 itself has no migration and shipped no allowlist.
+#
+# Expected differences of `lifeholder verify` (ADR 0011 §3) between the build before X1 and X1's.
+# - No migration, no ledger. The ntfy and webhook channels moved out of internal/notify into two plugins of the
+#   official build (activation always); channel kinds, sealed targets and payloads are unchanged.
+# - The build composes two more units: they are in the plan's units (Me.enabled_modules) and in the units
+#   section as enabled modules.
+# Nothing else may change.
+allow:
+  - path: /households/*/units/modules/ntfy
+    kind: added
+    to: '^enabled$'
+    reason: X1's plugin ntfy (push channel kind ntfy), always active
+  - path: /households/*/units/modules/webhook
+    kind: added
+    to: '^enabled$'
+    reason: X1's plugin webhook (push channel kind webhook), always active
+  - path: /households/*/members/*/identity/enabled_modules/**
+    reason: Me.enabled_modules lists the build's units, now with ntfy and webhook

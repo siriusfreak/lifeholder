@@ -1,0 +1,8 @@
+/* The letter drawer: why the letter says what it says, above its text. */
+.why {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-sm);
+  white-space: pre-line;
+}

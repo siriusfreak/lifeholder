@@ -1,0 +1,217 @@
+openapi: 3.0.3
+info:
+  title: lifeholder syshealth
+  version: 0.1.0
+  description: |
+    Source health «Состояние» (ARCHITECTURE.md §9.58): per source (Gmail, Drive, calendar, banks, IBKR, DHL,
+    embeddings, the ECB rates, LLM jobs, other background jobs) the last success, failures in a row and the
+    redacted error class; failed jobs with «retry»; the household's LLM spend against the daily budget. A member
+    sees only jobs run in their own scope and unscoped system jobs; never job arguments.
+servers:
+  - url: /api
+paths:
+  /syshealth:
+    get:
+      operationId: getSourceHealth
+      summary: The caller's source health, read live.
+      responses:
+        '200':
+          description: Overview.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Overview'
+        default:
+          $ref: '#/components/responses/Problem'
+  /syshealth/freshness:
+    get:
+      operationId: getSourceFreshness
+      summary: Freshness stamps of the integrations in view («IBKR — 3 days ago») for other pages' headers.
+      responses:
+        '200':
+          description: Stamps.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Freshness'
+        default:
+          $ref: '#/components/responses/Problem'
+  /syshealth/check:
+    post:
+      operationId: checkSourceHealth
+      summary: Queue the caller's scan now (remembered history and alerts).
+      responses:
+        '202':
+          description: Queued.
+        default:
+          $ref: '#/components/responses/Problem'
+  /syshealth/jobs/{id}/retry:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+    post:
+      operationId: retrySourceJob
+      summary: Run a failed job again (the caller's own jobs and system jobs only).
+      responses:
+        '202':
+          description: Queued again.
+        default:
+          $ref: '#/components/responses/Problem'
+components:
+  responses:
+    Problem:
+      description: Error.
+      content:
+        application/problem+json:
+          schema:
+            $ref: 'common.yaml#/components/schemas/Problem'
+  schemas:
+    SourceKey:
+      type: string
+      enum: [gmail, drive, calendar, bank, ibkr, dhl, embeddings, ecb, llm, jobs]
+    Status:
+      type: string
+      enum: [ok, failing, stale, idle]
+    KindHealth:
+      type: object
+      required: [kind, system, failures, last_error]
+      properties:
+        kind:
+          type: string
+        system:
+          type: boolean
+          description: An unscoped system job (both members see it).
+        last_success_at:
+          type: string
+          format: date-time
+        last_failure_at:
+          type: string
+          format: date-time
+        failures:
+          type: integer
+        last_error:
+          type: string
+          description: Redacted error class (never content).
+    Source:
+      type: object
+      required: [key, status, integration, failures, last_error, kinds, accounts, stale_accounts, alerted]
+      properties:
+        key:
+          $ref: '#/components/schemas/SourceKey'
+        status:
+          $ref: '#/components/schemas/Status'
+        integration:
+          type: boolean
+        last_success_at:
+          type: string
+          format: date-time
+        last_failure_at:
+          type: string
+          format: date-time
+        failures:
+          type: integer
+          description: Failed attempts since the last success.
+        last_error:
+          type: string
+        kinds:
+          type: array
+          items:
+            $ref: '#/components/schemas/KindHealth'
+        accounts:
+          type: integer
+          description: Bank accounts in view (bank source only).
+        stale_accounts:
+          type: integer
+        alerted:
+          type: boolean
+          description: A «source failing» to-do is open.
+    FailedJob:
+      type: object
+      required: [id, kind, source, state, attempt, max_attempts, error, at, system]
+      properties:
+        id:
+          type: integer
+          format: int64
+        kind:
+          type: string
+        source:
+          $ref: '#/components/schemas/SourceKey'
+        state:
+          type: string
+          enum: [retryable, discarded, cancelled]
+        attempt:
+          type: integer
+        max_attempts:
+          type: integer
+        error:
+          type: string
+        at:
+          type: string
+          format: date-time
+        system:
+          type: boolean
+    DaySpend:
+      type: object
+      required: [day, usd]
+      properties:
+        day:
+          type: string
+          format: date
+        usd:
+          type: number
+          format: double
+    LLM:
+      type: object
+      required: [configured, spent_today_usd, limit_usd, days, calls_24h, errors_24h]
+      properties:
+        configured:
+          type: boolean
+        spent_today_usd:
+          type: number
+          format: double
+        limit_usd:
+          type: number
+          format: double
+          description: LLM_DAILY_BUDGET_USD (0 = no limit).
+        days:
+          type: array
+          items:
+            $ref: '#/components/schemas/DaySpend'
+        calls_24h:
+          type: integer
+        errors_24h:
+          type: integer
+    Overview:
+      type: object
+      required: [checked_at, sources, failed_jobs, llm]
+      properties:
+        checked_at:
+          type: string
+          format: date-time
+        sources:
+          type: array
+          items:
+            $ref: '#/components/schemas/Source'
+        failed_jobs:
+          type: array
+          items:
+            $ref: '#/components/schemas/FailedJob'
+        llm:
+          $ref: '#/components/schemas/LLM'
+    Freshness:
+      type: object
+      required: [source, status]
+      properties:
+        source:
+          $ref: '#/components/schemas/SourceKey'
+        status:
+          $ref: '#/components/schemas/Status'
+        last_success_at:
+          type: string
+          format: date-time

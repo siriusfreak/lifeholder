@@ -1,0 +1,292 @@
+# CI: Go (vet, race tests against Postgres + pgvector and MinIO), the rehearsal on the synthetic demo
+# dump, web (biome, tsc, vitest, production build with its bundle budget), generated code in step
+# with its sources, the example plugin built from outside the module, the SDK module's API against
+# the base (apidiff), a secret scan and the image build. Actions are pinned to commits; dependabot (.github/dependabot.yml) moves the pins.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    services:
+      postgres:
+        # The image of `make test-db-up`; the roles of deploy/db-init.sql are added below.
+        image: pgvector/pgvector:0.8.7-pg18
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: lifeholder
+        ports:
+          - 55432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d lifeholder -h 127.0.0.1"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+    env:
+      # Throwaway credentials of the CI containers, the same as `make test-db`.
+      LIFEHOLDER_TEST_DATABASE_URL: postgres://postgres:postgres@localhost:55432/lifeholder?sslmode=disable
+      LIFEHOLDER_TEST_S3_ENDPOINT: localhost:59000
+      LIFEHOLDER_TEST_S3_BUCKET: lifeholder-test
+      LIFEHOLDER_TEST_S3_ACCESS_KEY: lifeholder
+      LIFEHOLDER_TEST_S3_SECRET_KEY: lifeholder-test
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Start MinIO
+        # Not a service container: the image has no default command and services cannot pass one.
+        run: |
+          docker run -d --name minio -p 59000:9000 \
+            -e MINIO_ROOT_USER=lifeholder -e MINIO_ROOT_PASSWORD=lifeholder-test \
+            chainguard/minio:latest server /data
+      - name: Database roles and test server settings
+        env:
+          PG: ${{ job.services.postgres.id }}
+        run: |
+          # deploy/db-init.sql reads the role passwords from psql's environment (\getenv).
+          docker exec -i \
+            -e LIFEHOLDER_OWNER_PASSWORD=owner -e LIFEHOLDER_APP_PASSWORD=app \
+            -e LIFEHOLDER_SYSTEM_PASSWORD=system -e LIFEHOLDER_BACKUP_PASSWORD=backup \
+            "$PG" psql -U postgres -d lifeholder -v ON_ERROR_STOP=1 < deploy/db-init.sql
+          # As `make test-db-up`: a throwaway server without durability, with connections for the
+          # packages that test in parallel (dbtest sizes its pools from max_connections).
+          docker exec "$PG" psql -U postgres -v ON_ERROR_STOP=1 \
+            -c "ALTER SYSTEM SET max_connections = 300" \
+            -c "ALTER SYSTEM SET fsync = off" \
+            -c "ALTER SYSTEM SET full_page_writes = off" \
+            -c "ALTER SYSTEM SET synchronous_commit = off"
+          docker restart "$PG"
+          for i in $(seq 1 60); do
+            if docker exec "$PG" pg_isready -U postgres -d lifeholder -h 127.0.0.1 >/dev/null; then break; fi
+            if [ "$i" = 60 ]; then docker logs "$PG"; exit 1; fi
+            sleep 1
+          done
+          docker exec "$PG" psql -U postgres -d lifeholder -tAc \
+            "select rolname from pg_roles where rolname like 'lifeholder\_%' order by 1"
+      - name: Wait for MinIO
+        run: |
+          for _ in $(seq 1 60); do
+            if curl -fsS http://localhost:59000/minio/health/live >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          docker logs minio
+          exit 1
+      # The SDK is a module of its own (sdk/go.mod, ADR 0001 §8): ./... stops at sdk/, so its
+      # packages are named by import path, in this module's build list.
+      - name: go mod tidy
+        run: |
+          go mod tidy -diff
+          (cd sdk && go mod tidy -diff)
+      - name: go vet
+        run: go vet ./... github.com/siriusfreak/lifeholder/sdk/...
+      - name: Dev build (seeds, fake LLM, dev sign-in) compiles
+        run: go build -tags dev ./... github.com/siriusfreak/lifeholder/sdk/...
+      - name: The SDK builds as its own module
+        run: cd sdk && go build ./... && go vet ./...
+      - name: go test
+        run: go test -race -timeout 30m ./... github.com/siriusfreak/lifeholder/sdk/...
+
+  rehearse:
+    # The rehearsal kit (docs/operations/rehearsal.md, ADR 0011 §3) on the synthetic demo dump: the
+    # base commit's build seeds and migrates it, this commit's build migrates the copy, and the
+    # allowlists this change adds or edits explain the differences of `lifeholder verify`.
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Build base and head
+        id: builds
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          # A new branch or a manual run has no usable "before": the first parent stands in.
+          if [ -z "$BASE" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then BASE=$(git rev-parse HEAD^); fi
+          # The verify command lives in server/ since F9 (wave 7b), in cmd/lifeholder/ before.
+          if ! git cat-file -e "$BASE:server/cmd_verify.go" 2>/dev/null &&
+             ! git cat-file -e "$BASE:cmd/lifeholder/cmd_verify.go" 2>/dev/null; then
+            echo "The base commit $BASE predates \`lifeholder verify\`: no rehearsal." >> "$GITHUB_STEP_SUMMARY"
+            echo "skip=1" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git worktree add --detach "$RUNNER_TEMP/base" "$BASE"
+          (cd "$RUNNER_TEMP/base" && go build -o "$RUNNER_TEMP/lifeholder-old" ./cmd/lifeholder)
+          git worktree remove --force "$RUNNER_TEMP/base"
+          go build -o "$RUNNER_TEMP/lifeholder-new" ./cmd/lifeholder
+          git diff --no-renames --name-only --diff-filter=AM "$BASE" -- docs/operations/allowlists/ \
+            | grep -v 'README.md$' | tr '\n' ' ' > "$RUNNER_TEMP/allow" || true
+          echo "Allowlists: $(cat "$RUNNER_TEMP/allow")"
+      - name: make rehearse-demo
+        if: steps.builds.outputs.skip != '1'
+        run: |
+          make rehearse-demo OLD_BIN="$RUNNER_TEMP/lifeholder-old" NEW_BIN="$RUNNER_TEMP/lifeholder-new" \
+            OUT="$RUNNER_TEMP/rehearsal" ALLOW="$(cat "$RUNNER_TEMP/allow")"
+      - name: Report
+        # Synthetic data only: counts, durations and names.
+        if: always() && steps.builds.outputs.skip != '1'
+        run: cat "$RUNNER_TEMP/rehearsal/report.md" >> "$GITHUB_STEP_SUMMARY" || true
+
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: web/.nvmrc
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      # No install scripts, as in the Dockerfile: none is needed on Linux.
+      - run: npm ci --ignore-scripts
+      - name: biome
+        run: npx biome ci .
+      - name: tsc
+        run: npm run typecheck
+      - name: Chromium for the Storybook test project
+        run: npx playwright install --with-deps chromium
+      - name: vitest
+        run: npm test
+      - name: vite build and bundle budget
+        run: npm run build
+
+  gen-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: web/.nvmrc
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      # The generators come pinned with the sources: oapi-codegen, protoc-gen-go and
+      # protoc-gen-connect-go are tools of go.mod, buf is the tool of tools/buf/go.mod, and
+      # openapi-typescript and protoc-gen-es are in web/package-lock.json.
+      - run: npm ci --ignore-scripts
+        working-directory: web
+      - name: make gen-check
+        # -o: node_modules was just installed, so make does not install it again.
+        run: make -o web/node_modules gen-check
+      - name: Proto compatibility with the base branch
+        if: github.event_name == 'pull_request'
+        run: make proto-breaking BUF_AGAINST="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}.git#branch=${GITHUB_BASE_REF},subdir=proto"
+      - name: SDK facade and unit manifests in step with their sources (lhgen)
+        # the generated aliases (facade_gen.go: internal/<m> and internal/<m>/port over sdk/ports,
+        # the deprecated internal/platform ones), every unit_gen.go from its lifeholder.unit.yaml
+        # (ADR 0001 §2, §8).
+        run: |
+          go run ./cmd/lhgen sdk -check
+          go run ./cmd/lhgen unit -check $(dirname $(ls plugins/*/lifeholder.unit.yaml))
+
+  plugin-outside:
+    # The example plugin built and tested from a Go module of its own (ADR 0001 §12): it requires
+    # only github.com/siriusfreak/lifeholder/sdk (through a replace directive), not the core, so a plugin that reaches past
+    # the SDK fails here, and so would an SDK that needed the core again (roadmap F10b).
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Build and test the example plugin outside the module
+        run: plugins/example/ci/outside.sh "$RUNNER_TEMP/plugin"
+
+  sdk-apidiff:
+    # The SDK module's API against the base (ADR 0001 §8): every change is listed in the summary; an
+    # incompatible change of a package marked "Stability: stable" fails (a new major, …/v2, instead).
+    # While the SDK is v0 every package is experimental (owner decision 9), so the job only reports.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: apidiff against the base
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          # A new branch or a manual run has no usable "before": the first parent stands in.
+          if [ -z "$BASE" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then BASE=$(git rev-parse HEAD^); fi
+          .github/scripts/sdk-apidiff.sh "$BASE"
+
+  secrets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      # gitleaks-action lists the commits of a pull request through the API.
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # A repository of an organisation (not a personal account) also needs GITLEAKS_LICENSE.
+          GITLEAKS_VERSION: 8.30.1
+          GITLEAKS_CONFIG: .gitleaks.toml
+          GITLEAKS_ENABLE_COMMENTS: "false"
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The build stages cross-compile on the runner; only the arm64 runtime stage's RUN needs QEMU.
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build the image (no push)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: false
+          provenance: false
+          sbom: false
+          build-args: |
+            VERSION=ci-${{ github.sha }}
+            REVISION=${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

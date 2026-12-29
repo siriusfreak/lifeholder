@@ -1,0 +1,566 @@
+syntax = "proto3";
+
+package lifeholder.finance.v1;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+import "lifeholder/common/v1/money.proto";
+import "lifeholder/common/v1/scope.proto";
+import "lifeholder/finance/v1/finance.proto";
+
+// CategoryService is the category tree, the category review queue, why a booking has its
+// category, scoped corrections, the categorisation rules and the merchants never guessed for (the
+// category, rule and merchant-noauto operations of api/finance.yaml).
+service CategoryService {
+  // The household category tree (German household taxonomy, names in de/ru/en), parents before
+  // children.
+  rpc ListCategories(ListCategoriesRequest) returns (ListCategoriesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // «Проверка категорий»: bookings in review, never categorised, or categorised by a model with
+  // low confidence, grouped by merchant (else counterparty), biggest groups first.
+  rpc CategoryReview(CategoryReviewRequest) returns (CategoryReviewResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Sets one category on many bookings (a merchant's group) as corrections by hand, optionally
+  // creating a rule from it.
+  rpc Recategorize(RecategorizeRequest) returns (RecategorizeResponse);
+  // Why a booking has its category (rule, merchant knowledge, model, pair, by hand).
+  rpc ExplainCategory(ExplainCategoryRequest) returns (ExplainCategoryResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // What correcting this booking to a category would do per scope: only this booking, this
+  // merchant from now on (a rule taking the review queue), or retroactively (the rule
+  // re-categorising existing bookings; never one set by hand, by the pairing or the stories run,
+  // nor a locked one). Nothing is stored.
+  rpc PreviewCategoryScope(PreviewCategoryScopeRequest) returns (PreviewCategoryScopeResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Corrects a booking's category by hand with a scope, in one transaction; optionally sets or
+  // clears «never guess automatically» for its merchant. «one» learns nothing (no merchant
+  // knowledge, no suggested rule). A payment intermediary (PayPal, Klarna) takes «one» only.
+  rpc CategorizeScoped(CategorizeScopedRequest) returns (CategorizeScopedResponse);
+  // The caller's categorisation rules and pending suggestions, plus shared household rules.
+  rpc ListRules(ListRulesRequest) returns (ListRulesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Creates an active rule; review bookings are re-checked, and with apply_to_existing every
+  // booking the rule may categorise (not those set by hand or by the pairing).
+  rpc CreateRule(CreateRuleRequest) returns (CreateRuleResponse);
+  // Accepts or dismisses a suggestion, switches a rule on and off, or edits it (owner only). An
+  // active rule is applied to the review queue at once.
+  rpc UpdateRule(UpdateRuleRequest) returns (UpdateRuleResponse);
+  // Deletes a rule (owner only).
+  rpc DeleteRule(DeleteRuleRequest) returns (DeleteRuleResponse);
+  // What a rule (a draft, or an edited one with its id) would match and change; nothing is stored.
+  rpc PreviewRule(PreviewRuleRequest) returns (PreviewRuleResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Sets the order (priority) of the caller's rules; the first runs first.
+  rpc ReorderRules(ReorderRulesRequest) returns (ReorderRulesResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+  // Applies the caller's active rule to the bookings already categorised (opt-in). Categories set
+  // by hand or by the pairing are never overwritten.
+  rpc ApplyRule(ApplyRuleRequest) returns (ApplyRuleResponse);
+  // The caller's merchants the categoriser never guesses for (private).
+  rpc ListMerchantNoAuto(ListMerchantNoAutoRequest) returns (ListMerchantNoAutoResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Never guess automatically for a merchant (by merchant key or counterparty).
+  rpc AddMerchantNoAuto(AddMerchantNoAutoRequest) returns (AddMerchantNoAutoResponse);
+  // Lets the categoriser guess for the merchant again.
+  rpc DeleteMerchantNoAuto(DeleteMerchantNoAutoRequest) returns (DeleteMerchantNoAutoResponse);
+}
+
+enum CategoryKind {
+  CATEGORY_KIND_UNSPECIFIED = 0;
+  CATEGORY_KIND_EXPENSE = 1;
+  CATEGORY_KIND_INCOME = 2;
+  CATEGORY_KIND_TRANSFER = 3;
+}
+
+enum ReviewGroupKind {
+  REVIEW_GROUP_KIND_UNSPECIFIED = 0;
+  REVIEW_GROUP_KIND_MERCHANT = 1;
+  REVIEW_GROUP_KIND_COUNTERPARTY = 2;
+  REVIEW_GROUP_KIND_SINGLE = 3;
+}
+
+enum ReviewItemReason {
+  REVIEW_ITEM_REASON_UNSPECIFIED = 0;
+  REVIEW_ITEM_REASON_REVIEW = 1;
+  REVIEW_ITEM_REASON_UNCATEGORISED = 2;
+  REVIEW_ITEM_REASON_LOW_CONFIDENCE = 3;
+}
+
+// HardRule is the built-in rule that set a category.
+enum HardRule {
+  HARD_RULE_UNSPECIFIED = 0;
+  HARD_RULE_OWN_IBAN = 1;
+  HARD_RULE_SALARY_CODE = 2;
+  HARD_RULE_CASH_CODE = 3;
+  HARD_RULE_FEE_CODE = 4;
+  HARD_RULE_KEYWORD = 5;
+  HARD_RULE_UNION = 6;
+  HARD_RULE_CARD_SETTLEMENT = 7;
+}
+
+// MerchantKnowledge is where a known merchant's category comes from.
+enum MerchantKnowledge {
+  MERCHANT_KNOWLEDGE_UNSPECIFIED = 0;
+  MERCHANT_KNOWLEDGE_USER = 1;
+  MERCHANT_KNOWLEDGE_LLM = 2;
+  MERCHANT_KNOWLEDGE_DIRECTORY = 3;
+}
+
+// MerchantField is how a merchant is named: its normalised merchant key or the counterparty.
+enum MerchantField {
+  MERCHANT_FIELD_UNSPECIFIED = 0;
+  MERCHANT_FIELD_MERCHANT = 1;
+  MERCHANT_FIELD_COUNTERPARTY = 2;
+}
+
+// CorrectionScope: one = only this booking; merchant = this merchant from now on;
+// retroactive = also the merchant's bookings categorised automatically so far.
+enum CorrectionScope {
+  CORRECTION_SCOPE_UNSPECIFIED = 0;
+  CORRECTION_SCOPE_ONE = 1;
+  CORRECTION_SCOPE_MERCHANT = 2;
+  CORRECTION_SCOPE_RETROACTIVE = 3;
+}
+
+// RuleCondition is a condition UpdateRule can drop.
+enum RuleCondition {
+  RULE_CONDITION_UNSPECIFIED = 0;
+  RULE_CONDITION_AMOUNT_MIN = 1;
+  RULE_CONDITION_AMOUNT_MAX = 2;
+  RULE_CONDITION_ACCOUNT_ID = 3;
+}
+
+message ListCategoriesRequest {}
+
+message Category {
+  string key = 1;
+  optional string parent = 2;
+  CategoryKind kind = 3;
+  string name_de = 4;
+  string name_ru = 5;
+  string name_en = 6;
+  optional TaxTag tax_tag = 7;
+  // The default tax tag's vocabulary key (transactions.tax_tag, ADR 0002 §4).
+  optional string tax_tag_key = 8;
+}
+
+message ListCategoriesResponse {
+  repeated Category categories = 1;
+}
+
+message CategoryReviewRequest {
+  // Default all.
+  lifeholder.common.v1.ListScope scope = 1 [(buf.validate.field).enum.defined_only = true];
+  // Include the model's low-confidence categories (default true).
+  optional bool low = 2;
+}
+
+message ReviewItem {
+  string id = 1;
+  // YYYY-MM-DD.
+  string booking_date = 2;
+  lifeholder.common.v1.Money amount = 3;
+  string name = 4;
+  string purpose = 5;
+  string account_name = 6;
+  optional string category = 7;
+  optional string suggested_category = 8;
+  optional CategorySource category_source = 9;
+  optional double category_confidence = 10;
+  ReviewItemReason reason = 11;
+  bool shared = 12;
+  bool is_mine = 13;
+}
+
+message ReviewGroup {
+  string key = 1;
+  ReviewGroupKind kind = 2;
+  string label = 3;
+  int32 count = 4;
+  int32 review_count = 5;
+  int32 low_count = 6;
+  lifeholder.common.v1.Money total = 7;
+  // YYYY-MM-DD.
+  string first_date = 8;
+  string last_date = 9;
+  optional string suggested_category = 10;
+  repeated string accounts = 11;
+  repeated string ids = 12;
+  repeated ReviewItem items = 13;
+  // The rule a «make it a rule» would start from.
+  optional RuleField rule_field = 14;
+  optional string rule_value = 15;
+}
+
+message CategoryReviewResponse {
+  repeated ReviewGroup groups = 1;
+  int32 total = 2;
+  int32 review = 3;
+  int32 uncategorised = 4;
+  int32 low_confidence = 5;
+  bool truncated = 6;
+}
+
+// BulkRule is the rule a recategorisation creates from a review group.
+message BulkRule {
+  RuleField field = 1 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  RuleOp op = 2 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  string value = 3 [(buf.validate.field).string.max_len = 120];
+  optional lifeholder.common.v1.Visibility visibility = 4 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  optional RuleDirection direction = 5 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  optional string amount_min = 6 [(buf.validate.field).string.pattern = "^([0-9]+(\\.[0-9]{1,2})?)?$"];
+  optional string amount_max = 7 [(buf.validate.field).string.pattern = "^([0-9]+(\\.[0-9]{1,2})?)?$"];
+  optional string account_id = 8 [(buf.validate.field).string.uuid = true];
+  optional TaxTag tax_tag = 9 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  optional string name = 10 [(buf.validate.field).string.max_len = 80];
+}
+
+message RecategorizeRequest {
+  repeated string ids = 1 [(buf.validate.field).repeated = {
+    min_items: 1
+    max_items: 500
+    items: {
+      string: {uuid: true}
+    }
+  }];
+  string category = 2 [(buf.validate.field).string.max_len = 64];
+  // A tax tag, or "" for the category's default; unset keeps the default.
+  optional string tax_tag = 3 [(buf.validate.field).string.max_len = 32];
+  // Also create this rule.
+  BulkRule rule = 4;
+  // Apply the new rule to bookings already categorised too.
+  bool apply_to_existing = 5;
+}
+
+message RecategorizeResponse {
+  int32 changed = 1;
+  int32 skipped = 2;
+  Rule rule = 3;
+  bool rule_created = 4;
+  int32 rule_applied = 5;
+}
+
+message ExplainCategoryRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message CategoryChangeLog {
+  google.protobuf.Timestamp at = 1;
+  optional string from = 2;
+  optional CategorySource from_source = 3;
+  string to = 4;
+  bool proposal = 5;
+}
+
+message ExplainCategoryResponse {
+  optional string category = 1;
+  optional CategorySource category_source = 2;
+  optional double confidence = 3;
+  bool needs_review = 4;
+  optional string suggested_category = 5;
+  google.protobuf.Timestamp categorized_at = 6;
+  Rule rule = 7;
+  bool rule_gone = 8;
+  optional HardRule hard = 9;
+  optional string keyword = 10;
+  optional string merchant = 11;
+  optional string merchant_key = 12;
+  optional MerchantKnowledge merchant_knowledge = 13;
+  optional string model = 14;
+  TxPair pair = 15;
+  optional PairOverride pair_override = 16;
+  bool by_me = 17;
+  CategoryChangeLog last_change = 18;
+  Rule now_rule = 19;
+}
+
+message PreviewCategoryScopeRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  string category = 2 [(buf.validate.field).string.max_len = 64];
+  // The visibility a merchant rule would get (default: the booking's).
+  optional lifeholder.common.v1.Visibility rule_visibility = 3 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+}
+
+message ScopeKey {
+  MerchantField field = 1;
+  string value = 2;
+  string label = 3;
+  // A payment intermediary (PayPal, Klarna), so only «one» is offered.
+  bool intermediary = 4;
+}
+
+message PreviewCategoryScopeResponse {
+  ScopeKey key = 1;
+  bool no_auto = 2;
+  Rule existing_rule = 3;
+  // Bookings of the merchant in the review queue the merchant scope takes at once.
+  int32 future = 4;
+  // Other bookings the retroactive scope re-categorises (locked ones left out).
+  int32 retro = 5;
+  int32 locked = 6;
+  int32 protected = 7;
+  int32 shadowed = 8;
+  int32 same = 9;
+  // The merchant's bookings categorised automatically now.
+  int32 auto = 10;
+  repeated RuleMatch sample = 11;
+}
+
+message CategorizeScopedRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  string category = 2 [(buf.validate.field).string.max_len = 64];
+  // "" clears a manual tag back to the default; unset keeps the default.
+  optional string tax_tag = 3 [(buf.validate.field).string.max_len = 32];
+  CorrectionScope scope = 4 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  optional lifeholder.common.v1.Visibility rule_visibility = 5 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // Set (true) or clear (false) «never guess automatically»; unset leaves it.
+  optional bool never_auto = 6;
+}
+
+message CategorizeScopedResponse {
+  Transaction transaction = 1;
+  Rule rule = 2;
+  int32 applied = 3;
+  int32 locked = 4;
+  bool no_auto = 5;
+}
+
+message ListRulesRequest {}
+
+message ListRulesResponse {
+  repeated Rule rules = 1;
+}
+
+message CreateRuleRequest {
+  RuleField field = 1 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  RuleOp op = 2 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  string value = 3 [(buf.validate.field).string.max_len = 120];
+  string category = 4 [(buf.validate.field).string.max_len = 64];
+  optional TaxTag tax_tag = 5 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  optional lifeholder.common.v1.Visibility visibility = 6 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  optional string name = 7 [(buf.validate.field).string.max_len = 80];
+  optional RuleDirection direction = 8 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // Absolute amount bounds in euros, decimal strings.
+  optional string amount_min = 9 [(buf.validate.field).string.pattern = "^([0-9]+(\\.[0-9]{1,2})?)?$"];
+  optional string amount_max = 10 [(buf.validate.field).string.pattern = "^([0-9]+(\\.[0-9]{1,2})?)?$"];
+  optional string account_id = 11 [(buf.validate.field).string.uuid = true];
+  // Lower runs first; unset means 100.
+  optional int32 priority = 12 [(buf.validate.field).int32 = {
+    gte: 1
+    lte: 1000000
+  }];
+  // Also re-categorise bookings already categorised (not by hand, not by the pairing).
+  bool apply_to_existing = 13;
+}
+
+message CreateRuleResponse {
+  Rule rule = 1;
+}
+
+// UpdateRuleRequest changes the fields that are set; clear drops conditions, tax_tag "" clears the
+// tag.
+message UpdateRuleRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  optional RuleStatus status = 2 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  optional string name = 3 [(buf.validate.field).string.max_len = 80];
+  optional RuleField field = 4 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  optional RuleOp op = 5 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  optional string value = 6 [(buf.validate.field).string.max_len = 120];
+  optional string category = 7 [(buf.validate.field).string.max_len = 64];
+  optional string tax_tag = 8 [(buf.validate.field).string.max_len = 32];
+  optional lifeholder.common.v1.Visibility visibility = 9 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  optional RuleDirection direction = 10 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  optional string amount_min = 11 [(buf.validate.field).string.pattern = "^([0-9]+(\\.[0-9]{1,2})?)?$"];
+  optional string amount_max = 12 [(buf.validate.field).string.pattern = "^([0-9]+(\\.[0-9]{1,2})?)?$"];
+  optional string account_id = 13 [(buf.validate.field).string.uuid = true];
+  repeated RuleCondition clear = 14 [(buf.validate.field).repeated = {
+    max_items: 3
+    items: {
+      enum: {
+        defined_only: true
+        not_in: [0]
+      }
+    }
+  }];
+  // Lower runs first.
+  optional int32 priority = 15 [(buf.validate.field).int32 = {
+    gte: 1
+    lte: 1000000
+  }];
+}
+
+message UpdateRuleResponse {
+  Rule rule = 1;
+}
+
+message DeleteRuleRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message DeleteRuleResponse {}
+
+message PreviewRuleRequest {
+  // The rule being edited; unset for a draft.
+  optional string id = 1 [(buf.validate.field).string.uuid = true];
+  RuleField field = 2 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  RuleOp op = 3 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  string value = 4 [(buf.validate.field).string.max_len = 120];
+  string category = 5 [(buf.validate.field).string.max_len = 64];
+  optional TaxTag tax_tag = 6 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  optional lifeholder.common.v1.Visibility visibility = 7 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  optional RuleDirection direction = 8 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  optional string amount_min = 9 [(buf.validate.field).string.pattern = "^([0-9]+(\\.[0-9]{1,2})?)?$"];
+  optional string amount_max = 10 [(buf.validate.field).string.pattern = "^([0-9]+(\\.[0-9]{1,2})?)?$"];
+  optional string account_id = 11 [(buf.validate.field).string.uuid = true];
+  optional int32 priority = 12 [(buf.validate.field).int32 = {
+    gte: 1
+    lte: 1000000
+  }];
+}
+
+message PreviewRuleResponse {
+  int32 matches = 1;
+  int32 change = 2;
+  int32 same = 3;
+  int32 protected = 4;
+  int32 shadowed = 5;
+  // Of change, how many are in the review queue (applied at once on save).
+  int32 review = 6;
+  repeated RuleMatch sample = 7;
+}
+
+message ReorderRulesRequest {
+  repeated string ids = 1 [(buf.validate.field).repeated = {
+    min_items: 1
+    max_items: 1000
+    items: {
+      string: {uuid: true}
+    }
+  }];
+}
+
+message ReorderRulesResponse {
+  repeated Rule rules = 1;
+}
+
+message ApplyRuleRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message ApplyRuleResponse {
+  int32 changed = 1;
+  Rule rule = 2;
+}
+
+message ListMerchantNoAutoRequest {}
+
+message MerchantNoAuto {
+  string id = 1;
+  MerchantField field = 2;
+  string value = 3;
+  string label = 4;
+  google.protobuf.Timestamp created_at = 5;
+}
+
+message ListMerchantNoAutoResponse {
+  repeated MerchantNoAuto merchants = 1;
+}
+
+message AddMerchantNoAutoRequest {
+  MerchantField field = 1 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  string value = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 200
+  }];
+  optional string label = 3 [(buf.validate.field).string.max_len = 200];
+}
+
+message AddMerchantNoAutoResponse {
+  MerchantNoAuto merchant = 1;
+}
+
+message DeleteMerchantNoAutoRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message DeleteMerchantNoAutoResponse {}

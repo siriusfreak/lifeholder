@@ -1,0 +1,11 @@
+# German of the emergency catalogue (texts_i18n.go): key: text. %s and %d stay in the English order;
+# the recipients are the object of «für» (accusative) in every text.
+the_other_members_of_your_household: "die anderen Mitglieder Ihres Haushalts"
+warn_title: "Der Notfallordner öffnet sich für %s am %s"
+warn_notes: "Sie haben Lifeholder eine Weile nicht geöffnet; nach %d Tagen ohne Sie werden die Einträge, die Sie für den Notfallordner markiert haben, sichtbar für %s. Ist alles in Ordnung, öffnen Sie einfach die App: der Ordner bleibt geschlossen. Mails und nicht markierte Einträge werden nie gezeigt."
+released_title: "Der Notfallordner von %s ist geöffnet"
+released_notes: "%s hat Lifeholder seit %d Tagen nicht geöffnet, deshalb sehen Sie die für den Notfallordner markierten Einträge jetzt unter «Notfallordner» (von dort lässt er sich drucken). Mails und nicht markierte Einträge bleiben privat. Der Ordner schließt sich wieder, wenn %s die App öffnet."
+returned_title: "Ihr Notfallordner war geöffnet für %s seit %s"
+returned_notes: "Der Totmannschalter hat ausgelöst, während Sie weg waren; Ihre markierten Einträge waren sichtbar für %s. Jetzt sind sie wieder privat. Prüfen Sie die Frist des Schalters unter «Notfallordner»."
+review_title: "Notfallordner überprüfen"
+review_notes: "Einmal im Jahr: Stimmen Konten, Verträge, Versicherungen und Kontakte noch, und ist klar, wo die Originale liegen? Drücken Sie «Geprüft» unter «Notfallordner». Schreiben Sie niemals Passwörter hinein."

@@ -1,0 +1,228 @@
+lifeholder
+Copyright (c) 2026 The lifeholder authors
+
+lifeholder is licensed under the MIT License (see LICENSE).
+
+The source tree and the binary or container image built from it include third-party material
+under its own licence. This file lists what is bundled, embedded or ported, and repeats the
+attribution notices that the Apache License 2.0 (section 4(d)) asks redistributors to carry.
+The complete dependency lists are go.mod / go.sum (Go) and web/package-lock.json (web).
+
+
+1. Fonts (web/public/fonts, served by the web app)
+--------------------------------------------------
+
+Inter
+  Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter)
+  SIL Open Font License, Version 1.1. Full text: web/public/fonts/LICENSE-Inter.txt
+
+IBM Plex Mono
+  Copyright 2017 IBM Corp.
+  SIL Open Font License, Version 1.1. Full text: web/public/fonts/LICENSE-IBMPlexMono.txt
+
+The fonts are bundled with the software and are not sold on their own.
+
+
+2. Web application (built from web/ and embedded in the binary)
+---------------------------------------------------------------
+
+The production bundle contains these runtime libraries and their transitive runtime
+dependencies (MIT, ISC, Apache-2.0 and BSD licences):
+
+  pdf.js (pdfjs-dist)                Apache-2.0      Copyright Mozilla Foundation and contributors
+  React Aria Components,
+    @internationalized/date          Apache-2.0      Copyright Adobe
+  Protobuf-ES (@bufbuild/protobuf)   Apache-2.0 AND BSD-3-Clause   Copyright Buf Technologies, Inc.
+  protovalidate-es                   Apache-2.0      Copyright Buf Technologies, Inc.
+  Connect-ES (@connectrpc/connect,
+    connect-web, connect-query)      Apache-2.0      Copyright The Connect Authors
+  React, React DOM                   MIT             Copyright (c) Meta Platforms, Inc. and affiliates
+  React Router                       MIT             Copyright (c) React Training LLC 2015-2019,
+                                                     Copyright (c) Remix Software Inc. 2020-2021
+  TanStack Query                     MIT             Copyright (c) 2021-present Tanner Linsley
+  React Hook Form                    MIT             Copyright (c) 2019-present Beier (Bill) Luo
+  Recharts                           MIT             Copyright (c) 2015-present recharts
+  openapi-fetch                      MIT             Copyright (c) 2023 Drew Powers
+
+pdf.js image decoders. web/scripts/pdfjs-assets.mjs copies two pure-JavaScript decoders of
+pdfjs-dist into the app (served at /pdfjs/):
+
+  jbig2_nowasm_fallback.js
+    Copyright 2014 The PDFium Authors, BSD-3-Clause
+    Copyright 2026 Mozilla Foundation, Apache-2.0
+  openjpeg_nowasm_fallback.js
+    Copyright (c) 2002-2014, Université catholique de Louvain (UCL), Belgium, and other
+    OpenJPEG contributors, BSD-2-Clause
+    Copyright (c) 2024, Mozilla Foundation, BSD-2-Clause
+
+The decoders carry no licence header of their own, so their BSD licence texts are reproduced in
+the appendix at the end of this file (from pdfjs-dist/wasm/LICENSE_*).
+
+Development tools (Vite, Vitest, Storybook, Playwright, Biome, Lightning CSS, axe-core and
+others) are used to build and test the app and are not part of the bundle.
+
+
+3. Go libraries (linked into the binary)
+----------------------------------------
+
+All Go modules linked into cmd/lifeholder are under permissive licences (Apache-2.0, MIT,
+BSD-2-Clause, BSD-3-Clause), except:
+
+  River (github.com/riverqueue/river and its riverdriver, riverpgxv5, rivershared, rivertype
+  and rivercontrib/otelriver modules)
+    Mozilla Public License 2.0. River is used unmodified; its source code is available at
+    https://github.com/riverqueue/river and https://github.com/riverqueue/rivercontrib.
+
+Attribution notices of Apache-2.0 modules that ship a NOTICE file:
+
+  github.com/minio/minio-go/v7
+    MinIO Cloud Storage, (C) 2014-2020 MinIO, Inc.
+    This product includes software developed at MinIO, Inc. (https://min.io/).
+
+  github.com/prometheus/client_golang, client_model, common
+    Copyright 2012-2015 The Prometheus Authors
+    This product includes software developed at SoundCloud Ltd. (http://soundcloud.com/).
+    client_golang includes perks, a fork of https://github.com/bmizerany/perks
+    (https://github.com/beorn7/perks, Copyright 2013-2015 Blake Mizerany, Björn Rabenstein),
+    and Go support for Protocol Buffers (Copyright 2010 The Go Authors).
+
+  google.golang.org/grpc
+    Copyright 2014 gRPC authors.
+
+  github.com/go-openapi/jsonpointer
+    Copyright 2015-2025 go-swagger maintainers. Includes software developed by the go-swagger
+    and go-openapi maintainers; derived from github.com/sigu-399/jsonpointer
+    (Copyright 2013 sigu-399, https://github.com/sigu-399), Apache-2.0.
+
+  go.yaml.in/yaml/v3, go.yaml.in/yaml/v4, github.com/pb33f/go-yaml
+    Copyright 2011-2019 Canonical Ltd; Copyright 2025 The go-yaml Project Contributors.
+    Files ported from libyaml remain under the MIT licence:
+    Copyright 2006-2010 Kirill Simonov.
+
+
+4. Code ported or adapted from other projects
+---------------------------------------------
+
+plugins/anthropic and plugins/openaicompat
+  The ADK model adapters for the Claude Messages API and for OpenAI-compatible Chat Completions
+  APIs were ported from hackernews-summarizator, an MIT-licensed project of the same author.
+
+internal/shipments (carrier status tables and tracking-page helpers)
+  The approach of the direct carrier adapters (endpoints, answer shapes, status tables) follows
+  SoerenKaiser99/parcel_tracker, which in turn follows the ha-parcel-integrations clients:
+
+    parcel_tracker: MIT License, Copyright (c) 2026 Sören Kaiser
+    ha-parcel-integrations: MIT License
+
+  The MIT License text is the one in LICENSE, with the copyright line above.
+
+
+5. Services lifeholder talks to but does not include
+----------------------------------------------------
+
+PostgreSQL with pgvector, MinIO or another S3-compatible store, Hugging Face
+text-embeddings-inference with the BAAI/bge-m3 model, the LLM provider, Google APIs, Enable
+Banking, carrier APIs and the European Central Bank's reference rates are separate programs or
+services under their own terms. The docker-compose.yml file only references their images.
+
+
+Appendix: licence texts of the pdf.js image decoders
+-----------------------------------------------------
+
+A. jbig2_nowasm_fallback.js: PDFium (BSD-3-Clause)
+
+Copyright 2014 The PDFium Authors
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+   * Redistributions of source code must retain the above copyright
+notice, this list of conditions and the following disclaimer.
+   * Redistributions in binary form must reproduce the above
+copyright notice, this list of conditions and the following disclaimer
+in the documentation and/or other materials provided with the
+distribution.
+   * Neither the name of Google Inc. nor the names of its
+contributors may be used to endorse or promote products derived from
+this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+The pdf.js wrapper of this decoder is Copyright 2026 Mozilla Foundation, under the Apache
+License, Version 2.0 (https://www.apache.org/licenses/LICENSE-2.0).
+
+B. openjpeg_nowasm_fallback.js: OpenJPEG (BSD-2-Clause)
+
+The copyright in this software is being made available under the 2-clauses
+BSD License, included below. This software may be subject to other third
+party and contributor rights, including patent rights, and no such rights
+are granted under this license.
+
+Copyright (c) 2002-2014, Universite catholique de Louvain (UCL), Belgium
+Copyright (c) 2002-2014, Professor Benoit Macq
+Copyright (c) 2003-2014, Antonin Descampe
+Copyright (c) 2003-2009, Francois-Olivier Devaux
+Copyright (c) 2005, Herve Drolon, FreeImage Team
+Copyright (c) 2002-2003, Yannick Verschueren
+Copyright (c) 2001-2003, David Janssens
+Copyright (c) 2011-2012, Centre National d'Etudes Spatiales (CNES), France
+Copyright (c) 2012, CS Systemes d'Information, France
+
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions
+are met:
+1. Redistributions of source code must retain the above copyright
+   notice, this list of conditions and the following disclaimer.
+2. Redistributions in binary form must reproduce the above copyright
+   notice, this list of conditions and the following disclaimer in the
+   documentation and/or other materials provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS `AS IS'
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+ARE DISCLAIMED.  IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE
+LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+POSSIBILITY OF SUCH DAMAGE.
+
+C. openjpeg_nowasm_fallback.js: the pdf.js wrapper (BSD-2-Clause)
+
+Copyright (c) 2024, Mozilla Foundation
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.

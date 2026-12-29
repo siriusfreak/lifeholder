@@ -1,0 +1,8 @@
+# The labels before a tracking number in German, English and Russian mails (internal/shipments/detect.go): the group
+# is the number, digits possibly grouped by spaces («00340 4341 6109 4000 501»).
+catalog: shipments.labels
+schema: 1
+version: 2026-12-26
+entries:
+  - key: tracking-number
+    label: '(?i:sendungs-?(?:nummer|nr\.?)|paket-?(?:nummer|nr\.?)|tracking-?(?:nummer|number|nr\.?|id)|track(?:ing)? id|номер (?:отслеживания|посылки|отправления)|трек-?номер)\s*[:#]?\s*([0-9]{2,6}(?: [0-9]{2,6})+|[0-9A-Z]{6,40})\b'

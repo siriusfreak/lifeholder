@@ -1,0 +1,43 @@
+/* The first-run setup form (SetupForm.tsx): one card in the middle of the page. */
+.page {
+  max-width: var(--link-page-w);
+  margin: var(--space-7) auto;
+  padding: 0 var(--space-4);
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.note {
+  margin: 0;
+  color: var(--text-2);
+}
+
+.choices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.choices legend {
+  margin-bottom: var(--space-2);
+  font-weight: var(--fw-semi);
+}
+
+.choice {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+}
+
+.hint {
+  display: block;
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}

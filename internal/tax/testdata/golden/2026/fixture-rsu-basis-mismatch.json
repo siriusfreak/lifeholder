@@ -1,0 +1,759 @@
+{
+  "chosen": "joint",
+  "drafts": [
+    {
+      "Cites": [
+        {
+          "Kind": "law",
+          "Label": "§46 Abs. 2 Nr. 8 EStG, §169 Abs. 2 AO",
+          "URL": "https://www.gesetze-im-internet.de/ao_1977/__169.html"
+        }
+      ],
+      "Deadline": "2030-12-31",
+      "Form": "main",
+      "Key": "filing",
+      "Params": {
+        "deadline": "2030-12-31"
+      },
+      "RuleID": "R001",
+      "Severity": "info",
+      "Variant": "voluntary"
+    },
+    {
+      "Form": "N",
+      "Key": "rsu-basis-mismatch/owner",
+      "Params": {
+        "person": "Vera"
+      },
+      "Person": "rsu-basis-mismatch/owner",
+      "RuleID": "R002",
+      "Severity": "warn",
+      "Variant": "missing"
+    },
+    {
+      "Form": "N",
+      "Key": "rsu-basis-mismatch/spouse",
+      "Params": {
+        "person": "Oleg"
+      },
+      "Person": "rsu-basis-mismatch/spouse",
+      "RuleID": "R002",
+      "Severity": "warn",
+      "Variant": "missing"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "law",
+          "Label": "§26, §26a, §26b EStG",
+          "URL": "https://www.gesetze-im-internet.de/estg/__26.html"
+        }
+      ],
+      "Form": "main",
+      "Key": "assessment",
+      "Params": {
+        "diff_eur": "0.00",
+        "joint_eur": "0.00",
+        "separate_eur": "0.00"
+      },
+      "RuleID": "R070",
+      "Severity": "info",
+      "Variant": "joint"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "law",
+          "Label": "§20 Abs. 4 Satz 1 EStG (Gewinn = Einnahmen − Anschaffungskosten; Fremdwährung zum Kurs des Anschaffungs- bzw. Veräußerungszeitpunkts)",
+          "URL": "https://www.gesetze-im-internet.de/estg/__20.html"
+        },
+        {
+          "Kind": "law",
+          "Label": "§3 Nr. 39 EStG (Vermögensbeteiligung steuerfrei bis 2.000 € im Jahr, ab 2024)",
+          "URL": "https://www.gesetze-im-internet.de/estg/__3.html"
+        },
+        {
+          "Kind": "law",
+          "Label": "BMF-Schreiben vom 16.11.2021 (IV C 5 - S 2347/21/10001 :006), Lohnsteuerliche Behandlung der Überlassung von Vermögensbeteiligungen: der als Arbeitslohn angesetzte Wert (einschließlich des steuerfreien Teils) sind die Anschaffungskosten",
+          "URL": "https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Lohnsteuer/2021-11-16-lohnsteuerliche-behandlung-der-ueberlassung-von-vermoegensbeteiligungen.html"
+        },
+        {
+          "Kind": "param",
+          "Label": "§3 Nr. 39 Freibetrag = 2000 EUR (§3 Nr. 39 EStG (Vermögensbeteiligung steuerfrei bis 2.000 € im Jahr, ab 2024))",
+          "URL": "https://www.gesetze-im-internet.de/estg/__3.html",
+          "Verified": true
+        },
+        {
+          "Kind": "param",
+          "Label": "Toleranz = 0.02 rate (lifeholder: Toleranz für Rundung, Schluss- vs. Eröffnungskurs und Gebühren (keine Rechtsnorm))",
+          "Verified": false
+        },
+        {
+          "Kind": "evidence",
+          "Label": "Gehaltsabrechnung 03/2026",
+          "Ref": "payslip:rsu-basis-mismatch/id-2"
+        },
+        {
+          "Kind": "evidence",
+          "Label": "EquatePlus",
+          "Ref": "broker_event:rsu-basis-mismatch/id-4"
+        }
+      ],
+      "Form": "KAP",
+      "Key": "rsu-basis-mismatch/id-2|basis_mismatch",
+      "Params": {
+        "account": "EquatePlus",
+        "acquired": "16.03.2026",
+        "diff": "5",
+        "employer": "Example Employer GmbH",
+        "free_eur": "2000.00",
+        "isin": "US0000000000",
+        "lot_ps": "96.00",
+        "month": "03/2026",
+        "name": "EXAMPLE HOLDINGS INC",
+        "person": "Vera",
+        "ref_ps": "101.00",
+        "shares": "100",
+        "tolerance": "2",
+        "value_eur": "10100.00"
+      },
+      "Person": "rsu-basis-mismatch/owner",
+      "Private": true,
+      "RuleID": "R133",
+      "Severity": "warn",
+      "Variant": "basis_mismatch"
+    }
+  ],
+  "estimate": {
+    "current": {
+      "Best": "joint",
+      "Note": "Self-help estimate for the own household (§6 Nr. 2 StBerG), not tax advice. Children, Progressionsvorbehalt and außergewöhnliche Belastungen are not modelled.",
+      "RuerupRoom": {
+        "Assessment": "joint",
+        "Cap": "61652.00",
+        "GRV": "0.00",
+        "Persons": [
+          {
+            "GRV": "0.00",
+            "OwnRoom": "30826.00",
+            "Person": "Vera",
+            "Suggested": "30826.00"
+          },
+          {
+            "GRV": "0.00",
+            "OwnRoom": "30826.00",
+            "Person": "Oleg",
+            "Suggested": "30826.00"
+          }
+        ],
+        "Room": "61652.00",
+        "Ruerup": "0.00",
+        "Scheduled": "0.00"
+      },
+      "Variants": [
+        {
+          "AltersvorsorgeCap": "61652.00",
+          "AltersvorsorgeDeductible": "0.00",
+          "AltersvorsorgeGRV": "0.00",
+          "Assessment": "joint",
+          "CapitalTax": "0.00",
+          "ChurchTax": "0.00",
+          "IncomeTax": "0.00",
+          "MarginalRate": "0.0000",
+          "Refund": "0.00",
+          "RuerupRoom": "61652.00",
+          "Soli": "0.00",
+          "Total": "0.00",
+          "Withheld": "0.00",
+          "ZvE": "0.00"
+        },
+        {
+          "AltersvorsorgeCap": "61652.00",
+          "AltersvorsorgeDeductible": "0.00",
+          "AltersvorsorgeGRV": "0.00",
+          "Assessment": "separate",
+          "CapitalTax": "0.00",
+          "ChurchTax": "0.00",
+          "IncomeTax": "0.00",
+          "MarginalRate": "0.0000",
+          "Refund": "0.00",
+          "RuerupRoom": "61652.00",
+          "Soli": "0.00",
+          "Total": "0.00",
+          "Withheld": "0.00",
+          "ZvE": "0.00"
+        }
+      ],
+      "Year": 2026
+    },
+    "what_if": {
+      "Best": "joint",
+      "Note": "Self-help estimate for the own household (§6 Nr. 2 StBerG), not tax advice. Children, Progressionsvorbehalt and außergewöhnliche Belastungen are not modelled.",
+      "RuerupRoom": {
+        "Assessment": "joint",
+        "Cap": "61652.00",
+        "GRV": "0.00",
+        "Persons": [
+          {
+            "GRV": "0.00",
+            "OwnRoom": "28826.00",
+            "Person": "Vera",
+            "Suggested": "28826.00"
+          },
+          {
+            "GRV": "0.00",
+            "OwnRoom": "30826.00",
+            "Person": "Oleg",
+            "Suggested": "30826.00"
+          }
+        ],
+        "Room": "59652.00",
+        "Ruerup": "2000.00",
+        "Scheduled": "0.00"
+      },
+      "Variants": [
+        {
+          "AltersvorsorgeCap": "61652.00",
+          "AltersvorsorgeDeductible": "2000.00",
+          "AltersvorsorgeGRV": "0.00",
+          "Assessment": "joint",
+          "CapitalTax": "0.00",
+          "ChurchTax": "0.00",
+          "IncomeTax": "0.00",
+          "MarginalRate": "0.0000",
+          "Refund": "0.00",
+          "RuerupRoom": "59652.00",
+          "Soli": "0.00",
+          "Total": "0.00",
+          "Withheld": "0.00",
+          "ZvE": "0.00"
+        },
+        {
+          "AltersvorsorgeCap": "61652.00",
+          "AltersvorsorgeDeductible": "2000.00",
+          "AltersvorsorgeGRV": "0.00",
+          "Assessment": "separate",
+          "CapitalTax": "0.00",
+          "ChurchTax": "0.00",
+          "IncomeTax": "0.00",
+          "MarginalRate": "0.0000",
+          "Refund": "0.00",
+          "RuerupRoom": "59652.00",
+          "Soli": "0.00",
+          "Total": "0.00",
+          "Withheld": "0.00",
+          "ZvE": "0.00"
+        }
+      ],
+      "Year": 2026
+    }
+  },
+  "persons": [
+    {
+      "Church": "none",
+      "DisplayName": "Vera",
+      "Employed": true,
+      "Role": "owner",
+      "UserID": "rsu-basis-mismatch/owner"
+    },
+    {
+      "Church": "none",
+      "DisplayName": "Oleg",
+      "Employed": true,
+      "Role": "spouse",
+      "UserID": "rsu-basis-mismatch/spouse"
+    }
+  ],
+  "result": {
+    "Joint": {
+      "Altersvorsorge": {
+        "Cap": "61652",
+        "Room": "61652"
+      },
+      "Kind": "joint",
+      "PerPerson": [
+        {
+          "UserID": "rsu-basis-mismatch/owner"
+        },
+        {
+          "UserID": "rsu-basis-mismatch/spouse"
+        }
+      ],
+      "Vorsorge": {
+        "Cap": "3800",
+        "Headroom": "3800"
+      }
+    },
+    "Persons": [
+      {
+        "AllowanceLeft": "1000",
+        "UserID": "rsu-basis-mismatch/owner",
+        "VorsCap": "1900"
+      },
+      {
+        "AllowanceLeft": "1000",
+        "UserID": "rsu-basis-mismatch/spouse",
+        "VorsCap": "1900"
+      }
+    ],
+    "Separate": {
+      "Altersvorsorge": {
+        "Cap": "61652",
+        "Room": "61652"
+      },
+      "Kind": "separate",
+      "PerPerson": [
+        {
+          "UserID": "rsu-basis-mismatch/owner"
+        },
+        {
+          "UserID": "rsu-basis-mismatch/spouse"
+        }
+      ],
+      "Vorsorge": {
+        "Cap": "3800",
+        "Headroom": "3800"
+      }
+    }
+  },
+  "sheet": {
+    "Assessment": "joint",
+    "Forms": [
+      {
+        "Filled": 3,
+        "Form": "main",
+        "Total": 3
+      },
+      {
+        "Form": "N",
+        "Pending": 1,
+        "Person": "rsu-basis-mismatch/owner",
+        "Total": 3
+      },
+      {
+        "Form": "Vorsorgeaufwand",
+        "Person": "rsu-basis-mismatch/owner",
+        "Total": 4
+      },
+      {
+        "Form": "N",
+        "Pending": 1,
+        "Person": "rsu-basis-mismatch/spouse",
+        "Total": 3
+      },
+      {
+        "Form": "Vorsorgeaufwand",
+        "Person": "rsu-basis-mismatch/spouse",
+        "Total": 4
+      },
+      {
+        "Form": "Sonderausgaben"
+      }
+    ],
+    "Lines": [
+      {
+        "Field": "veranlagungsart",
+        "Form": "main",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "law",
+            "Label": "§26, §26a, §26b EStG",
+            "URL": "https://www.gesetze-im-internet.de/estg/__26.html"
+          }
+        ],
+        "Unit": "text",
+        "Value": "Zusammenveranlagung"
+      },
+      {
+        "Field": "religion",
+        "Form": "main",
+        "Person": "rsu-basis-mismatch/owner",
+        "Required": true,
+        "Unit": "text",
+        "Value": "VD (keine)"
+      },
+      {
+        "Field": "religion",
+        "Form": "main",
+        "Person": "rsu-basis-mismatch/spouse",
+        "Required": true,
+        "Unit": "text",
+        "Value": "VD (keine)"
+      },
+      {
+        "Field": "brutto",
+        "Form": "N",
+        "Kz": "110",
+        "Person": "rsu-basis-mismatch/owner",
+        "Required": true,
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "lohnsteuer",
+        "Form": "N",
+        "Kz": "140",
+        "Person": "rsu-basis-mismatch/owner",
+        "Required": true,
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "soli",
+        "Form": "N",
+        "Kz": "150",
+        "Person": "rsu-basis-mismatch/owner",
+        "Required": true,
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "kist",
+        "Form": "N",
+        "Kz": "142",
+        "Person": "rsu-basis-mismatch/owner",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "arbeitstage",
+        "Form": "N",
+        "Kz": "110",
+        "Person": "rsu-basis-mismatch/owner",
+        "Unit": "days",
+        "Value": "0"
+      },
+      {
+        "Field": "entfernung_km",
+        "Form": "N",
+        "Kz": "111",
+        "Person": "rsu-basis-mismatch/owner",
+        "Sources": [
+          {
+            "Kind": "param",
+            "Label": "Entfernungspauschale km 1–20 = 0.38 EUR/km (Steueränderungsgesetz 2025 (BGBl. I 2025 Nr. 363))",
+            "URL": "https://www.bundestag.de/dokumente/textarchiv/2025/kw49-de-steueraenderungsgesetz-1128142",
+            "Verified": true
+          }
+        ],
+        "Unit": "km",
+        "Value": "0"
+      },
+      {
+        "Field": "ag_fahrtkosten",
+        "Form": "N",
+        "Kz": "290",
+        "Person": "rsu-basis-mismatch/owner",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "ag_fahrtkosten_pauschal",
+        "Form": "N",
+        "Kz": "295",
+        "Person": "rsu-basis-mismatch/owner",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "homeoffice_tage",
+        "Form": "N",
+        "Kz": "335",
+        "Person": "rsu-basis-mismatch/owner",
+        "Sources": [
+          {
+            "Kind": "param",
+            "Label": "Homeoffice-Pauschale = 6 EUR/day (§4 Abs. 5 Satz 1 Nr. 6c EStG)",
+            "URL": "https://www.gesetze-im-internet.de/estg/__4.html",
+            "Verified": false
+          }
+        ],
+        "Unit": "days",
+        "Value": "0"
+      },
+      {
+        "Field": "gewerkschaft",
+        "Form": "N",
+        "Kz": "310",
+        "Person": "rsu-basis-mismatch/owner",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "arbeitsmittel",
+        "Form": "N",
+        "Kz": "320",
+        "Person": "rsu-basis-mismatch/owner",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "fortbildung",
+        "Form": "N",
+        "Kz": "330",
+        "Person": "rsu-basis-mismatch/owner",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "weitere_wk",
+        "Form": "N",
+        "Kz": "380",
+        "Person": "rsu-basis-mismatch/owner",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "rv_an",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "300",
+        "Person": "rsu-basis-mismatch/owner",
+        "Required": true,
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "rv_ag",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "304",
+        "Person": "rsu-basis-mismatch/owner",
+        "Required": true,
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "kv_an",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "320",
+        "Person": "rsu-basis-mismatch/owner",
+        "Required": true,
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "pv_an",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "323",
+        "Person": "rsu-basis-mismatch/owner",
+        "Required": true,
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "av_an",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "370",
+        "Person": "rsu-basis-mismatch/owner",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "ruerup",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "303",
+        "Person": "rsu-basis-mismatch/owner",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "brutto",
+        "Form": "N",
+        "Kz": "110",
+        "Person": "rsu-basis-mismatch/spouse",
+        "Required": true,
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "lohnsteuer",
+        "Form": "N",
+        "Kz": "140",
+        "Person": "rsu-basis-mismatch/spouse",
+        "Required": true,
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "soli",
+        "Form": "N",
+        "Kz": "150",
+        "Person": "rsu-basis-mismatch/spouse",
+        "Required": true,
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "kist",
+        "Form": "N",
+        "Kz": "142",
+        "Person": "rsu-basis-mismatch/spouse",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "arbeitstage",
+        "Form": "N",
+        "Kz": "110",
+        "Person": "rsu-basis-mismatch/spouse",
+        "Unit": "days",
+        "Value": "0"
+      },
+      {
+        "Field": "entfernung_km",
+        "Form": "N",
+        "Kz": "111",
+        "Person": "rsu-basis-mismatch/spouse",
+        "Sources": [
+          {
+            "Kind": "param",
+            "Label": "Entfernungspauschale km 1–20 = 0.38 EUR/km (Steueränderungsgesetz 2025 (BGBl. I 2025 Nr. 363))",
+            "URL": "https://www.bundestag.de/dokumente/textarchiv/2025/kw49-de-steueraenderungsgesetz-1128142",
+            "Verified": true
+          }
+        ],
+        "Unit": "km",
+        "Value": "0"
+      },
+      {
+        "Field": "ag_fahrtkosten",
+        "Form": "N",
+        "Kz": "290",
+        "Person": "rsu-basis-mismatch/spouse",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "ag_fahrtkosten_pauschal",
+        "Form": "N",
+        "Kz": "295",
+        "Person": "rsu-basis-mismatch/spouse",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "homeoffice_tage",
+        "Form": "N",
+        "Kz": "335",
+        "Person": "rsu-basis-mismatch/spouse",
+        "Sources": [
+          {
+            "Kind": "param",
+            "Label": "Homeoffice-Pauschale = 6 EUR/day (§4 Abs. 5 Satz 1 Nr. 6c EStG)",
+            "URL": "https://www.gesetze-im-internet.de/estg/__4.html",
+            "Verified": false
+          }
+        ],
+        "Unit": "days",
+        "Value": "0"
+      },
+      {
+        "Field": "gewerkschaft",
+        "Form": "N",
+        "Kz": "310",
+        "Person": "rsu-basis-mismatch/spouse",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "arbeitsmittel",
+        "Form": "N",
+        "Kz": "320",
+        "Person": "rsu-basis-mismatch/spouse",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "fortbildung",
+        "Form": "N",
+        "Kz": "330",
+        "Person": "rsu-basis-mismatch/spouse",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "weitere_wk",
+        "Form": "N",
+        "Kz": "380",
+        "Person": "rsu-basis-mismatch/spouse",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "rv_an",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "300",
+        "Person": "rsu-basis-mismatch/spouse",
+        "Required": true,
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "rv_ag",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "304",
+        "Person": "rsu-basis-mismatch/spouse",
+        "Required": true,
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "kv_an",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "320",
+        "Person": "rsu-basis-mismatch/spouse",
+        "Required": true,
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "pv_an",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "323",
+        "Person": "rsu-basis-mismatch/spouse",
+        "Required": true,
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "av_an",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "370",
+        "Person": "rsu-basis-mismatch/spouse",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "ruerup",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "303",
+        "Person": "rsu-basis-mismatch/spouse",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "kirchensteuer",
+        "Form": "Sonderausgaben",
+        "Sources": [
+          {
+            "Kind": "law",
+            "Label": "§10 Abs. 1 Nr. 4 EStG (Kirchensteuer als Sonderausgabe)",
+            "URL": "https://www.gesetze-im-internet.de/estg/__10.html"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "spenden",
+        "Form": "Sonderausgaben",
+        "Unit": "EUR",
+        "Value": "0.00"
+      }
+    ],
+    "Year": 2026
+  },
+  "today": "2026-11-20T10:00:00Z",
+  "viewer": "nil",
+  "year": 2026
+}

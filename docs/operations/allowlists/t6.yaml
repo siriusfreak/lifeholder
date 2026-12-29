@@ -1,0 +1,20 @@
+# docs/operations/allowlists/t6.yaml: T6, facts and the capital-tax ledger (docs/roadmap.md §4, ADR 0006 §5, §7).
+#
+# Expected differences of `lifeholder verify` (ADR 0011 §3) between the build before T6 and T6's.
+# - migrations/20270204100000_finance_balance_statements.sql, core ledger: expand only. A new table
+#   balance_statements (values entered for an account on a day or taken from an annual statement), empty, which
+#   nothing reads before this release.
+# - The tax engine gathers the German facts by kind (wages, workdays, de:capital_kap, documents, subscriptions) from
+#   the same providers as before: every estimate, finding, sheet, item, person and deadline is unchanged. Each source
+#   status of the overview gains its fact kind as `key`.
+# - The engine's parameter findings are written by evaluations only (core:PARAMS_MISSING from 1 December of the newest
+#   supported year); `verify` reads stored findings, so a rehearsal that runs no evaluation between the snapshots
+#   shows none.
+# In the rollback comparison (A against C) only the ledger rule explains anything: the old build has no `key`.
+allow:
+  - path: /households/*/members/*/tax/*/sources/*/key
+    kind: added
+    to: '^(wages|workdays|de:capital_kap|documents|subscriptions|purchases|insurances)$'
+    reason: SourceStatus.Key, the fact kind behind each source of the overview (ADR 0006 §5, the string source_key)
+  - path: /ledgers/goose_db_version/**
+    reason: T6's migration 20270204100000_finance_balance_statements (expand)

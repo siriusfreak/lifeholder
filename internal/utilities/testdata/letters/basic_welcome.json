@@ -1,0 +1,9 @@
+{"kind": "basic_supply", "commodity": "electricity", "supplier": {"name": "Stadtwerke Musterstadt", "is_basic_supplier": true},
+ "tariff_type": "basic_supply", "customer_number": "7000001", "contract_number": null, "meter_number": "ZN-0000123456",
+ "malo_id": "50000000000", "supply_start": "2027-04-01", "supply_end": null,
+ "prices": {"unit_price_ct": "40.00", "base_price_month": "15.00", "base_price_year": null, "valid_from": "2027-04-01", "gross": true},
+ "previous_prices": null, "abschlag": {"amount": "100.00", "interval": "month", "first_due": "2027-05-15"},
+ "min_term_months": null, "price_guarantee_until": null, "price_guarantee_months": null, "price_guarantee_scope": null,
+ "notice": {"value": 14, "unit": "day", "month_end": false, "anytime": true}, "bonus": null, "price_change": null, "bill": null,
+ "meter_readings": [], "reading_requested_for": "2027-04-01", "sepa_mandate_present": false, "delivery_address_present": true,
+ "letter_date": "2027-04-10", "quote": "Seit dem 01.04.2027 beliefern wir Sie als Grundversorger im Rahmen der Grundversorgung (StromGVV) mit Strom."}

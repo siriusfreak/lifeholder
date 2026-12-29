@@ -1,0 +1,14 @@
+# docs/operations/allowlists/f5.yaml: F5, vocabularies: open CHECKs, registry, orphan report (docs/roadmap.md §4,
+# ADR 0002 §3-5a).
+#
+# Expected differences of `lifeholder verify` (ADR 0011 §3) between the build before F5 and F5's.
+# - migrations/20270204080000..20270204080800_<module>_vocabulary_shapes.sql, core ledger: expand only. They widen the
+#   CHECKs of finance (bank provider, account and booking sources, tax tags), documents (source, scan profile
+#   sources), invest (broker, import, event and price sources), shipments (carrier), notify (channel kind), calendar
+#   (workday evidence source and origin, logged day source), subscriptions (category, tax kind), cases (kind, item
+#   subject kind) and comments (thread subject kind) to shapes; they rewrite no value.
+# The write paths check the same lists in Go (each module registers exactly the values its CHECK had), and nothing
+# verify computes reads a CHECK, so every estimate, finding, sheet, balance, due day and total is identical.
+allow:
+  - path: /ledgers/goose_db_version/**
+    reason: F5's nine migrations 20270204080000-20270204080800 (expand)

@@ -1,0 +1,12 @@
+# docs/operations/allowlists/t2.yaml: T2, tax vocabulary expand (docs/roadmap.md §3, ADR 0006 §3 step 1 and §6).
+#
+# Expected differences of `lifeholder verify` (ADR 0011 §3) between the build before T2 and T2's.
+# - migrations/20270204020000_tax_vocabulary_expand.sql, core ledger: expand only. It widens the rule-id, origin,
+#   category, form, tax-class, state, church, purchase-line and insurance-type CHECKs, adds tax_items.form_ref (NULL on
+#   every existing row) and tax_persons.attrs ('{}'), and a trigger; it rewrites no value.
+# The German system validates with exactly the lists the CHECKs had and its deadlines use the installation default
+# (DE-BE) until the root wires the household resolver, so every estimate, finding, sheet, item, person and deadline is
+# identical: items are read as COALESCE(form_ref, kz), rule ids as stored (all bare).
+allow:
+  - path: /ledgers/goose_db_version/**
+    reason: T2's migration 20270204020000_tax_vocabulary_expand (expand)

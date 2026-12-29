@@ -1,0 +1,15 @@
+Stadtwerke Musterstadt
+Willkommen in der Grundversorgung
+
+Datum: 10.04.2027
+
+Sehr geehrte Kundin, sehr geehrter Kunde,
+Ihr bisheriger Lieferant hat die Belieferung eingestellt. Seit dem 01.04.2027 beliefern wir Sie als Grundversorger
+im Rahmen der Grundversorgung (StromGVV) mit Strom.
+Zählernummer: ZN-0000123456
+Marktlokation: 50000000000
+Kundennummer: 7000001
+Arbeitspreis: 40,00 ct/kWh brutto
+Grundpreis: 15,00 EUR/Monat brutto
+Ihr monatlicher Abschlag beträgt 100,00 EUR, erstmals fällig am 15.05.2027.
+Die Grundversorgung können Sie jederzeit mit einer Frist von zwei Wochen kündigen.

@@ -1,0 +1,21 @@
+syntax = "proto3";
+
+package lifeholder.common.v1;
+
+import "buf/validate/validate.proto";
+import "lifeholder/common/v1/rules.proto";
+
+// Days are strings YYYY-MM-DD checked by (lifeholder.common.v1.iso_date), months YYYY-MM by
+// (lifeholder.common.v1.iso_month); see rules.proto.
+
+// DateRange is an inclusive range of days; an empty bound is open.
+message DateRange {
+  option (buf.validate.message).cel = {
+    id: "lifeholder.date_range.order"
+    message: "from must not be after to"
+    expression: "this.from == '' || this.to == '' || this.from <= this.to"
+  };
+
+  string from = 1 [(buf.validate.field).string.(iso_date) = true];
+  string to = 2 [(buf.validate.field).string.(iso_date) = true];
+}

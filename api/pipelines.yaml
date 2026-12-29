@@ -1,0 +1,489 @@
+openapi: 3.0.3
+info:
+  title: lifeholder pipelines
+  version: 0.1.0
+  description: |
+    Rules engine (ARCHITECTURE.md §5.7, §9.2, §9.3), mounted under /api/pipelines: rules = trigger event kind +
+    expr condition + ordered action steps. Rules only create proposals (approve/reject at /api/actions); steps
+    may auto-approve actions that declare themselves safe. A private rule sees its owner's events, a household
+    rule household-visible events. New rules start disabled; dry-run evaluates the last N events without effects.
+servers:
+  - url: /api
+paths:
+  /pipelines/rules:
+    get:
+      operationId: listRules
+      summary: Rules visible to the caller (own and household), user rules first.
+      parameters:
+        - name: scope
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/ListScope'
+      responses:
+        '200':
+          description: Rules.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RuleList'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: createRule
+      summary: Create a rule. 422 with field errors when the condition or a step does not type-check.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RuleInput'
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Rule'
+        default:
+          $ref: '#/components/responses/Problem'
+  /pipelines/rules/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+    get:
+      operationId: getRule
+      summary: One rule.
+      responses:
+        '200':
+          description: The rule.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Rule'
+        default:
+          $ref: '#/components/responses/Problem'
+    patch:
+      operationId: updateRule
+      summary: Change or switch a rule (owner only; built-in rules can only be switched). Enabling a trial rule accepts it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RulePatch'
+      responses:
+        '200':
+          description: The updated rule.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Rule'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: deleteRule
+      summary: Delete a rule and its runs (owner only; not built-in rules).
+      responses:
+        '204':
+          description: Deleted.
+        default:
+          $ref: '#/components/responses/Problem'
+  /pipelines/rules/{id}/dry-run:
+    post:
+      operationId: dryRunRule
+      summary: Evaluate a stored rule over the last events of its trigger. Changes nothing.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            $ref: 'common.yaml#/components/schemas/Uuid'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DryRunOptions'
+      responses:
+        '200':
+          description: What the rule would have done.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DryRunResult'
+        default:
+          $ref: '#/components/responses/Problem'
+  /pipelines/dry-run:
+    post:
+      operationId: dryRunDraft
+      summary: Validate an unsaved rule and evaluate it over the last events of its trigger. Changes nothing.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DraftDryRun'
+      responses:
+        '200':
+          description: What the rule would have done.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DryRunResult'
+        default:
+          $ref: '#/components/responses/Problem'
+  /pipelines/runs:
+    get:
+      operationId: listRuns
+      summary: The run journal, newest first.
+      parameters:
+        - name: rule_id
+          in: query
+          required: false
+          schema:
+            $ref: 'common.yaml#/components/schemas/Uuid'
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 200
+            default: 50
+      responses:
+        '200':
+          description: Runs.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RunList'
+        default:
+          $ref: '#/components/responses/Problem'
+  /pipelines/catalog:
+    get:
+      operationId: getCatalog
+      summary: Event kinds rules can react to (with the fields conditions may use) and the registered actions.
+      responses:
+        '200':
+          description: The catalog.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Catalog'
+        default:
+          $ref: '#/components/responses/Problem'
+components:
+  responses:
+    Problem:
+      description: Error. Validation failures are 422 with code invalid_rule and field errors.
+      content:
+        application/problem+json:
+          schema:
+            $ref: 'common.yaml#/components/schemas/Problem'
+  schemas:
+    ListScope:
+      type: string
+      enum: [mine, household, all]
+      default: all
+    Origin:
+      description: system = built in (only switchable); user; agent = proposed in chat.
+      type: string
+      enum: [system, user, agent]
+    Step:
+      type: object
+      required: [action, params]
+      properties:
+        action:
+          type: string
+          description: Registered action kind, e.g. task.create.
+        params:
+          type: object
+          additionalProperties: true
+          description: Action params. A string starting with "=" is an expression ("==" escapes a literal "=").
+        auto:
+          type: boolean
+          description: Approve right away; allowed only for actions marked auto-approvable.
+    Rule:
+      type: object
+      required: [id, owner_id, is_mine, visibility, name, trigger_kind, condition, steps, enabled, trial, origin,
+                 run_count, created_at, updated_at]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        owner_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        is_mine:
+          type: boolean
+        visibility:
+          $ref: 'common.yaml#/components/schemas/Visibility'
+        name:
+          type: string
+        trigger_kind:
+          type: string
+        condition:
+          type: string
+        steps:
+          type: array
+          items:
+            $ref: '#/components/schemas/Step'
+        enabled:
+          type: boolean
+        trial:
+          type: boolean
+          description: Proposed by the agent and not accepted yet ("пробный прогон").
+        origin:
+          $ref: '#/components/schemas/Origin'
+        run_count:
+          type: integer
+          format: int32
+          description: Matched runs of this rule that the caller may see (a shared rule never counts the owner's private runs).
+        last_run_at:
+          type: string
+          format: date-time
+          description: Time of the newest matched run the caller may see.
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    RuleList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Rule'
+    RuleInput:
+      type: object
+      required: [name, trigger_kind, steps]
+      properties:
+        name:
+          type: string
+          maxLength: 200
+        trigger_kind:
+          type: string
+          maxLength: 100
+        condition:
+          type: string
+          maxLength: 4000
+        steps:
+          type: array
+          maxItems: 5
+          items:
+            $ref: '#/components/schemas/Step'
+        visibility:
+          $ref: 'common.yaml#/components/schemas/Visibility'
+        enabled:
+          type: boolean
+          description: Start enabled (default false, so a dry run comes first).
+    RulePatch:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 200
+        trigger_kind:
+          type: string
+          maxLength: 100
+        condition:
+          type: string
+          maxLength: 4000
+        steps:
+          type: array
+          maxItems: 5
+          items:
+            $ref: '#/components/schemas/Step'
+        visibility:
+          $ref: 'common.yaml#/components/schemas/Visibility'
+        enabled:
+          type: boolean
+    DryRunOptions:
+      type: object
+      properties:
+        limit:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 500
+          default: 200
+          description: How many of the newest trigger events to evaluate.
+    DraftDryRun:
+      type: object
+      required: [rule]
+      properties:
+        rule:
+          $ref: '#/components/schemas/RuleInput'
+        limit:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 500
+          default: 200
+    RenderedStep:
+      type: object
+      required: [action, params, auto]
+      properties:
+        action:
+          type: string
+        params:
+          type: object
+          additionalProperties: true
+        auto:
+          type: boolean
+    DryRunSample:
+      type: object
+      required: [event_id, event_kind, subject, created_at, steps]
+      properties:
+        event_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        event_kind:
+          type: string
+        subject:
+          $ref: 'common.yaml#/components/schemas/EvidenceRef'
+        created_at:
+          type: string
+          format: date-time
+        steps:
+          type: array
+          items:
+            $ref: '#/components/schemas/RenderedStep'
+    DryRunResult:
+      type: object
+      required: [evaluated, matched, failed, samples]
+      properties:
+        evaluated:
+          type: integer
+          format: int32
+        matched:
+          type: integer
+          format: int32
+        failed:
+          type: integer
+          format: int32
+        first_error:
+          type: string
+        samples:
+          type: array
+          description: The newest matches (at most 20).
+          items:
+            $ref: '#/components/schemas/DryRunSample'
+    RunStatus:
+      type: string
+      enum: [matched, failed, loop_cut]
+    RunStep:
+      type: object
+      required: [action, proposal_id, auto, status]
+      properties:
+        action:
+          type: string
+        proposal_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        auto:
+          type: boolean
+        status:
+          type: string
+          description: Current status of the proposal (proposed, approved, rejected, executed, reverted, failed).
+    Run:
+      type: object
+      required: [id, rule_id, rule_name, is_mine, visibility, event_id, event_kind, subject, status, steps, created_at]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        rule_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        rule_name:
+          type: string
+        is_mine:
+          type: boolean
+        visibility:
+          $ref: 'common.yaml#/components/schemas/Visibility'
+        event_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        event_kind:
+          type: string
+        subject:
+          $ref: 'common.yaml#/components/schemas/EvidenceRef'
+        status:
+          $ref: '#/components/schemas/RunStatus'
+        error:
+          type: string
+        steps:
+          type: array
+          items:
+            $ref: '#/components/schemas/RunStep'
+        created_at:
+          type: string
+          format: date-time
+    RunList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Run'
+    FieldType:
+      type: string
+      enum: [string, int, number, bool, time, string_list]
+    Field:
+      type: object
+      required: [name, type]
+      properties:
+        name:
+          type: string
+          description: Path as written in a condition, e.g. payload.expires_at or shipment.status.
+        type:
+          $ref: '#/components/schemas/FieldType'
+    Trigger:
+      type: object
+      required: [kind, subject_kind, description, fields]
+      properties:
+        kind:
+          type: string
+        subject_kind:
+          type: string
+        description:
+          type: string
+        fields:
+          type: array
+          items:
+            $ref: '#/components/schemas/Field'
+    ActionInfo:
+      type: object
+      required: [kind, params_schema, auto_approve, external]
+      properties:
+        kind:
+          type: string
+        params_schema:
+          type: object
+          additionalProperties: true
+        auto_approve:
+          type: boolean
+          description: Steps may run it without approval.
+        external:
+          type: boolean
+          description: Changes an external system (Gmail, ...); not allowed in household rules.
+    Catalog:
+      type: object
+      required: [triggers, actions, functions]
+      properties:
+        triggers:
+          type: array
+          items:
+            $ref: '#/components/schemas/Trigger'
+        actions:
+          type: array
+          items:
+            $ref: '#/components/schemas/ActionInfo'
+        functions:
+          type: array
+          description: Helper functions besides expr's builtins, e.g. "day(time) string".
+          items:
+            type: string

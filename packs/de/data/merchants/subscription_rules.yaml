@@ -1,0 +1,39 @@
+# How internal/subscriptions recognises what a German subscription is (ADR 0004 §3): the payee names
+# and words that make it rent, insurance, telecom and the rest, the tax marks it suggests, and the
+# insurers whose contributions are already on the wage tax certificate.
+#
+#   categories    tried in order on the payee's name (lower case, also folded: umlauts as ae, oe,
+#                 ue, no punctuation); the first whose pattern (RE2) matches wins. A name none
+#                 matches takes the category of its bookings in finance, else «other»
+#   tax_hints     the mark a subscription of the category gets unless its name contains one of
+#                 unless: vorsorge (Sonstige Vorsorgeaufwendungen, § 10 Abs. 1 Nr. 3a EStG: liability,
+#                 accident, disability, term life, car liability; not contents, legal protection,
+#                 buildings or travel) and werbungskosten (§ 9 EStG: the usual 20 % work share of
+#                 phone and internet)
+#   payroll       statutory health insurers (GKV): their contributions are on the
+#                 Lohnsteuerbescheinigung, so a mark would count them twice; not excludes names that
+#                 contain an insurer's short name without being one (TK Maxx is a shop)
+catalog: subscription_rules
+schema: 1
+version: 2026-12-26
+source: {label: "lifeholder maintainers: German payee names; §§ 9, 10 EStG"}
+categories:
+  - {key: broadcast, category: broadcast, pattern: 'rundfunk|beitragsservice|ard zdf|gez\b'}
+  - {key: rent, category: rent, pattern: '\bmiete\b|kaltmiete|warmmiete|hausverwaltung|wohnungsbau|vonovia|deutsche wohnen|degewo|gewobag|howoge|gesobau|stadt und land|wbm\b'}
+  - {key: insurance, category: insurance, pattern: 'versicherung|versich\b|allianz|huk|\baxa\b|\bergo\b|generali|debeka|signal iduna|\bdevk\b|r\+v|cosmos|hansemerkur|barmenia|\bwgv\b|getsafe|haftpflicht|hausrat|\btk\b|techniker krankenkasse|\baok\b|barmer|\bdak\b'}
+  - {key: telecom, category: telecom, pattern: 'telekom|vodafone|\bo2\b|telefonica|1&1|1und1|congstar|freenet|drillisch|aldi talk|fraenk|\bblau\b|winsim|pyur|tele columbus|netcologne|m-net|\bdsl\b|mobilfunk'}
+  - {key: streaming, category: streaming, pattern: 'netflix|spotify|disney|dazn|youtube|apple music|audible|prime video|amazon prime|\bwow\b|\bsky\b|paramount|crunchyroll|deezer|tidal|joyn|rtl\+|magenta tv|waipu|zattoo'}
+  - {key: software, category: software, pattern: 'microsoft|google one|google storage|icloud|apple com|dropbox|adobe|github|openai|chatgpt|anthropic|claude|notion|1password|jetbrains|proton|nordvpn|mullvad|figma|canva|evernote|bitwarden'}
+  - {key: news, category: news, pattern: 'zeitung|spiegel|\bzeit\b|\bfaz\b|sueddeutsche|tagesspiegel|handelsblatt|nytimes|economist|medium|substack|stern\b|focus\b|bild\b'}
+  - {key: fitness, category: fitness, pattern: 'mcfit|fitx|urban sports|clever fit|john reed|holmes place|fitness|\bgym\b|egym|wellpass|eversports|yoga|kletter|boulder|schwimm'}
+  - {key: utilities, category: utilities, pattern: 'stadtwerke|vattenfall|\beon\b|e on\b|enbw|\brwe\b|\bstrom|\bgas\b|wasser|lichtblick|naturstrom|tibber|ostrom|octopus|gasag|\bbwb\b|energie|fernwaerme'}
+  - {key: loan, category: loan, pattern: 'darlehen|kredit|finanzierung|tilgung|ratenkredit|santander|auxmoney|smava|consors finanz|targobank'}
+  - {key: mobility, category: mobility, pattern: '\bbvg\b|deutschlandticket|d-ticket|\bhvv\b|\bmvg\b|\bvbb\b|share now|\bmiles\b|leasing|bahncard|\bdb abo|nextbike|tier\b|lime\b'}
+  - {key: membership, category: membership, pattern: 'verein|mitglied|adac|gewerkschaft|ig metall|verdi|\bvdi\b|alumni|club\b|\bev\b'}
+tax_hints:
+  - {key: vorsorge.insurance, category: insurance, kind: vorsorge, share: "1", unless: [hausrat, rechtsschutz, gebäude, gebaeude, reise]}
+  - {key: werbungskosten.telecom, category: telecom, kind: werbungskosten, share: "0.2"}
+payroll:
+  - key: gkv
+    pattern: '\b(?:techniker(?:\s+krankenkasse)?|tk[- ]krankenkasse|aok|barmer|dak(?:-gesundheit)?|ikk|bkk|knappschaft|hkk|krankenkasse)\b'
+    not: '\btk\s*maxx\b'

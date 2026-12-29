@@ -1,0 +1,169 @@
+# DRAFT (NL-R, 2026-12-25): not compiled until NL-0. Holidays of region NL as data (ADR 0005 §2, §4).
+# Notes and sources: docs/research/nl/process-and-deadlines.md §2. Field meanings (ADR 0005 §1, Holiday):
+#   work: true      a day off for work purposes (paydays, office days); a pack convention, no Dutch law makes any of
+#                   these days a day off (collective agreements decide), so every work flag is verified: false [V]
+#   deadline: true  a general holiday for the Algemene termijnenwet (art. 3 Atw and decrees under art. 3 (3))
+#   rule            fixed: "MM-DD" | easter: <days from Easter Sunday> | one_off: <date>; if_sunday moves a fixed day
+# Saturdays and Sundays are non-days for both purposes in the calendar code, not here.
+catalog: holidays
+schema: 1
+version: 2026-12-25
+region: NL
+entries:
+  - key: nl.nieuwjaarsdag
+    name: {nl: Nieuwjaarsdag}
+    rule: {fixed: "01-01"}
+    work: true
+    deadline: true
+    valid_from: 2014-01-01
+    status: final
+    source: &atw3
+      label: "Algemene termijnenwet art. 3 (1); text read via maxius.nl, version in force since 2010-10-10"
+      url: https://wetten.overheid.nl/BWBR0002448/
+      verified: false
+      checked: 2026-12-25
+      evidence: secondary
+  - key: nl.goede_vrijdag
+    name: {nl: Goede Vrijdag}
+    rule: {easter: -2}
+    work: false
+    deadline: true
+    valid_from: 2014-01-01
+    status: final
+    source:
+      label: "Algemene termijnenwet art. 3 (2): Goede Vrijdag gelijkgesteld; text read via maxius.nl"
+      url: https://wetten.overheid.nl/BWBR0002448/
+      verified: false
+      checked: 2026-12-25
+      evidence: secondary
+    note: Not commonly a day off (work false is the pack's convention [V]).
+  - key: nl.eerste_paasdag
+    name: {nl: Eerste Paasdag}
+    rule: {easter: 0}
+    work: true
+    deadline: false
+    valid_from: 2014-01-01
+    status: final
+    source: &officiele
+      label: "Rijksoverheid, Wat zijn de officiële feestdagen in Nederland? (2026 and 2027 dates)"
+      url: https://www.rijksoverheid.nl/vraag-en-antwoord/arbeidsovereenkomst-en-cao/officiele-feestdagen
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+    note: Always a Sunday; listed for display. Not named in art. 3 Atw (Sundays count anyway).
+  - key: nl.tweede_paasdag
+    name: {nl: Tweede Paasdag}
+    rule: {easter: 1}
+    work: true
+    deadline: true
+    valid_from: 2014-01-01
+    status: final
+    source: *atw3
+  - key: nl.koningsdag
+    name: {nl: Koningsdag}
+    rule: {fixed: "04-27", if_sunday: "04-26"}
+    work: true
+    deadline: true
+    valid_from: 2014-01-01
+    status: final
+    source: *atw3
+    note: >-
+      Art. 3 (1) Atw names "de dag waarop de verjaardag van de Koning wordt gevierd", so the rule follows the
+      celebration date, not a fixed day. The 26 April rule when the 27th is a Sunday is set by royal decree, not
+      read on an official page; it applied in 2014 and 2025 [V]. Before 2014 the day was Koninginnedag (30 April);
+      not covered.
+  - key: nl.bevrijdingsdag
+    name: {nl: Bevrijdingsdag}
+    rule: {fixed: "05-05"}
+    work: false
+    work_every_years: {step: 5, anchor: 1945}
+    deadline: true
+    valid_from: 2014-01-01
+    status: final
+    source: *atw3
+    note: >-
+      A deadline holiday every year (art. 3 (1) Atw: "5 mei"). A common day off only in lustrum years (2025, 2030,
+      ...), by many collective agreements: background knowledge [V].
+  - key: nl.hemelvaartsdag
+    name: {nl: Hemelvaartsdag}
+    rule: {easter: 39}
+    work: true
+    deadline: true
+    valid_from: 2014-01-01
+    status: final
+    source: *atw3
+  - key: nl.eerste_pinksterdag
+    name: {nl: Eerste Pinksterdag}
+    rule: {easter: 49}
+    work: true
+    deadline: false
+    valid_from: 2014-01-01
+    status: final
+    source: *officiele
+    note: Always a Sunday; listed for display.
+  - key: nl.tweede_pinksterdag
+    name: {nl: Tweede Pinksterdag}
+    rule: {easter: 50}
+    work: true
+    deadline: true
+    valid_from: 2014-01-01
+    status: final
+    source: *atw3
+  - key: nl.eerste_kerstdag
+    name: {nl: Eerste Kerstdag}
+    rule: {fixed: "12-25"}
+    work: true
+    deadline: true
+    valid_from: 2014-01-01
+    status: final
+    source: *atw3
+  - key: nl.tweede_kerstdag
+    name: {nl: Tweede Kerstdag}
+    rule: {fixed: "12-26"}
+    work: true
+    deadline: true
+    valid_from: 2014-01-01
+    status: final
+    source: *atw3
+
+  # Days equated with a general holiday for the Atw (art. 3 (3)): deadline days, not days off.
+  - key: nl.gelijkstelling.2026-01-02
+    name: {nl: "Gelijkgestelde dag (Atw)"}
+    rule: {one_off: 2026-01-02}
+    work: false
+    deadline: true
+    status: final
+    source: &gelijk
+      label: "Besluit van 1 juli 2025, nr. 2025001422, gelijkstelling van 2 januari 2026, 15 mei 2026, 7 mei 2027, 28 april 2028 en 26 mei 2028 met een algemeen erkende feestdag, Stcrt. 2025, 24713"
+      url: https://zoek.officielebekendmakingen.nl/stcrt-2025-24713.html
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+  - key: nl.gelijkstelling.2026-05-15
+    name: {nl: "Gelijkgestelde dag (Atw)"}
+    rule: {one_off: 2026-05-15}
+    work: false
+    deadline: true
+    status: final
+    source: *gelijk
+  - key: nl.gelijkstelling.2027-05-07
+    name: {nl: "Gelijkgestelde dag (Atw)"}
+    rule: {one_off: 2027-05-07}
+    work: false
+    deadline: true
+    status: final
+    source: *gelijk
+  - key: nl.gelijkstelling.2028-04-28
+    name: {nl: "Gelijkgestelde dag (Atw)"}
+    rule: {one_off: 2028-04-28}
+    work: false
+    deadline: true
+    status: final
+    source: *gelijk
+  - key: nl.gelijkstelling.2028-05-26
+    name: {nl: "Gelijkgestelde dag (Atw)"}
+    rule: {one_off: 2028-05-26}
+    work: false
+    deadline: true
+    status: final
+    source: *gelijk

@@ -1,0 +1,118 @@
+{
+ "plan": {
+  "kind": "history",
+  "history": {
+   "Rows": [
+    {
+     "Kind": "vest",
+     "Date": "2026-03-16T00:00:00Z",
+     "ISIN": "US00000EQP03",
+     "Name": "EXAMPLE WIDGETS INC",
+     "Plan": "RSU Plan 2024",
+     "Quantity": "100",
+     "Price": "110",
+     "Currency": "USD",
+     "Amount": "11000",
+     "AmountEUR": null,
+     "Fee": "0",
+     "SourceID": "vest:REL-0001",
+     "Raw": {
+      "amount": "11,000.00",
+      "currency": "USD",
+      "date": "16 Mar 2026",
+      "exchange_rate": "",
+      "fee": "0.00",
+      "plan": "RSU Plan 2024",
+      "price": "110.00",
+      "quantity": "100",
+      "reference": "REL-0001",
+      "tax": "",
+      "type": "Release"
+     }
+    },
+    {
+     "Kind": "sell_to_cover",
+     "Date": "2026-03-16T00:00:00Z",
+     "ISIN": "US00000EQP03",
+     "Name": "EXAMPLE WIDGETS INC",
+     "Plan": "RSU Plan 2024",
+     "Quantity": "45",
+     "Price": "110",
+     "Currency": "USD",
+     "Amount": "4950",
+     "AmountEUR": null,
+     "Fee": "11",
+     "SourceID": "sell_to_cover:STC-0001",
+     "Raw": {
+      "amount": "4,950.00",
+      "currency": "USD",
+      "date": "16 Mar 2026",
+      "exchange_rate": "",
+      "fee": "11.00",
+      "plan": "RSU Plan 2024",
+      "price": "110.00",
+      "quantity": "45",
+      "reference": "STC-0001",
+      "tax": "",
+      "type": "Sell to cover"
+     }
+    },
+    {
+     "Kind": "vest",
+     "Date": "2026-06-15T00:00:00Z",
+     "ISIN": "US00000EQP03",
+     "Name": "EXAMPLE WIDGETS INC",
+     "Plan": "RSU Plan 2024",
+     "Quantity": "50",
+     "Price": "120",
+     "Currency": "USD",
+     "Amount": "6000",
+     "AmountEUR": null,
+     "Fee": "0",
+     "SourceID": "vest:REL-0002",
+     "Raw": {
+      "amount": "6,000.00",
+      "currency": "USD",
+      "date": "15 Jun 2026",
+      "exchange_rate": "",
+      "fee": "",
+      "plan": "RSU Plan 2024",
+      "price": "120.00",
+      "quantity": "50",
+      "reference": "REL-0002",
+      "tax": "",
+      "type": "Release"
+     }
+    },
+    {
+     "Kind": "transfer_out",
+     "Date": "2026-09-01T00:00:00Z",
+     "ISIN": "US00000EQP03",
+     "Name": "EXAMPLE WIDGETS INC",
+     "Plan": "RSU Plan 2024",
+     "Quantity": "55",
+     "Price": "0",
+     "Currency": "USD",
+     "Amount": "0",
+     "AmountEUR": null,
+     "Fee": "0",
+     "SourceID": "transfer_out:TR-0004",
+     "Raw": {
+      "amount": "",
+      "currency": "USD",
+      "date": "01 Sep 2026",
+      "exchange_rate": "",
+      "fee": "",
+      "plan": "RSU Plan 2024",
+      "price": "",
+      "quantity": "55",
+      "reference": "TR-0004",
+      "tax": "",
+      "type": "Transfer out"
+     }
+    }
+   ],
+   "Skipped": 1
+  }
+ }
+}

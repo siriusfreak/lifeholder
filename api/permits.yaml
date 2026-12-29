@@ -1,0 +1,617 @@
+openapi: 3.0.3
+info:
+  title: lifeholder permits
+  version: 0.1.0
+  description: |
+    Identity documents and residence permits («Документы и ВНЖ», ARCHITECTURE.md §9.40): passports, residence
+    titles, ID cards, driving licences, the eAT PIN letter and the Gesundheitskarte per person, with expiry
+    to-dos, Niederlassungserlaubnis and Einbürgerung readiness and a days-abroad counter. Everything is the
+    caller's own and private; a document item is shown to the spouse only when its owner shares that item.
+servers:
+  - url: /api
+paths:
+  /permits/overview:
+    get:
+      operationId: getPermitsOverview
+      summary: The caller's people, documents, trips and readiness, plus items the spouse shared.
+      responses:
+        '200':
+          description: Overview.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Overview'
+        default:
+          $ref: '#/components/responses/Problem'
+  /permits/holders:
+    post:
+      operationId: addPermitHolder
+      summary: Add a person whose documents the caller keeps.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HolderInput'
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Holder'
+        default:
+          $ref: '#/components/responses/Problem'
+  /permits/holders/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    put:
+      operationId: savePermitHolder
+      summary: Replace a person's details (residence start, German level, test, pension months).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HolderInput'
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Holder'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: deletePermitHolder
+      summary: Delete a person with their documents and trips (not the caller's own entry).
+      responses:
+        '204':
+          description: Deleted.
+        default:
+          $ref: '#/components/responses/Problem'
+  /permits/documents:
+    post:
+      operationId: addPermitDocument
+      summary: Record a document by hand.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DocumentInput'
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Document'
+        default:
+          $ref: '#/components/responses/Problem'
+  /permits/documents/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    put:
+      operationId: savePermitDocument
+      summary: Replace a document's details; saving a proposal confirms it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DocumentInput'
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Document'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: deletePermitDocument
+      summary: Delete a manual document; one read from a document is dismissed (it would be proposed again).
+      responses:
+        '204':
+          description: Deleted.
+        default:
+          $ref: '#/components/responses/Problem'
+  /permits/documents/{id}/status:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      operationId: setPermitDocumentStatus
+      summary: Confirm a proposal (for a person, or a new person by name) or dismiss it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StatusInput'
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Document'
+        default:
+          $ref: '#/components/responses/Problem'
+  /permits/documents/{id}/visibility:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      operationId: setPermitDocumentVisibility
+      summary: Share one confirmed item with the spouse (household) or take it back (private). Owner only.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VisibilityInput'
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Document'
+        default:
+          $ref: '#/components/responses/Problem'
+  /permits/trips:
+    post:
+      operationId: addPermitTrip
+      summary: Record a stay abroad by hand.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TripInput'
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Trip'
+        default:
+          $ref: '#/components/responses/Problem'
+  /permits/trips/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    put:
+      operationId: savePermitTrip
+      summary: Replace a trip; saving a calendar proposal confirms it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TripInput'
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Trip'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: deletePermitTrip
+      summary: Delete a manual trip; a calendar one is dismissed (it would be proposed again).
+      responses:
+        '204':
+          description: Deleted.
+        default:
+          $ref: '#/components/responses/Problem'
+  /permits/check:
+    post:
+      operationId: checkPermits
+      summary: Queue the caller's check now (proposals from documents and the calendar, to-dos).
+      responses:
+        '202':
+          description: Queued.
+        default:
+          $ref: '#/components/responses/Problem'
+components:
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema:
+        $ref: 'common.yaml#/components/schemas/Uuid'
+  responses:
+    Problem:
+      description: Error.
+      content:
+        application/problem+json:
+          schema:
+            $ref: 'common.yaml#/components/schemas/Problem'
+  schemas:
+    DocKind:
+      type: string
+      enum: [passport, id_card, residence_permit, blue_card, settlement_permit, eu_permanent, fiktion,
+        driving_licence, eat_pin_letter, health_card, other]
+    GermanLevel:
+      type: string
+      enum: ['', a1, a2, b1, b2, c1, c2]
+    ItemStatus:
+      type: string
+      enum: [proposed, confirmed, dismissed]
+    DocState:
+      type: string
+      description: |
+        valid, expiring (its renewal to-do is due), expired, superseded (a newer document of the same
+        kind replaces it), unlimited (a title without end), undated (no expiry), proposed / dismissed.
+      enum: [valid, expiring, expired, superseded, unlimited, undated, proposed, dismissed]
+    Overview:
+      type: object
+      required: [today, holders, documents, shared, trips, sources]
+      properties:
+        today:
+          type: string
+          format: date
+        holders:
+          type: array
+          items:
+            $ref: '#/components/schemas/Holder'
+        documents:
+          type: array
+          description: The caller's own items, proposals included.
+          items:
+            $ref: '#/components/schemas/Document'
+        shared:
+          type: array
+          description: Items the spouse shared (read-only).
+          items:
+            $ref: '#/components/schemas/Document'
+        trips:
+          type: array
+          items:
+            $ref: '#/components/schemas/Trip'
+        sources:
+          type: array
+          items:
+            $ref: '#/components/schemas/Source'
+    Source:
+      type: object
+      required: [key, label, url]
+      properties:
+        key:
+          type: string
+        label:
+          type: string
+        url:
+          type: string
+    Holder:
+      type: object
+      required: [id, name, is_self, aliases, german_level, livelihood_ok, rv_months_manual, readiness]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        name:
+          type: string
+        is_self:
+          type: boolean
+        aliases:
+          type: array
+          items:
+            type: string
+        resident_since:
+          type: string
+          format: date
+        blue_card_since:
+          type: string
+          format: date
+        german_level:
+          $ref: '#/components/schemas/GermanLevel'
+        test_passed_on:
+          type: string
+          format: date
+        livelihood_ok:
+          type: boolean
+        rv_months_manual:
+          type: integer
+        rv_manual_through:
+          type: string
+          format: date
+        readiness:
+          $ref: '#/components/schemas/Readiness'
+    HolderInput:
+      type: object
+      required: [name, german_level, livelihood_ok, rv_months_manual]
+      properties:
+        name:
+          type: string
+          maxLength: 120
+        resident_since:
+          type: string
+          format: date
+        blue_card_since:
+          type: string
+          format: date
+        german_level:
+          $ref: '#/components/schemas/GermanLevel'
+        test_passed_on:
+          type: string
+          format: date
+        livelihood_ok:
+          type: boolean
+        rv_months_manual:
+          type: integer
+          minimum: 0
+          maximum: 600
+        rv_manual_through:
+          type: string
+          format: date
+    Readiness:
+      type: object
+      required: [settled, abroad]
+      properties:
+        current_kind:
+          $ref: '#/components/schemas/DocKind'
+        current_document_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        current_valid_until:
+          type: string
+          format: date
+        settled:
+          type: boolean
+          description: Holds a Niederlassungserlaubnis or Daueraufenthalt-EU.
+        ne:
+          $ref: '#/components/schemas/SettlementReadiness'
+        naturalisation:
+          $ref: '#/components/schemas/NaturalisationReadiness'
+        abroad:
+          $ref: '#/components/schemas/Abroad'
+    Check:
+      type: object
+      required: [key, ok]
+      properties:
+        key:
+          type: string
+          description: months, contributions, language, test, livelihood, title, residence.
+        ok:
+          type: boolean
+        have:
+          type: integer
+        need:
+          type: integer
+        level:
+          type: string
+    SettlementReadiness:
+      type: object
+      required: [track, basis, required_months, title_months, rv_months, rv_from_payslips, checks, ready]
+      properties:
+        track:
+          type: string
+          enum: [blue_card, skilled, general]
+        basis:
+          type: string
+          description: The legal basis, e.g. «§ 18c Abs. 2 AufenthG».
+        since:
+          type: string
+          format: date
+        required_months:
+          type: integer
+        title_months:
+          type: integer
+        rv_months:
+          type: integer
+        rv_from_payslips:
+          type: integer
+        ready_on:
+          type: string
+          format: date
+          description: When the months are reached (title and contributions); the other checks are separate.
+        checks:
+          type: array
+          items:
+            $ref: '#/components/schemas/Check'
+        ready:
+          type: boolean
+    NaturalisationReadiness:
+      type: object
+      required: [required_months, residence_months, checks, ready]
+      properties:
+        residence_start:
+          type: string
+          format: date
+        interrupted_by:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        residence_months:
+          type: integer
+        required_months:
+          type: integer
+        ready_on:
+          type: string
+          format: date
+        checks:
+          type: array
+          items:
+            $ref: '#/components/schemas/Check'
+        ready:
+          type: boolean
+    Abroad:
+      type: object
+      required: [limit_months, limit_basis, days_last_12_months, days_since_start, longest_days, trips_counted, proposed]
+      properties:
+        limit_months:
+          type: integer
+          description: Re-entry period of the current title (§51 Abs. 1 Nr. 7 / Abs. 9 / Abs. 10 AufenthG).
+        limit_basis:
+          type: string
+        days_last_12_months:
+          type: integer
+        days_since_start:
+          type: integer
+        longest_days:
+          type: integer
+        trips_counted:
+          type: integer
+        proposed:
+          type: integer
+        current_trip_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        return_by:
+          type: string
+          format: date
+    Document:
+      type: object
+      required: [id, holder_name, holder_hint, kind, title, country, number_tail, unlimited, legal_basis, source, status,
+        notes, visibility, is_mine, state]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        holder_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        holder_name:
+          type: string
+        holder_hint:
+          type: string
+        kind:
+          $ref: '#/components/schemas/DocKind'
+        title:
+          type: string
+        country:
+          type: string
+        number_tail:
+          type: string
+        issued_on:
+          type: string
+          format: date
+        expires_on:
+          type: string
+          format: date
+        title_valid_until:
+          type: string
+          format: date
+        unlimited:
+          type: boolean
+        legal_basis:
+          type: string
+        document_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        source:
+          type: string
+          enum: [manual, document]
+        status:
+          $ref: '#/components/schemas/ItemStatus'
+        notes:
+          type: string
+        visibility:
+          $ref: 'common.yaml#/components/schemas/Visibility'
+        is_mine:
+          type: boolean
+        state:
+          $ref: '#/components/schemas/DocState'
+        due_on:
+          type: string
+          format: date
+          description: The day the renewal to-do is due (passport 6 months, title 8 weeks before the end).
+    DocumentInput:
+      type: object
+      required: [holder_id, kind]
+      properties:
+        holder_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        kind:
+          $ref: '#/components/schemas/DocKind'
+        title:
+          type: string
+          maxLength: 200
+        country:
+          type: string
+          maxLength: 3
+        number_tail:
+          type: string
+          maxLength: 4
+        issued_on:
+          type: string
+          format: date
+        expires_on:
+          type: string
+          format: date
+        title_valid_until:
+          type: string
+          format: date
+        unlimited:
+          type: boolean
+        legal_basis:
+          type: string
+          maxLength: 80
+        document_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        notes:
+          type: string
+          maxLength: 1000
+    StatusInput:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [confirmed, dismissed]
+        holder_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        new_holder_name:
+          type: string
+          maxLength: 120
+          description: Confirm for a new person of this name (the name read from the document is kept as an alias).
+    VisibilityInput:
+      type: object
+      required: [visibility]
+      properties:
+        visibility:
+          $ref: 'common.yaml#/components/schemas/Visibility'
+    Trip:
+      type: object
+      required: [id, holder_id, left_on, destination, source, status, days]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        holder_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        left_on:
+          type: string
+          format: date
+        returned_on:
+          type: string
+          format: date
+        destination:
+          type: string
+        source:
+          type: string
+          enum: [manual, calendar]
+        status:
+          $ref: '#/components/schemas/ItemStatus'
+        days:
+          type: integer
+          description: Calendar days away, the day of leaving and of return included (an open trip up to today).
+    TripInput:
+      type: object
+      required: [holder_id, left_on]
+      properties:
+        holder_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        left_on:
+          type: string
+          format: date
+        returned_on:
+          type: string
+          format: date
+        still_abroad:
+          type: boolean
+          description: >-
+            The person is still away. Required (true) for a trip without a return date that started more
+            than 14 days ago, so a calendar trip whose return was not found is not counted as an open stay
+            by mistake.
+        destination:
+          type: string
+          maxLength: 120

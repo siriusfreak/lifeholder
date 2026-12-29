@@ -1,0 +1,31 @@
+description: >
+  One employee alone (de:single, tax class I) with a full-year wage certificate and nothing else: only
+  the separate variant exists, the Arbeitnehmer-Pauschbetrag beats the (zero) actual Werbungskosten,
+  and the voluntary return (no Pflichtveranlagung) is the filing finding.
+source:
+  kind: own
+  title: Edge case of the German tax golden (G2); the figures are the engine's own as of rules 2026.12.6
+  date: 2026-12-25
+unit:
+  kind: de:single
+  members:
+    - id: anna
+      role: de:taxpayer
+      attrs: {tax_class: I, state: BE}
+facts:
+  wages:
+    - {person: anna, employer: Beispiel Software GmbH, gross: 52000, lohnsteuer: 7800, rv_employee: 4836, rv_employer: 4836, kv_employee: 4238, pv_employee: 936, av_employee: 676}
+expect:
+  chosen: de:separate
+  variants:
+    - key: de:separate
+      total: 7607.00
+      withheld: 7800.00
+      refund: 193.00
+      lines:
+        de:zve: 40893.00
+        de:est: 7607.00
+  findings:
+    - {rule: R001, key: filing, variant: voluntary, severity: info, effect: 193.00}
+    - {rule: R012, key: anna, variant: lump_sum, person: anna}
+  absent: [R002, R070, R071]

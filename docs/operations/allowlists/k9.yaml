@@ -1,0 +1,16 @@
+# docs/operations/allowlists/k9.yaml: K9, regimes: rent, contracts, utilities, permits, inventory
+# (docs/roadmap.md §5, ADR 0004 §5, ADR 0002 §3).
+#
+# Expected differences of `lifeholder verify` (ADR 0011 §3) between the build before K9 and K9's.
+# - migrations/20270204130000_rent_regime_shapes.sql, 20270204130100_permits_kind_shape.sql,
+#   20270204130200_utilities_supply_shapes.sql, core ledger: expand only. Six closed CHECKs become shapes
+#   (every stored value passes), rent_leases gains attrs (jsonb, default '{}'); no row is rewritten.
+# - The German law of rent, consumer contracts, purchases, utilities, permits and the contents check moved behind
+#   the regimes into packs/de/regimes, unchanged; with K9's root requests applied the registers of a German
+#   household get it from the enabled pack, so every check, deadline, to-do and letter is as before.
+# Nothing else may change: tax, payroll, invest, retention, tasks (titles, due dates), settle, net worth, units. In
+# the rollback comparison (A against C) only the ledger differs: the old build does not know the migrations, and
+# its closed CHECKs are gone from the schema but every value it writes passes the shapes.
+allow:
+  - path: /ledgers/goose_db_version/**
+    reason: K9's migrations 20270204130000-20270204130200 (expand, shapes and rent_leases.attrs)

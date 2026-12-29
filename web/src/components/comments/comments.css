@@ -1,0 +1,156 @@
+/* «Что это за списание?» (ARCHITECTURE.md §9.63): the comments panel of a record and the inbox. */
+.cmt {
+  display: grid;
+  /* One track no wider than the card: a long chip or the textarea never pushes it past the edge
+     of a narrow panel (the document page's 340px aside). */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  min-width: 0;
+}
+.cmt-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.cmt-head h3 {
+  margin-right: auto;
+}
+/* «Личная заметка: …» is a sentence, not a tag: it wraps inside the card instead of being cut. */
+.cmt-audience.chip {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-width: 0;
+  max-width: 100%;
+  border-radius: 10px;
+}
+.cmt-list,
+.cmt-reqs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.cmt-item {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--surface-muted);
+  border: 1px solid var(--divider);
+  min-width: 0;
+}
+.cmt-item.mine {
+  background: var(--accent-soft);
+  border-color: var(--accent-soft-border);
+}
+.cmt-item.unread {
+  border-left: 3px solid var(--accent);
+}
+.cmt-meta {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+.cmt-acts {
+  margin-left: auto;
+  display: inline-flex;
+  gap: 6px;
+}
+.cmt-body {
+  margin: 4px 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.cmt-mention {
+  background: var(--blue-bg);
+  color: var(--blue-text);
+  border-radius: 4px;
+  padding: 0 2px;
+}
+.cmt-req {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--amber-bg);
+  border: 1px solid var(--amber-border);
+  font-size: 13px;
+}
+.cmt-req.for-me {
+  font-weight: 600;
+}
+.cmt-req-label {
+  flex: 1;
+  min-width: 140px;
+}
+.cmt-req-acts {
+  display: inline-flex;
+  gap: 6px;
+}
+.cmt-compose,
+.cmt-edit {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  min-width: 0;
+}
+.cmt-compose textarea,
+.cmt-edit textarea {
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+  min-height: 56px;
+  font: inherit;
+}
+.cmt-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.cmt-quick {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.cmt-resolve {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.cmt-old {
+  border-top: 1px dashed var(--border-dashed);
+  padding-top: 8px;
+}
+.cmt-hint {
+  margin: 0;
+}
+@media (max-width: 640px) {
+  .cmt-row .btn {
+    flex: 1 1 auto;
+  }
+  .cmt-acts {
+    margin-left: 0;
+  }
+}
+.comments-page {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.cmt-subject {
+  overflow-wrap: anywhere;
+}
+/* The «Обсуждения» page's lead paragraphs and the requests the caller asked. */
+.cmt-page-lead {
+  margin: 0;
+}
+.cmt-byme {
+  margin: 4px 0 0;
+}

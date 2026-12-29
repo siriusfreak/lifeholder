@@ -1,0 +1,208 @@
+/* «История цен» (§9.44). Tokens only. The page takes the content area's full width (no max-width):
+   the product table needs the room. Rows are a table on desktop and stacked cells on a phone. */
+.price-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  width: 100%;
+}
+.price-filters,
+.price-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+}
+.price-filters .fld[type="search"] {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+/* «Подорожали / Подешевели / Все» (kit Tabs) with the order on the bar's right; the list is the
+   tab's panel. */
+.price-tabs .kit-tabs-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-top: 16px;
+}
+.price-note,
+.price-lead {
+  margin: 0;
+}
+.price-singles {
+  gap: 6px;
+}
+.price-error-text {
+  flex: 1;
+}
+/* The basket switch («Повседневные покупки / Прочее / Подписки и сервисы») sits on its own line
+   above the summary it selects; it wraps on a phone. */
+.price-baskets {
+  align-self: flex-start;
+  max-width: 100%;
+}
+
+/* Summary: four tiles, as many per line as fit. */
+.price-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.price-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr));
+  gap: 12px;
+}
+.price-kpis .kpi {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  padding: 12px 14px;
+  min-width: 0;
+}
+.price-kpis .kpi .v {
+  font-size: 22px;
+}
+/* «мало данных» in words, not a figure. */
+.price-kpis .kpi .v.price-few {
+  font-size: 17px;
+}
+.price-up {
+  color: var(--red-text);
+}
+.price-down {
+  color: var(--accent);
+}
+
+/* The product table: one bordered block, a header row, a hairline between rows. */
+.price-table {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  min-width: 0;
+}
+.price-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.price-item {
+  padding: 8px 14px;
+  border-top: 1px solid var(--border);
+}
+.price-row {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 1.4fr) minmax(0, 1.6fr) minmax(0, 1.6fr) 5em 8em;
+  gap: 4px 16px;
+  align-items: center;
+  min-width: 0;
+}
+.price-head {
+  padding: 8px 14px;
+}
+.price-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.price-sub {
+  display: block;
+  overflow-wrap: anywhere;
+}
+/* Shop names and the date · shop line stay one line (whole in the tooltip), so rows keep one height. */
+.price-cell-shop,
+.price-cell-last {
+  min-width: 0;
+}
+.price-cell-shop,
+.price-sub.price-last-meta {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.price-cell-last,
+.price-cell-count {
+  text-align: right;
+}
+.price-count-label {
+  display: none;
+}
+/* The History column has a fixed width so the header row and the rows line up. */
+.price-row > .price-cell-hist {
+  justify-self: end;
+}
+.price-cell-change {
+  min-width: 0;
+}
+.price-cell-change .chip {
+  white-space: normal;
+  max-width: 100%;
+}
+.price-hist {
+  margin-top: 8px;
+  overflow-x: auto;
+}
+.price-best {
+  margin: 0 0 8px;
+}
+.price-spark-wrap {
+  margin: 0 0 8px;
+  max-width: 320px;
+}
+.price-spark {
+  display: block;
+  width: 100%;
+  height: 40px;
+  color: var(--text-2);
+}
+.price-spark-flat {
+  margin: 0 0 8px;
+}
+.price-more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+  justify-content: center;
+}
+/* Phone: no header; each product is a name line, then shop and last price, then the change and
+   the count, then the History button. Named areas: an 'auto' column took the price block's
+   max-content width and squeezed the name to a few px. */
+@media (max-width: 720px) {
+  .price-head {
+    display: none;
+  }
+  .price-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "name name"
+      "shop last"
+      "change count"
+      "hist hist";
+  }
+  .price-cell-name {
+    grid-area: name;
+  }
+  .price-cell-shop {
+    grid-area: shop;
+  }
+  .price-cell-last {
+    grid-area: last;
+  }
+  .price-cell-change {
+    grid-area: change;
+  }
+  .price-cell-count {
+    grid-area: count;
+  }
+  .price-count-label {
+    display: inline;
+  }
+  .price-count-num {
+    display: none;
+  }
+  .price-cell-hist {
+    grid-area: hist;
+    justify-self: start;
+  }
+}

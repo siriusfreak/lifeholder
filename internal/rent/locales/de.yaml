@@ -1,0 +1,3 @@
+# German of the rent module's catalogue (texts_i18n.go): key: text. %s stays in the English order.
+step_task.notes: "Die Bank zeigt %s statt %s im Monat. Tragen Sie im Mietverlauf ein, was es war."
+step_task.title: "Miete ab %s gestiegen (%s): Was war das?"

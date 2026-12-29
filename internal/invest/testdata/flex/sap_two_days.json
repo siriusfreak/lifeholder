@@ -1,0 +1,143 @@
+[
+ {
+  "AccountRef": "U7000001",
+  "From": "2026-03-01T00:00:00Z",
+  "To": "2026-03-01T00:00:00Z",
+  "Instruments": {
+   "DE0007164600": {
+    "ISIN": "DE0007164600",
+    "Symbol": "SAP",
+    "Name": "",
+    "Currency": "EUR",
+    "Kind": "stock"
+   }
+  },
+  "Events": null,
+  "Prices": [
+   {
+    "ISIN": "DE0007164600",
+    "AsOf": "2026-03-01T00:00:00Z",
+    "PriceEUR": "105"
+   }
+  ],
+  "Holdings": {
+   "Day": "2026-03-01T00:00:00Z",
+   "Positions": {
+    "DE0007164600": {
+     "ISIN": "DE0007164600",
+     "Quantity": "10",
+     "Currency": "EUR",
+     "FX": "1",
+     "MarkPrice": "105",
+     "CostMoney": "1000",
+     "CostPrice": "0",
+     "OpenDate": "2023-01-05T00:00:00Z",
+     "Description": ""
+    }
+   },
+   "Unreadable": false
+  },
+  "Trades": {
+   "read": 0,
+   "skipped": 0
+  },
+  "Cash": {
+   "read": 0,
+   "skipped": 0
+  },
+  "Corporate": {
+   "read": 0,
+   "skipped": 0
+  },
+  "Positions": 1,
+  "UnreadablePositions": 0
+ },
+ {
+  "AccountRef": "U7000001",
+  "From": "2026-03-02T00:00:00Z",
+  "To": "2026-03-02T00:00:00Z",
+  "Instruments": {
+   "DE0007164600": {
+    "ISIN": "DE0007164600",
+    "Symbol": "SAP",
+    "Name": "",
+    "Currency": "EUR",
+    "Kind": "stock"
+   }
+  },
+  "Events": [
+   {
+    "Event": {
+     "ISIN": "DE0007164600",
+     "Kind": "sell",
+     "TradeDate": "2026-03-02T00:00:00Z",
+     "Quantity": "4",
+     "Price": "110",
+     "Currency": "EUR",
+     "Amount": "440",
+     "Fee": "0",
+     "FXRate": "1",
+     "AmountEUR": "440",
+     "FeeEUR": "0",
+     "TaxEUR": "0",
+     "KapEStEUR": null,
+     "SoliEUR": null,
+     "KiStEUR": null,
+     "Description": "",
+     "SourceID": "trade:9201",
+     "Raw": {
+      "buySell": "SELL",
+      "currency": "EUR",
+      "fxRateToBase": "1",
+      "ibCommission": "0",
+      "proceeds": "440",
+      "quantity": "-4",
+      "tradeDate": "20260302",
+      "tradeID": "8201",
+      "tradePrice": "110",
+      "transactionID": "9201"
+     }
+    },
+    "At": "20260302;110000"
+   }
+  ],
+  "Prices": [
+   {
+    "ISIN": "DE0007164600",
+    "AsOf": "2026-03-02T00:00:00Z",
+    "PriceEUR": "110"
+   }
+  ],
+  "Holdings": {
+   "Day": "2026-03-02T00:00:00Z",
+   "Positions": {
+    "DE0007164600": {
+     "ISIN": "DE0007164600",
+     "Quantity": "6",
+     "Currency": "EUR",
+     "FX": "1",
+     "MarkPrice": "110",
+     "CostMoney": "600",
+     "CostPrice": "0",
+     "OpenDate": "2023-01-05T00:00:00Z",
+     "Description": ""
+    }
+   },
+   "Unreadable": false
+  },
+  "Trades": {
+   "read": 1,
+   "skipped": 0
+  },
+  "Cash": {
+   "read": 0,
+   "skipped": 0
+  },
+  "Corporate": {
+   "read": 0,
+   "skipped": 0
+  },
+  "Positions": 1,
+  "UnreadablePositions": 0
+ }
+]

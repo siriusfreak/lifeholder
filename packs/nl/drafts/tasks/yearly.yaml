@@ -1,0 +1,154 @@
+# DRAFT (NL-R, 2026-12-25): not compiled until NL-0. Dates for the NL task templates of NL-0's scope (filing by
+# 1 May, insurance switch window, property-value objection, allowance check) and the tax deadlines of ADR 0006
+# §8.10. The tasks module declares the real schema; here each entry is a date rule with its source:
+#   due: "MM-DD"            a fixed day of the year (the year is the filing year unless 'for' says otherwise)
+#   after: {event, term}   a term after a dated event; roll: atw means region NL's Roll applies, none means it must not
+# Notes: docs/research/nl/process-and-deadlines.md §1.
+catalog: tasks.yearly
+schema: 1
+version: 2026-12-25
+entries:
+  - key: tax.return.opens
+    for: previous_tax_year
+    due: "03-01"
+    kind: info
+    status: final
+    source:
+      label: "research map §1.9 (filing online from 1 March)"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/nl/belastingaangifte/content/hoe-aangifte-inkomstenbelasting-doen
+      verified: false
+      checked: 2026-12-24
+      evidence: secondary
+    note: The M form (migration year) opened on 1 May in 2026 instead (taxlive, 17 February 2026).
+  - key: tax.return.file
+    for: previous_tax_year
+    due: "04-30"
+    roll: none
+    kind: deadline
+    status: final
+    source:
+      label: "Besluit Fiscaal Bestuursrecht, Stcrt. 2023, 31898, § 15 (1): Atw not applicable to the filing term; due before 1 May = 30 April"
+      url: https://zoek.officielebekendmakingen.nl/stcrt-2023-31898.html
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+    note: >-
+      The date in the person's invitation letter governs ("meestal 1 mei"). 2027: Friday 30 April. Never rolled,
+      also not when 30 April is a weekend day or King's Day falls before it.
+  - key: tax.return.extension_request
+    for: previous_tax_year
+    due: "04-30"
+    roll: none
+    kind: deadline
+    status: final
+    source: &uitstel
+      label: "Belastingdienst, Uitstel aanvragen voor de belastingaangifte 2025"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/nl/belastingaangifte/content/ik-moet-aangifte-doen-maar-ik-wil-graag-uitstel-kan-dat
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+    note: Request "vóór 1 mei"; only with an invitation letter.
+  - key: tax.return.extended
+    for: previous_tax_year
+    due: "09-01"
+    roll: none
+    kind: deadline
+    status: final
+    source: *uitstel
+    note: The extension runs "tot 1 september"; whether that means filed by 1 September or before it is not stated [V].
+  - key: tax.interest.starts
+    for: previous_tax_year
+    due: "07-01"
+    kind: info
+    status: final
+    source:
+      label: "SRA, Voorkom belastingrente met tijdige aangifte of voorlopige aanslag (April 2026); BDO, Belastingrente over inkomstenbelasting"
+      url: https://www.sra.nl/nieuws/007901/2026/04/voorkom-belastingrente-met-tijdige-aangifte-of-voorlopige-aanslag
+      verified: false
+      checked: 2026-12-24
+      evidence: secondary
+  - key: tax.m_return.file
+    for: migration_year
+    due: "07-01"
+    roll: none
+    kind: deadline
+    status: provisional
+    source:
+      label: "taxlive, Aangifte IB 2025 voor migranten pas vanaf 1 mei 2026 mogelijk (17 February 2026)"
+      url: https://www.taxlive.nl/nl/documenten/nieuws/aangifte-ib-2025-voor-migranten-pas-vanaf-1-mei-2026-mogelijk/
+      verified: false
+      checked: 2026-12-25
+      evidence: secondary
+    note: >-
+      The 2025 M return could be filed from 1 May to 1 July 2026; the date in the invitation letter governs. Not yet
+      announced for 2026 (filed in 2027) [V]. Whether "1 July" is the last day or the day before is not stated [V].
+  - key: tax.objection
+    after: {event: notice_dated, term: {weeks: 6}, starts: day_after}
+    roll: atw
+    kind: deadline
+    status: final
+    source:
+      label: "art. 6:7 Awb (six weeks), art. 22j AWR (from the day after the date on the assessment)"
+      url: https://wetten.overheid.nl/BWBR0002320/
+      verified: false
+      checked: 2026-12-25
+      evidence: secondary
+    note: >-
+      When the assessment arrives after its date, the term starts at the later notification (case law, secondary).
+      Region NL: appeal kind nl:bezwaar.
+  - key: tax.box3.reference_date
+    due: "01-01"
+    kind: info
+    status: final
+    source:
+      label: "Belastingdienst, Fiscale informatie 2026, Bezittingen en schulden box 3"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/fisin/fisin2026/bezittingen_en_schulden_box_3_
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+    note: Balances and values on 1 January count for box 3 and for the asset test of the allowances.
+  - key: health.policy.cancel
+    due: "12-31"
+    for: next_calendar_year
+    kind: deadline
+    status: final
+    source: &zorg
+      label: "Rijksoverheid, Hoe stap ik over naar een andere zorgverzekeraar? (research map §4)"
+      url: https://www.rijksoverheid.nl/vraag-en-antwoord/zorgverzekering/overstappen-zorgverzekeraar
+      verified: false
+      checked: 2026-12-24
+      evidence: official
+    note: >-
+      Cancel by 31 December (or the new insurer cancels through the switching service when signed up by 31 December).
+      Insurers publish premiums around 12 November, which opens the window [V].
+  - key: health.policy.new_retroactive
+    due: "01-31"
+    for: current_calendar_year
+    kind: deadline
+    status: final
+    source: *zorg
+    note: A new basic policy can be taken out until 1 February with effect from 1 January; 31 January is the safe date.
+  - key: woz.objection
+    after: {event: woz_decision_dated, term: {weeks: 6}, starts: day_after}
+    roll: atw
+    kind: deadline
+    status: final
+    source:
+      label: "Rijksoverheid, Bezwaar maken tegen de WOZ-beschikking (research map §5.2)"
+      url: https://www.rijksoverheid.nl/vraag-en-antwoord/waardering-onroerende-zaken-woz/bezwaar-woz-beschikking
+      verified: false
+      checked: 2026-12-24
+      evidence: official
+    note: The municipal assessment and the WOZ decision usually arrive together early in the year; same six weeks.
+  - key: allowances.previous_year.apply
+    due: "09-01"
+    for: previous_calendar_year
+    kind: deadline
+    status: final
+    source:
+      label: "research map §3 (application for year Y until 1 September Y+1)"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/nl/toeslagen/content/voorschotbeschikking-toeslagen
+      verified: false
+      checked: 2026-12-24
+      evidence: secondary
+    note: The allowance check itself (income estimate vs projection, 1 January assets) is event-driven, NL-2.

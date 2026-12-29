@@ -1,0 +1,142 @@
+[
+  {
+    "household": "one",
+    "members": [
+      {
+        "id": "00000000-0000-0000-0000-0000000000a1",
+        "name": "Anna",
+        "owner": "me",
+        "me": true
+      }
+    ],
+    "partner": "",
+    "owners": [
+      "me"
+    ],
+    "persons": [
+      "me"
+    ],
+    "readme_owner_lines": [
+      "de: - Spalten `owner` (`me` = Anna; Zeilen anderer Mitglieder tragen deren Namen: —, alle unter `members` in `manifest.json`) und `shared` (gemeinsam im Haushalt) stehen in jeder Tabelle vorne.",
+      "en: - Columns `owner` (`me` = Anna; another member's rows carry their name: —, all listed under `members` in `manifest.json`) and `shared` (shared in the household) come first in every table.",
+      "ru: - Столбцы `owner` (`me` = Anna; строки других членов семьи подписаны их именем: —, все перечислены в `members` в `manifest.json`) и `shared` (общее в семье) идут первыми в каждой таблице."
+    ]
+  },
+  {
+    "household": "two",
+    "members": [
+      {
+        "id": "00000000-0000-0000-0000-0000000000a1",
+        "name": "Anna",
+        "owner": "me",
+        "me": true
+      },
+      {
+        "id": "00000000-0000-0000-0000-0000000000b2",
+        "name": "Boris",
+        "owner": "Boris",
+        "me": false
+      }
+    ],
+    "partner": "Boris",
+    "owners": [
+      "me",
+      "Boris"
+    ],
+    "persons": [
+      "me",
+      "Boris"
+    ],
+    "readme_owner_lines": [
+      "de: - Spalten `owner` (`me` = Anna; Zeilen anderer Mitglieder tragen deren Namen: Boris, alle unter `members` in `manifest.json`) und `shared` (gemeinsam im Haushalt) stehen in jeder Tabelle vorne.",
+      "en: - Columns `owner` (`me` = Anna; another member's rows carry their name: Boris, all listed under `members` in `manifest.json`) and `shared` (shared in the household) come first in every table.",
+      "ru: - Столбцы `owner` (`me` = Anna; строки других членов семьи подписаны их именем: Boris, все перечислены в `members` в `manifest.json`) и `shared` (общее в семье) идут первыми в каждой таблице."
+    ]
+  },
+  {
+    "household": "three",
+    "members": [
+      {
+        "id": "00000000-0000-0000-0000-0000000000a1",
+        "name": "Anna",
+        "owner": "me",
+        "me": true
+      },
+      {
+        "id": "00000000-0000-0000-0000-0000000000b2",
+        "name": "Boris",
+        "owner": "Boris",
+        "me": false
+      },
+      {
+        "id": "00000000-0000-0000-0000-0000000000c3",
+        "name": "Clara",
+        "owner": "Clara",
+        "me": false
+      }
+    ],
+    "partner": "",
+    "owners": [
+      "me",
+      "Boris",
+      "Clara"
+    ],
+    "persons": [
+      "me",
+      "Boris",
+      "Clara"
+    ],
+    "readme_owner_lines": [
+      "de: - Spalten `owner` (`me` = Anna; Zeilen anderer Mitglieder tragen deren Namen: Boris, Clara, alle unter `members` in `manifest.json`) und `shared` (gemeinsam im Haushalt) stehen in jeder Tabelle vorne.",
+      "en: - Columns `owner` (`me` = Anna; another member's rows carry their name: Boris, Clara, all listed under `members` in `manifest.json`) and `shared` (shared in the household) come first in every table.",
+      "ru: - Столбцы `owner` (`me` = Anna; строки других членов семьи подписаны их именем: Boris, Clara, все перечислены в `members` в `manifest.json`) и `shared` (общее в семье) идут первыми в каждой таблице."
+    ]
+  },
+  {
+    "household": "four, two alike, one nameless",
+    "members": [
+      {
+        "id": "00000000-0000-0000-0000-0000000000a1",
+        "name": "Anna",
+        "owner": "me",
+        "me": true
+      },
+      {
+        "id": "00000000-0000-0000-0000-0000000000b2",
+        "name": "Boris",
+        "owner": "Boris",
+        "me": false
+      },
+      {
+        "id": "00000000-0000-0000-0000-0000000000c3",
+        "name": "boris",
+        "owner": "boris (2)",
+        "me": false
+      },
+      {
+        "id": "00000000-0000-0000-0000-0000000000d4",
+        "name": "",
+        "owner": "member 4",
+        "me": false
+      }
+    ],
+    "partner": "",
+    "owners": [
+      "me",
+      "Boris",
+      "boris (2)",
+      "member 4"
+    ],
+    "persons": [
+      "me",
+      "Boris",
+      "boris (2)",
+      "member 4"
+    ],
+    "readme_owner_lines": [
+      "de: - Spalten `owner` (`me` = Anna; Zeilen anderer Mitglieder tragen deren Namen: Boris, boris (2), member 4, alle unter `members` in `manifest.json`) und `shared` (gemeinsam im Haushalt) stehen in jeder Tabelle vorne.",
+      "en: - Columns `owner` (`me` = Anna; another member's rows carry their name: Boris, boris (2), member 4, all listed under `members` in `manifest.json`) and `shared` (shared in the household) come first in every table.",
+      "ru: - Столбцы `owner` (`me` = Anna; строки других членов семьи подписаны их именем: Boris, boris (2), member 4, все перечислены в `members` в `manifest.json`) и `shared` (общее в семье) идут первыми в каждой таблице."
+    ]
+  }
+]

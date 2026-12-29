@@ -1,0 +1,96 @@
+/* «Долги нам» on the record tracker: the list cells and the drawer's sections (the tracker, the
+   drawer and the form are the kit's). */
+.page {
+  min-width: 0;
+}
+
+.muted {
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-sm);
+}
+
+.grow {
+  flex: 1;
+  min-width: 0;
+}
+
+.pre {
+  margin: 0;
+  white-space: pre-line;
+}
+
+.empty {
+  margin: 0;
+  padding: var(--space-5) var(--space-4);
+  color: var(--text-3);
+}
+
+.amount {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.tab {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.kv {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+}
+
+.kv > div {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: var(--space-2);
+}
+
+.kv dt {
+  color: var(--text-3);
+}
+
+.kv dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.sec {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.secTitle {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semi);
+}
+
+.plain {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.candidate {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--line);
+}

@@ -1,0 +1,21 @@
+# 17TRACK, a multi-carrier tracking service: a fallback carrier adapter contributed to shipments
+# (shipments.Adapter) for the carriers it is set for, each giving way to a direct adapter of the
+# same carrier. Without a key the plugin is not configured. The SHIPMENTS_17TRACK_* names of the
+# shipments module before wave 5 of R2 keep working as aliases.
+id: track17
+kind: plugin
+version: 1.0.0
+sdk: ">=0.1 <0.2"
+title: {en: 17TRACK parcel tracking, de: 17TRACK-Sendungsverfolgung, ru: Отслеживание посылок через 17TRACK}
+licence: MIT
+requires: [{unit: shipments}]
+provides: [shipments.Adapter]
+activation: when_configured
+config:
+  - {key: TRACK17_API_KEY, type: string, secret: true, required: true, aliases: [SHIPMENTS_17TRACK_API_KEY],
+     doc: "17TRACK API key (polling only); each registered number spends one unit of its prepaid quota"}
+  - {key: TRACK17_CARRIERS, type: list, default: "dpd,ups", aliases: [SHIPMENTS_17TRACK_CARRIERS],
+     doc: "Carriers tracked through 17TRACK, comma-separated; dhl and deutsche_post are not allowed"}
+  - {key: TRACK17_BASE_URL, type: url, default: "https://api.17track.net/track/v2.2", aliases: [SHIPMENTS_17TRACK_BASE_URL],
+     doc: "The API's address; only a host the egress lists"}
+egress: [api.17track.net]

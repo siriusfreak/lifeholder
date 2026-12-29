@@ -1,0 +1,88 @@
+/* Drawer (Drawer.tsx): the record panel at the right edge (ds.css .drawer). data-mode is docked
+   (beside the page from 1280px), overlay (over a scrim) or sheet (the whole phone screen);
+   data-side="bottom" is a sheet rising from the bottom edge. --drawer-w comes from the width prop. */
+.ui-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: var(--z-drawer);
+  display: flex;
+  flex-direction: column;
+  width: min(var(--drawer-w), 100vw);
+  background: var(--surface);
+  box-shadow: var(--shadow-drawer);
+  animation: ui-drawer-enter var(--dur) var(--ease);
+}
+.ui-drawer[data-mode="sheet"] {
+  left: 0;
+  width: 100vw;
+}
+.ui-drawer[data-side="bottom"] {
+  top: auto;
+  max-height: var(--sheet-h-max);
+  border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+  box-shadow: var(--shadow-sheet);
+}
+.ui-drawer:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-drawer), var(--focus-ring);
+}
+
+.ui-drawer-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-scrim);
+  background: var(--scrim);
+}
+
+.ui-drawer-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--space-8);
+  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-5);
+  border-bottom: 1px solid var(--line);
+}
+.ui-drawer[data-mode="sheet"] .ui-drawer-head {
+  padding-left: var(--space-3);
+}
+
+.ui-drawer-head-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.ui-drawer-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* No bottom padding: a sticky action bar at the end of the body
+     (money.css .drawer-actions, bottom: 0) must sit flush on the drawer's
+     bottom edge, not float with scrolled text showing under it. */
+  padding: var(--space-4) var(--space-5) 0;
+}
+
+.ui-drawer-foot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-5) calc(var(--space-3) + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}
+
+@keyframes ui-drawer-enter {
+  from {
+    transform: translateX(var(--space-6));
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui-drawer {
+    animation: none;
+  }
+}

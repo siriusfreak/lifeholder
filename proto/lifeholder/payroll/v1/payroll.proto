@@ -1,0 +1,349 @@
+syntax = "proto3";
+
+package lifeholder.payroll.v1;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+import "lifeholder/common/v1/money.proto";
+import "lifeholder/common/v1/rules.proto";
+import "lifeholder/common/v1/scope.proto";
+
+// PayrollService is «Доходы» (ARCHITECTURE.md §9.10, §9.78, Этап 5): payslips (DATEV
+// Brutto/Netto-Abrechnung) and Lohnsteuerbescheinigungen read from the person's documents and mail,
+// the year's wages per person and employer, the "new payslip" notices and the payslip ↔ salary
+// credit matches. A payslip has its document's owner and visibility: the spouse sees a payslip, a
+// wage summary or a salary match only when it is shared, and changes none of them; notices are
+// private. The 10 operations of api/payroll.yaml, which stays until the web app has moved over
+// (ARCH-V2 §7.2). Field names are the REST API's JSON names, enum values its strings; an amount is
+// Money (a payslip's in its currency, the rest in euros), the Faktor a decimal string with three
+// decimals, and an amount a person sends a decimal string as REST takes it.
+service PayrollService {
+  // Payslips of a year visible to the caller, newest month first.
+  rpc ListPayslips(ListPayslipsRequest) returns (ListPayslipsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // The owner's values for one of their payslips (fixes a misread one, or confirms one under
+  // review); it becomes parser manual. Owner only (not found otherwise).
+  rpc FixPayslip(FixPayslipRequest) returns (FixPayslipResponse);
+  // Annual wages per person and employer: every month counts once, from the Lohnsteuerbescheinigung
+  // that covers it or else the month's canonical payslip.
+  rpc GetWageSummary(GetWageSummaryRequest) returns (GetWageSummaryResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // The caller's open "new payslip in DATEV Arbeitnehmer online" notices, newest first.
+  rpc ListPayslipNotices(ListPayslipNoticesRequest) returns (ListPayslipNoticesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Closes a notice without a payslip.
+  rpc DismissPayslipNotice(DismissPayslipNoticeRequest) returns (DismissPayslipNoticeResponse);
+  // Queues reading one of the caller's documents as a payslip or Lohnsteuerbescheinigung (again).
+  rpc ParsePayrollDocument(ParsePayrollDocumentRequest) returns (ParsePayrollDocumentResponse);
+  // The year's payslip ↔ salary credit matches visible to the caller (their own, and shared ones
+  // whose payslip and booking are both shared), plus the caller's employer credits no payslip
+  // explains (status extra), newest month first.
+  rpc ListSalaryMatches(ListSalaryMatchesRequest) returns (ListSalaryMatchesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Queues matching the caller's payslips to their salary credits now.
+  rpc CheckSalary(CheckSalaryRequest) returns (CheckSalaryResponse);
+  // The payslips whose salary credit is this transaction (as the caller may see them).
+  rpc GetTransactionSalary(GetTransactionSalaryRequest) returns (GetTransactionSalaryResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // The owner's decision on a payslip's salary credit: link a credit by hand, mark the difference
+  // (or the missing credit) as fine, or hand it back to the matcher.
+  rpc SetPayslipSalary(SetPayslipSalaryRequest) returns (SetPayslipSalaryResponse);
+}
+
+enum PayslipParser {
+  PAYSLIP_PARSER_UNSPECIFIED = 0;
+  PAYSLIP_PARSER_DATEV = 1;
+  PAYSLIP_PARSER_LLM = 2;
+  PAYSLIP_PARSER_MANUAL = 3;
+}
+
+// PayslipKind: regular; correction (a Korrektur-/Rückrechnung replacing the month); supplement (a
+// Sonderabrechnung adding to it).
+enum PayslipKind {
+  PAYSLIP_KIND_UNSPECIFIED = 0;
+  PAYSLIP_KIND_REGULAR = 1;
+  PAYSLIP_KIND_CORRECTION = 2;
+  PAYSLIP_KIND_SUPPLEMENT = 3;
+}
+
+// PayslipStatus is the payslip's place among the visible payslips of its month and employer.
+enum PayslipStatus {
+  PAYSLIP_STATUS_UNSPECIFIED = 0;
+  PAYSLIP_STATUS_CANONICAL = 1;
+  PAYSLIP_STATUS_DUPLICATE = 2;
+  PAYSLIP_STATUS_REPLACED = 3;
+}
+
+enum WageBasisKind {
+  WAGE_BASIS_KIND_UNSPECIFIED = 0;
+  WAGE_BASIS_KIND_CERTIFICATE = 1;
+  WAGE_BASIS_KIND_PAYSLIPS = 2;
+}
+
+enum SalaryMatchStatus {
+  SALARY_MATCH_STATUS_UNSPECIFIED = 0;
+  SALARY_MATCH_STATUS_MATCHED = 1;
+  SALARY_MATCH_STATUS_DIFFERS = 2;
+  SALARY_MATCH_STATUS_MISSING = 3;
+  SALARY_MATCH_STATUS_PENDING = 4;
+  SALARY_MATCH_STATUS_NO_DATA = 5;
+  SALARY_MATCH_STATUS_NO_PAYOUT = 6;
+  SALARY_MATCH_STATUS_SUPERSEDED = 7;
+  SALARY_MATCH_STATUS_DISMISSED = 8;
+  SALARY_MATCH_STATUS_EXTRA = 9;
+}
+
+enum SalaryAction {
+  SALARY_ACTION_UNSPECIFIED = 0;
+  SALARY_ACTION_LINK = 1;
+  SALARY_ACTION_DISMISS = 2;
+  SALARY_ACTION_AUTO = 3;
+}
+
+message Benefit {
+  optional string code = 1;
+  string label = 2;
+  lifeholder.common.v1.Money amount = 3;
+}
+
+// Payslip is a Brutto/Netto-Abrechnung; an amount not printed is unset.
+message Payslip {
+  string id = 1;
+  string owner_id = 2;
+  bool is_mine = 3;
+  lifeholder.common.v1.Visibility visibility = 4;
+  string document_id = 5;
+  string employer = 6;
+  // YYYY-MM.
+  string period = 7;
+  string currency = 8;
+  lifeholder.common.v1.Money gross = 9;
+  lifeholder.common.v1.Money tax_gross = 10;
+  lifeholder.common.v1.Money lohnsteuer = 11;
+  lifeholder.common.v1.Money soli = 12;
+  lifeholder.common.v1.Money kirchensteuer = 13;
+  lifeholder.common.v1.Money kv = 14;
+  lifeholder.common.v1.Money pv = 15;
+  lifeholder.common.v1.Money rv = 16;
+  lifeholder.common.v1.Money av = 17;
+  lifeholder.common.v1.Money net = 18;
+  lifeholder.common.v1.Money payout = 19;
+  optional int32 tax_class = 20;
+  // Three decimals.
+  optional string faktor = 21;
+  lifeholder.common.v1.Money bav = 22;
+  lifeholder.common.v1.Money one_off = 23;
+  repeated Benefit benefits = 24;
+  PayslipParser parser = 25;
+  google.protobuf.Timestamp created_at = 26;
+  PayslipKind kind = 27;
+  // YYYY-MM-DD.
+  optional string issued_on = 28;
+  lifeholder.common.v1.Money equity = 29;
+  lifeholder.common.v1.Money ytd_tax_gross = 30;
+  // Why the values look implausible; such a payslip feeds no tax until fixed or confirmed.
+  repeated string review = 31;
+  PayslipStatus status = 32;
+  string canonical_id = 33;
+  // Canonical only: the duplicates and replaced payslips collapsed into it.
+  int32 copies = 34;
+  // A Lohnsteuerbescheinigung covers the month; the payslip backs it up and is not summed.
+  bool covered = 35;
+}
+
+message WageBasis {
+  WageBasisKind kind = 1;
+  // Months 1..12.
+  int32 from = 2;
+  int32 to = 3;
+  // Payslips only, the months summed.
+  repeated int32 months = 4;
+  lifeholder.common.v1.Money gross = 5;
+  optional bool corrected = 6;
+  // Certificate only, line 1 von and bis (YYYY-MM-DD).
+  optional string period_from = 7;
+  optional string period_to = 8;
+}
+
+// WageSummary is a person's year with an employer; an amount the certificate or payslips do not
+// print (zero) is unset.
+message WageSummary {
+  // Every payslip of this person and employer (copies and replaced ones included).
+  repeated string payslip_ids = 1;
+  string person_id = 2;
+  bool is_mine = 3;
+  string employer = 4;
+  // At least one Lohnsteuerbescheinigung counts (payslip_months > 0: not for every month).
+  bool certificate = 5;
+  int32 months = 6;
+  // Months summed from payslips because no certificate covers them.
+  int32 payslip_months = 7;
+  repeated WageBasis basis = 8;
+  // Payslips and certificates left out for implausible values.
+  int32 needs_review = 9;
+  // Payslips not summed because another one counts for their month.
+  int32 duplicates = 10;
+  lifeholder.common.v1.Money mismatch = 11;
+  // The payslips' months differ from line 3 by this, but their year-to-date totals match it.
+  lifeholder.common.v1.Money restated = 12;
+  // Steuer-Brutto the latest payslip's year-to-date total shows that nothing counted holds.
+  lifeholder.common.v1.Money uncovered = 13;
+  // The month (1..12) before which the uncovered wages show.
+  optional int32 uncovered_before = 14;
+  // Payslip months whose missing Steuer-Brutto was derived from the year-to-date totals.
+  repeated int32 derived_months = 15;
+  lifeholder.common.v1.Money gross = 16;
+  lifeholder.common.v1.Money lohnsteuer = 17;
+  lifeholder.common.v1.Money soli = 18;
+  lifeholder.common.v1.Money kirchensteuer = 19;
+  lifeholder.common.v1.Money rv_employee = 20;
+  lifeholder.common.v1.Money kv_employee = 21;
+  lifeholder.common.v1.Money pv_employee = 22;
+  lifeholder.common.v1.Money av_employee = 23;
+  lifeholder.common.v1.Money bav = 24;
+  lifeholder.common.v1.Money commute_tax_free = 25;
+  lifeholder.common.v1.Money commute_flat_taxed = 26;
+  lifeholder.common.v1.Money rv_employer = 27;
+  lifeholder.common.v1.Money kv_employer_free = 28;
+  lifeholder.common.v1.Money pkv_employer_free = 29;
+  lifeholder.common.v1.Money pv_employer_free = 30;
+  lifeholder.common.v1.Money pkv_reported = 31;
+  lifeholder.common.v1.Money kirchensteuer_oneoff = 32;
+  optional int32 tax_class = 33;
+  lifeholder.common.v1.Visibility visibility = 34;
+}
+
+message Notice {
+  string id = 1;
+  google.protobuf.Timestamp received_at = 2;
+}
+
+message SalaryMatch {
+  // Unset for an extra credit.
+  optional string payslip_id = 1;
+  optional string document_id = 2;
+  string person_id = 3;
+  bool is_mine = 4;
+  string employer = 5;
+  // YYYY-MM: the payslip's month; the credit's month for an extra credit.
+  string period = 6;
+  SalaryMatchStatus status = 7;
+  optional string transaction_id = 8;
+  // YYYY-MM-DD.
+  optional string booking_date = 9;
+  // The Auszahlungsbetrag.
+  lifeholder.common.v1.Money expected = 10;
+  // The credit's amount.
+  lifeholder.common.v1.Money received = 11;
+  lifeholder.common.v1.Money difference = 12;
+  // A month with Einmalbezüge or a payout well above the usual one; every extra credit.
+  bool bonus = 13;
+  bool manual = 14;
+  lifeholder.common.v1.Visibility visibility = 15;
+}
+
+message ListPayslipsRequest {
+  int32 year = 1 [(buf.validate.field).int32 = {
+    gte: 2000
+    lte: 2100
+  }];
+  // Unspecified: all.
+  lifeholder.common.v1.ListScope scope = 2 [(buf.validate.field).enum.defined_only = true];
+}
+
+message ListPayslipsResponse {
+  repeated Payslip items = 1;
+}
+
+message FixPayslipRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  // The employer as printed; unset: unchanged.
+  optional string employer = 2 [(buf.validate.field).string.max_len = 200];
+  // YYYY-MM, the month the payslip is for; unset: unchanged.
+  optional string period = 3 [(buf.validate.field).string.(lifeholder.common.v1.iso_month) = true];
+  // Decimal strings.
+  string gross = 4 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional string tax_gross = 5 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional string lohnsteuer = 6 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional string soli = 7 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional string kirchensteuer = 8 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  string net = 9 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional string payout = 10 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+}
+
+message FixPayslipResponse {}
+
+message GetWageSummaryRequest {
+  int32 year = 1 [(buf.validate.field).int32 = {
+    gte: 2000
+    lte: 2100
+  }];
+  // Unspecified or ALL: every summary the caller sees (their own over all their payslips). HOUSEHOLD:
+  // summed from the shared payslips and certificates only. MINE: the caller's own.
+  lifeholder.common.v1.ListScope scope = 2;
+}
+
+message GetWageSummaryResponse {
+  repeated WageSummary items = 1;
+}
+
+message ListPayslipNoticesRequest {}
+
+message ListPayslipNoticesResponse {
+  repeated Notice items = 1;
+}
+
+message DismissPayslipNoticeRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message DismissPayslipNoticeResponse {}
+
+message ParsePayrollDocumentRequest {
+  // The document.
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message ParsePayrollDocumentResponse {}
+
+message ListSalaryMatchesRequest {
+  int32 year = 1 [(buf.validate.field).int32 = {
+    gte: 2000
+    lte: 2100
+  }];
+}
+
+message ListSalaryMatchesResponse {
+  repeated SalaryMatch items = 1;
+}
+
+message CheckSalaryRequest {}
+
+message CheckSalaryResponse {}
+
+message GetTransactionSalaryRequest {
+  // The transaction.
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message GetTransactionSalaryResponse {
+  repeated SalaryMatch items = 1;
+}
+
+message SetPayslipSalaryRequest {
+  // The payslip.
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  SalaryAction action = 2 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // The credit (link only).
+  optional string transaction_id = 3 [(buf.validate.field).string.uuid = true];
+}
+
+message SetPayslipSalaryResponse {}

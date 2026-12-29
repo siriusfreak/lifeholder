@@ -1,0 +1,1374 @@
+syntax = "proto3";
+
+package lifeholder.invest.v1;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+import "lifeholder/common/v1/money.proto";
+import "lifeholder/common/v1/page.proto";
+import "lifeholder/common/v1/rules.proto";
+import "lifeholder/common/v1/scope.proto";
+
+// InvestService is «План и капитал → Инвестиции» (ARCHITECTURE.md §5.4, Этап 5): broker accounts,
+// their events and open positions, the tax year's capital income (Anlage KAP / KAP-INV), the import
+// runs, the IBKR Flex connections, incoming transfers with their acquisition lots and the unvested
+// RSU schedule. The 33 operations of api/invest.yaml, which stays until the web app has moved over
+// (ARCH-V2 §7.2). The six broker file uploads go up over plain HTTP (POST
+// /api/invest/imports/uploads, multipart, answered with a common.v1.UploadResult, ARCH-V2 §2.5):
+// PreviewImport is REST's two previews, CommitImport its three imports and ImportUpcomingVests the
+// schedule's replacement.
+//
+// Field names are the REST API's JSON names, enum values its strings. An amount in euros (or in an
+// event's, a lot's or a plan's own currency) is Money; a quantity, a unit price, a rate or a share
+// a decimal string as REST writes it; an amount a person sends a decimal string as REST takes it. A
+// spouse's private accounts and their events never reach the caller; only the owner learns that a
+// transfer's lots came from another of their own accounts.
+service InvestService {
+  // KPIs of a tax year over the accounts in the scope.
+  rpc GetInvestSummary(GetInvestSummaryRequest) returns (GetInvestSummaryResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // One row per calendar year from the first event in the scope to now, newest first. A past
+  // year's value is what was held on 31 December at that date's prices; positions without one count
+  // at cost (at_cost). The running year's value is today's.
+  rpc GetInvestYears(GetInvestYearsRequest) returns (GetInvestYearsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // The broker accounts the caller may see.
+  rpc ListBrokerAccounts(ListBrokerAccountsRequest) returns (ListBrokerAccountsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Adds an account by hand (Trade Republic, another domestic broker); IBKR accounts appear by
+  // sync. An account the caller has already is answered with created false.
+  rpc CreateBrokerAccount(CreateBrokerAccountRequest) returns (CreateBrokerAccountResponse);
+  // Renames an account or changes who sees it with its events and positions (owner only).
+  rpc UpdateBrokerAccount(UpdateBrokerAccountRequest) returns (UpdateBrokerAccountResponse);
+  // Records the Freistellungsauftrag filed with an account's broker for a year (owner only).
+  rpc SetExemptionOrder(SetExemptionOrderRequest) returns (SetExemptionOrderResponse);
+  // Open holdings (FIFO from the events) with cost and value.
+  rpc ListPositions(ListPositionsRequest) returns (ListPositionsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Broker events, newest first.
+  rpc ListBrokerEvents(ListBrokerEventsRequest) returns (ListBrokerEventsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Capital income of a tax year per account (Anlage KAP / KAP-INV figures).
+  rpc GetCapitalIncome(GetCapitalIncomeRequest) returns (GetCapitalIncomeResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // The latest import runs.
+  rpc ListImports(ListImportsRequest) returns (ListImportsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // What importing an uploaded file would do; nothing is stored. A Trade Republic CSV: new events,
+  // rows stored already and new events that may repeat a trade booked from another source (§9.66).
+  // An EquatePlus «Allocations» download (a vest or a transfer out of the plan): the payslip vest it
+  // matches, the day and where it comes from, the shares sold to cover, the receiving broker's
+  // transfer (§9.75); other EquatePlus exports are not previewed (bad_broker_file).
+  rpc PreviewImport(PreviewImportRequest) returns (PreviewImportResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Imports an uploaded file. A Trade Republic Transaktionsexport or an EquatePlus history, «Allocations»
+  // download or «Completed transactions» XLSX is booked at once (re-importing the same rows adds
+  // nothing; vest_date_required, vest_unmatched and vest_already_booked as in REST). A broker PDF is
+  // stored and its extraction queued (status queued), except an EquatePlus «Confirmation of
+  // transfer», which is read from its text layer and booked at once (status done). The upload goes
+  // once the import is stored.
+  rpc CommitImport(CommitImportRequest) returns (CommitImportResponse);
+  // The caller's unvested RSU schedule from today on (§9.75), valued at the latest price of the
+  // employer's security (else the plan's value in the file). Never part of the portfolio value.
+  // Private: only the caller's own.
+  rpc GetUpcomingVests(GetUpcomingVestsRequest) returns (GetUpcomingVestsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Replaces the caller's schedule with an uploaded EquatePlus «Upcoming asset availability» CSV (a
+  // snapshot of every future vest); bad_broker_file for another file. The upload goes afterwards.
+  rpc ImportUpcomingVests(ImportUpcomingVestsRequest) returns (ImportUpcomingVestsResponse);
+  // The caller's IBKR Flex connections (tokens are never returned): an overall state (connected when
+  // there is at least one; status, error and last sync of the one that needs attention or synced
+  // last) and every connection.
+  rpc GetIbkrConnections(GetIbkrConnectionsRequest) returns (GetIbkrConnectionsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Queues a Flex sync of every connection now, one run per connection.
+  rpc SyncIbkr(SyncIbkrRequest) returns (SyncIbkrResponse);
+  // Re-reads the whole history of every connection from the household's "load data since" date
+  // (idempotent), one run per connection.
+  rpc BackfillIbkr(BackfillIbkrRequest) returns (BackfillIbkrResponse);
+  // Adds an IBKR login (Flex token, sealed, and query id) and queues its first sync; a second login
+  // gets its own connection (too_many_connections above 10).
+  rpc AddIbkrConnection(AddIbkrConnectionRequest) returns (AddIbkrConnectionResponse);
+  // Renames a connection or replaces its token / query id (then it is active again and syncs).
+  rpc UpdateIbkrConnection(UpdateIbkrConnectionRequest) returns (UpdateIbkrConnectionResponse);
+  // Forgets a connection's token; imported accounts and data stay.
+  rpc DeleteIbkrConnection(DeleteIbkrConnectionRequest) returns (DeleteIbkrConnectionResponse);
+  // Queues a Flex sync of one connection now.
+  rpc SyncIbkrConnection(SyncIbkrConnectionRequest) returns (SyncIbkrConnectionResponse);
+  // Re-reads one connection's whole history from the household's "load data since" date.
+  rpc BackfillIbkrConnection(BackfillIbkrConnectionRequest) returns (BackfillIbkrConnectionResponse);
+  // Sets a security's kind and InvStG fund category (owner only).
+  rpc ClassifyInstrument(ClassifyInstrumentRequest) returns (ClassifyInstrumentResponse);
+  // Records a unit price in EUR (e.g. year start/end for the Vorabpauschale; owner only).
+  rpc SetInstrumentPrice(SetInstrumentPriceRequest) returns (SetInstrumentPriceResponse);
+  // Enters units received from another broker (Depotübertrag) with their acquisition lots (account
+  // owner only).
+  rpc CreateTransfer(CreateTransferRequest) returns (CreateTransferResponse);
+  // An incoming transfer (event kind transfer_in) with its acquisition lots.
+  rpc GetTransfer(GetTransferRequest) returns (GetTransferResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Replaces the acquisition lots of an incoming transfer (owner only). The lots add up to the
+  // transferred quantity (lots_quantity_mismatch), except for a transfer entered by hand, whose
+  // quantity they define and may not shrink below what was sold from it since (lots_below_sold).
+  rpc SetTransferLots(SetTransferLotsRequest) returns (SetTransferLotsResponse);
+  // Removes the lots (owner only): a synced transfer falls back to the cost the broker reported; a
+  // transfer entered by hand is deleted with them.
+  rpc DeleteTransferLots(DeleteTransferLotsRequest) returns (DeleteTransferLotsResponse);
+  // Acquisition lots proposed from the owner's payslips (RSU vest / ESPP: the geldwerter Vorteil
+  // taxed as wage is the cost basis, §19 EStG). Owner only; nothing is stored.
+  rpc SuggestTransferLots(SuggestTransferLotsRequest) returns (SuggestTransferLotsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Confirms the extracted figures of a Jahressteuerbescheinigung (owner only).
+  rpc ConfirmTaxStatement(ConfirmTaxStatementRequest) returns (ConfirmTaxStatementResponse);
+}
+
+// ---- enums ----
+
+enum Broker {
+  BROKER_UNSPECIFIED = 0;
+  BROKER_IBKR = 1;
+  BROKER_TRADE_REPUBLIC = 2;
+  BROKER_EQUATEPLUS = 3;
+  BROKER_OTHER = 4;
+}
+
+// transfer_in / transfer_out move units without a trade (award, broker transfer, history before
+// the import range).
+enum EventKind {
+  EVENT_KIND_UNSPECIFIED = 0;
+  EVENT_KIND_BUY = 1;
+  EVENT_KIND_SELL = 2;
+  EVENT_KIND_DIVIDEND = 3;
+  EVENT_KIND_INTEREST = 4;
+  EVENT_KIND_FEE = 5;
+  EVENT_KIND_TAX = 6;
+  EVENT_KIND_WITHHOLDING = 7;
+  EVENT_KIND_VORABPAUSCHALE = 8;
+  EVENT_KIND_CORPORATE_ACTION = 9;
+  EVENT_KIND_DEPOSIT = 10;
+  EVENT_KIND_WITHDRAWAL = 11;
+  EVENT_KIND_TRANSFER_IN = 12;
+  EVENT_KIND_TRANSFER_OUT = 13;
+}
+
+enum InstrumentKind {
+  INSTRUMENT_KIND_UNSPECIFIED = 0;
+  INSTRUMENT_KIND_STOCK = 1;
+  INSTRUMENT_KIND_ETF = 2;
+  INSTRUMENT_KIND_FUND = 3;
+  INSTRUMENT_KIND_BOND = 4;
+  INSTRUMENT_KIND_OTHER = 5;
+}
+
+// The InvStG fund category, which sets the Teilfreistellung.
+enum FundCategory {
+  FUND_CATEGORY_UNSPECIFIED = 0;
+  FUND_CATEGORY_AKTIENFONDS = 1;
+  FUND_CATEGORY_MISCHFONDS = 2;
+  FUND_CATEGORY_IMMOBILIENFONDS = 3;
+  FUND_CATEGORY_AUSLANDS_IMMOBILIENFONDS = 4;
+  FUND_CATEGORY_SONSTIGER_FONDS = 5;
+}
+
+// Where an event or an import run came from.
+enum Source {
+  SOURCE_UNSPECIFIED = 0;
+  SOURCE_IBKR_FLEX = 1;
+  SOURCE_TR_CSV = 2;
+  SOURCE_BROKER_PDF = 3;
+  SOURCE_MANUAL = 4;
+  SOURCE_EQUATEPLUS_CSV = 5;
+}
+
+enum ImportStatus {
+  IMPORT_STATUS_UNSPECIFIED = 0;
+  IMPORT_STATUS_QUEUED = 1;
+  IMPORT_STATUS_RUNNING = 2;
+  IMPORT_STATUS_DONE = 3;
+  IMPORT_STATUS_FAILED = 4;
+}
+
+// The kind of an uploaded broker file.
+enum ImportFormat {
+  IMPORT_FORMAT_UNSPECIFIED = 0;
+  // A Trade Republic Transaktionsexport (CSV).
+  IMPORT_FORMAT_TRADE_REPUBLIC_CSV = 1;
+  // An EquatePlus transaction history (CSV), «Allocations» download or «Completed transactions»
+  // XLSX.
+  IMPORT_FORMAT_EQUATEPLUS_CSV = 2;
+  // A broker PDF (Abrechnung, Dividende, Jahressteuerbescheinigung, EquatePlus confirmation of
+  // transfer).
+  IMPORT_FORMAT_BROKER_PDF = 3;
+}
+
+enum IbkrStatus {
+  IBKR_STATUS_UNSPECIFIED = 0;
+  IBKR_STATUS_ACTIVE = 1;
+  IBKR_STATUS_NEEDS_TOKEN = 2;
+  IBKR_STATUS_ERROR = 3;
+}
+
+// Where a position's price comes from: a broker mark or the last trade.
+enum PriceSource {
+  PRICE_SOURCE_UNSPECIFIED = 0;
+  PRICE_SOURCE_MARK = 1;
+  PRICE_SOURCE_TRADE = 2;
+}
+
+// Where a lot's cost comes from.
+enum CostSource {
+  COST_SOURCE_UNSPECIFIED = 0;
+  COST_SOURCE_TRADE = 1;
+  COST_SOURCE_BROKER = 2;
+  COST_SOURCE_USER = 3;
+  COST_SOURCE_VEST = 4;
+  COST_SOURCE_UNKNOWN = 5;
+}
+
+enum OpenLotKind {
+  OPEN_LOT_KIND_UNSPECIFIED = 0;
+  OPEN_LOT_KIND_BUY = 1;
+  OPEN_LOT_KIND_TRANSFER_IN = 2;
+}
+
+// The loss pot of a Verlustbescheinigung.
+enum LossPot {
+  LOSS_POT_UNSPECIFIED = 0;
+  LOSS_POT_STOCK = 1;
+  LOSS_POT_GENERAL = 2;
+}
+
+enum VpCheckStatus {
+  VP_CHECK_STATUS_UNSPECIFIED = 0;
+  VP_CHECK_STATUS_OK = 1;
+  VP_CHECK_STATUS_MISMATCH = 2;
+  VP_CHECK_STATUS_NOT_REPORTED = 3;
+  VP_CHECK_STATUS_SELF_DECLARE = 4;
+  VP_CHECK_STATUS_FORECAST = 5;
+}
+
+// What a previewed event would be.
+enum PreviewEventStatus {
+  PREVIEW_EVENT_STATUS_UNSPECIFIED = 0;
+  PREVIEW_EVENT_STATUS_NEW = 1;
+  PREVIEW_EVENT_STATUS_DUPLICATE = 2;
+  PREVIEW_EVENT_STATUS_SKIPPED = 3;
+}
+
+enum EquatePlusLayout {
+  EQUATE_PLUS_LAYOUT_UNSPECIFIED = 0;
+  EQUATE_PLUS_LAYOUT_VEST_ALLOCATIONS = 1;
+  EQUATE_PLUS_LAYOUT_TRANSFER_ALLOCATIONS = 2;
+}
+
+// Where an EquatePlus vest's or transfer's day comes from.
+enum PlanDateSource {
+  PLAN_DATE_SOURCE_UNSPECIFIED = 0;
+  PLAN_DATE_SOURCE_GIVEN = 1;
+  PLAN_DATE_SOURCE_PATTERN = 2;
+  PLAN_DATE_SOURCE_LOTS = 3;
+  PLAN_DATE_SOURCE_BROKER = 4;
+  PLAN_DATE_SOURCE_PLAN = 5;
+  PLAN_DATE_SOURCE_NONE = 6;
+}
+
+// How a vest's tax was paid: by selling shares or through the payroll.
+enum TaxPaid {
+  TAX_PAID_UNSPECIFIED = 0;
+  TAX_PAID_SOLD = 1;
+  TAX_PAID_PAYROLL = 2;
+}
+
+// Where a vest's cost basis comes from.
+enum VestBasis {
+  VEST_BASIS_UNSPECIFIED = 0;
+  VEST_BASIS_PAYSLIP = 1;
+  VEST_BASIS_PLAN = 2;
+}
+
+// The slash-date order of an EquatePlus CSV the file does not settle.
+enum DateOrder {
+  DATE_ORDER_UNSPECIFIED = 0;
+  DATE_ORDER_DMY = 1;
+  DATE_ORDER_MDY = 2;
+}
+
+// Where an upcoming vest's value comes from: the security's latest price or the plan's file.
+enum UpcomingValueSource {
+  UPCOMING_VALUE_SOURCE_UNSPECIFIED = 0;
+  UPCOMING_VALUE_SOURCE_PRICE = 1;
+  UPCOMING_VALUE_SOURCE_FILE = 2;
+}
+
+// ---- records ----
+
+message Account {
+  string id = 1;
+  string owner_id = 2;
+  bool is_mine = 3;
+  lifeholder.common.v1.Visibility visibility = 4;
+  Broker broker = 5;
+  // The broker's account number (IBKR U…, a Trade Republic depot).
+  string account_ref = 6;
+  string label = 7;
+  // A German broker that withholds the Abgeltungsteuer itself.
+  bool domestic = 8;
+  string base_currency = 9;
+  optional google.protobuf.Timestamp last_import_at = 10;
+  google.protobuf.Timestamp created_at = 11;
+  // The broker's vocabulary key (broker_accounts.broker, ADR 0002 §4): always set; broker is
+  // BROKER_UNSPECIFIED for a plugin's broker, which only the key names.
+  string broker_key = 12;
+}
+
+message Instrument {
+  string id = 1;
+  string isin = 2;
+  optional string symbol = 3;
+  string name = 4;
+  InstrumentKind kind = 5;
+  optional FundCategory fund_category = 6;
+  // The share of a fund's income that is tax free (InvStG §20), a decimal fraction.
+  string teilfreistellung = 7;
+  // The owner confirmed the kind and category.
+  bool confirmed = 8;
+  bool is_mine = 9;
+}
+
+// An open lot of a position, valued at the position's price.
+message OpenLot {
+  string event_id = 1;
+  // A spouse sees a lot that came from another of the owner's accounts as transfer_in.
+  OpenLotKind kind = 2;
+  // YYYY-MM-DD.
+  string acquired_on = 3;
+  // When the units arrived (a transfer); YYYY-MM-DD.
+  optional string received_on = 4;
+  string quantity = 5;
+  lifeholder.common.v1.Money cost_eur = 6;
+  CostSource cost_source = 7;
+  string note = 8;
+  int32 holding_days = 9;
+  lifeholder.common.v1.Money value_eur = 10;
+  lifeholder.common.v1.Money unrealized_eur = 11;
+  // The lot came from another of the caller's own accounts (owner only).
+  bool internal = 12;
+  // The event there that first acquired it (owner only).
+  optional string source_event_id = 13;
+}
+
+// Units an RSU vest and an own purchase both claim, with the two costs.
+message LotNotice {
+  string event_id = 1;
+  string quantity = 2;
+  lifeholder.common.v1.Money own_cost_eur = 3;
+  lifeholder.common.v1.Money vest_cost_eur = 4;
+  string own_from = 5;
+  string own_to = 6;
+  string vest_from = 7;
+  string vest_to = 8;
+}
+
+message Position {
+  string id = 1;
+  string account_id = 2;
+  Broker broker = 3;
+  string account_label = 4;
+  bool is_mine = 5;
+  lifeholder.common.v1.Visibility visibility = 6;
+  Instrument instrument = 7;
+  string quantity = 8;
+  lifeholder.common.v1.Money cost_eur = 9;
+  // Units whose cost is not known (counted at zero in cost_eur).
+  string unknown_cost_quantity = 10;
+  // The unit price in euros.
+  optional string price_eur = 11;
+  // YYYY-MM-DD.
+  optional string price_as_of = 12;
+  optional PriceSource price_source = 13;
+  lifeholder.common.v1.Money value_eur = 14;
+  repeated OpenLot lots = 15;
+  repeated LotNotice lot_notices = 16;
+  // The broker's vocabulary key (broker_accounts.broker, ADR 0002 §4): always set; broker is
+  // BROKER_UNSPECIFIED for a plugin's broker, which only the key names.
+  string broker_key = 17;
+  // The price source's vocabulary key (instrument_prices.source), when there is a price.
+  optional string price_source_key = 18;
+}
+
+message LotsSummary {
+  int32 count = 1;
+  lifeholder.common.v1.Money cost_eur = 2;
+  string unknown_quantity = 3;
+  string first_acquired_on = 4;
+  string last_acquired_on = 5;
+}
+
+// The other side of a transfer between two of the owner's accounts.
+message InternalTransfer {
+  string counterpart_event_id = 1;
+  string counterpart_account_id = 2;
+  string counterpart_label = 3;
+}
+
+message BrokerEvent {
+  string id = 1;
+  string account_id = 2;
+  bool is_mine = 3;
+  lifeholder.common.v1.Visibility visibility = 4;
+  EventKind kind = 5;
+  // YYYY-MM-DD.
+  string trade_date = 6;
+  Instrument instrument = 7;
+  optional string quantity = 8;
+  // The unit price in currency.
+  optional string price = 9;
+  string currency = 10;
+  // In currency.
+  lifeholder.common.v1.Money amount = 11;
+  lifeholder.common.v1.Money amount_eur = 12;
+  lifeholder.common.v1.Money fee_eur = 13;
+  lifeholder.common.v1.Money tax_eur = 14;
+  Source source = 15;
+  string description = 16;
+  // A transfer_in's acquisition lots.
+  LotsSummary lots_summary = 17;
+  InternalTransfer internal_transfer = 18;
+  // A transfer out of an equity plan the import inferred.
+  optional bool inferred_transfer = 19;
+  // The source's vocabulary key (broker_events.source, ADR 0002 §4): always set; source is
+  // SOURCE_UNSPECIFIED for a plugin's source, which only the key names.
+  string source_key = 20;
+}
+
+// A fund's Vorabpauschale for a year.
+message VpDetail {
+  string isin = 1;
+  string name = 2;
+  FundCategory category = 3;
+  int32 for_year = 4;
+  string basiszins = 5;
+  string price_start = 6;
+  string price_end = 7;
+  string distribution = 8;
+  string per_unit = 9;
+  string units = 10;
+  lifeholder.common.v1.Money amount = 11;
+}
+
+message BrokerValue {
+  Broker broker = 1;
+  lifeholder.common.v1.Money value_eur = 2;
+  // The broker's vocabulary key (broker_accounts.broker, ADR 0002 §4): always set; broker is
+  // BROKER_UNSPECIFIED for a plugin's broker, which only the key names.
+  string broker_key = 3;
+}
+
+message AccountValue {
+  Account account = 1;
+  lifeholder.common.v1.Money value_eur = 2;
+  int32 positions = 3;
+}
+
+message AccountLoss {
+  string account_id = 1;
+  string label = 2;
+  Broker broker = 3;
+  lifeholder.common.v1.Money amount = 4;
+  // The broker's vocabulary key (broker_accounts.broker, ADR 0002 §4): always set; broker is
+  // BROKER_UNSPECIFIED for a plugin's broker, which only the key names.
+  string broker_key = 5;
+}
+
+message InvestYear {
+  int32 year = 1;
+  bool current = 2;
+  lifeholder.common.v1.Money bought = 3;
+  lifeholder.common.v1.Money sold = 4;
+  lifeholder.common.v1.Money transfers_in = 5;
+  lifeholder.common.v1.Money transfers_out = 6;
+  int32 transfers_in_count = 7;
+  int32 transfers_out_count = 8;
+  // Transfers valued at the market price of their day, and those without a price.
+  int32 transfers_at_market = 9;
+  int32 transfers_unpriced = 10;
+  lifeholder.common.v1.Money dividends = 11;
+  lifeholder.common.v1.Money foreign_tax_paid = 12;
+  lifeholder.common.v1.Money realized = 13;
+  lifeholder.common.v1.Money vorabpauschale = 14;
+  lifeholder.common.v1.Money withheld = 15;
+  lifeholder.common.v1.Money exemption_used = 16;
+  lifeholder.common.v1.Money exemption_allowance = 17;
+  lifeholder.common.v1.Money value_eur = 18;
+  lifeholder.common.v1.Money cost_eur = 19;
+  int32 positions = 20;
+  int32 at_cost = 21;
+  lifeholder.common.v1.Money vested = 22;
+  int32 vested_count = 23;
+  lifeholder.common.v1.Money vest_sold_to_cover = 24;
+  lifeholder.common.v1.Money vest_withheld = 25;
+}
+
+message FundLines {
+  FundCategory category = 1;
+  lifeholder.common.v1.Money distributions = 2;
+  lifeholder.common.v1.Money vorabpauschale = 3;
+  lifeholder.common.v1.Money sale_result = 4;
+  string teilfreistellung = 5;
+  lifeholder.common.v1.Money taxable_after_exemption = 6;
+}
+
+// The figures of a Jahressteuerbescheinigung.
+message TaxStatement {
+  string id = 1;
+  lifeholder.common.v1.Money capital_income = 2;
+  lifeholder.common.v1.Money stock_gains = 3;
+  lifeholder.common.v1.Money stock_losses = 4;
+  lifeholder.common.v1.Money other_losses = 5;
+  lifeholder.common.v1.Money exemption_used = 6;
+  lifeholder.common.v1.Money kapest = 7;
+  lifeholder.common.v1.Money soli = 8;
+  lifeholder.common.v1.Money kist = 9;
+  lifeholder.common.v1.Money foreign_tax_credited = 10;
+  optional string document_id = 11;
+  bool confirmed = 12;
+}
+
+// Foreign tax withheld above the treaty rate that can be reclaimed abroad.
+message WithholdingReclaim {
+  string isin = 1;
+  string name = 2;
+  string country = 3;
+  int32 payments = 4;
+  lifeholder.common.v1.Money gross = 5;
+  lifeholder.common.v1.Money withheld = 6;
+  string rate = 7;
+  string treaty_rate = 8;
+  lifeholder.common.v1.Money reclaimable = 9;
+  string form = 10;
+  string authority = 11;
+  // YYYY-MM-DD.
+  optional string deadline = 12;
+}
+
+// The Vorabpauschale a broker reported against the one computed.
+message VpCheck {
+  string isin = 1;
+  string name = 2;
+  FundCategory category = 3;
+  int32 for_year = 4;
+  VpCheckStatus status = 5;
+  string basiszins = 6;
+  bool basiszins_verified = 7;
+  lifeholder.common.v1.Money computed = 8;
+  lifeholder.common.v1.Money reported = 9;
+  string teilfreistellung = 10;
+  lifeholder.common.v1.Money taxable = 11;
+  lifeholder.common.v1.Money tax = 12;
+}
+
+message AccountIncome {
+  Account account = 1;
+  lifeholder.common.v1.Money dividends = 2;
+  lifeholder.common.v1.Money interest = 3;
+  lifeholder.common.v1.Money stock_gains = 4;
+  lifeholder.common.v1.Money stock_losses = 5;
+  lifeholder.common.v1.Money other_gains = 6;
+  lifeholder.common.v1.Money other_losses = 7;
+  lifeholder.common.v1.Money foreign_tax_paid = 8;
+  lifeholder.common.v1.Money foreign_tax_creditable = 9;
+  repeated FundLines funds = 10;
+  lifeholder.common.v1.Money withheld_total = 11;
+  lifeholder.common.v1.Money withheld_kapest = 12;
+  lifeholder.common.v1.Money withheld_soli = 13;
+  lifeholder.common.v1.Money withheld_kist = 14;
+  // The broker reported the withheld total without its split.
+  bool withheld_split = 15;
+  lifeholder.common.v1.Money exemption_order = 16;
+  bool exemption_joint = 17;
+  lifeholder.common.v1.Money exemption_used = 18;
+  bool exemption_used_estimated = 19;
+  lifeholder.common.v1.Money realized = 20;
+  lifeholder.common.v1.Money fees = 21;
+  repeated VpDetail vorabpauschale = 22;
+  repeated string warnings = 23;
+  TaxStatement statement = 24;
+  repeated WithholdingReclaim withholding_reclaims = 25;
+  repeated VpCheck vp_checks = 26;
+}
+
+// A loss a Verlustbescheinigung would let the tax return offset, and its deadline (15 December).
+message LossCertificateHint {
+  string account_id = 1;
+  string label = 2;
+  LossPot pot = 3;
+  lifeholder.common.v1.Money loss = 4;
+  lifeholder.common.v1.Money offsettable = 5;
+  lifeholder.common.v1.Money tax_effect = 6;
+  // YYYY-MM-DD.
+  string deadline = 7;
+  bool deadline_passed = 8;
+  bool is_mine = 9;
+}
+
+message ExemptionAllocation {
+  string account_id = 1;
+  string label = 2;
+  lifeholder.common.v1.Money current = 3;
+  bool joint = 4;
+  lifeholder.common.v1.Money used = 5;
+  lifeholder.common.v1.Money withheld = 6;
+  lifeholder.common.v1.Money expected = 7;
+  lifeholder.common.v1.Money suggested = 8;
+  bool is_mine = 9;
+}
+
+// How the Sparer-Pauschbetrag is spread over the brokers and how it should be.
+message ExemptionPlan {
+  int32 year = 1;
+  lifeholder.common.v1.Money allowance = 2;
+  bool joint = 3;
+  lifeholder.common.v1.Money ordered = 4;
+  lifeholder.common.v1.Money used = 5;
+  lifeholder.common.v1.Money tax_on_unused = 6;
+  bool needs_change = 7;
+  bool over_allowance = 8;
+  bool applicable = 9;
+  repeated ExemptionAllocation accounts = 10;
+}
+
+message SectionCount {
+  int32 read = 1;
+  int32 skipped = 2;
+}
+
+message AccountRunDetails {
+  string account_ref = 1;
+  int32 statements = 2;
+  // YYYY-MM-DD.
+  optional string from = 3;
+  optional string to = 4;
+  SectionCount trades = 5;
+  SectionCount cash = 6;
+  SectionCount corporate = 7;
+  int32 positions = 8;
+  int32 prices = 9;
+  int32 reconciled = 10;
+}
+
+// What an IBKR Flex run read.
+message ImportDetails {
+  int32 windows = 1;
+  int32 unavailable = 2;
+  int32 statements = 3;
+  // YYYY-MM-DD.
+  optional string from = 4;
+  optional string to = 5;
+  SectionCount trades = 6;
+  SectionCount cash = 7;
+  SectionCount corporate = 8;
+  int32 positions = 9;
+  int32 prices = 10;
+  int32 reconciled = 11;
+  repeated AccountRunDetails accounts = 12;
+  optional string notice = 13;
+}
+
+message PlanVestDetails {
+  // YYYY-MM of the payslip vest.
+  optional string month = 1;
+  // YYYY-MM-DD.
+  string date = 2;
+  PlanDateSource date_source = 3;
+  string shares = 4;
+  string sold_shares = 5;
+  TaxPaid tax_paid = 6;
+  optional VestBasis basis = 7;
+  optional string basis_eur = 8;
+  optional string sale_eur = 9;
+  optional string reference = 10;
+  // The day an earlier file booked the vest on.
+  optional string moved_from = 11;
+  repeated string notes = 12;
+}
+
+message PlanTransferDetails {
+  string date = 1;
+  PlanDateSource date_source = 2;
+  string shares = 3;
+  optional string destination = 4;
+  optional string destination_broker = 5;
+  optional string receiving = 6;
+  optional string reference = 7;
+  optional bool duplicate = 8;
+}
+
+// What an EquatePlus allocations or confirmation import booked.
+message PlanImportDetails {
+  int32 linked = 1;
+  repeated string notes = 2;
+  PlanVestDetails vest = 3;
+  PlanTransferDetails transfer = 4;
+  repeated PlanVestDetails vests = 5;
+  repeated PlanTransferDetails transfers = 6;
+}
+
+// An import run.
+message Import {
+  string id = 1;
+  bool is_mine = 2;
+  lifeholder.common.v1.Visibility visibility = 3;
+  optional string account_id = 4;
+  Source source = 5;
+  ImportStatus status = 6;
+  string filename = 7;
+  optional string document_id = 8;
+  int32 added = 9;
+  int32 duplicates = 10;
+  int32 skipped = 11;
+  optional string error_code = 12;
+  // IBKR runs only.
+  ImportDetails details = 13;
+  PlanImportDetails plan = 14;
+  optional google.protobuf.Timestamp finished_at = 15;
+  google.protobuf.Timestamp created_at = 16;
+  // The source's vocabulary key (broker_imports.source, ADR 0002 §4): always set.
+  string source_key = 17;
+}
+
+message UpcomingVest {
+  // YYYY-MM-DD.
+  string date = 1;
+  string shares = 2;
+  string plan = 3;
+  string instrument_type = 4;
+  lifeholder.common.v1.Money value_eur = 5;
+  optional UpcomingValueSource value_source = 6;
+  // The plan's value in the file, in file_currency.
+  lifeholder.common.v1.Money file_value = 7;
+  optional string file_currency = 8;
+}
+
+message UpcomingVests {
+  repeated UpcomingVest items = 1;
+  string shares = 2;
+  lifeholder.common.v1.Money value_eur = 3;
+  // Vests without a value, and vests of the file already past.
+  int32 unvalued = 4;
+  int32 past = 5;
+  optional string isin = 6;
+  optional string name = 7;
+  lifeholder.common.v1.Money price_eur = 8;
+  // YYYY-MM-DD.
+  optional string price_date = 9;
+  optional string filename = 10;
+  optional google.protobuf.Timestamp imported_at = 11;
+}
+
+message IbkrAccountRef {
+  string account_ref = 1;
+  // The broker account the sync made for it.
+  optional string account_id = 2;
+  optional string label = 3;
+}
+
+// One IBKR Flex login.
+message IbkrConnection {
+  string id = 1;
+  string label = 2;
+  string query_id = 3;
+  IbkrStatus status = 4;
+  optional google.protobuf.Timestamp last_sync_at = 5;
+  google.protobuf.Timestamp created_at = 6;
+  repeated IbkrAccountRef accounts = 7;
+  // The days the synced statements cover; YYYY-MM-DD.
+  optional string covered_from = 8;
+  optional string covered_to = 9;
+  optional string error_code = 10;
+  Import last_run = 11;
+}
+
+// An acquisition lot of an incoming transfer.
+message TransferLot {
+  string id = 1;
+  // YYYY-MM-DD.
+  string acquired_on = 2;
+  string quantity = 3;
+  bool cost_known = 4;
+  string currency = 5;
+  // The unit price and the total in currency.
+  optional string price = 6;
+  optional string total = 7;
+  // In currency.
+  lifeholder.common.v1.Money fees = 8;
+  string fx_rate = 9;
+  lifeholder.common.v1.Money cost_eur = 10;
+  string note = 11;
+  // The lot came with the units from another of the caller's accounts (owner only).
+  bool inherited = 12;
+  optional CostSource origin_source = 13;
+  // The payslip the lot was taken from (owner only).
+  optional string source_payslip_id = 14;
+}
+
+message Transfer {
+  BrokerEvent event = 1;
+  repeated TransferLot lots = 2;
+  // The owner may change the lots (not one side of an internal transfer).
+  bool editable = 3;
+  // Entered by hand.
+  bool manual = 4;
+  // The currencies a lot may be entered in (EUR first).
+  repeated string currencies = 5;
+  // One side of a transfer between the owner's own accounts (owner only).
+  bool internal = 6;
+  optional bool from_plan = 7;
+}
+
+// A lot proposed from a payslip.
+message LotSuggestion {
+  string payslip_id = 1;
+  string document_id = 2;
+  // The payslip's month, YYYY-MM-DD.
+  string period = 3;
+  string acquired_on = 4;
+  string employer = 5;
+  string label = 6;
+  lifeholder.common.v1.Money cost_eur = 7;
+  optional string quantity = 8;
+  // The unit price in euros.
+  optional string price_eur = 9;
+  bool inferred = 10;
+  // An ESPP purchase, not a vest.
+  bool purchase = 11;
+  bool employer_match = 12;
+  string note = 13;
+  lifeholder.common.v1.Money sold_to_cover = 14;
+  lifeholder.common.v1.Money delivered_eur = 15;
+  // Units of the vest another transfer took already.
+  optional string taken_elsewhere = 16;
+}
+
+// An event a broker file would add.
+message PreviewEvent {
+  // The event's place in the file: CommitImport's skip_rows name it.
+  int32 index = 1;
+  EventKind kind = 2;
+  string trade_date = 3;
+  string isin = 4;
+  string name = 5;
+  string quantity = 6;
+  lifeholder.common.v1.Money amount_eur = 7;
+  PreviewEventStatus status = 8;
+  // The stored event it repeats (duplicate) or may repeat (from another source).
+  optional string match_id = 9;
+  optional Source match_source = 10;
+  // The vocabulary key of match_source (broker_events.source), when set.
+  optional string match_source_key = 11;
+}
+
+// What importing a Trade Republic CSV would add.
+message TradeRepublicPreview {
+  optional string account_id = 1;
+  string account_label = 2;
+  int32 new = 3;
+  int32 duplicate = 4;
+  // New events that may repeat a trade booked from another source.
+  int32 possible = 5;
+  int32 skipped = 6;
+  repeated PreviewEvent events = 7;
+}
+
+// A payslip vest an allocations download may be.
+message VestMatch {
+  string payslip_id = 1;
+  // YYYY-MM.
+  string month = 2;
+  lifeholder.common.v1.Money value_eur = 3;
+  lifeholder.common.v1.Money sold_to_cover_eur = 4;
+  // How far the value and the tax are off, as fractions; the match's score.
+  string value_off = 5;
+  optional string tax_off = 6;
+  string score = 7;
+}
+
+// The other file that booked the payslip vest already.
+message VestBookedFrom {
+  string filename = 1;
+  string date = 2;
+  string shares = 3;
+}
+
+message VestAllocationPreview {
+  string shares = 1;
+  // The plan's unit price in currency.
+  string price = 2;
+  string currency = 3;
+  // In currency.
+  lifeholder.common.v1.Money tax_withheld = 4;
+  int32 grants = 5;
+  string isin = 6;
+  string name = 7;
+  // YYYY-MM-DD.
+  optional string date = 8;
+  PlanDateSource date_source = 9;
+  VestMatch match = 10;
+  repeated VestMatch candidates = 11;
+  bool ambiguous = 12;
+  lifeholder.common.v1.Money value_eur = 13;
+  lifeholder.common.v1.Money tax_eur = 14;
+  optional TaxPaid tax_paid = 15;
+  string sold_shares = 16;
+  lifeholder.common.v1.Money basis_eur = 17;
+  lifeholder.common.v1.Money sale_eur = 18;
+  optional VestBasis basis_source = 19;
+  repeated string notes = 20;
+  VestBookedFrom booked_from = 21;
+}
+
+message TransferAllocationPreview {
+  string shares = 1;
+  string isin = 2;
+  string name = 3;
+  optional string date = 4;
+  PlanDateSource date_source = 5;
+  optional string receiving_label = 6;
+  optional string receiving_date = 7;
+  optional bool duplicate = 8;
+}
+
+// What importing an EquatePlus «Allocations» download would book.
+message EquatePlusPreview {
+  EquatePlusLayout layout = 1;
+  repeated PreviewEvent events = 2;
+  // CommitImport would book it as it stands.
+  bool bookable = 3;
+  VestAllocationPreview vest = 4;
+  TransferAllocationPreview transfer = 5;
+}
+
+// The upload form fields of REST's imports, for PreviewImport and CommitImport.
+message ImportOptions {
+  // The target account (owner only); unset: the caller's account of the file's broker (created if
+  // needed).
+  optional string account_id = 1 [(buf.validate.field).string.uuid = true];
+  // Events the person left out after the preview, by PreviewEvent.index.
+  repeated int32 skip_rows = 2 [(buf.validate.field).repeated = {
+    max_items: 20000
+    items: {
+      int32: {gte: 0}
+    }
+  }];
+  // EquatePlus: the plan's security when the export names no ISIN, its name, and the currency of
+  // rows that print none.
+  optional string isin = 3 [(buf.validate.field).string.max_len = 200];
+  optional string name = 4 [(buf.validate.field).string.max_len = 200];
+  optional string currency = 5 [(buf.validate.field).string.max_len = 200];
+  // A broker PDF without account_id: the caller's account of this broker (EquatePlus; otherwise
+  // Trade Republic).
+  optional Broker broker = 6 [(buf.validate.field).enum.defined_only = true];
+  // EquatePlus CSV: the slash-date order when the file does not settle it.
+  optional DateOrder date_order = 7 [(buf.validate.field).enum.defined_only = true];
+  // EquatePlus allocations: the vest's or transfer's day when the owner gives it, YYYY-MM-DD.
+  optional string date = 8 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  // EquatePlus allocations: how the vest's tax was paid; unset: from the payslip.
+  optional TaxPaid tax_paid = 9 [(buf.validate.field).enum.defined_only = true];
+}
+
+// An acquisition lot as the owner enters it. Decimal strings; the cost is cost_eur, else
+// quantity × price (or total) + fees at fx_rate, unless unknown_cost.
+message LotInput {
+  // YYYY-MM-DD.
+  string acquired_on = 1 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  string quantity = 2 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional string price = 3 [(buf.validate.field).string.pattern = "^(-?[0-9]+(\\.[0-9]+)?)?$"];
+  optional string total = 4 [(buf.validate.field).string.pattern = "^(-?[0-9]+(\\.[0-9]+)?)?$"];
+  optional string fees = 5 [(buf.validate.field).string.pattern = "^(-?[0-9]+(\\.[0-9]+)?)?$"];
+  optional string currency = 6 [(buf.validate.field).string.max_len = 3];
+  optional string fx_rate = 7 [(buf.validate.field).string.pattern = "^(-?[0-9]+(\\.[0-9]+)?)?$"];
+  optional string cost_eur = 8 [(buf.validate.field).string.pattern = "^(-?[0-9]+(\\.[0-9]+)?)?$"];
+  optional bool unknown_cost = 9;
+  optional string note = 10 [(buf.validate.field).string.max_len = 500];
+  // The payslip the lot is taken from (a suggestion).
+  optional string payslip_id = 11 [(buf.validate.field).string.uuid = true];
+}
+
+// ---- requests and responses ----
+
+message GetInvestSummaryRequest {
+  lifeholder.common.v1.ListScope scope = 1 [(buf.validate.field).enum.defined_only = true];
+  // The tax year; unset: the current one.
+  optional int32 year = 2 [(buf.validate.field).int32 = {
+    gte: 2000
+    lte: 2100
+  }];
+}
+
+message GetInvestSummaryResponse {
+  int32 year = 1;
+  lifeholder.common.v1.Money value_eur = 2;
+  // value_eur is the year-end value (a past year).
+  bool year_end = 3;
+  int32 positions = 4;
+  // Positions without a price, counted at cost.
+  int32 valued_at_cost = 5;
+  repeated BrokerValue by_broker = 6;
+  repeated AccountValue by_account = 7;
+  lifeholder.common.v1.Money dividends_eur = 8;
+  lifeholder.common.v1.Money foreign_tax_paid = 9;
+  lifeholder.common.v1.Money foreign_tax_creditable = 10;
+  lifeholder.common.v1.Money realized_eur = 11;
+  repeated AccountLoss stock_losses = 12;
+  lifeholder.common.v1.Money exemption_ordered = 13;
+  lifeholder.common.v1.Money exemption_used = 14;
+  lifeholder.common.v1.Money exemption_allowance = 15;
+  // Funds held at a foreign broker (KAP-INV by hand).
+  int32 foreign_funds = 16;
+  repeated VpDetail vorabpauschale = 17;
+  repeated string warnings = 18;
+}
+
+message GetInvestYearsRequest {
+  lifeholder.common.v1.ListScope scope = 1 [(buf.validate.field).enum.defined_only = true];
+}
+
+message GetInvestYearsResponse {
+  repeated InvestYear items = 1;
+  // A broker in the scope withholds tax (the withheld column means something).
+  bool withholding = 2;
+}
+
+message ListBrokerAccountsRequest {
+  lifeholder.common.v1.ListScope scope = 1 [(buf.validate.field).enum.defined_only = true];
+}
+
+message ListBrokerAccountsResponse {
+  repeated Account items = 1;
+}
+
+message CreateBrokerAccountRequest {
+  Broker broker = 1 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  optional string account_ref = 2 [(buf.validate.field).string.max_len = 100];
+  optional string label = 3 [(buf.validate.field).string.max_len = 200];
+  optional bool domestic = 4;
+  optional lifeholder.common.v1.Visibility visibility = 5 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+}
+
+message CreateBrokerAccountResponse {
+  Account account = 1;
+  // False: the caller had this account already.
+  bool created = 2;
+}
+
+message UpdateBrokerAccountRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  optional string label = 2 [(buf.validate.field).string.max_len = 200];
+  optional lifeholder.common.v1.Visibility visibility = 3 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+}
+
+message UpdateBrokerAccountResponse {
+  Account account = 1;
+}
+
+message SetExemptionOrderRequest {
+  string account_id = 1 [(buf.validate.field).string.uuid = true];
+  int32 year = 2 [(buf.validate.field).int32 = {
+    gte: 2000
+    lte: 2100
+  }];
+  // A decimal string in euros.
+  string amount = 3 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  // Filed jointly by both spouses.
+  optional bool joint = 4;
+}
+
+message SetExemptionOrderResponse {}
+
+message ListPositionsRequest {
+  lifeholder.common.v1.ListScope scope = 1 [(buf.validate.field).enum.defined_only = true];
+  optional string account_id = 2 [(buf.validate.field).string.uuid = true];
+}
+
+message ListPositionsResponse {
+  repeated Position items = 1;
+}
+
+message ListBrokerEventsRequest {
+  lifeholder.common.v1.ListScope scope = 1 [(buf.validate.field).enum.defined_only = true];
+  optional string account_id = 2 [(buf.validate.field).string.uuid = true];
+  optional EventKind kind = 3 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  optional int32 year = 4 [(buf.validate.field).int32 = {
+    gte: 2000
+    lte: 2100
+  }];
+  // 0 = 50.
+  int32 page_size = 5 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 500
+  }];
+  string page_token = 6 [(buf.validate.field).string.(lifeholder.common.v1.page_token) = true];
+}
+
+message ListBrokerEventsResponse {
+  repeated BrokerEvent items = 1;
+  lifeholder.common.v1.PageInfo page = 2;
+}
+
+message GetCapitalIncomeRequest {
+  lifeholder.common.v1.ListScope scope = 1 [(buf.validate.field).enum.defined_only = true];
+  // The tax year; unset: the current one.
+  optional int32 year = 2 [(buf.validate.field).int32 = {
+    gte: 2000
+    lte: 2100
+  }];
+}
+
+message GetCapitalIncomeResponse {
+  int32 year = 1;
+  repeated AccountIncome accounts = 2;
+  repeated LossCertificateHint loss_certificates = 3;
+  ExemptionPlan exemption = 4;
+}
+
+message ListImportsRequest {
+  lifeholder.common.v1.ListScope scope = 1 [(buf.validate.field).enum.defined_only = true];
+}
+
+message ListImportsResponse {
+  repeated Import items = 1;
+}
+
+message PreviewImportRequest {
+  // The UploadResult's id.
+  string upload_id = 1 [(buf.validate.field).string.uuid = true];
+  // A Trade Republic CSV or an EquatePlus «Allocations» download.
+  ImportFormat format = 2 [(buf.validate.field).enum = {
+    in: [
+      1,
+      2
+    ]
+  }];
+  ImportOptions options = 3;
+}
+
+message PreviewImportResponse {
+  oneof preview {
+    TradeRepublicPreview trade_republic = 1;
+    EquatePlusPreview equateplus = 2;
+  }
+}
+
+message CommitImportRequest {
+  // The UploadResult's id.
+  string upload_id = 1 [(buf.validate.field).string.uuid = true];
+  ImportFormat format = 2 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  ImportOptions options = 3;
+}
+
+message CommitImportResponse {
+  // Done, or queued for a broker PDF's extraction.
+  Import import = 1;
+}
+
+message GetUpcomingVestsRequest {}
+
+message GetUpcomingVestsResponse {
+  UpcomingVests schedule = 1;
+}
+
+message ImportUpcomingVestsRequest {
+  // The UploadResult's id.
+  string upload_id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message ImportUpcomingVestsResponse {
+  UpcomingVests schedule = 1;
+}
+
+message GetIbkrConnectionsRequest {}
+
+message GetIbkrConnectionsResponse {
+  bool connected = 1;
+  // The daily sync time, HH:MM.
+  string schedule = 2;
+  repeated IbkrConnection connections = 3;
+  // Of the connection that needs attention, else the one that synced last.
+  optional string query_id = 4;
+  optional IbkrStatus status = 5;
+  optional string error_code = 6;
+  optional google.protobuf.Timestamp last_sync_at = 7;
+  Import last_run = 8;
+  // The days every connection covers; YYYY-MM-DD.
+  optional string covered_from = 9;
+  optional string covered_to = 10;
+}
+
+message SyncIbkrRequest {}
+
+message SyncIbkrResponse {
+  repeated Import items = 1;
+}
+
+message BackfillIbkrRequest {}
+
+message BackfillIbkrResponse {
+  repeated Import items = 1;
+}
+
+message AddIbkrConnectionRequest {
+  optional string label = 1 [(buf.validate.field).string.max_len = 200];
+  // The Flex Web Service token; sealed, never returned.
+  string token = 2 [(buf.validate.field).string.max_len = 200];
+  string query_id = 3 [(buf.validate.field).string.max_len = 100];
+}
+
+message AddIbkrConnectionResponse {
+  IbkrConnection connection = 1;
+}
+
+message UpdateIbkrConnectionRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  optional string label = 2 [(buf.validate.field).string.max_len = 200];
+  optional string token = 3 [(buf.validate.field).string.max_len = 200];
+  optional string query_id = 4 [(buf.validate.field).string.max_len = 100];
+}
+
+message UpdateIbkrConnectionResponse {
+  IbkrConnection connection = 1;
+}
+
+message DeleteIbkrConnectionRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message DeleteIbkrConnectionResponse {}
+
+message SyncIbkrConnectionRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message SyncIbkrConnectionResponse {
+  Import import = 1;
+}
+
+message BackfillIbkrConnectionRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message BackfillIbkrConnectionResponse {
+  Import import = 1;
+}
+
+message ClassifyInstrumentRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  InstrumentKind kind = 2 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  optional FundCategory fund_category = 3 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+}
+
+message ClassifyInstrumentResponse {
+  Instrument instrument = 1;
+}
+
+message SetInstrumentPriceRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  // YYYY-MM-DD.
+  string date = 2 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  // The unit price in euros, a decimal string.
+  string price_eur = 3 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+}
+
+message SetInstrumentPriceResponse {}
+
+message CreateTransferRequest {
+  string account_id = 1 [(buf.validate.field).string.uuid = true];
+  string isin = 2 [(buf.validate.field).string.max_len = 20];
+  optional string name = 3 [(buf.validate.field).string.max_len = 200];
+  // YYYY-MM-DD.
+  string received_on = 4 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  // The sending broker.
+  optional string from = 5 [(buf.validate.field).string.max_len = 200];
+  repeated LotInput lots = 6;
+}
+
+message CreateTransferResponse {
+  Transfer transfer = 1;
+}
+
+message GetTransferRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message GetTransferResponse {
+  Transfer transfer = 1;
+}
+
+message SetTransferLotsRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  repeated LotInput lots = 2;
+}
+
+message SetTransferLotsResponse {
+  Transfer transfer = 1;
+}
+
+message DeleteTransferLotsRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message DeleteTransferLotsResponse {
+  // The transfer was entered by hand and went with its lots.
+  bool transfer_deleted = 1;
+}
+
+message SuggestTransferLotsRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message SuggestTransferLotsResponse {
+  // The owner has payslips with vests or purchases.
+  bool available = 1;
+  string transferred = 2;
+  // Units the suggestions account for, and suggestions whose quantity is unknown.
+  string estimated = 3;
+  int32 unestimated = 4;
+  repeated LotSuggestion lots = 5;
+}
+
+message ConfirmTaxStatementRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message ConfirmTaxStatementResponse {}

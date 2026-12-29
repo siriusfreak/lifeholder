@@ -1,0 +1,1220 @@
+openapi: 3.0.3
+info:
+  title: lifeholder utilities
+  version: 0.1.0
+  description: |
+    Energy and utilities «Счётчики» (ARCHITECTURE.md §9.60, supplier switch §9.71): meters, electricity, gas, water and
+    district heating contracts with supply periods and price steps, supplier switches with their steps, energy letters
+    read from documents,
+    meter readings (typed, from a meter photo the person confirms, or from a bill), the projected balance of the
+    billing year against the Abschläge paid, the Jahresabrechnung check and the Preisgarantie end. A household
+    contract is visible to and edited by both members; Abschläge are shown as monthly sums, never with the account.
+servers:
+  - url: /api
+paths:
+  /utilities:
+    get:
+      operationId: getUtilities
+      summary: The contracts the caller sees with readings, payments, projection and bill checks.
+      responses:
+        '200':
+          description: Overview.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Overview'
+        default:
+          $ref: '#/components/responses/Problem'
+  /utilities/check:
+    post:
+      operationId: checkUtilities
+      summary: Queue the caller's run now (Abschläge from bookings, to-dos).
+      responses:
+        '202':
+          description: Queued.
+        default:
+          $ref: '#/components/responses/Problem'
+  /utilities/contracts:
+    post:
+      operationId: createUtilityContract
+      summary: Add a contract (household-visible unless shared is false).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContractInput'
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Contract'
+        default:
+          $ref: '#/components/responses/Problem'
+  /utilities/contracts/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    put:
+      operationId: updateUtilityContract
+      summary: Replace a contract's fields (a shared one by either member; only the owner changes shared).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContractInput'
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Contract'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: deleteUtilityContract
+      summary: Delete a contract with its readings (owner only).
+      responses:
+        '204':
+          description: Deleted.
+        default:
+          $ref: '#/components/responses/Problem'
+  /utilities/contracts/{id}/readings:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      operationId: addUtilityReading
+      summary: Store a confirmed reading (one per day; a second one replaces it).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReadingInput'
+      responses:
+        '201':
+          description: Stored.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reading'
+        default:
+          $ref: '#/components/responses/Problem'
+  /utilities/readings/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    delete:
+      operationId: deleteUtilityReading
+      summary: Delete a reading.
+      responses:
+        '204':
+          description: Deleted.
+        default:
+          $ref: '#/components/responses/Problem'
+  /utilities/scan:
+    post:
+      operationId: scanUtilityMeter
+      summary: Read a meter photo (counter and meter number). Nothing is stored; the person confirms the reading. Bounded per day and by the LLM budget (429).
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [photo]
+              properties:
+                photo:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: What the photo says.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScanResult'
+        default:
+          $ref: '#/components/responses/Problem'
+  /utilities/meters:
+    post:
+      operationId: createUtilityMeter
+      summary: Add a meter or market location (household-visible unless shared is false).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MeterInput'
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Meter'
+        default:
+          $ref: '#/components/responses/Problem'
+  /utilities/meters/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    put:
+      operationId: updateUtilityMeter
+      summary: Change a meter (number, MaLo, unit, factor, label; only the owner shares it).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MeterInput'
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Meter'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: deleteUtilityMeter
+      summary: Delete a meter with its readings (owner only; not while contracts are on it).
+      responses:
+        '204':
+          description: Deleted.
+        default:
+          $ref: '#/components/responses/Problem'
+  /utilities/meters/{id}/readings:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      operationId: addUtilityMeterReading
+      summary: Store a reading on a meter (one per day; a second one replaces it).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReadingInput'
+      responses:
+        '201':
+          description: Stored.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reading'
+        default:
+          $ref: '#/components/responses/Problem'
+  /utilities/contracts/{id}/prices:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      operationId: addUtilityPrice
+      summary: Add a price step (same day replaces it).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PriceInput'
+      responses:
+        '201':
+          description: Stored.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Price'
+        default:
+          $ref: '#/components/responses/Problem'
+  /utilities/contracts/{id}/prices/{price_id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+      - name: price_id
+        in: path
+        required: true
+        schema:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+    delete:
+      operationId: deleteUtilityPrice
+      summary: Delete a price step.
+      responses:
+        '204':
+          description: Deleted.
+        default:
+          $ref: '#/components/responses/Problem'
+  /utilities/switches:
+    post:
+      operationId: createUtilitySwitch
+      summary: Record a supplier switch (household only when all its contracts are).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SwitchInput'
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Switch'
+        default:
+          $ref: '#/components/responses/Problem'
+  /utilities/switches/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    put:
+      operationId: updateUtilitySwitch
+      summary: Replace a switch's contracts and dates.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SwitchInput'
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Switch'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: deleteUtilitySwitch
+      summary: Delete a switch (owner only); a dismissed suggestion is not made again.
+      responses:
+        '204':
+          description: Deleted.
+        default:
+          $ref: '#/components/responses/Problem'
+  /utilities/switches/{id}/confirm:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      operationId: confirmUtilitySwitch
+      summary: Take over a switch suggested from a letter.
+      responses:
+        '200':
+          description: Confirmed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Switch'
+        default:
+          $ref: '#/components/responses/Problem'
+  /utilities/switches/{id}/steps/{step}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+      - name: step
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: '^[a-z][a-z0-9_]{0,39}$'
+    put:
+      operationId: markUtilitySwitchStep
+      summary: Mark a step done («Отметить») or not applicable («Неприменимо»).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StepMarkInput'
+      responses:
+        '204':
+          description: Saved.
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: unmarkUtilitySwitchStep
+      summary: Remove a step's mark.
+      responses:
+        '204':
+          description: Removed.
+        default:
+          $ref: '#/components/responses/Problem'
+  /utilities/letters/{id}/apply:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      operationId: applyUtilityLetter
+      summary: Write the chosen fields of an energy letter into its contract, another one, or a new contract.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LetterApply'
+      responses:
+        '200':
+          description: Applied.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Letter'
+        default:
+          $ref: '#/components/responses/Problem'
+  /utilities/letters/{id}/ignore:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      operationId: ignoreUtilityLetter
+      summary: Ignore an energy letter (it leaves the inbox).
+      responses:
+        '204':
+          description: Ignored.
+        default:
+          $ref: '#/components/responses/Problem'
+  /utilities/letters/scan:
+    post:
+      operationId: scanUtilityLetter
+      summary: Read one document as an energy letter again (queued; the LLM budget applies).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [document_id]
+              properties:
+                document_id:
+                  $ref: 'common.yaml#/components/schemas/Uuid'
+      responses:
+        '202':
+          description: Queued.
+        default:
+          $ref: '#/components/responses/Problem'
+  /utilities/letters/backfill:
+    post:
+      operationId: backfillUtilityLetters
+      summary: Read the energy letters among the documents of the last three years («Прочитать письма»; queued).
+      responses:
+        '202':
+          description: Queued.
+        default:
+          $ref: '#/components/responses/Problem'
+components:
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema:
+        $ref: 'common.yaml#/components/schemas/Uuid'
+  responses:
+    Problem:
+      description: Error.
+      content:
+        application/problem+json:
+          schema:
+            $ref: 'common.yaml#/components/schemas/Problem'
+  schemas:
+    Amount:
+      description: Decimal string.
+      type: string
+      pattern: '^-?[0-9]+(\.[0-9]+)?$'
+    Kind:
+      type: string
+      enum: [electricity, gas, water, heat]
+    Unit:
+      type: string
+      enum: [kwh, m3]
+    Source:
+      type: string
+      enum: [manual, photo, bill, letter, portal]
+    ReadingKind:
+      type: string
+      enum: [actual, estimated, supplier_estimate]
+    SupplyType:
+      type: string
+      enum: [normal, basic_supply, substitute_supply]
+    ContractStatus:
+      type: string
+      enum: [requested, confirmed, active, ended, withdrawn]
+    Notice:
+      type: object
+      required: [month_end, anytime]
+      properties:
+        value:
+          type: integer
+          minimum: 0
+          maximum: 400
+        unit:
+          type: string
+          enum: [day, week, month]
+        month_end:
+          type: boolean
+        anytime:
+          type: boolean
+    Bonus:
+      type: object
+      properties:
+        amount:
+          $ref: '#/components/schemas/Amount'
+        kind:
+          type: string
+          enum: [instant, new_customer, switch]
+        condition_months:
+          type: integer
+          minimum: 0
+          maximum: 60
+        due_on:
+          type: string
+          format: date
+        paid_on:
+          type: string
+          format: date
+    FinalBill:
+      type: object
+      properties:
+        document_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        'on':
+          type: string
+          format: date
+        balance:
+          $ref: '#/components/schemas/Amount'
+
+    ContractInput:
+      type: object
+      required: [kind, provider]
+      properties:
+        kind:
+          $ref: '#/components/schemas/Kind'
+        provider:
+          type: string
+          maxLength: 120
+        payee:
+          type: string
+          maxLength: 120
+          description: What the supplier's debits carry ('' = the provider's name).
+        customer_number:
+          type: string
+          maxLength: 60
+        meter_number:
+          type: string
+          maxLength: 40
+        unit:
+          $ref: '#/components/schemas/Unit'
+        conversion:
+          $ref: '#/components/schemas/Amount'
+        unit_price_ct:
+          $ref: '#/components/schemas/Amount'
+        base_price_year:
+          $ref: '#/components/schemas/Amount'
+        abschlag:
+          $ref: '#/components/schemas/Amount'
+        period_start:
+          type: string
+          format: date
+        price_guarantee_until:
+          type: string
+          format: date
+        subscription_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        reminders:
+          type: boolean
+        notes:
+          type: string
+          maxLength: 1000
+        shared:
+          type: boolean
+        meter_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        supply_type:
+          $ref: '#/components/schemas/SupplyType'
+        supply_from:
+          type: string
+          format: date
+        supply_to:
+          type: string
+          format: date
+          description: Last day of supply (inclusive).
+        confirmed_on:
+          type: string
+          format: date
+        withdrawn_on:
+          type: string
+          format: date
+        contract_number:
+          type: string
+          maxLength: 60
+        min_term_until:
+          type: string
+          format: date
+        notice:
+          $ref: '#/components/schemas/Notice'
+        price_guarantee_scope:
+          type: string
+          enum: [full, excluding_levies]
+        bonus:
+          $ref: '#/components/schemas/Bonus'
+        final_bill:
+          $ref: '#/components/schemas/FinalBill'
+    Contract:
+      type: object
+      required: [id, kind, provider, payee, customer_number, meter_number, unit, reminders, notes, mine, shared, meter_id,
+        supply_type, status, contract_number, notice, bonus, final_bill, origin]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        kind:
+          $ref: '#/components/schemas/Kind'
+        provider:
+          type: string
+        payee:
+          type: string
+        customer_number:
+          type: string
+        meter_number:
+          type: string
+        unit:
+          $ref: '#/components/schemas/Unit'
+        conversion:
+          $ref: '#/components/schemas/Amount'
+        unit_price_ct:
+          $ref: '#/components/schemas/Amount'
+        base_price_year:
+          $ref: '#/components/schemas/Amount'
+        abschlag:
+          $ref: '#/components/schemas/Amount'
+        period_start:
+          type: string
+          format: date
+        price_guarantee_until:
+          type: string
+          format: date
+        subscription_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        reminders:
+          type: boolean
+        notes:
+          type: string
+        mine:
+          type: boolean
+        shared:
+          type: boolean
+        checked_at:
+          type: string
+          format: date-time
+        meter_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        supply_type:
+          $ref: '#/components/schemas/SupplyType'
+        supply_from:
+          type: string
+          format: date
+        supply_to:
+          type: string
+          format: date
+          description: Last day of supply (inclusive).
+        confirmed_on:
+          type: string
+          format: date
+        withdrawn_on:
+          type: string
+          format: date
+        contract_number:
+          type: string
+        min_term_until:
+          type: string
+          format: date
+        notice:
+          $ref: '#/components/schemas/Notice'
+        price_guarantee_scope:
+          type: string
+          enum: [full, excluding_levies]
+        bonus:
+          $ref: '#/components/schemas/Bonus'
+        final_bill:
+          $ref: '#/components/schemas/FinalBill'
+        status:
+          $ref: '#/components/schemas/ContractStatus'
+        origin:
+          type: string
+          enum: [manual, letter, mail]
+    ReadingInput:
+      type: object
+      required: [read_on, value]
+      properties:
+        read_on:
+          type: string
+          format: date
+        value:
+          $ref: '#/components/schemas/Amount'
+        source:
+          $ref: '#/components/schemas/Source'
+        kind:
+          $ref: '#/components/schemas/ReadingKind'
+    Reading:
+      type: object
+      required: [id, read_on, value, source, by_me, kind, meter_id]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        read_on:
+          type: string
+          format: date
+        value:
+          $ref: '#/components/schemas/Amount'
+        source:
+          $ref: '#/components/schemas/Source'
+        kind:
+          $ref: '#/components/schemas/ReadingKind'
+        meter_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        contract_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        document_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        by_me:
+          type: boolean
+    MonthPaid:
+      type: object
+      required: [month, amount, count, mine]
+      properties:
+        month:
+          type: string
+          format: date
+        amount:
+          $ref: '#/components/schemas/Amount'
+        count:
+          type: integer
+        mine:
+          type: boolean
+          description: The caller paid (part of) it.
+    Projection:
+      type: object
+      required: [period_from, period_to, from, to, units, daily_units, annual_units, annual_billed, conversion_estimated,
+        cost, paid_so_far, paid_months, planned, abschlaege, balance, gap_pct, over_threshold, suggested_abschlag]
+      properties:
+        period_from:
+          type: string
+          format: date
+        period_to:
+          type: string
+          format: date
+          description: Exclusive end of the billing year.
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        units:
+          $ref: '#/components/schemas/Amount'
+        daily_units:
+          $ref: '#/components/schemas/Amount'
+        annual_units:
+          $ref: '#/components/schemas/Amount'
+        annual_billed:
+          $ref: '#/components/schemas/Amount'
+        conversion_estimated:
+          type: boolean
+        cost:
+          $ref: '#/components/schemas/Amount'
+        paid_so_far:
+          $ref: '#/components/schemas/Amount'
+        paid_months:
+          type: integer
+        planned:
+          type: boolean
+          description: No debits found; the Abschläge are the planned ones.
+        abschlaege:
+          $ref: '#/components/schemas/Amount'
+        balance:
+          $ref: '#/components/schemas/Amount'
+        gap_pct:
+          $ref: '#/components/schemas/Amount'
+        over_threshold:
+          type: boolean
+        suggested_abschlag:
+          $ref: '#/components/schemas/Amount'
+    BillCheck:
+      type: object
+      required: [document_id, title, findings]
+      properties:
+        document_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        title:
+          type: string
+        date:
+          type: string
+          format: date
+        period_from:
+          type: string
+          format: date
+        period_to:
+          type: string
+          format: date
+        consumption:
+          $ref: '#/components/schemas/Amount'
+        consumption_unit:
+          $ref: '#/components/schemas/Unit'
+        abschlaege:
+          $ref: '#/components/schemas/Amount'
+        balance:
+          $ref: '#/components/schemas/Amount'
+        paid:
+          $ref: '#/components/schemas/Amount'
+        measured:
+          $ref: '#/components/schemas/Amount'
+        findings:
+          type: array
+          items:
+            type: string
+            enum: [abschlag_mismatch, consumption_mismatch]
+    ContractView:
+      type: object
+      required: [contract, readings, payments, bills, prices, findings]
+      properties:
+        contract:
+          $ref: '#/components/schemas/Contract'
+        readings:
+          type: array
+          items:
+            $ref: '#/components/schemas/Reading'
+        payments:
+          type: array
+          items:
+            $ref: '#/components/schemas/MonthPaid'
+        projection:
+          $ref: '#/components/schemas/Projection'
+        no_projection:
+          type: string
+          enum: [readings, tariff, ended]
+        prices:
+          type: array
+          items:
+            $ref: '#/components/schemas/Price'
+        current_price:
+          $ref: '#/components/schemas/Price'
+        estimate:
+          $ref: '#/components/schemas/Estimate'
+        no_estimate:
+          type: string
+          enum: [window, readings, tariff, paid]
+        findings:
+          type: array
+          items:
+            type: string
+            enum: [final_bill_deviates]
+        bills:
+          type: array
+          items:
+            $ref: '#/components/schemas/BillCheck'
+    Overview:
+      type: object
+      required: [today, contracts, scan_ready, meters, switches, letters, alerts, letters_ready]
+      properties:
+        today:
+          type: string
+          format: date
+        contracts:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContractView'
+        meters:
+          type: array
+          items:
+            $ref: '#/components/schemas/MeterView'
+        switches:
+          type: array
+          items:
+            $ref: '#/components/schemas/SwitchView'
+        letters:
+          type: array
+          description: Energy letters waiting for the person (new, unmatched, partially applied) with what they would change.
+          items:
+            $ref: '#/components/schemas/LetterView'
+        alerts:
+          type: array
+          description: The contracts' alerts (Grundversorgung, Ersatzversorgung, price increase, switch again, debit after the end).
+          items:
+            $ref: '#/components/schemas/Step'
+        scan_ready:
+          type: boolean
+        letters_ready:
+          type: boolean
+    ScanResult:
+      type: object
+      required: [readable, meter_number]
+      properties:
+        readable:
+          type: boolean
+        value:
+          $ref: '#/components/schemas/Amount'
+        meter_number:
+          type: string
+        unit:
+          $ref: '#/components/schemas/Unit'
+        meter_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        contract_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+    Price:
+      type: object
+      required: [id, valid_from, gross, cause]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        valid_from:
+          type: string
+          format: date
+        unit_price_ct:
+          $ref: '#/components/schemas/Amount'
+        base_price_month:
+          $ref: '#/components/schemas/Amount'
+        gross:
+          type: boolean
+        cause:
+          type: string
+          enum: [initial, adjustment, levy]
+        document_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        notified_on:
+          type: string
+          format: date
+        special_until:
+          type: string
+          format: date
+    PriceInput:
+      type: object
+      required: [valid_from]
+      properties:
+        valid_from:
+          type: string
+          format: date
+        unit_price_ct:
+          $ref: '#/components/schemas/Amount'
+        base_price_month:
+          $ref: '#/components/schemas/Amount'
+        gross:
+          type: boolean
+        cause:
+          type: string
+          enum: [initial, adjustment, levy]
+        notified_on:
+          type: string
+          format: date
+        special_until:
+          type: string
+          format: date
+    Estimate:
+      type: object
+      description: The expected final balance of the supply window (an estimate, never a receivable).
+      required: [from, to, units, paid, cost, balance, low, high, interpolated, open]
+      properties:
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        units:
+          $ref: '#/components/schemas/Amount'
+        paid:
+          $ref: '#/components/schemas/Amount'
+        cost:
+          $ref: '#/components/schemas/Amount'
+        balance:
+          $ref: '#/components/schemas/Amount'
+        low:
+          $ref: '#/components/schemas/Amount'
+        high:
+          $ref: '#/components/schemas/Amount'
+        interpolated:
+          type: boolean
+        open:
+          type: boolean
+    Evidence:
+      type: object
+      required: [kind, id]
+      properties:
+        kind:
+          type: string
+          enum: [document, reading, receivable, booking]
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+    Step:
+      type: object
+      required: [name, state, title, notes, escalated, evidence]
+      properties:
+        name:
+          type: string
+        task_key:
+          type: string
+        receivable_key:
+          type: string
+        state:
+          type: string
+          enum: [waiting, due, overdue, done, dismissed, n/a]
+        due:
+          type: string
+          format: date
+        done_on:
+          type: string
+          format: date
+        contract_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        escalated:
+          type: boolean
+        evidence:
+          type: array
+          items:
+            $ref: '#/components/schemas/Evidence'
+        title:
+          type: string
+        notes:
+          type: string
+    Meter:
+      type: object
+      required: [id, kind, meter_number, malo_present, unit, label, mine, shared]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        kind:
+          $ref: '#/components/schemas/Kind'
+        meter_number:
+          type: string
+        malo_id:
+          type: string
+        malo_present:
+          type: boolean
+        unit:
+          $ref: '#/components/schemas/Unit'
+        conversion:
+          $ref: '#/components/schemas/Amount'
+        label:
+          type: string
+        mine:
+          type: boolean
+        shared:
+          type: boolean
+    MeterInput:
+      type: object
+      required: [kind]
+      properties:
+        kind:
+          $ref: '#/components/schemas/Kind'
+        meter_number:
+          type: string
+          maxLength: 40
+        malo_id:
+          type: string
+          maxLength: 20
+        unit:
+          $ref: '#/components/schemas/Unit'
+        conversion:
+          $ref: '#/components/schemas/Amount'
+        label:
+          type: string
+          maxLength: 80
+        shared:
+          type: boolean
+    MeterYear:
+      type: object
+      required: [year, rolling, from, to, units, estimated]
+      properties:
+        year:
+          type: integer
+        rolling:
+          type: boolean
+          description: The last 365 days up to the newest reading.
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+          description: Exclusive end.
+        units:
+          $ref: '#/components/schemas/Amount'
+        estimated:
+          type: boolean
+    MeterView:
+      type: object
+      required: [meter, readings, years, contract_ids]
+      properties:
+        meter:
+          $ref: '#/components/schemas/Meter'
+        readings:
+          type: array
+          items:
+            $ref: '#/components/schemas/Reading'
+        years:
+          type: array
+          items:
+            $ref: '#/components/schemas/MeterYear'
+        contract_ids:
+          type: array
+          items:
+            $ref: 'common.yaml#/components/schemas/Uuid'
+    SwitchInput:
+      type: object
+      properties:
+        meter_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        from_contract_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        via_contract_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        to_contract_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        requested_on:
+          type: string
+          format: date
+        channel:
+          type: string
+          enum: [portal, direct, unknown]
+        expected_start:
+          type: string
+          format: date
+    Switch:
+      type: object
+      required: [id, meter_id, channel, origin, suggested, mine, shared]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        meter_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        from_contract_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        via_contract_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        to_contract_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        requested_on:
+          type: string
+          format: date
+        channel:
+          type: string
+          enum: [portal, direct, unknown]
+        expected_start:
+          type: string
+          format: date
+        origin:
+          type: string
+          enum: [manual, letter]
+        suggested:
+          type: boolean
+        closed_at:
+          type: string
+          format: date-time
+        mine:
+          type: boolean
+        shared:
+          type: boolean
+    SwitchView:
+      type: object
+      required: [switch, state, steps]
+      properties:
+        switch:
+          $ref: '#/components/schemas/Switch'
+        state:
+          type: string
+          enum: [in_basic_supply, requested, confirmed, supplying, settling, done, cancelled]
+        steps:
+          type: array
+          items:
+            $ref: '#/components/schemas/Step'
+        next_step:
+          $ref: '#/components/schemas/Step'
+    StepMarkInput:
+      type: object
+      properties:
+        done_on:
+          type: string
+          format: date
+        dismissed:
+          type: boolean
+        note:
+          type: string
+          maxLength: 500
+        document_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+    Diff:
+      type: object
+      required: [field, current, proposed]
+      properties:
+        field:
+          type: string
+        current:
+          type: string
+        proposed:
+          type: string
+    Letter:
+      type: object
+      required: [id, kind, status, supplier, quote, title, applied_fields, conflict, mine, shared, source]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        source:
+          type: string
+          enum: [document, email]
+        document_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        kind:
+          type: string
+        commodity:
+          $ref: '#/components/schemas/Kind'
+        supplier:
+          type: string
+          description: The supplier's name as the letter prints it (untrusted text).
+        quote:
+          type: string
+          description: Verbatim from the letter (untrusted text).
+        title:
+          type: string
+        letter_date:
+          type: string
+          format: date
+        meter_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        contract_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        status:
+          type: string
+          enum: [new, applied, partially_applied, ignored, unmatched, not_energy]
+        applied_fields:
+          type: array
+          items:
+            type: string
+        conflict:
+          type: boolean
+        mine:
+          type: boolean
+        shared:
+          type: boolean
+    LetterView:
+      type: object
+      required: [letter, diffs, new_contract]
+      properties:
+        letter:
+          $ref: '#/components/schemas/Letter'
+        diffs:
+          type: array
+          items:
+            $ref: '#/components/schemas/Diff'
+        new_contract:
+          type: boolean
+    LetterApply:
+      type: object
+      required: [fields]
+      properties:
+        fields:
+          type: array
+          minItems: 1
+          items:
+            type: string
+            enum: [supplier, supply_type, customer_number, contract_number, meter_number, malo_id, supply_from, supply_to,
+              previous_supply_to, confirmed_on, prices, abschlag, min_term_until, price_guarantee_until, price_guarantee_scope,
+              notice, bonus, final_bill, readings]
+        target:
+          type: string
+          description: "'' = the matched contract, 'new' = a new contract, or a contract id."

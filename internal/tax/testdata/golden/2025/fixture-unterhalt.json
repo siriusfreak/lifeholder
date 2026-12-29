@@ -1,0 +1,1154 @@
+{
+  "chosen": "joint",
+  "drafts": [
+    {
+      "Cites": [
+        {
+          "Kind": "law",
+          "Label": "§46 Abs. 2 Nr. 8 EStG, §169 Abs. 2 AO",
+          "URL": "https://www.gesetze-im-internet.de/ao_1977/__169.html"
+        }
+      ],
+      "Deadline": "2029-12-31",
+      "Form": "main",
+      "Key": "filing",
+      "Params": {
+        "deadline": "2029-12-31"
+      },
+      "Private": true,
+      "RuleID": "R001",
+      "Severity": "info",
+      "Variant": "voluntary"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "param",
+          "Label": "Arbeitnehmer-Pauschbetrag = 1230 EUR (steuertipps – Pauschbeträge 2025/2026)",
+          "URL": "https://www.steuertipps.de/steuererklaerung-finanzamt/themen/pauschbetraege-freibetraege-und-hoechstbetraege-fuer-die-steuererklaerung",
+          "Verified": true
+        }
+      ],
+      "Form": "N",
+      "Key": "unterhalt/owner",
+      "Params": {
+        "actual_eur": "0.00",
+        "lump_eur": "1230.00",
+        "person": "Vera"
+      },
+      "Person": "unterhalt/owner",
+      "Private": true,
+      "RuleID": "R012",
+      "Severity": "info",
+      "Variant": "lump_sum"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "param",
+          "Label": "Arbeitnehmer-Pauschbetrag = 1230 EUR (steuertipps – Pauschbeträge 2025/2026)",
+          "URL": "https://www.steuertipps.de/steuererklaerung-finanzamt/themen/pauschbetraege-freibetraege-und-hoechstbetraege-fuer-die-steuererklaerung",
+          "Verified": true
+        }
+      ],
+      "Form": "N",
+      "Key": "unterhalt/spouse",
+      "Params": {
+        "actual_eur": "0.00",
+        "lump_eur": "1230.00",
+        "person": "Oleg"
+      },
+      "Person": "unterhalt/spouse",
+      "Private": true,
+      "RuleID": "R012",
+      "Severity": "info",
+      "Variant": "lump_sum"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "param",
+          "Label": "bAV steuerfrei = 7728 EUR (§3 Nr. 63 EStG (8 % der BBG West))",
+          "URL": "https://www.gesetze-im-internet.de/estg/__3.html",
+          "Verified": false
+        }
+      ],
+      "Effect": "330",
+      "Form": "N",
+      "Key": "unterhalt/owner",
+      "Params": {
+        "cap_eur": "7728.00",
+        "person": "Vera"
+      },
+      "Person": "unterhalt/owner",
+      "Private": true,
+      "RuleID": "R035",
+      "Severity": "info"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "param",
+          "Label": "bAV steuerfrei = 7728 EUR (§3 Nr. 63 EStG (8 % der BBG West))",
+          "URL": "https://www.gesetze-im-internet.de/estg/__3.html",
+          "Verified": false
+        }
+      ],
+      "Effect": "330",
+      "Form": "N",
+      "Key": "unterhalt/spouse",
+      "Params": {
+        "cap_eur": "7728.00",
+        "person": "Oleg"
+      },
+      "Person": "unterhalt/spouse",
+      "RuleID": "R035",
+      "Severity": "info"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "param",
+          "Label": "Arbeitnehmer-Pauschbetrag = 1230 EUR (steuertipps – Pauschbeträge 2025/2026)",
+          "URL": "https://www.steuertipps.de/steuererklaerung-finanzamt/themen/pauschbetraege-freibetraege-und-hoechstbetraege-fuer-die-steuererklaerung",
+          "Verified": true
+        },
+        {
+          "Kind": "law",
+          "Label": "§9a Satz 1 Nr. 1 Buchst. a EStG",
+          "URL": "https://www.gesetze-im-internet.de/estg/__9a.html"
+        }
+      ],
+      "Form": "N",
+      "Key": "unterhalt/owner",
+      "Params": {
+        "actual_eur": "0.00",
+        "employer_eur": "0.00",
+        "entfernung_eur": "0.00",
+        "homeoffice_eur": "0.00",
+        "left_eur": "1230.00",
+        "lump_eur": "1230.00",
+        "other_eur": "0.00",
+        "person": "Vera",
+        "union_eur": "0.00"
+      },
+      "Person": "unterhalt/owner",
+      "Private": true,
+      "RuleID": "R060",
+      "Severity": "info",
+      "Variant": "gap"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "param",
+          "Label": "Arbeitnehmer-Pauschbetrag = 1230 EUR (steuertipps – Pauschbeträge 2025/2026)",
+          "URL": "https://www.steuertipps.de/steuererklaerung-finanzamt/themen/pauschbetraege-freibetraege-und-hoechstbetraege-fuer-die-steuererklaerung",
+          "Verified": true
+        },
+        {
+          "Kind": "law",
+          "Label": "§9a Satz 1 Nr. 1 Buchst. a EStG",
+          "URL": "https://www.gesetze-im-internet.de/estg/__9a.html"
+        }
+      ],
+      "Form": "N",
+      "Key": "unterhalt/spouse",
+      "Params": {
+        "actual_eur": "0.00",
+        "employer_eur": "0.00",
+        "entfernung_eur": "0.00",
+        "homeoffice_eur": "0.00",
+        "left_eur": "1230.00",
+        "lump_eur": "1230.00",
+        "other_eur": "0.00",
+        "person": "Oleg",
+        "union_eur": "0.00"
+      },
+      "Person": "unterhalt/spouse",
+      "Private": true,
+      "RuleID": "R060",
+      "Severity": "info",
+      "Variant": "gap"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "law",
+          "Label": "§26, §26a, §26b EStG",
+          "URL": "https://www.gesetze-im-internet.de/estg/__26.html"
+        }
+      ],
+      "Form": "main",
+      "Key": "assessment",
+      "Params": {
+        "diff_eur": "58.00",
+        "joint_eur": "16804.00",
+        "separate_eur": "16862.00"
+      },
+      "Private": true,
+      "RuleID": "R070",
+      "Severity": "info",
+      "Variant": "joint"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "law",
+          "Label": "§33a Abs. 1 EStG",
+          "URL": "https://www.gesetze-im-internet.de/estg/__33a.html"
+        },
+        {
+          "Kind": "law",
+          "Label": "BMF 15.10.2025 IV C 3 - S 2285/00031/001/024 (Unterhalt an Personen im Ausland)",
+          "URL": "https://www.steuerschroeder.de/blog/wp-content/uploads/2025/10/2025-10-15-ausland-hinweise-unterhaltsaufw.pdf"
+        },
+        {
+          "Kind": "param",
+          "Label": "Höchstbetrag = 12096 EUR (§33a Abs. 1 S. 1 EStG i. V. m. §32a Abs. 1 S. 2 Nr. 1 (Grundfreibetrag 12096 €))",
+          "URL": "https://www.gesetze-im-internet.de/estg/__33a.html",
+          "Verified": true
+        },
+        {
+          "Kind": "evidence",
+          "Label": "Ivan Petrov",
+          "Ref": "transaction:unterhalt/id-6"
+        },
+        {
+          "Kind": "evidence",
+          "Label": "Ivan Petrov",
+          "Ref": "transaction:unterhalt/id-8"
+        },
+        {
+          "Kind": "evidence",
+          "Label": "Ivan Petrov",
+          "Ref": "transaction:unterhalt/id-10"
+        },
+        {
+          "Kind": "evidence",
+          "Label": "Ivan Petrov",
+          "Ref": "transaction:unterhalt/id-12"
+        },
+        {
+          "Kind": "evidence",
+          "Label": "Ivan Petrov",
+          "Ref": "transaction:unterhalt/id-14"
+        },
+        {
+          "Kind": "param",
+          "Label": "Ländergruppe = 3 group (BMF 02.12.2025 IV C 3 - S 2285/00019/007/068 (Ländergruppeneinteilung ab 1. Januar 2025))",
+          "URL": "https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Einkommensteuer/2025-12-02-beruecks-auslaendischer-verhaeltnisse.pdf?__blob=publicationFile&v=3",
+          "Verified": true
+        }
+      ],
+      "Effect": "1570",
+      "Form": "Unterhalt",
+      "Key": "rcpt:unterhalt/id-4",
+      "Params": {
+        "amount_eur": "4800.00",
+        "label": "Ivan Petrov",
+        "n": "12",
+        "potential_eur": "4800.00",
+        "where": "IBAN TR…1234"
+      },
+      "Person": "unterhalt/owner",
+      "Private": true,
+      "RuleID": "R085",
+      "Severity": "hint"
+    }
+  ],
+  "estimate": {
+    "current": {
+      "Best": "joint",
+      "Note": "Self-help estimate for the own household (§6 Nr. 2 StBerG), not tax advice. Children, Progressionsvorbehalt and außergewöhnliche Belastungen are not modelled.",
+      "RuerupRoom": {
+        "Assessment": "joint",
+        "Cap": "58688.00",
+        "GRV": "20460.00",
+        "Persons": [
+          {
+            "GRV": "11160.00",
+            "OwnRoom": "18184.00",
+            "Person": "Vera",
+            "Suggested": "18184.00"
+          },
+          {
+            "GRV": "9300.00",
+            "OwnRoom": "20044.00",
+            "Person": "Oleg",
+            "Suggested": "20044.00"
+          }
+        ],
+        "Room": "38228.00",
+        "Ruerup": "0.00",
+        "Scheduled": "0.00"
+      },
+      "Variants": [
+        {
+          "AltersvorsorgeCap": "58688.00",
+          "AltersvorsorgeDeductible": "10230.00",
+          "AltersvorsorgeGRV": "20460.00",
+          "Assessment": "joint",
+          "CapitalTax": "0.00",
+          "ChurchTax": "0.00",
+          "IncomeTax": "16804.00",
+          "MarginalRate": "0.3200",
+          "Refund": "-304.00",
+          "RuerupRoom": "38228.00",
+          "Soli": "0.00",
+          "Total": "16804.00",
+          "Withheld": "16500.00",
+          "ZvE": "86651.00"
+        },
+        {
+          "AltersvorsorgeCap": "58688.00",
+          "AltersvorsorgeDeductible": "10230.00",
+          "AltersvorsorgeGRV": "20460.00",
+          "Assessment": "separate",
+          "CapitalTax": "0.00",
+          "ChurchTax": "0.00",
+          "IncomeTax": "16862.00",
+          "MarginalRate": "0.3500",
+          "Refund": "-362.00",
+          "RuerupRoom": "38228.00",
+          "Soli": "0.00",
+          "Total": "16862.00",
+          "Withheld": "16500.00",
+          "ZvE": "86651.00"
+        }
+      ],
+      "Year": 2025
+    },
+    "what_if": {
+      "Best": "joint",
+      "Note": "Self-help estimate for the own household (§6 Nr. 2 StBerG), not tax advice. Children, Progressionsvorbehalt and außergewöhnliche Belastungen are not modelled.",
+      "RuerupRoom": {
+        "Assessment": "joint",
+        "Cap": "58688.00",
+        "GRV": "20460.00",
+        "Persons": [
+          {
+            "GRV": "11160.00",
+            "OwnRoom": "16184.00",
+            "Person": "Vera",
+            "Suggested": "16184.00"
+          },
+          {
+            "GRV": "9300.00",
+            "OwnRoom": "20044.00",
+            "Person": "Oleg",
+            "Suggested": "20044.00"
+          }
+        ],
+        "Room": "36228.00",
+        "Ruerup": "2000.00",
+        "Scheduled": "0.00"
+      },
+      "Variants": [
+        {
+          "AltersvorsorgeCap": "58688.00",
+          "AltersvorsorgeDeductible": "12230.00",
+          "AltersvorsorgeGRV": "20460.00",
+          "Assessment": "joint",
+          "CapitalTax": "0.00",
+          "ChurchTax": "0.00",
+          "IncomeTax": "16036.00",
+          "MarginalRate": "0.3200",
+          "Refund": "464.00",
+          "RuerupRoom": "36228.00",
+          "Soli": "0.00",
+          "Total": "16036.00",
+          "Withheld": "16500.00",
+          "ZvE": "84623.00"
+        },
+        {
+          "AltersvorsorgeCap": "58688.00",
+          "AltersvorsorgeDeductible": "12230.00",
+          "AltersvorsorgeGRV": "20460.00",
+          "Assessment": "separate",
+          "CapitalTax": "0.00",
+          "ChurchTax": "0.00",
+          "IncomeTax": "16069.00",
+          "MarginalRate": "0.3400",
+          "Refund": "431.00",
+          "RuerupRoom": "36228.00",
+          "Soli": "0.00",
+          "Total": "16069.00",
+          "Withheld": "16500.00",
+          "ZvE": "84623.00"
+        }
+      ],
+      "Year": 2025
+    }
+  },
+  "persons": [
+    {
+      "Church": "none",
+      "DisplayName": "Vera",
+      "Employed": true,
+      "Role": "owner",
+      "UserID": "unterhalt/owner"
+    },
+    {
+      "Church": "none",
+      "DisplayName": "Oleg",
+      "Employed": true,
+      "Role": "spouse",
+      "UserID": "unterhalt/spouse"
+    }
+  ],
+  "result": {
+    "Joint": {
+      "AGB": {
+        "Gap": "5787.7",
+        "GdE": "107540",
+        "Zumutbar": "5787.7"
+      },
+      "Altersvorsorge": {
+        "Cap": "58688",
+        "Deductible": "10230",
+        "Employer": "10230",
+        "Room": "38228",
+        "Statutory": "20460"
+      },
+      "ESt": "16804",
+      "Kind": "joint",
+      "MarginalRate": "0.32",
+      "PerPerson": [
+        {
+          "ESt": "9738.48",
+          "MarginalRate": "0.32",
+          "UserID": "unterhalt/owner"
+        },
+        {
+          "ESt": "7065.52",
+          "MarginalRate": "0.32",
+          "UserID": "unterhalt/spouse"
+        }
+      ],
+      "Refund": "-304",
+      "Total": "16804",
+      "Vorsorge": {
+        "Absorbed": true,
+        "Basis": "10586.4",
+        "Cap": "3800",
+        "Deductible": "10586.4",
+        "Other": "1430"
+      },
+      "Withheld": "16500",
+      "ZvE": "86651"
+    },
+    "Persons": [
+      {
+        "AllowanceLeft": "1000",
+        "Altersvorsorge": "5580",
+        "EinkuenfteN": "58770",
+        "LumpSum": true,
+        "SonstigeVors": "5774.4",
+        "UserID": "unterhalt/owner",
+        "VorsBasis": "5774.4",
+        "VorsCap": "1900",
+        "VorsOther": "780",
+        "WK": "1230"
+      },
+      {
+        "AllowanceLeft": "1000",
+        "Altersvorsorge": "4650",
+        "EinkuenfteN": "48770",
+        "LumpSum": true,
+        "SonstigeVors": "4812",
+        "UserID": "unterhalt/spouse",
+        "VorsBasis": "4812",
+        "VorsCap": "1900",
+        "VorsOther": "650",
+        "WK": "1230"
+      }
+    ],
+    "Separate": {
+      "AGB": {
+        "Gap": "2772.8",
+        "GdE": "48770",
+        "Zumutbar": "2772.8"
+      },
+      "Altersvorsorge": {
+        "Cap": "58688",
+        "Deductible": "10230",
+        "Employer": "10230",
+        "Room": "38228",
+        "Statutory": "20460"
+      },
+      "ESt": "16862",
+      "Kind": "separate",
+      "MarginalRate": "0.35",
+      "PerPerson": [
+        {
+          "ESt": "9773",
+          "MarginalRate": "0.35",
+          "UserID": "unterhalt/owner",
+          "ZvE": "47379"
+        },
+        {
+          "ESt": "7089",
+          "MarginalRate": "0.31",
+          "UserID": "unterhalt/spouse",
+          "ZvE": "39272"
+        }
+      ],
+      "Refund": "-362",
+      "Total": "16862",
+      "Vorsorge": {
+        "Absorbed": true,
+        "Basis": "10586.4",
+        "Cap": "3800",
+        "Deductible": "10586.4",
+        "Other": "1430"
+      },
+      "Withheld": "16500",
+      "ZvE": "86651"
+    }
+  },
+  "sheet": {
+    "Assessment": "joint",
+    "Forms": [
+      {
+        "Filled": 3,
+        "Form": "main",
+        "Total": 3
+      },
+      {
+        "Filled": 2,
+        "Form": "N",
+        "Person": "unterhalt/owner",
+        "Total": 3
+      },
+      {
+        "Filled": 4,
+        "Form": "Vorsorgeaufwand",
+        "Person": "unterhalt/owner",
+        "Total": 4
+      },
+      {
+        "Filled": 2,
+        "Form": "N",
+        "Person": "unterhalt/spouse",
+        "Total": 3
+      },
+      {
+        "Filled": 4,
+        "Form": "Vorsorgeaufwand",
+        "Person": "unterhalt/spouse",
+        "Total": 4
+      },
+      {
+        "Form": "Sonderausgaben"
+      }
+    ],
+    "Lines": [
+      {
+        "Field": "veranlagungsart",
+        "Form": "main",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "law",
+            "Label": "§26, §26a, §26b EStG",
+            "URL": "https://www.gesetze-im-internet.de/estg/__26.html"
+          }
+        ],
+        "Unit": "text",
+        "Value": "Zusammenveranlagung"
+      },
+      {
+        "Field": "religion",
+        "Form": "main",
+        "Person": "unterhalt/owner",
+        "Required": true,
+        "Unit": "text",
+        "Value": "VD (keine)"
+      },
+      {
+        "Field": "religion",
+        "Form": "main",
+        "Person": "unterhalt/spouse",
+        "Required": true,
+        "Unit": "text",
+        "Value": "VD (keine)"
+      },
+      {
+        "Field": "brutto",
+        "Form": "N",
+        "Kz": "110",
+        "KzVerified": true,
+        "Person": "unterhalt/owner",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:unterhalt/id-2"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "60000.00"
+      },
+      {
+        "Field": "lohnsteuer",
+        "Form": "N",
+        "Kz": "140",
+        "KzVerified": true,
+        "Person": "unterhalt/owner",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:unterhalt/id-2"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "9000.00"
+      },
+      {
+        "Field": "soli",
+        "Form": "N",
+        "Kz": "150",
+        "KzVerified": true,
+        "Person": "unterhalt/owner",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:unterhalt/id-2"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "kist",
+        "Form": "N",
+        "Kz": "142",
+        "KzVerified": true,
+        "Person": "unterhalt/owner",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:unterhalt/id-2"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "arbeitstage",
+        "Form": "N",
+        "Kz": "110",
+        "KzVerified": true,
+        "Person": "unterhalt/owner",
+        "Unit": "days",
+        "Value": "0"
+      },
+      {
+        "Field": "entfernung_km",
+        "Form": "N",
+        "Kz": "111",
+        "KzVerified": true,
+        "Person": "unterhalt/owner",
+        "Sources": [
+          {
+            "Kind": "param",
+            "Label": "Entfernungspauschale km 1–20 = 0.3 EUR/km (§9 Abs. 2 EStG)",
+            "URL": "https://www.gesetze-im-internet.de/estg/__9.html",
+            "Verified": true
+          }
+        ],
+        "Unit": "km",
+        "Value": "0"
+      },
+      {
+        "Field": "ag_fahrtkosten",
+        "Form": "N",
+        "Kz": "290",
+        "KzVerified": true,
+        "Person": "unterhalt/owner",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:unterhalt/id-2"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "ag_fahrtkosten_pauschal",
+        "Form": "N",
+        "Kz": "295",
+        "KzVerified": true,
+        "Person": "unterhalt/owner",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:unterhalt/id-2"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "homeoffice_tage",
+        "Form": "N",
+        "Kz": "335",
+        "KzVerified": true,
+        "Person": "unterhalt/owner",
+        "Sources": [
+          {
+            "Kind": "param",
+            "Label": "Homeoffice-Pauschale = 6 EUR/day (§4 Abs. 5 Satz 1 Nr. 6c EStG)",
+            "URL": "https://www.gesetze-im-internet.de/estg/__4.html",
+            "Verified": false
+          }
+        ],
+        "Unit": "days",
+        "Value": "0"
+      },
+      {
+        "Field": "gewerkschaft",
+        "Form": "N",
+        "Kz": "310",
+        "KzVerified": true,
+        "Person": "unterhalt/owner",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "arbeitsmittel",
+        "Form": "N",
+        "Kz": "320",
+        "KzVerified": true,
+        "Person": "unterhalt/owner",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "fortbildung",
+        "Form": "N",
+        "Kz": "330",
+        "KzVerified": true,
+        "Person": "unterhalt/owner",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "weitere_wk",
+        "Form": "N",
+        "Kz": "380",
+        "KzVerified": true,
+        "Person": "unterhalt/owner",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "rv_an",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "300",
+        "KzVerified": true,
+        "Person": "unterhalt/owner",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:unterhalt/id-2"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "5580.00"
+      },
+      {
+        "Field": "rv_ag",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "304",
+        "KzVerified": true,
+        "Person": "unterhalt/owner",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:unterhalt/id-2"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "5580.00"
+      },
+      {
+        "Field": "kv_an",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "320",
+        "KzVerified": true,
+        "Person": "unterhalt/owner",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:unterhalt/id-2"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "4890.00"
+      },
+      {
+        "Field": "pv_an",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "323",
+        "KzVerified": true,
+        "Person": "unterhalt/owner",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:unterhalt/id-2"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "1080.00"
+      },
+      {
+        "Field": "av_an",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "370",
+        "KzVerified": true,
+        "Person": "unterhalt/owner",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:unterhalt/id-2"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "780.00"
+      },
+      {
+        "Field": "ruerup",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "303",
+        "KzVerified": true,
+        "Person": "unterhalt/owner",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "brutto",
+        "Form": "N",
+        "Kz": "110",
+        "KzVerified": true,
+        "Person": "unterhalt/spouse",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:unterhalt/id-3"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "50000.00"
+      },
+      {
+        "Field": "lohnsteuer",
+        "Form": "N",
+        "Kz": "140",
+        "KzVerified": true,
+        "Person": "unterhalt/spouse",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:unterhalt/id-3"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "7500.00"
+      },
+      {
+        "Field": "soli",
+        "Form": "N",
+        "Kz": "150",
+        "KzVerified": true,
+        "Person": "unterhalt/spouse",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:unterhalt/id-3"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "kist",
+        "Form": "N",
+        "Kz": "142",
+        "KzVerified": true,
+        "Person": "unterhalt/spouse",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:unterhalt/id-3"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "arbeitstage",
+        "Form": "N",
+        "Kz": "110",
+        "KzVerified": true,
+        "Person": "unterhalt/spouse",
+        "Unit": "days",
+        "Value": "0"
+      },
+      {
+        "Field": "entfernung_km",
+        "Form": "N",
+        "Kz": "111",
+        "KzVerified": true,
+        "Person": "unterhalt/spouse",
+        "Sources": [
+          {
+            "Kind": "param",
+            "Label": "Entfernungspauschale km 1–20 = 0.3 EUR/km (§9 Abs. 2 EStG)",
+            "URL": "https://www.gesetze-im-internet.de/estg/__9.html",
+            "Verified": true
+          }
+        ],
+        "Unit": "km",
+        "Value": "0"
+      },
+      {
+        "Field": "ag_fahrtkosten",
+        "Form": "N",
+        "Kz": "290",
+        "KzVerified": true,
+        "Person": "unterhalt/spouse",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:unterhalt/id-3"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "ag_fahrtkosten_pauschal",
+        "Form": "N",
+        "Kz": "295",
+        "KzVerified": true,
+        "Person": "unterhalt/spouse",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:unterhalt/id-3"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "homeoffice_tage",
+        "Form": "N",
+        "Kz": "335",
+        "KzVerified": true,
+        "Person": "unterhalt/spouse",
+        "Sources": [
+          {
+            "Kind": "param",
+            "Label": "Homeoffice-Pauschale = 6 EUR/day (§4 Abs. 5 Satz 1 Nr. 6c EStG)",
+            "URL": "https://www.gesetze-im-internet.de/estg/__4.html",
+            "Verified": false
+          }
+        ],
+        "Unit": "days",
+        "Value": "0"
+      },
+      {
+        "Field": "gewerkschaft",
+        "Form": "N",
+        "Kz": "310",
+        "KzVerified": true,
+        "Person": "unterhalt/spouse",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "arbeitsmittel",
+        "Form": "N",
+        "Kz": "320",
+        "KzVerified": true,
+        "Person": "unterhalt/spouse",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "fortbildung",
+        "Form": "N",
+        "Kz": "330",
+        "KzVerified": true,
+        "Person": "unterhalt/spouse",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "weitere_wk",
+        "Form": "N",
+        "Kz": "380",
+        "KzVerified": true,
+        "Person": "unterhalt/spouse",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "rv_an",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "400",
+        "KzVerified": true,
+        "Person": "unterhalt/spouse",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:unterhalt/id-3"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "4650.00"
+      },
+      {
+        "Field": "rv_ag",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "404",
+        "KzVerified": true,
+        "Person": "unterhalt/spouse",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:unterhalt/id-3"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "4650.00"
+      },
+      {
+        "Field": "kv_an",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "420",
+        "KzVerified": true,
+        "Person": "unterhalt/spouse",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:unterhalt/id-3"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "4075.00"
+      },
+      {
+        "Field": "pv_an",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "423",
+        "KzVerified": true,
+        "Person": "unterhalt/spouse",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:unterhalt/id-3"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "900.00"
+      },
+      {
+        "Field": "av_an",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "470",
+        "KzVerified": true,
+        "Person": "unterhalt/spouse",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:unterhalt/id-3"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "650.00"
+      },
+      {
+        "Field": "ruerup",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "403",
+        "KzVerified": true,
+        "Person": "unterhalt/spouse",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "kirchensteuer",
+        "Form": "Sonderausgaben",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:unterhalt/id-2"
+          },
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:unterhalt/id-3"
+          },
+          {
+            "Kind": "law",
+            "Label": "§10 Abs. 1 Nr. 4 EStG (Kirchensteuer als Sonderausgabe)",
+            "URL": "https://www.gesetze-im-internet.de/estg/__10.html"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "spenden",
+        "Form": "Sonderausgaben",
+        "Unit": "EUR",
+        "Value": "0.00"
+      }
+    ],
+    "Year": 2025
+  },
+  "today": "2026-11-20T10:00:00Z",
+  "viewer": "unterhalt/owner",
+  "year": 2025
+}

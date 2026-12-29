@@ -1,0 +1,21 @@
+# The statutes the residence-permit page cites (ADR 0004 §5, permits.ResidenceLaw): moved from the
+# list in internal/permits/http.go (K9), checked there on 2026-11-21; not re-verified since.
+catalog: permits.sources
+schema: 1
+version: 2026-12-26
+source:
+  label: "Bundesministerium der Justiz: Gesetze im Internet"
+  url: "https://www.gesetze-im-internet.de/"
+  verified: false
+  checked: 2026-11-21
+entries:
+  - {key: aufenthg_9, label: "§ 9 AufenthG (Niederlassungserlaubnis)", url: "https://www.gesetze-im-internet.de/aufenthg_2004/__9.html"}
+  - {key: aufenthg_18c, label: "§ 18c AufenthG (Fachkräfte, Blaue Karte EU)", url: "https://www.gesetze-im-internet.de/aufenthg_2004/__18c.html"}
+  - {key: aufenthg_2, label: "§ 2 Abs. 9–12 AufenthG (A1 … C1)", url: "https://www.gesetze-im-internet.de/aufenthg_2004/__2.html"}
+  - {key: aufenthg_51, label: "§ 51 AufenthG (Erlöschen bei Ausreise)", url: "https://www.gesetze-im-internet.de/aufenthg_2004/__51.html"}
+  - {key: aufenthg_81, label: "§ 81 Abs. 4, 5 AufenthG (Fiktionswirkung)", url: "https://www.gesetze-im-internet.de/aufenthg_2004/__81.html"}
+  - {key: aufenthv_56, label: "§ 56 AufenthV (Passpflichten)", url: "https://www.gesetze-im-internet.de/aufenthv/__56.html"}
+  - {key: stag_10, label: "§ 10 StAG (Einbürgerung, seit 27.06.2024)", url: "https://www.gesetze-im-internet.de/stag/__10.html"}
+  - {key: stag_12b, label: "§ 12b StAG (Auslandsaufenthalte)", url: "https://www.gesetze-im-internet.de/stag/__12b.html"}
+  - {key: sgb6_1, label: "§ 1 SGB VI (Versicherungspflicht Beschäftigter)", url: "https://www.gesetze-im-internet.de/sgb_6/__1.html"}
+  - {key: fev_24a, label: "§ 24a FeV (Führerschein 15 Jahre)", url: "https://www.gesetze-im-internet.de/fev_2010/__24a.html"}

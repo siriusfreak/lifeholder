@@ -1,0 +1,289 @@
+syntax = "proto3";
+
+package lifeholder.home.v1;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+import "lifeholder/common/v1/money.proto";
+import "lifeholder/common/v1/rules.proto";
+import "lifeholder/common/v1/scope.proto";
+
+// HomeService is what Home shows around the decision queue (AGENT-FIRST §3.2 home_brief and
+// home_changes_since, §5а «Состояние» and «Что сделали агенты»; PLAN.md Этап 2): the brief (what waits
+// for the caller, the month's figures, the balance forecast as a sparkline, the sources line and
+// what the caller's agents did in the last day) and the feed of changes since a cursor. Everything
+// is read in the caller's scope; the spouse's agents appear only as their changes of shared
+// records, never their sessions, and a mail-tainted plan not at all until its author approved it.
+//
+// Field names are proto names; money is Money (euros for the household figures).
+service HomeService {
+  // The brief for Home.
+  rpc GetBrief(GetBriefRequest) returns (GetBriefResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // What changed in the decision queue after a cursor, oldest first: proposed, decided, applied,
+  // reverted and failed plans, the caller's and the spouse's shared ones.
+  rpc ListChangesSince(ListChangesSinceRequest) returns (ListChangesSinceResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // The caller's agent sessions of the last days, most recent first («Помощник → Поручения»), or
+  // the session of one assistant conversation (its mail mark in the panel). Never the spouse's.
+  rpc ListSessions(ListSessionsRequest) returns (ListSessionsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+enum RiskClass {
+  RISK_CLASS_UNSPECIFIED = 0;
+  RISK_CLASS_R = 1;
+  RISK_CLASS_P = 2;
+  RISK_CLASS_C1 = 3;
+  RISK_CLASS_C2 = 4;
+  RISK_CLASS_C3 = 5;
+  RISK_CLASS_X = 6;
+}
+
+enum Surface {
+  SURFACE_UNSPECIFIED = 0;
+  SURFACE_MCP = 1;
+  SURFACE_CHAT = 2;
+  SURFACE_SCHEDULE = 3;
+  SURFACE_RULE = 4;
+}
+
+// KpiKey names a figure of the month.
+enum KpiKey {
+  KPI_KEY_UNSPECIFIED = 0;
+  // Spending of the month so far (positive), previous = the whole previous month.
+  KPI_KEY_SPENDING = 1;
+  // Income of the month so far, count = bookings.
+  KPI_KEY_INCOME = 2;
+  // The forecast balance at the month's end (after the expected charges).
+  KPI_KEY_FREE_UNTIL_MONTH_END = 3;
+  // Net worth today, previous = at the end of the previous month.
+  KPI_KEY_NET_WORTH = 4;
+}
+
+message Kpi {
+  KpiKey key = 1;
+  lifeholder.common.v1.Money value = 2;
+  // The comparison value (unset when there is none).
+  lifeholder.common.v1.Money previous = 3;
+  // net_worth: the accounts left out (no balance reported, or no ECB rate for the currency).
+  int32 count = 4;
+}
+
+message ForecastPoint {
+  // YYYY-MM-DD.
+  string date = 1;
+  lifeholder.common.v1.Money balance = 2;
+}
+
+// Forecast is the projected balance of the accounts the caller sees (the forecast's total).
+message Forecast {
+  // Today, before the expected items: the sum of the accounts' bank balances.
+  ForecastPoint now = 1;
+  // The lowest point in the horizon.
+  ForecastPoint low = 2;
+  ForecastPoint end = 3;
+  int32 days = 4;
+  // One point per day: the sparkline.
+  repeated ForecastPoint points = 5;
+  // Accounts the line leaves out (the bank reported no balance). Without any account with a
+  // balance there is no forecast at all.
+  int32 excluded_accounts = 6;
+  // What the items dated today or overdue (expected, not booked yet) move the balance by: money in,
+  // and money out (not positive). The points have them from today on; now does not.
+  lifeholder.common.v1.Money due_in = 7;
+  lifeholder.common.v1.Money due_out = 8;
+  // The names of the accounts the line leaves out because their bank feed is stale or drifting
+  // (their balance is not to be trusted), as the forecast's total does.
+  repeated string unreliable_accounts = 9;
+}
+
+message SourceIssue {
+  // The source key (bank:dkb, gmail, ...).
+  string source = 1;
+  // failing, stale.
+  string status = 2;
+  google.protobuf.Timestamp last_success_at = 3;
+}
+
+// Sources is the line «Источники 6 из 7».
+message Sources {
+  int32 ok = 1;
+  int32 total = 2;
+  repeated SourceIssue issues = 3;
+}
+
+message RiskCount {
+  RiskClass risk_class = 1;
+  int32 count = 2;
+}
+
+// Decisions is what waits for the caller in the queue.
+message Decisions {
+  int32 total = 1;
+  repeated RiskCount by_risk = 2;
+  int32 second_approvals = 3;
+}
+
+// SessionActivity is one of the caller's agent sessions of the last day («Что сделали агенты»).
+message SessionActivity {
+  string session_id = 1;
+  Surface surface = 2;
+  string client_label = 3;
+  // active, waiting_for_human, done, error, cancelled.
+  string state = 4;
+  google.protobuf.Timestamp started_at = 5;
+  google.protobuf.Timestamp last_activity_at = 6;
+  int32 calls = 7;
+  int32 plans = 8;
+  int32 waiting = 9;
+  int32 applied = 10;
+  int32 reverted = 11;
+  int32 failed = 12;
+  bool read_untrusted = 13;
+  bool mail_taint = 14;
+  // The assistant conversation of a chat session.
+  string conversation_id = 15;
+}
+
+message GetBriefRequest {
+  // Whose figures: default all the caller sees.
+  lifeholder.common.v1.ListScope scope = 1 [(buf.validate.field).enum.defined_only = true];
+  // Forecast horizon; default 60.
+  optional int32 days = 2 [(buf.validate.field).int32 = {
+    gte: 7
+    lte: 180
+  }];
+  // The parts to read; none = all of them. A page asks for its parts one by one, so a quick part
+  // shows while a slow one (the forecast) is still computed. A part not asked for is left out of
+  // the response as if unknown.
+  repeated BriefPart parts = 3 [(buf.validate.field).repeated = {
+    max_items: 6
+    unique: true
+    items: {
+      enum: {
+        defined_only: true
+        not_in: [0]
+      }
+    }
+  }];
+}
+
+// BriefPart is one part of the brief and the response fields it fills (today is always there).
+enum BriefPart {
+  BRIEF_PART_UNSPECIFIED = 0;
+  // decisions.
+  BRIEF_PART_DECISIONS = 1;
+  // agent_activity and others_shared_changes (spouse_shared_changes).
+  BRIEF_PART_ACTIVITY = 2;
+  // The spending and income KPIs.
+  BRIEF_PART_MONEY = 3;
+  // forecast and the free-until-month-end KPI.
+  BRIEF_PART_FORECAST = 4;
+  // The net worth KPI.
+  BRIEF_PART_NET_WORTH = 5;
+  // sources.
+  BRIEF_PART_SOURCES = 6;
+}
+
+message GetBriefResponse {
+  // YYYY-MM-DD in the household's zone.
+  string today = 1;
+  Decisions decisions = 2;
+  repeated Kpi kpis = 3;
+  Forecast forecast = 4;
+  Sources sources = 5;
+  repeated SessionActivity agent_activity = 6;
+  // The same count as others_shared_changes, under its name of the previous releases: filled for
+  // one more release, then reserved (ADR 0008 §7).
+  int32 spouse_shared_changes = 7 [deprecated = true];
+  // The other members' agents changed this many shared records in the last day (template line).
+  int32 others_shared_changes = 8;
+}
+
+// ChangeEvent is what happened to a plan.
+enum ChangeEvent {
+  CHANGE_EVENT_UNSPECIFIED = 0;
+  CHANGE_EVENT_PROPOSED = 1;
+  CHANGE_EVENT_DECIDED = 2;
+  CHANGE_EVENT_EXECUTED = 3;
+  CHANGE_EVENT_REVERTED = 4;
+  CHANGE_EVENT_FAILED = 5;
+}
+
+message Change {
+  // The plan (ActionsService.GetDecision).
+  string decision_id = 1;
+  ChangeEvent event = 2;
+  google.protobuf.Timestamp at = 3;
+  string kind = 4;
+  RiskClass risk_class = 5;
+  bool is_mine = 6;
+  Surface surface = 7;
+  // The caller's own plans only.
+  string session_id = 8;
+  string client_label = 9;
+  // Records changed (the shared ones for the spouse's plans).
+  int32 records = 10;
+  bool shared = 11;
+  bool private_source = 12;
+  // decided: approved or rejected (status), by the caller or not.
+  string status = 13;
+  bool decided_by_me = 14;
+  // reverted: what was set back and left alone.
+  int32 reverted = 15;
+  int32 skipped = 16;
+  // reverted: by the caller (decided_by_me says who decided, not who reverted).
+  bool reverted_by_me = 17;
+}
+
+message ListChangesSinceRequest {
+  // The previous answer's next_page_token; empty starts at `since`.
+  string page_token = 1 [(buf.validate.field).string.(lifeholder.common.v1.page_token) = true];
+  // Where to start without a token; default 24 hours ago.
+  google.protobuf.Timestamp since = 2;
+  int32 page_size = 3 [(buf.validate.field).int32.(lifeholder.common.v1.page_size) = true];
+  // The latest page_size changes since `since`, newest first (no page token: it is one look).
+  bool newest_first = 4;
+  // Only these events (all when empty).
+  repeated ChangeEvent events = 5 [(buf.validate.field).repeated = {
+    max_items: 5
+    items: {
+      enum: {
+        defined_only: true
+        not_in: [0]
+      }
+    }
+  }];
+}
+
+message ListChangesSinceResponse {
+  repeated Change items = 1;
+  // Pass it back to continue (also when there is nothing new yet: it marks where the feed is).
+  // On the last page it may point a few minutes back, so a change whose transaction committed
+  // after a later one is not skipped: a client dedupes entries by (decision_id, event).
+  string next_page_token = 2;
+  // More entries follow (older ones for newest_first).
+  bool has_more = 3;
+}
+
+message ListSessionsRequest {
+  // How many days back; default 7.
+  optional int32 days = 1 [(buf.validate.field).int32 = {
+    gte: 1
+    lte: 90
+  }];
+  // Only the session of this assistant conversation.
+  string conversation_id = 2 [
+    (buf.validate.field).string.uuid = true,
+    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE
+  ];
+  int32 page_size = 3 [(buf.validate.field).int32.(lifeholder.common.v1.page_size) = true];
+}
+
+message ListSessionsResponse {
+  repeated SessionActivity items = 1;
+}

@@ -1,0 +1,11 @@
+# The German pack's fragment of search's query expansion (internal/search/expand.go, task
+# search_query_expansion): what German keywords look like in German letters and contracts. With it
+# a German household with the default content languages sends R1's instruction word for word.
+catalog: prompts
+schema: 1
+version: 2026-12-26
+task: search_query_expansion
+entries:
+  - key: hint.de
+    text:
+      en: 'German words and typical German compound nouns from letters and contracts (e.g. "Mietvertrag", "Kündigung", "Nebenkostenabrechnung")'

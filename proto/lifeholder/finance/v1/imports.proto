@@ -1,0 +1,184 @@
+syntax = "proto3";
+
+package lifeholder.finance.v1;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+import "lifeholder/common/v1/money.proto";
+import "lifeholder/common/v1/scope.proto";
+import "lifeholder/finance/v1/finance.proto";
+
+// ImportService is the statement imports of api/finance.yaml. The file itself goes up over plain
+// HTTP (POST /api/finance/imports/uploads, multipart, answered with a common.v1.UploadResult,
+// ARCH-V2 §2.5); PreviewImport shows what importing it would do and CommitImport imports it. A
+// CAMT.053 XML, MT940 or bank CSV (DKB, ING, N26, Sparkasse, Commerzbank), an American Express
+// «Aktivität» download (CSV or XLSX) or a PayPal «Aktivitäten» CSV. The account is found by the
+// IBAN in the file or given as account_id; a new account is created for an unknown IBAN.
+service ImportService {
+  // The caller's recent statement imports, newest first.
+  rpc ListImports(ListImportsRequest) returns (ListImportsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // What importing an uploaded file would do, before anything is stored: every row new, already
+  // stored, the same booking from another source of the account, or too old; possible duplicates,
+  // the other side of a movement between own accounts and other own accounts the file overlaps.
+  rpc PreviewImport(PreviewImportRequest) returns (PreviewImportResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Imports an uploaded file. Transactions already known are skipped, and so are rows booked before
+  // the household's "load data since" date (counted in skipped_old). A file imported before answers
+  // that import with created false, unless rows skipped as too old are in range now.
+  rpc CommitImport(CommitImportRequest) returns (CommitImportResponse);
+}
+
+message Import {
+  string id = 1;
+  optional string account_id = 2;
+  optional string account_name = 3;
+  // camt053, mt940 or csv:<profile> (csv:dkb, csv:ing, csv:n26, csv:sparkasse, csv:commerzbank).
+  string format = 4;
+  string filename = 5;
+  int32 imported = 6;
+  int32 duplicates = 7;
+  // Rows booked before the household's "load data since" date, not imported. Uploading the same
+  // file again after moving the date earlier imports them.
+  int32 skipped_old = 8;
+  google.protobuf.Timestamp created_at = 9;
+}
+
+enum PreviewRowStatus {
+  PREVIEW_ROW_STATUS_UNSPECIFIED = 0;
+  PREVIEW_ROW_STATUS_NEW = 1;
+  PREVIEW_ROW_STATUS_DUPLICATE = 2;
+  PREVIEW_ROW_STATUS_OTHER_SOURCE = 3;
+  PREVIEW_ROW_STATUS_TOO_OLD = 4;
+}
+
+enum PreviewMatchReason {
+  PREVIEW_MATCH_REASON_UNSPECIFIED = 0;
+  PREVIEW_MATCH_REASON_SAME_REFERENCE = 1;
+  PREVIEW_MATCH_REASON_SAME_BOOKING = 2;
+  PREVIEW_MATCH_REASON_REPEATED_REFERENCE = 3;
+  PREVIEW_MATCH_REASON_SAME_DAY_AMOUNT = 4;
+  PREVIEW_MATCH_REASON_NEAR_DAY_AMOUNT = 5;
+  PREVIEW_MATCH_REASON_OWN_ACCOUNT_PAIR = 6;
+}
+
+// PreviewMatch is the stored booking a row matches (or may): reason only when there is none.
+message PreviewMatch {
+  optional string id = 1;
+  // YYYY-MM-DD.
+  optional string booking_date = 2;
+  lifeholder.common.v1.Money amount = 3;
+  optional string name = 4;
+  optional string account_name = 5;
+  optional TransactionSource source = 6;
+  PreviewMatchReason reason = 7;
+  // The source's vocabulary key (transactions.source, ADR 0002 §4), when matched.
+  optional string source_key = 8;
+}
+
+message PreviewRow {
+  int32 index = 1;
+  // YYYY-MM-DD.
+  string booking_date = 2;
+  lifeholder.common.v1.Money amount = 3;
+  string counterparty = 4;
+  string purpose = 5;
+  PreviewRowStatus status = 6;
+  PreviewMatch match = 7;
+  PreviewMatch possible = 8;
+  PreviewMatch pair = 9;
+  // New, but left out when this file was imported before: it stays out unless it is ticked again.
+  optional bool excluded = 10;
+}
+
+message PreviewAccount {
+  optional string id = 1;
+  string name = 2;
+  AccountKind kind = 3;
+  AccountSource source = 4;
+  bool new = 5;
+  // The source's vocabulary key (accounts.source, ADR 0002 §4).
+  string source_key = 6;
+}
+
+message PreviewCounts {
+  int32 new = 1;
+  // Of new, the rows left out when the file was imported before.
+  int32 excluded = 2;
+  int32 duplicate = 3;
+  int32 other_source = 4;
+  int32 too_old = 5;
+  int32 possible = 6;
+  int32 pairs = 7;
+}
+
+// ImportOverlap is another own account with many bookings of the file's days and amounts (perhaps
+// the same account from another source).
+message ImportOverlap {
+  string account_id = 1;
+  string account_name = 2;
+  AccountSource source = 3;
+  int32 matches = 4;
+  // The source's vocabulary key (accounts.source, ADR 0002 §4).
+  string source_key = 5;
+}
+
+message ListImportsRequest {}
+
+message ListImportsResponse {
+  repeated Import imports = 1;
+}
+
+message PreviewImportRequest {
+  // The UploadResult's id.
+  string upload_id = 1 [(buf.validate.field).string.uuid = true];
+  optional string account_id = 2 [(buf.validate.field).string.uuid = true];
+}
+
+message PreviewImportResponse {
+  string format = 1;
+  string bank = 2;
+  string filename = 3;
+  PreviewAccount account = 4;
+  // The last digits of every card the file names (supplementary cards too).
+  repeated string cards = 5;
+  // YYYY-MM-DD.
+  optional string from = 6;
+  optional string to = 7;
+  PreviewCounts counts = 8;
+  repeated PreviewRow rows = 9;
+  int32 total = 10;
+  // The import of this file before.
+  Import again = 11;
+  repeated ImportOverlap overlaps = 12;
+}
+
+message CommitImportRequest {
+  // The UploadResult's id.
+  string upload_id = 1 [(buf.validate.field).string.uuid = true];
+  optional string account_id = 2 [(buf.validate.field).string.uuid = true];
+  // For an account the file creates; default private.
+  optional lifeholder.common.v1.Visibility visibility = 3 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // Row indices (PreviewRow.index) to leave out, chosen after the preview.
+  repeated int32 skip_rows = 4 [(buf.validate.field).repeated = {
+    max_items: 20000
+    items: {
+      int32: {gte: 0}
+    }
+  }];
+  // skip_rows is the person's choice (perhaps none): it replaces the rows left out when the same
+  // file was imported before. Without it, those rows stay out.
+  bool skip_rows_set = 5;
+}
+
+message CommitImportResponse {
+  Import import = 1;
+  // A new import, or one imported before whose rows skipped as too old are in range now; false: the
+  // same file was imported before and nothing changed.
+  bool created = 2;
+}

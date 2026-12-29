@@ -1,0 +1,105 @@
+/* Checkbox, Switch (Toggle.tsx): ds.css .cb .check .switch .switch-row. The whole label is the
+   hit area. */
+.kit-toggle-check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--ctl-h);
+  color: var(--text);
+  font-size: var(--fs-base);
+  cursor: pointer;
+}
+
+.kit-toggle-check[data-disabled],
+.kit-toggle-switch-row[data-disabled] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.kit-toggle-box {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: var(--check-size);
+  height: var(--check-size);
+  border-radius: var(--radius-xs);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 var(--ring-w) var(--field-border);
+  color: var(--on-accent);
+}
+
+.kit-toggle-check[data-selected] .kit-toggle-box,
+.kit-toggle-check[data-indeterminate] .kit-toggle-box {
+  background: var(--accent-solid);
+  box-shadow: none;
+}
+
+.kit-toggle-check[data-invalid] .kit-toggle-box {
+  box-shadow: inset 0 0 0 var(--ring-w) var(--danger-dot);
+}
+
+.kit-toggle-switch-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--field-h);
+  cursor: pointer;
+}
+
+.kit-toggle-switch-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-0);
+  min-width: 0;
+  color: var(--text);
+}
+
+.kit-toggle-switch-description {
+  font-size: var(--fs-sm);
+  line-height: var(--lh-sm);
+  color: var(--text-3);
+}
+
+.kit-toggle-track {
+  position: relative;
+  flex: none;
+  width: var(--switch-w);
+  height: var(--switch-h);
+  border-radius: var(--radius-pill);
+  background: var(--field-border);
+  transition: background var(--dur-fast) var(--ease);
+}
+
+.kit-toggle-track::after {
+  content: "";
+  position: absolute;
+  top: var(--space-0);
+  left: var(--space-0);
+  width: var(--switch-knob);
+  height: var(--switch-knob);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+  transition: transform var(--dur-fast) var(--ease);
+}
+
+.kit-toggle-switch-row[data-selected] .kit-toggle-track {
+  background: var(--accent-solid);
+}
+
+.kit-toggle-switch-row[data-selected] .kit-toggle-track::after {
+  transform: translateX(calc(var(--switch-w) - var(--switch-knob) - 2 * var(--space-0)));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kit-toggle-track,
+  .kit-toggle-track::after {
+    transition: none;
+  }
+}
+
+.kit-toggle-check[data-focus-visible] .kit-toggle-box,
+.kit-toggle-switch-row[data-focus-visible] .kit-toggle-track {
+  box-shadow: var(--focus);
+}

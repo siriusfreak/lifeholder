@@ -1,0 +1,15 @@
+# plugins/<id>/buf.yaml: the buf workspace of a plugin's protos (ADR 0001 §9), a template.
+#
+# The plugin's own protos are in proto/ (proto/lifeholder/<id>/v1/*.proto). Its tools import
+# lifeholder/agent/v1/options.proto (and plan.proto, common), which come from the core's proto/:
+# buf allows no module path outside the workspace, so core is a symbolic link to it
+# (`ln -s ../../proto core` in plugins/<id>), or, for a plugin outside this repository, a copy
+# (`buf export <lifeholder>/proto -o core`). The core is an import here, never generated: the
+# plugin's buf.gen.yaml names only proto/ as input.
+version: v2
+modules:
+  - path: proto
+  - path: core
+deps:
+  # buf/validate/validate.proto, as the core's proto/buf.yaml (copy its buf.lock next to this file).
+  - buf.build/bufbuild/protovalidate

@@ -1,0 +1,379 @@
+openapi: 3.0.3
+info:
+  title: lifeholder health
+  version: 0.1.0
+  description: |
+    Krankenkasse (ARCHITECTURE.md §9.27): the Zusatzbeitrag the payslips imply, the bonus programme checklist
+    and the dental Bonusheft. Everything is private to the caller; the spouse never sees any of it.
+servers:
+  - url: /api
+paths:
+  /health/overview:
+    get:
+      operationId: getHealthOverview
+      summary: The caller's Krankenkasse state for a year.
+      parameters:
+        - name: year
+          in: query
+          required: true
+          schema:
+            type: integer
+            minimum: 2000
+            maximum: 2100
+      responses:
+        '200':
+          description: Overview.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Overview'
+        default:
+          $ref: '#/components/responses/Problem'
+  /health/profile:
+    put:
+      operationId: saveHealthProfile
+      summary: Save the caller's insurer and settings.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProfileInput'
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+        default:
+          $ref: '#/components/responses/Problem'
+  /health/entries:
+    post:
+      operationId: addHealthEntry
+      summary: Record a bonus programme activity by hand.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EntryInput'
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Entry'
+        default:
+          $ref: '#/components/responses/Problem'
+  /health/entries/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+    patch:
+      operationId: updateHealthEntry
+      summary: Edit an activity, or confirm / dismiss a proposal from the calendar.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EntryPatch'
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Entry'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: deleteHealthEntry
+      summary: Delete a manual activity; a calendar one is dismissed (it would be proposed again).
+      responses:
+        '204':
+          description: Deleted.
+        default:
+          $ref: '#/components/responses/Problem'
+  /health/bonus-years/{year}:
+    parameters:
+      - name: year
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 2000
+          maximum: 2100
+    put:
+      operationId: saveHealthBonusYear
+      summary: The hand-in date of a programme year and, optionally, its payout entered by hand.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BonusYearInput'
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BonusYear'
+        default:
+          $ref: '#/components/responses/Problem'
+  /health/check:
+    post:
+      operationId: checkHealth
+      summary: Queue the caller's check now (calendar proposals, to-dos, payout match).
+      responses:
+        '202':
+          description: Queued.
+        default:
+          $ref: '#/components/responses/Problem'
+components:
+  responses:
+    Problem:
+      description: Error.
+      content:
+        application/problem+json:
+          schema:
+            $ref: 'common.yaml#/components/schemas/Problem'
+  schemas:
+    Amount:
+      description: Decimal string.
+      type: string
+      pattern: '^-?[0-9]+(\.[0-9]+)?$'
+    Kind:
+      type: string
+      enum: [dentist, checkup, vaccination, screening, sports, course, other]
+    Profile:
+      type: object
+      required: [insurer_name, insurer_iban, member_no, watch_zusatz, bonus_programme, bonus_deadline_month, bonus_deadline_day, bonusheft, saved]
+      properties:
+        insurer_name:
+          type: string
+        insurer_iban:
+          type: string
+        member_no:
+          type: string
+          description: Krankenversichertennummer (A123456789) or empty; identifies the payout on a joint account.
+        watch_zusatz:
+          type: boolean
+        bonus_programme:
+          type: boolean
+        bonus_deadline_month:
+          type: integer
+        bonus_deadline_day:
+          type: integer
+        bonusheft:
+          type: boolean
+        saved:
+          type: boolean
+          description: False while the caller never saved settings (defaults shown).
+    ProfileInput:
+      type: object
+      required: [insurer_name, insurer_iban, watch_zusatz, bonus_programme, bonus_deadline_month, bonus_deadline_day, bonusheft]
+      properties:
+        insurer_name:
+          type: string
+          maxLength: 120
+        insurer_iban:
+          type: string
+          maxLength: 42
+        member_no:
+          type: string
+          maxLength: 20
+        watch_zusatz:
+          type: boolean
+        bonus_programme:
+          type: boolean
+        bonus_deadline_month:
+          type: integer
+          minimum: 1
+          maximum: 12
+        bonus_deadline_day:
+          type: integer
+          minimum: 1
+          maximum: 31
+        bonusheft:
+          type: boolean
+    Entry:
+      type: object
+      required: [id, kind, done_on, title, source, status]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        kind:
+          $ref: '#/components/schemas/Kind'
+        done_on:
+          type: string
+          format: date
+        title:
+          type: string
+        source:
+          type: string
+          enum: [manual, calendar]
+        status:
+          type: string
+          enum: [proposed, confirmed, dismissed]
+    EntryInput:
+      type: object
+      required: [kind, done_on]
+      properties:
+        kind:
+          $ref: '#/components/schemas/Kind'
+        done_on:
+          type: string
+          format: date
+        title:
+          type: string
+          maxLength: 200
+    EntryPatch:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/Kind'
+        done_on:
+          type: string
+          format: date
+        title:
+          type: string
+          maxLength: 200
+        status:
+          type: string
+          enum: [proposed, confirmed, dismissed]
+    BonusYear:
+      type: object
+      required: [year, payout_manual, payout_transaction_ids]
+      properties:
+        year:
+          type: integer
+        submitted_on:
+          type: string
+          format: date
+        payout_amount:
+          $ref: '#/components/schemas/Amount'
+        paid_on:
+          type: string
+          format: date
+        payout_transaction_ids:
+          type: array
+          items:
+            $ref: 'common.yaml#/components/schemas/Uuid'
+        payout_manual:
+          type: boolean
+    BonusYearInput:
+      type: object
+      properties:
+        submitted_on:
+          type: string
+          format: date
+          nullable: true
+        manual_payout:
+          type: boolean
+          description: When true, payout_amount and paid_on (both or neither) replace the matched payout.
+        payout_amount:
+          $ref: '#/components/schemas/Amount'
+        paid_on:
+          type: string
+          format: date
+    ZusatzMonth:
+      type: object
+      required: [period, employer, kv, base, capped, employee_rate, zusatz]
+      properties:
+        period:
+          type: string
+          format: date
+        employer:
+          type: string
+        kv:
+          $ref: '#/components/schemas/Amount'
+        base:
+          $ref: '#/components/schemas/Amount'
+        capped:
+          type: boolean
+        employee_rate:
+          $ref: '#/components/schemas/Amount'
+        zusatz:
+          $ref: '#/components/schemas/Amount'
+    Zusatz:
+      type: object
+      required: [months, skipped, average_year, average, average_known, above_average, rose, per_year_vs_average, per_year_change]
+      properties:
+        months:
+          type: array
+          items:
+            $ref: '#/components/schemas/ZusatzMonth'
+        skipped:
+          type: integer
+        current:
+          $ref: '#/components/schemas/ZusatzMonth'
+        since:
+          type: string
+          format: date
+        previous:
+          $ref: '#/components/schemas/Amount'
+        average_year:
+          type: integer
+        average:
+          $ref: '#/components/schemas/Amount'
+        average_known:
+          type: boolean
+        above_average:
+          type: boolean
+        rose:
+          type: boolean
+        per_year_vs_average:
+          $ref: '#/components/schemas/Amount'
+        per_year_change:
+          $ref: '#/components/schemas/Amount'
+        special_right_until:
+          type: string
+          format: date
+        membership_ends:
+          type: string
+          format: date
+    YearParams:
+      type: object
+      required: [year, average_zusatz, kv_bbg_month, source]
+      properties:
+        year:
+          type: integer
+        average_zusatz:
+          $ref: '#/components/schemas/Amount'
+        kv_bbg_month:
+          $ref: '#/components/schemas/Amount'
+        source:
+          type: string
+    Overview:
+      type: object
+      required: [year, profile, zusatz, entries, bonus, deadline, params]
+      properties:
+        year:
+          type: integer
+        profile:
+          $ref: '#/components/schemas/Profile'
+        zusatz:
+          $ref: '#/components/schemas/Zusatz'
+        entries:
+          type: array
+          items:
+            $ref: '#/components/schemas/Entry'
+        bonus:
+          $ref: '#/components/schemas/BonusYear'
+        deadline:
+          type: string
+          format: date
+        dentist_on:
+          type: string
+          format: date
+        params:
+          type: array
+          items:
+            $ref: '#/components/schemas/YearParams'

@@ -1,0 +1,13 @@
+/* Static layout of WorkdaySummary.tsx (moved out of inline styles). */
+.wds-error-text {
+  flex: 1;
+}
+.wds-kpis {
+  margin: var(--space-3) 0;
+}
+.wds-field {
+  margin: var(--space-2) 0;
+}
+.wp-error-text {
+  flex: 1;
+}

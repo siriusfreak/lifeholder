@@ -1,0 +1,232 @@
+syntax = "proto3";
+
+package lifeholder.forecast.v1;
+
+import "buf/validate/validate.proto";
+import "lifeholder/common/v1/money.proto";
+import "lifeholder/common/v1/scope.proto";
+
+// ForecastService is the cashflow forecast (ARCH-V2 R0.6 pilot; roadmap #15, ARCHITECTURE.md
+// §9.22), the operations of api/forecast.yaml (/api/forecast stays until the web app has run on
+// this for two weeks): the projected balance of every bank account the caller sees over the next
+// days (salaries learnt from the payroll matches, next charges of confirmed subscriptions, the
+// caller's own invoices awaiting payment, Einkommensteuer-Vorauszahlungen, running Klarna
+// instalments), low-balance warnings, the yearly payments spread into a monthly set-aside, and the
+// net-worth timeline per month since the household's history start. Computed on request in the
+// caller's scope; the household scope keeps shared accounts and shared items only.
+//
+// Amounts are Money: an account's figures in the account's currency, everything else in euros.
+// Field names are the REST API's JSON names; enum values are its strings (the short names).
+service ForecastService {
+  // The forecast for the next days.
+  rpc GetForecast(GetForecastRequest) returns (GetForecastResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Bank balances plus broker valuations at the end of every month since the history start.
+  rpc GetNetWorth(GetNetWorthRequest) returns (GetNetWorthResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Sets the caller's own low-balance threshold for an account they see (unset = the default: 0 €
+  // for checking and savings accounts, no warning for cards, wallets and BNPL).
+  rpc SetThreshold(SetThresholdRequest) returns (SetThresholdResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+}
+
+// ItemKind is what an expected money movement is.
+enum ItemKind {
+  ITEM_KIND_UNSPECIFIED = 0;
+  ITEM_KIND_SALARY = 1;
+  ITEM_KIND_SUBSCRIPTION = 2;
+  ITEM_KIND_INVOICE = 3;
+  ITEM_KIND_TAX_PREPAYMENT = 4;
+  ITEM_KIND_KLARNA = 5;
+  ITEM_KIND_RECEIVABLE = 6;
+  ITEM_KIND_BUDGET = 7;
+  ITEM_KIND_POT = 8;
+}
+
+// FeedHealth is set while an account's bank feed is stale or drifting (finance feed guard, §9.24).
+enum FeedHealth {
+  FEED_HEALTH_UNSPECIFIED = 0;
+  FEED_HEALTH_STALE = 1;
+  FEED_HEALTH_DRIFT = 2;
+}
+
+enum Cadence {
+  CADENCE_UNSPECIFIED = 0;
+  CADENCE_HALFYEARLY = 1;
+  CADENCE_YEARLY = 2;
+}
+
+message GetForecastRequest {
+  // Default all.
+  lifeholder.common.v1.ListScope scope = 1 [(buf.validate.field).enum.defined_only = true];
+  // Days ahead; default 90.
+  optional int32 days = 2 [(buf.validate.field).int32 = {
+    gte: 7
+    lte: 180
+  }];
+}
+
+message GetForecastResponse {
+  // YYYY-MM-DD.
+  string today = 1;
+  // YYYY-MM-DD.
+  string until = 2;
+  repeated AccountForecast accounts = 3;
+  // Sum of the projected accounts per day plus the items without an account; an account with
+  // feed_health set is not in it.
+  repeated Point total = 4;
+  repeated Item items = 5;
+  repeated Warning warnings = 6;
+  Yearly yearly = 7;
+  lifeholder.common.v1.Money in = 8;
+  lifeholder.common.v1.Money out = 9;
+  // The money on the accounts in total before any expected item: the sum of their bank balances
+  // (carried to today by later bookings), what the accounts list shows. total[0] is the end of
+  // today: now + due_in + due_out.
+  lifeholder.common.v1.Money now = 10;
+  // What the items dated today or overdue (expected, not booked yet) move the total by: money in,
+  // and money out (not positive).
+  lifeholder.common.v1.Money due_in = 11;
+  lifeholder.common.v1.Money due_out = 12;
+}
+
+// Point is a balance at the end of a day.
+message Point {
+  // YYYY-MM-DD.
+  string date = 1;
+  lifeholder.common.v1.Money balance = 2;
+}
+
+// Item is one expected money movement; the amount is signed (money coming in is positive).
+message Item {
+  // YYYY-MM-DD.
+  string date = 1;
+  // Where it will be booked; unset: no account known (it counts in the total only).
+  optional string account_id = 2;
+  lifeholder.common.v1.Money amount = 3;
+  ItemKind kind = 4;
+  string label = 5;
+  // The record behind it (subscription, payslip, mail_extraction, document, transaction).
+  optional string source_kind = 6;
+  optional string source_id = 7;
+  bool is_shared = 8;
+  bool is_mine = 9;
+  // The amount is a guess (variable subscription, learnt instalment, unknown amount).
+  bool estimated = 10;
+  // Only the date is known (a Vorauszahlung without an earlier payment).
+  bool amount_unknown = 11;
+  // It should have happened already; it is shown today.
+  bool overdue = 12;
+  // What it moves the euro total (GetForecastResponse.total) by from its day on; unset: the
+  // total leaves it out (the other member's private account, an account without a balance or
+  // with an unreliable feed, a currency without a fixing). A view without it (a scenario)
+  // takes exactly this out of the total.
+  lifeholder.common.v1.Money total_effect = 13;
+}
+
+// AccountForecast is one account's projected balance, in the account's currency.
+message AccountForecast {
+  string id = 1;
+  string name = 2;
+  string bank_name = 3;
+  string iban_tail = 4;
+  string kind = 5;
+  string currency = 6;
+  bool is_shared = 7;
+  bool is_mine = 8;
+  // The bank's last balance; unset: the bank reported none, no projection.
+  lifeholder.common.v1.Money balance = 9;
+  // YYYY-MM-DD.
+  optional string balance_at = 10;
+  // Set while the bank feed is stale or drifting: the balance is not projected from, points is
+  // empty and no warning is raised.
+  optional FeedHealth feed_health = 11;
+  // The warning level in effect; unset: no warning.
+  lifeholder.common.v1.Money threshold = 12;
+  // The caller set the threshold.
+  bool threshold_set = 13;
+  lifeholder.common.v1.Money end = 14;
+  lifeholder.common.v1.Money min = 15;
+  // YYYY-MM-DD.
+  string min_on = 16;
+  repeated Point points = 17;
+  // The money on the account before any expected item: the bank's balance carried to today by the
+  // bookings after it; unset when the account is not projected. points[0] is the end of today.
+  lifeholder.common.v1.Money now = 18;
+}
+
+// Warning says an account's projected balance falls below its threshold (in the account's
+// currency).
+message Warning {
+  string account_id = 1;
+  string name = 2;
+  // The first day below the threshold (YYYY-MM-DD); balance is the balance that day.
+  string date = 3;
+  lifeholder.common.v1.Money balance = 4;
+  lifeholder.common.v1.Money threshold = 5;
+  // The lowest projected balance, on min_on.
+  lifeholder.common.v1.Money min = 6;
+  string min_on = 7;
+}
+
+// YearlyPayment is a yearly or half-yearly subscription spread over the months.
+message YearlyPayment {
+  string subscription_id = 1;
+  string name = 2;
+  string category = 3;
+  Cadence cadence = 4;
+  optional string account_id = 5;
+  bool is_shared = 6;
+  bool is_mine = 7;
+  lifeholder.common.v1.Money amount = 8;
+  lifeholder.common.v1.Money per_year = 9;
+  // per_year / 12: what to put aside every month.
+  lifeholder.common.v1.Money monthly = 10;
+  // YYYY-MM-DD.
+  optional string next_charge = 11;
+  // Whole months until the next charge, at least 1.
+  int32 months_left = 12;
+  // amount / months_left: what it takes per month to have the next charge ready.
+  lifeholder.common.v1.Money needed = 13;
+}
+
+// Yearly is the set-aside plan.
+message Yearly {
+  repeated YearlyPayment items = 1;
+  lifeholder.common.v1.Money monthly = 2;
+  lifeholder.common.v1.Money needed = 3;
+}
+
+message GetNetWorthRequest {
+  // Default all.
+  lifeholder.common.v1.ListScope scope = 1 [(buf.validate.field).enum.defined_only = true];
+}
+
+message GetNetWorthResponse {
+  repeated NetWorthPoint points = 1;
+  int32 bank_accounts = 2;
+  int32 broker_accounts = 3;
+  // Broker cash or some prices were estimated.
+  bool estimated = 4;
+}
+
+// NetWorthPoint is the household's wealth at the end of a month (the last one: today), in euros.
+message NetWorthPoint {
+  // YYYY-MM-DD.
+  string date = 1;
+  lifeholder.common.v1.Money bank = 2;
+  lifeholder.common.v1.Money broker = 3;
+  lifeholder.common.v1.Money total = 4;
+}
+
+message SetThresholdRequest {
+  string account_id = 1 [(buf.validate.field).string.uuid = true];
+  // The caller's warning level in the account's currency, as the forecast shows the account's
+  // figures (the amount is stored; the currency is the account's); unset goes back to the default.
+  lifeholder.common.v1.Money low_balance = 2;
+}
+
+message SetThresholdResponse {}

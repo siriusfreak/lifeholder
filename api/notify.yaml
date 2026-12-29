@@ -1,0 +1,484 @@
+openapi: 3.0.3
+info:
+  title: lifeholder notify
+  version: 0.1.0
+  description: |
+    Reminders that reach the phone, mounted under /api/notify: push channels (ntfy, generic webhook),
+    what to push, a test send and calendar feed links. Everything here is the caller's own and private.
+    Channel targets (topic, access token, webhook URL and secret) are write-only: they are sealed on the
+    server and never returned. The calendar feed itself is served outside /api at GET /ics/{token}.ics
+    (no session; the token is shown once, when the feed is created).
+servers:
+  - url: /api
+paths:
+  /notify/settings:
+    get:
+      operationId: getNotifySettings
+      summary: The caller's preferences, channels, feeds and latest deliveries.
+      responses:
+        '200':
+          description: Settings.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotifySettings'
+        default:
+          $ref: '#/components/responses/Problem'
+  /notify/prefs:
+    put:
+      operationId: saveNotifyPrefs
+      summary: What to push (new to-dos and alerts, due reminders, the Monday digest).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NotifyPrefs'
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotifyPrefs'
+        default:
+          $ref: '#/components/responses/Problem'
+  /notify/channels:
+    post:
+      operationId: createNotifyChannel
+      summary: Add a push channel. Webhook hosts and ntfy servers other than ntfy.sh must be allowed by the server.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewNotifyChannel'
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotifyChannel'
+        default:
+          $ref: '#/components/responses/Problem'
+  /notify/channels/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+    put:
+      operationId: updateNotifyChannel
+      summary: Rename, switch, set the detail and quiet hours of a channel (the target is not editable).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NotifyChannelPatch'
+      responses:
+        '200':
+          description: Updated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotifyChannel'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: deleteNotifyChannel
+      summary: Remove a channel.
+      responses:
+        '204':
+          description: Deleted.
+        default:
+          $ref: '#/components/responses/Problem'
+  /notify/channels/{id}/test:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+    post:
+      operationId: testNotifyChannel
+      summary: Send a test message now (quiet hours do not apply).
+      responses:
+        '200':
+          description: The outcome.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotifyTestResult'
+        default:
+          $ref: '#/components/responses/Problem'
+  /notify/feeds:
+    post:
+      operationId: createNotifyFeed
+      summary: Create a calendar feed link; the URL (with its token) is returned only now.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewNotifyFeed'
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatedNotifyFeed'
+        default:
+          $ref: '#/components/responses/Problem'
+  /notify/feeds/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+    delete:
+      operationId: revokeNotifyFeed
+      summary: Revoke a calendar feed link; it answers 404 from then on.
+      responses:
+        '204':
+          description: Revoked.
+        default:
+          $ref: '#/components/responses/Problem'
+  /notify/mutes/{topic}:
+    parameters:
+      - name: topic
+        in: path
+        required: true
+        description: What the pushes are about — an event kind, or task.<producer> for a to-do another module made.
+        schema:
+          type: string
+          pattern: '^[a-z0-9_.]{1,80}$'
+    put:
+      operationId: setNotifyMute
+      summary: Mute a kind of push (the to-dos themselves stay), or decline the suggestion to mute it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NotifyMuteChange'
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotifyMute'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: clearNotifyMute
+      summary: Forget the decision about a kind (unmute it; a declined suggestion may come back).
+      responses:
+        '204':
+          description: Cleared.
+        default:
+          $ref: '#/components/responses/Problem'
+components:
+  responses:
+    Problem:
+      description: Error.
+      content:
+        application/problem+json:
+          schema:
+            $ref: 'common.yaml#/components/schemas/Problem'
+  schemas:
+    ChannelKind:
+      type: string
+      enum: [ntfy, webhook]
+    Detail:
+      description: full = title, due day and link; minimal = «a reminder in Lifeholder» and the link only.
+      type: string
+      enum: [full, minimal]
+    FeedKind:
+      description: mine = every deadline I see; household = shared deadlines only (safe for a shared calendar).
+      type: string
+      enum: [mine, household]
+    NotifyPrefs:
+      type: object
+      required: [events, due, lead_days, digest]
+      properties:
+        events:
+          description: Push new to-dos and alerts (tax deadlines, bank consent, subscription notices).
+          type: boolean
+        due:
+          description: Push «due in N days» and «due today».
+          type: boolean
+        lead_days:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 30
+        digest:
+          description: The Monday 07:00 digest.
+          type: boolean
+    NotifyChannel:
+      type: object
+      required: [id, kind, label, target_hint, enabled, detail, created_at]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        kind:
+          $ref: '#/components/schemas/ChannelKind'
+        label:
+          type: string
+        target_hint:
+          description: The harmless part of the target (server host and the topic's last characters, or the webhook host).
+          type: string
+        enabled:
+          type: boolean
+        detail:
+          $ref: '#/components/schemas/Detail'
+        quiet_start:
+          description: Quiet hours start, minutes after local midnight.
+          type: integer
+          format: int32
+          nullable: true
+        quiet_end:
+          type: integer
+          format: int32
+          nullable: true
+        last_sent_at:
+          type: string
+          format: date-time
+          nullable: true
+        last_error:
+          description: Stable code of the last failed send (timeout, http_401, host_not_allowed, ...).
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+    NewNotifyChannel:
+      type: object
+      required: [kind, label]
+      properties:
+        kind:
+          $ref: '#/components/schemas/ChannelKind'
+        label:
+          type: string
+          minLength: 1
+          maxLength: 80
+        detail:
+          $ref: '#/components/schemas/Detail'
+        quiet_start:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 1439
+          nullable: true
+        quiet_end:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 1439
+          nullable: true
+        ntfy_server:
+          description: ntfy server origin; default https://ntfy.sh.
+          type: string
+          maxLength: 300
+        ntfy_topic:
+          type: string
+          maxLength: 64
+        ntfy_token:
+          description: Optional ntfy access token (write-only).
+          type: string
+          maxLength: 200
+        webhook_url:
+          type: string
+          maxLength: 500
+        webhook_secret:
+          description: Optional HMAC secret; requests then carry X-Lifeholder-Signature (write-only).
+          type: string
+          maxLength: 200
+    NotifyChannelPatch:
+      type: object
+      required: [label, enabled, detail]
+      properties:
+        label:
+          type: string
+          minLength: 1
+          maxLength: 80
+        enabled:
+          type: boolean
+        detail:
+          $ref: '#/components/schemas/Detail'
+        quiet_start:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 1439
+          nullable: true
+        quiet_end:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 1439
+          nullable: true
+    NotifyTestResult:
+      type: object
+      required: [sent]
+      properties:
+        sent:
+          type: boolean
+        code:
+          type: string
+          nullable: true
+    NotifyFeed:
+      type: object
+      required: [id, feed, token_hint, created_at]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        feed:
+          $ref: '#/components/schemas/FeedKind'
+        token_hint:
+          description: The token's last four characters.
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        last_used_at:
+          type: string
+          format: date-time
+          nullable: true
+    NewNotifyFeed:
+      type: object
+      required: [feed]
+      properties:
+        feed:
+          $ref: '#/components/schemas/FeedKind'
+    CreatedNotifyFeed:
+      type: object
+      required: [feed, url]
+      properties:
+        feed:
+          $ref: '#/components/schemas/NotifyFeed'
+        url:
+          description: The feed URL with its token; shown only once.
+          type: string
+    NotifyDelivery:
+      type: object
+      required: [id, channel_id, reason, status, send_after, created_at]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        channel_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        reason:
+          type: string
+          enum: [event, due, due_today, digest, test]
+        event_kind:
+          type: string
+          nullable: true
+        due_on:
+          type: string
+          format: date
+          nullable: true
+        status:
+          type: string
+          enum: [pending, sent, skipped, failed]
+        status_code:
+          type: string
+          nullable: true
+          description: Why it was skipped or failed (merged = folded into a push about the same cause, muted).
+        topic:
+          type: string
+          nullable: true
+          description: What an event push is about (the kind a mute applies to).
+        merged_into:
+          nullable: true
+          description: The push this one was folded into.
+          allOf:
+            - $ref: 'common.yaml#/components/schemas/Uuid'
+        send_after:
+          type: string
+          format: date-time
+        sent_at:
+          type: string
+          format: date-time
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+    NotifySettings:
+      type: object
+      required: [prefs, channels, feeds, deliveries, allowed_hosts, ntfy_default_server, mutes, mute_suggestions]
+      properties:
+        mutes:
+          type: array
+          items:
+            $ref: '#/components/schemas/NotifyMute'
+        mute_suggestions:
+          description: Kinds whose last to-dos the caller dismissed every time (none done), not decided yet.
+          type: array
+          items:
+            $ref: '#/components/schemas/NotifyMuteSuggestion'
+        prefs:
+          $ref: '#/components/schemas/NotifyPrefs'
+        channels:
+          type: array
+          items:
+            $ref: '#/components/schemas/NotifyChannel'
+        feeds:
+          type: array
+          items:
+            $ref: '#/components/schemas/NotifyFeed'
+        deliveries:
+          type: array
+          items:
+            $ref: '#/components/schemas/NotifyDelivery'
+        allowed_hosts:
+          description: Hosts webhooks and self-hosted ntfy servers may use (NOTIFY_ALLOWED_HOSTS).
+          type: array
+          items:
+            type: string
+        ntfy_default_server:
+          type: string
+    NotifyMuteState:
+      type: string
+      enum: [muted, declined]
+    NotifyMuteChange:
+      type: object
+      required: [state]
+      additionalProperties: false
+      properties:
+        state:
+          $ref: '#/components/schemas/NotifyMuteState'
+    NotifyMute:
+      type: object
+      required: [topic, state, updated_at]
+      properties:
+        topic:
+          type: string
+        state:
+          $ref: '#/components/schemas/NotifyMuteState'
+        example:
+          description: The latest announced to-do or record of this kind, as the caller sees it now.
+          type: string
+          nullable: true
+        updated_at:
+          type: string
+          format: date-time
+    NotifyMuteSuggestion:
+      type: object
+      required: [topic, dismissed]
+      properties:
+        topic:
+          type: string
+        dismissed:
+          description: How many to-dos of this kind were dismissed in the last 90 days.
+          type: integer
+          format: int32
+        example:
+          type: string
+          nullable: true

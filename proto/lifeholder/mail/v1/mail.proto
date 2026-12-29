@@ -1,0 +1,432 @@
+syntax = "proto3";
+
+package lifeholder.mail.v1;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+import "lifeholder/common/v1/money.proto";
+import "lifeholder/common/v1/page.proto";
+import "lifeholder/common/v1/rules.proto";
+import "lifeholder/common/v1/scope.proto";
+
+// MailService is «Входящие → Почта» (ARCHITECTURE.md §9.6, §9.11, Этап 6) and the Google
+// connection card: the caller's synced Gmail messages, their classification, and the receipts,
+// orders, offers and invoices extracted from them. Mail is strictly the caller's own: an email,
+// its text, attachments, Gmail actions, month counts and tab counters are never shown or counted
+// for the spouse, by any request. An extraction is private to the mailbox owner until the owner
+// shares it; a shared one reaches the spouse without its source email. Gmail changes (lh/* labels,
+// archive) are recorded as proposed actions and executed by the actions job (§9.3); only the
+// owner's own click in the app approves one. The 14 operations of api/mail.yaml that answer data;
+// the consent start (GET /api/google/connect, a top-level navigation to Google) and the OAuth
+// callback (GET /api/google/callback) stay plain HTTP (ARCH-V2 §2.5). /api/mail and /api/google
+// stay until the web app has moved over (ARCH-V2 §7.2). Field names are the REST API's JSON names,
+// enum values its strings (a Gmail action's kind stays REST's dotted string); an extraction's
+// total is Money with REST's currency beside it. Mail text is untrusted content.
+service MailService {
+  // The caller's Google connection (never the token).
+  rpc GetGoogleAccount(GetGoogleAccountRequest) returns (GetGoogleAccountResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Unlinks the account, revokes the grant and purges its mail (extracted entities stay).
+  rpc DisconnectGoogle(DisconnectGoogleRequest) returns (DisconnectGoogleResponse);
+  // Queues a Gmail sync of the caller's account now.
+  rpc SyncGoogle(SyncGoogleRequest) returns (SyncGoogleResponse);
+  // Counters for the inbox tabs: the caller's own triage, and the extractions the caller sees.
+  rpc GetMailSummary(GetMailSummaryRequest) returns (GetMailSummaryResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // The caller's own emails, newest first. triage = classified, not done, not personal mail.
+  rpc ListEmails(ListEmailsRequest) returns (ListEmailsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Months that have the caller's own emails in this view, with counts, newest first (at most
+  // 600).
+  rpc ListEmailMonths(ListEmailMonthsRequest) returns (ListEmailMonthsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // One of the caller's emails with text, attachments, extractions and Gmail actions.
+  rpc GetEmail(GetEmailRequest) returns (GetEmailResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Marks an email handled («Готово») or puts it back into triage. Gmail is not changed.
+  rpc SetEmailDone(SetEmailDoneRequest) returns (SetEmailDoneResponse);
+  // Proposes a Gmail change (lh/* label or archive); approve=true when the owner clicked it.
+  rpc RequestEmailAction(RequestEmailActionRequest) returns (RequestEmailActionResponse);
+  // Undoes an executed Gmail change (runs as a job).
+  rpc RevertEmailAction(RevertEmailActionRequest) returns (RevertEmailActionResponse);
+  // Receipts, orders, offers and invoices visible to the caller (own and shared), newest first.
+  rpc ListExtractions(ListExtractionsRequest) returns (ListExtractionsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Months with extractions visible to the caller (same kind and scope as the list), with counts,
+  // newest first (at most 600).
+  rpc ListExtractionMonths(ListExtractionMonthsRequest) returns (ListExtractionMonthsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // One extraction; source is present only for the mailbox owner.
+  rpc GetExtraction(GetExtractionRequest) returns (GetExtractionResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Shares an extraction with the household or makes it private again (owner only).
+  rpc UpdateExtraction(UpdateExtractionRequest) returns (UpdateExtractionResponse);
+  // Whether one of the caller's emails has an HTML part, and how many images from the web it
+  // refers to. The sanitised HTML itself is a page for a sandboxed frame
+  // (GET /api/mail/emails/{id}/html, ?images=1 keeps those images), never part of an answer here.
+  rpc GetEmailHtml(GetEmailHtmlRequest) returns (GetEmailHtmlResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+enum Capability {
+  CAPABILITY_UNSPECIFIED = 0;
+  CAPABILITY_GMAIL = 1;
+  CAPABILITY_DRIVE = 2;
+  CAPABILITY_CALENDAR = 3;
+}
+
+enum AccountStatus {
+  ACCOUNT_STATUS_UNSPECIFIED = 0;
+  ACCOUNT_STATUS_ACTIVE = 1;
+  ACCOUNT_STATUS_NEEDS_REAUTH = 2;
+}
+
+enum BackfillStatus {
+  BACKFILL_STATUS_UNSPECIFIED = 0;
+  BACKFILL_STATUS_PENDING = 1;
+  BACKFILL_STATUS_RUNNING = 2;
+  BACKFILL_STATUS_DONE = 3;
+}
+
+enum EmailView {
+  EMAIL_VIEW_UNSPECIFIED = 0;
+  EMAIL_VIEW_TRIAGE = 1;
+  EMAIL_VIEW_ALL = 2;
+}
+
+enum EmailKind {
+  EMAIL_KIND_UNSPECIFIED = 0;
+  EMAIL_KIND_RECEIPT = 1;
+  EMAIL_KIND_ORDER = 2;
+  EMAIL_KIND_SHIPPING = 3;
+  EMAIL_KIND_OFFER = 4;
+  EMAIL_KIND_DISCOUNT = 5;
+  EMAIL_KIND_INVOICE = 6;
+  EMAIL_KIND_NEWSLETTER = 7;
+  EMAIL_KIND_PERSONAL = 8;
+  EMAIL_KIND_BANK = 9;
+  EMAIL_KIND_PAYSLIP_NOTICE = 10;
+  EMAIL_KIND_OTHER = 11;
+}
+
+enum ClassifiedBy {
+  CLASSIFIED_BY_UNSPECIFIED = 0;
+  CLASSIFIED_BY_RULE = 1;
+  CLASSIFIED_BY_LLM = 2;
+}
+
+enum ExtractionKind {
+  EXTRACTION_KIND_UNSPECIFIED = 0;
+  EXTRACTION_KIND_RECEIPT = 1;
+  EXTRACTION_KIND_ORDER = 2;
+  EXTRACTION_KIND_OFFER = 3;
+  EXTRACTION_KIND_INVOICE = 4;
+}
+
+enum ActionStatus {
+  ACTION_STATUS_UNSPECIFIED = 0;
+  ACTION_STATUS_PROPOSED = 1;
+  ACTION_STATUS_APPROVED = 2;
+  ACTION_STATUS_REJECTED = 3;
+  ACTION_STATUS_EXECUTED = 4;
+  ACTION_STATUS_REVERTED = 5;
+  ACTION_STATUS_FAILED = 6;
+}
+
+message GoogleAccount {
+  // The server has a Google OAuth client; false = linking is unavailable.
+  bool configured = 1;
+  bool linked = 2;
+  optional string email = 3;
+  optional AccountStatus status = 4;
+  repeated Capability capabilities = 5;
+  optional BackfillStatus backfill_status = 6;
+  optional int32 backfill_count = 7;
+  google.protobuf.Timestamp last_sync_at = 8;
+  // Content-free reason of the last failed sync.
+  optional string last_error = 9;
+}
+
+message MailSummary {
+  int32 triage = 1;
+  int32 receipts = 2;
+  int32 orders = 3;
+  // Offers not expired yet.
+  int32 offers = 4;
+  int32 invoices = 5;
+}
+
+message Item {
+  // Untrusted mail content.
+  string desc = 1;
+  optional double qty = 2;
+  // Decimal string.
+  optional string amount = 3;
+}
+
+message SourceDocument {
+  string id = 1;
+  string filename = 2;
+}
+
+// EmailSource is the source email, shown to the mailbox owner only.
+message EmailSource {
+  string email_id = 1;
+  string subject = 2;
+  string from = 3;
+  google.protobuf.Timestamp received_at = 4;
+  // Documents made from the email's attachments (PDF receipts, invoices), oldest part first.
+  repeated SourceDocument documents = 5;
+}
+
+message Extraction {
+  string id = 1;
+  ExtractionKind kind = 2;
+  string merchant = 3;
+  // Unset when unknown.
+  lifeholder.common.v1.Money total = 4;
+  optional string currency = 5;
+  optional string occurred_on = 6;
+  string order_ref = 7;
+  repeated Item items = 8;
+  string discount_code = 9;
+  string discount_text = 10;
+  optional string valid_until = 11;
+  lifeholder.common.v1.Visibility visibility = 12;
+  bool is_mine = 13;
+  // Display name of the mailbox owner ("from mail of <owner>").
+  string owner_name = 14;
+  // Set for the mailbox owner only.
+  EmailSource source = 15;
+  optional string llm_model = 16;
+  google.protobuf.Timestamp created_at = 17;
+}
+
+message Attachment {
+  string id = 1;
+  string filename = 2;
+  string mime_type = 3;
+  int32 size_bytes = 4;
+  optional string document_id = 5;
+}
+
+message MailAction {
+  string id = 1;
+  // gmail.label or gmail.archive.
+  string kind = 2;
+  ActionStatus status = 3;
+  repeated string add = 4;
+  repeated string remove = 5;
+  google.protobuf.Timestamp created_at = 6;
+}
+
+message EmailSummary {
+  string id = 1;
+  string account_email = 2;
+  // Opens the message in Gmail.
+  string gmail_url = 3;
+  string from_name = 4;
+  string from_addr = 5;
+  string subject = 6;
+  string snippet = 7;
+  google.protobuf.Timestamp received_at = 8;
+  optional EmailKind kind = 9;
+  optional ClassifiedBy classified_by = 10;
+  // Gmail label ids (INBOX, CATEGORY_*, Label_*).
+  repeated string labels = 11;
+  bool in_inbox = 12;
+  bool done = 13;
+  repeated Extraction extractions = 14;
+}
+
+message EmailDetail {
+  string id = 1;
+  string account_email = 2;
+  string gmail_url = 3;
+  string from_name = 4;
+  string from_addr = 5;
+  string subject = 6;
+  string snippet = 7;
+  google.protobuf.Timestamp received_at = 8;
+  optional EmailKind kind = 9;
+  optional ClassifiedBy classified_by = 10;
+  repeated string labels = 11;
+  bool in_inbox = 12;
+  bool done = 13;
+  repeated Extraction extractions = 14;
+  // Quote-stripped text (HTML converted); untrusted content.
+  string body_text = 15;
+  string to = 16;
+  optional string llm_model = 17;
+  repeated Attachment attachments = 18;
+  repeated MailAction actions = 19;
+}
+
+message MonthCount {
+  // YYYY-MM in the household's zone; for extractions the document's date, else the mail's.
+  string month = 1;
+  int32 count = 2;
+}
+
+message GetGoogleAccountRequest {}
+
+message GetGoogleAccountResponse {
+  GoogleAccount account = 1;
+}
+
+message DisconnectGoogleRequest {}
+
+message DisconnectGoogleResponse {}
+
+message SyncGoogleRequest {}
+
+message SyncGoogleResponse {}
+
+message GetMailSummaryRequest {}
+
+message GetMailSummaryResponse {
+  MailSummary summary = 1;
+}
+
+message ListEmailsRequest {
+  // Unset is triage.
+  EmailView view = 1 [(buf.validate.field).enum.defined_only = true];
+  // Only rows of days before this one (exclusive), in the household's zone: the month jumper
+  // passes the first day of the next month. Combines with page_token.
+  string before = 2 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  int32 page_size = 3 [(buf.validate.field).int32.(lifeholder.common.v1.page_size) = true];
+  string page_token = 4 [(buf.validate.field).string.(lifeholder.common.v1.page_token) = true];
+}
+
+message ListEmailsResponse {
+  repeated EmailSummary items = 1;
+  lifeholder.common.v1.PageInfo page = 2;
+}
+
+message ListEmailMonthsRequest {
+  EmailView view = 1 [(buf.validate.field).enum.defined_only = true];
+}
+
+message ListEmailMonthsResponse {
+  repeated MonthCount items = 1;
+}
+
+message GetEmailRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message GetEmailResponse {
+  EmailDetail email = 1;
+}
+
+message SetEmailDoneRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  bool done = 2;
+}
+
+message SetEmailDoneResponse {
+  EmailDetail email = 1;
+}
+
+message RequestEmailActionRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  // gmail.label or gmail.archive.
+  string kind = 2 [(buf.validate.field).string = {
+    in: [
+      "gmail.label",
+      "gmail.archive"
+    ]
+  }];
+  repeated string add = 3 [(buf.validate.field).repeated = {
+    max_items: 5
+    items: {
+      string: {pattern: "^lh/[a-z0-9][a-z0-9_/-]{0,48}$"}
+    }
+  }];
+  repeated string remove = 4 [(buf.validate.field).repeated = {
+    max_items: 5
+    items: {
+      string: {pattern: "^lh/[a-z0-9][a-z0-9_/-]{0,48}$"}
+    }
+  }];
+  // The owner clicked it in the app (an in-app approval); false records a proposal.
+  bool approve = 5;
+}
+
+message RequestEmailActionResponse {
+  MailAction action = 1;
+}
+
+message RevertEmailActionRequest {
+  // The action's id.
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message RevertEmailActionResponse {}
+
+message ListExtractionsRequest {
+  ExtractionKind kind = 1 [(buf.validate.field).enum.defined_only = true];
+  // Unset is all.
+  lifeholder.common.v1.ListScope scope = 2 [(buf.validate.field).enum.defined_only = true];
+  // As ListEmailsRequest.before.
+  string before = 3 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  int32 page_size = 4 [(buf.validate.field).int32.(lifeholder.common.v1.page_size) = true];
+  string page_token = 5 [(buf.validate.field).string.(lifeholder.common.v1.page_token) = true];
+}
+
+message ListExtractionsResponse {
+  repeated Extraction items = 1;
+  lifeholder.common.v1.PageInfo page = 2;
+}
+
+message ListExtractionMonthsRequest {
+  ExtractionKind kind = 1 [(buf.validate.field).enum.defined_only = true];
+  lifeholder.common.v1.ListScope scope = 2 [(buf.validate.field).enum.defined_only = true];
+}
+
+message ListExtractionMonthsResponse {
+  repeated MonthCount items = 1;
+}
+
+message GetExtractionRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message GetExtractionResponse {
+  Extraction extraction = 1;
+}
+
+message UpdateExtractionRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  lifeholder.common.v1.Visibility visibility = 2 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).enum.defined_only = true
+  ];
+}
+
+message UpdateExtractionResponse {
+  Extraction extraction = 1;
+}
+
+message GetEmailHtmlRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message GetEmailHtmlResponse {
+  // False: show body_text.
+  bool has_html = 1;
+  // Images from the web the HTML refers to, left out of the frame until asked for.
+  int32 remote_images = 2;
+  // A guess of the page's height in pixels at a mail's usual width (600 px), for the frame, which
+  // cannot measure it.
+  int32 height = 3;
+}

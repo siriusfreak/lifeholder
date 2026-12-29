@@ -1,0 +1,25 @@
+# Interactive Brokers (roadmap X5): the client of IBKR's Flex Web Service and the reader of the
+# Activity Flex XML it answers, contributed to invest's extension point for brokers
+# (invest.BrokerSource). invest keeps the Flex connections (the sealed tokens and query ids,
+# ibkr_connections stays a core table: ADR 0003 §2), the daily sync job and its time
+# (INVEST_IBKR_SYNC_TIME), the ranges it asks for, the merging of a response's statements, the
+# reconciliation with IBKR's open positions and every route and RPC. INVEST_IBKR_FLEX_URL, the
+# invest module's name before wave 6 of R2, keeps working as an alias.
+id: ibkr
+kind: plugin
+version: 1.1.0
+sdk: ">=0.1 <0.2"
+title: {en: Interactive Brokers (Flex statements), de: Interactive Brokers (Flex-Kontoauszüge), ru: Interactive Brokers (выписки Flex)}
+licence: MIT
+requires: [{unit: invest}]
+provides: [invest.BrokerSource]
+capabilities: [vocabulary]
+vocabulary:
+  broker_accounts.broker: [ibkr]
+  broker_imports.source: [ibkr_flex]
+  broker_events.source: [ibkr_flex]
+  instrument_prices.source: [ibkr_flex]
+config:
+  - {key: IBKR_FLEX_URL, type: url, default: "https://ndcdyn.interactivebrokers.com/AccountManagement/FlexWebService",
+     aliases: [INVEST_IBKR_FLEX_URL], doc: "The Flex Web Service's address (a test override); an https URL on a host of the egress"}
+egress: ["*.interactivebrokers.com"]

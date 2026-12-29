@@ -1,0 +1,262 @@
+/* «Комиссии» (§9.46). Tokens only; every row wraps at phone width (390px). */
+.fee-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.fee-lead {
+  margin: 0;
+}
+.fee-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.fee-toolbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.fee-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+}
+.fee-kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.fee-big {
+  font-size: 22px;
+  font-weight: 600;
+}
+.fee-red {
+  color: var(--red-text);
+}
+.fee-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.fee-self-start {
+  align-self: flex-start;
+}
+.fee-tax {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.fee-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 12px;
+}
+
+.fee-hints,
+.fee-bars,
+.fee-accs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.fee-hint {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 0;
+  border-top: 1px solid var(--border);
+}
+.fee-hint:first-child {
+  border-top: 0;
+}
+.fee-hint-text {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.fee-hint-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.fee-hidden {
+  opacity: 0.7;
+}
+
+.fee-bar-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 8px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.fee-bar-row:hover,
+.fee-bar-row[aria-pressed="true"] {
+  border-color: var(--border);
+  background: var(--seg-bg);
+}
+.fee-bar-label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.fee-bar {
+  grid-column: 1 / -1;
+  display: block;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--seg-bg);
+  overflow: hidden;
+}
+.fee-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+.fee-acc {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 8px;
+}
+.fee-acc-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.fee-acc-kinds {
+  grid-column: 1 / -1;
+}
+
+.fee-items-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.fee-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.fee-table th,
+.fee-table td {
+  padding: 8px 6px;
+  border-top: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.fee-table th {
+  border-top: 0;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-2);
+}
+.fee-table .num {
+  text-align: right;
+}
+.fee-table th:nth-child(1) {
+  width: 90px;
+}
+.fee-table th:nth-child(4) {
+  width: 100px;
+}
+.fee-table th:nth-child(5) {
+  width: 120px;
+}
+.fee-tr .chip {
+  margin-left: 6px;
+}
+.fee-who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.fee-amount {
+  font-weight: 600;
+}
+.fee-dismissed {
+  opacity: 0.55;
+}
+.fee-dismissed .fee-amount {
+  text-decoration: line-through;
+}
+/* Phone: each fee becomes a two-column card — date and amount, kind and action, who below — with
+   every cell in a named area, so date, kind and amount line up from row to row. */
+@media (max-width: 640px) {
+  .fee-table thead {
+    display: none;
+  }
+  .fee-table,
+  .fee-table tbody {
+    display: block;
+  }
+  .fee-table tr.fee-tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "date amount"
+      "kind action"
+      "who who";
+    gap: 4px 8px;
+    align-items: center;
+    padding: 8px 0;
+    border-top: 1px solid var(--border);
+  }
+  .fee-table tr.fee-tr > td {
+    padding: 0;
+    border-top: 0;
+    text-align: left;
+  }
+  .fee-table tr.fee-tr > td:nth-child(1) {
+    grid-area: date;
+  }
+  .fee-table tr.fee-tr > td:nth-child(2) {
+    grid-area: kind;
+  }
+  .fee-table tr.fee-tr > td:nth-child(3) {
+    grid-area: who;
+  }
+  .fee-table tr.fee-tr > td:nth-child(4) {
+    grid-area: amount;
+    justify-self: end;
+  }
+  .fee-table tr.fee-tr > td:nth-child(5) {
+    grid-area: action;
+    justify-self: end;
+  }
+}
+.fee-grow {
+  flex: 1;
+}
+.fee-filter {
+  gap: 6px;
+}

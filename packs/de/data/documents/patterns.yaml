@@ -1,0 +1,52 @@
+# The German pack's document patterns (internal/documents): the payment wordings of receipts and invoices
+# (payments.go) and the SQL preselections of the registers that read German letters (Postgres regular expressions,
+# matched case-insensitively). Keys and the groups each reader reads: docPatterns in references.go.
+catalog: documents.patterns
+schema: 1
+version: 2026-12-26
+entries:
+  # Invoice and order numbers: one purchase.
+  - key: payment.ref
+    pattern: '(?i)\b(?:rechnungs?[-\s]?(?:nr|nummer|no)|rechnung\s+nr|bestell[-\s]?(?:nr|nummer)|auftrags?[-\s]?(?:nr|nummer)|beleg[-\s]?(?:nr|nummer)|order\s+(?:no|number|id)|invoice\s+(?:no|number)|invoice|reference|referenz|verwendungszweck)\b\.?\s*[:#]?\s*([A-Z0-9][A-Z0-9/\-]{3,30})'
+  # Customer and contract numbers: the issuer's customer, the same on every bill.
+  - key: payment.account_ref
+    pattern: '(?i)\b(?:kunden[-\s]?(?:nr|nummer|konto)|vertrags?[-\s]?(?:nr|nummer|konto)|mitglieds?[-\s]?(?:nr|nummer)|versicherungs?[-\s]?(?:nr|nummer|schein[-\s]?nr)|customer\s+(?:no|number|id)|account\s+(?:no|number))\b\.?\s*[:#]?\s*([A-Z0-9][A-Z0-9/\-]{3,30})'
+  - key: payment.card_last4
+    pattern: '(?i)(?:(?:karte|card|kreditkarte)\s+(?:endet\s+(?:auf|mit)|ending(?:\s+in|\s+with)?)\s*[:#]?\s*|(?:visa|mastercard|amex|american\s+express|maestro|girocard)\s*(?:[•*x·.]\s*){2,}|(?:[x*•]{4}[\s-]?){2,3})(\d{4})\b'
+  # «paid on/with/by …» counts only when not «must be / to be paid by» (not_paid_before); «Rückgeld» is a payment.
+  - key: payment.paid
+    pattern: '(?i)\b(?:bereits\s+(?:bezahlt|beglichen)|bezahlt\s+am|betrag\s+(?:dankend\s+)?erhalten|zahlung\s+(?:erhalten|eingegangen)|payment\s+received|amount\s+paid|paid\s+(?:on|with|via)|paid\s+by\s+(?:card|credit|debit|paypal|apple|google|klarna|visa|mastercard|amex|sepa|direct)|rückgeld|rueckgeld)\b'
+  - key: payment.not_paid_before
+    pattern: '(?i)\b(?:nicht|noch\s+nicht|not|unpaid|offen|be|bitte|please)\s*$'
+  - key: payment.hint.paypal
+    pattern: '(?i)\bpaypal\b'
+  - key: payment.hint.klarna
+    pattern: '(?i)\bklarna\b'
+  - key: payment.hint.direct_debit
+    pattern: '(?i)\b(?:sepa[- ]?lastschrift|lastschrift(?:verfahren|einzug)?|per\s+lastschrift|wird\s+(?:von\s+ihrem\s+konto\s+)?abgebucht|direct\s+debit)\b'
+  - key: payment.hint.card
+    pattern: '(?i)\b(?:kreditkarte|ec[- ]?karte|girocard|visa|mastercard|maestro|american\s+express|amex|kartenzahlung)\b'
+  - key: payment.hint.transfer
+    pattern: '(?i)\b(?:bitte\s+überweisen|bitte\s+ueberweisen|per\s+überweisung|zahlbar\s+(?:bis|innerhalb)|bankverbindung)\b'
+  - key: payment.hint.cash
+    pattern: '(?i)\b(?:barzahlung|bar\s+bezahlt|in\s+bar|bar\s+erhalten|bar\s+gegeben|rückgeld|rueckgeld)\b'
+  # A title that reads like a Bescheid (a to-do may follow, internal/documents/deadlines.go).
+  - key: deadlines.sql_title
+    pattern: 'bescheid'
+  # A transcription with a Rechtsbehelfsbelehrung or a Vorauszahlung.
+  - key: deadlines.sql_text
+    pattern: 'rechtsbehelfsbelehrung|vorauszahlung'
+  # Identity documents, residence titles, the eAT PIN letter (internal/documents/identity.go, the permits module).
+  - key: identity.sql_text
+    pattern: '(art des titels|type of permit|aufenthaltstitel|date of expiry|reisepass|passport|паспорт|ablaufdatum|f(ü|ue)hrerschein|driving licen|online-ausweisfunktion|pin-brief|fiktionsbescheinigung|erlaubten aufenthalt)'
+  - key: identity.sql_title
+    pattern: '(aufenthalt|pass|паспорт|ausweis|f(ü|ue)hrerschein|gesundheitskarte)'
+  # Reminders, Mahnungen, Inkasso, court dunning (internal/documents/dunning.go).
+  - key: dunning.sql_words
+    pattern: '(mahnung|zahlungserinnerung|zahlungsaufforderung|inkasso|forderungsmanagement|mahnbescheid|vollstreckungsbescheid|payment reminder|overdue|hauptforderung|offene forderung|zahlungsverzug|mahngeb)'
+  # Neben-, Betriebs- and Heizkostenabrechnungen (internal/documents/nebenkosten.go, the tax module's §35a pass).
+  - key: statements.sql_words
+    pattern: '(neben|betriebs|heiz)kosten-?\s*abrechnung|heiz-\s*und\s*betriebskosten|betriebs-\s*und\s*heizkosten|abrechnung\s+(der|über\s+die)\s+(betriebs|neben)kosten'
+  # DRV statements (internal/documents/pension.go).
+  - key: pension.sql_words
+    pattern: 'renteninformation|rentenauskunft|versicherungsverlauf'

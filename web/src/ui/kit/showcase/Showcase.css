@@ -1,0 +1,36 @@
+/* Layout for the kit's stories only (*.stories.tsx); the app never imports it. */
+.kit-showcase-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  max-width: var(--showcase-w);
+}
+.kit-showcase-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.kit-showcase-title {
+  margin: 0;
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+  line-height: var(--lh-xs);
+  font-weight: var(--fw-semi);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-caps);
+}
+.kit-showcase-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.kit-showcase-row[data-align="start"] {
+  align-items: flex-start;
+}
+.kit-showcase-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--showcase-col), 1fr));
+  gap: var(--space-4);
+  align-items: start;
+}

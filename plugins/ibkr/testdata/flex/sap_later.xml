@@ -1,0 +1,5 @@
+<FlexQueryResponse><FlexStatements count="1"><FlexStatement accountId="U7000001" fromDate="20261118" toDate="20261118" period="">
+<AccountInformation accountId="U7000001" currency="EUR" />
+<Trades /><CashTransactions /><CorporateActions />
+<OpenPositions><OpenPosition currency="EUR" fxRateToBase="1" assetCategory="STK" subCategory="COMMON" symbol="SAP" isin="DE0007164600" reportDate="20261118" position="8" markPrice="120" costBasisMoney="840" openDateTime="20230105;100000" levelOfDetail="SUMMARY" /></OpenPositions>
+</FlexStatement></FlexStatements></FlexQueryResponse>

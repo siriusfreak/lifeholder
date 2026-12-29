@@ -1,0 +1,90 @@
+[
+ {
+  "AccountRef": "U7000001",
+  "From": "2024-06-03T00:00:00Z",
+  "To": "2024-06-03T00:00:00Z",
+  "Instruments": {
+   "US0378331005": {
+    "ISIN": "US0378331005",
+    "Symbol": "AAPL",
+    "Name": "APPLE INC",
+    "Currency": "USD",
+    "Kind": "stock"
+   }
+  },
+  "Events": [
+   {
+    "Event": {
+     "ISIN": "US0378331005",
+     "Kind": "buy",
+     "TradeDate": "2024-06-03T00:00:00Z",
+     "Quantity": "0.0063",
+     "Price": "80",
+     "Currency": "USD",
+     "Amount": "-0.504",
+     "Fee": "0",
+     "FXRate": "0.92",
+     "AmountEUR": "-0.46",
+     "FeeEUR": "0",
+     "TaxEUR": "0",
+     "KapEStEUR": null,
+     "SoliEUR": null,
+     "KiStEUR": null,
+     "Description": "APPLE INC",
+     "SourceID": "trade:7501",
+     "Raw": {
+      "buySell": "BUY",
+      "currency": "USD",
+      "fxRateToBase": "0.92",
+      "ibCommission": "0",
+      "proceeds": "-0.504",
+      "quantity": "0.0063",
+      "tradeDate": "20240603",
+      "tradeID": "7001",
+      "tradePrice": "80",
+      "transactionID": "7501"
+     }
+    },
+    "At": "20240603;153000"
+   }
+  ],
+  "Prices": [
+   {
+    "ISIN": "US0378331005",
+    "AsOf": "2024-06-03T00:00:00Z",
+    "PriceEUR": "73.6"
+   }
+  ],
+  "Holdings": {
+   "Day": "2024-06-03T00:00:00Z",
+   "Positions": {
+    "US0378331005": {
+     "ISIN": "US0378331005",
+     "Quantity": "0.0063",
+     "Currency": "USD",
+     "FX": "0.92",
+     "MarkPrice": "80",
+     "CostMoney": "0",
+     "CostPrice": "0",
+     "OpenDate": "0001-01-01T00:00:00Z",
+     "Description": ""
+    }
+   },
+   "Unreadable": false
+  },
+  "Trades": {
+   "read": 1,
+   "skipped": 0
+  },
+  "Cash": {
+   "read": 0,
+   "skipped": 0
+  },
+  "Corporate": {
+   "read": 0,
+   "skipped": 0
+  },
+  "Positions": 1,
+  "UnreadablePositions": 0
+ }
+]

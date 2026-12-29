@@ -1,0 +1,61 @@
+# The Dutch pack's task templates (internal/tasks/templates.go): the yearly admin checks of a Dutch household, after
+# the core's chores. The field meanings are those of packs/de/data/tasks/templates.yaml. Dates and sources:
+# packs/nl/drafts/tasks/yearly.yaml and docs/research/nl/process-and-deadlines.md §1. Every date is [V].
+catalog: tasks.templates
+schema: 1
+version: 2026-12-27
+entries:
+  - key: zorgverzekering_switch
+    every: 1
+    unit: year
+    from: due
+    first_due: {on: "12-15", passed_in_days: 3}
+    title:
+      en: 'Compare the health insurance (zorgverzekering) for next year: switch by 31 December'
+      ru: 'Сравнить медицинскую страховку (zorgverzekering) на следующий год: сменить до 31 декабря'
+      nl: 'Zorgverzekering voor volgend jaar vergelijken: overstappen vóór 31 december'
+    notes:
+      en: 'Insurers publish next year''s premiums around 12 November. Sign up with the new insurer by 31 December and it cancels the old policy for you; a new basic policy can still start on 1 January if taken out by 31 January.'
+      ru: 'Страховщики публикуют взносы на следующий год около 12 ноября. Оформите полис у нового страховщика до 31 декабря — он сам расторгнет старый; базовый полис, оформленный до 31 января, ещё может начаться с 1 января.'
+      nl: 'Verzekeraars maken de premies voor volgend jaar rond 12 november bekend. Sluit vóór 31 december af bij de nieuwe verzekeraar, die de oude polis voor u opzegt; een nieuwe basisverzekering die u uiterlijk 31 januari afsluit, kan nog per 1 januari ingaan.'
+  - key: aangifte_ib
+    every: 1
+    unit: year
+    from: due
+    first_due: {on: "04-30", passed_in_days: 7}
+    title:
+      en: 'File last year''s income tax return (aangifte inkomstenbelasting) by 30 April'
+      ru: 'Подать декларацию о подоходном налоге за прошлый год (aangifte inkomstenbelasting) до 30 апреля'
+      nl: 'Aangifte inkomstenbelasting over vorig jaar doen vóór 1 mei'
+    notes:
+      en: 'Filing opens on 1 March. The date in the invitation letter governs; it never moves to a later working day. An extension is possible if requested before 1 May. The migration-year M form has its own dates.'
+      ru: 'Подача открывается 1 марта. Решает дата в письме-приглашении; на следующий рабочий день она не переносится. Отсрочку можно запросить до 1 мая. У формы M (год переезда) свои сроки.'
+      nl: 'Aangifte doen kan vanaf 1 maart. De datum in de uitnodiging geldt; die schuift niet op naar een volgende werkdag. Uitstel kunt u vóór 1 mei aanvragen. Het M-biljet (migratiejaar) heeft eigen data.'
+  - key: woz_check
+    shared: true
+    every: 1
+    unit: year
+    from: due
+    first_due: {on: "02-28", passed_in_days: 7}
+    title:
+      en: 'Check the WOZ value on the municipal tax assessment; objection within six weeks'
+      ru: 'Проверить стоимость WOZ в муниципальном налоговом извещении; возражение — в течение шести недель'
+      nl: 'WOZ-waarde op de aanslag gemeentelijke belastingen controleren; bezwaar binnen zes weken'
+    notes:
+      en: 'The WOZ decision usually arrives with the municipal assessment early in the year. An objection is free and is due six weeks after the date on the decision (the region''s bezwaar term).'
+      ru: 'Решение WOZ обычно приходит вместе с муниципальным налоговым извещением в начале года. Возражение бесплатно, срок — шесть недель с даты на решении (срок bezwaar региона).'
+      nl: 'De WOZ-beschikking komt meestal begin van het jaar met de aanslag gemeentelijke belastingen. Bezwaar is gratis en moet binnen zes weken na de datum van de beschikking.'
+  - key: toeslagen_check
+    shared: true
+    every: 1
+    unit: year
+    from: due
+    first_due: {on: "01-20", passed_in_days: 7}
+    title:
+      en: 'Check the allowances (toeslagen): income estimate and assets on 1 January'
+      ru: 'Проверить пособия (toeslagen): оценку дохода и имущество на 1 января'
+      nl: 'Toeslagen controleren: geschat inkomen en vermogen op 1 januari'
+    notes:
+      en: 'An income estimate that is too low means paying back later. Update it at Mijn toeslagen; an allowance for the previous year can be requested until 1 September.'
+      ru: 'Заниженная оценка дохода означает возврат денег позже. Обновите её в Mijn toeslagen; пособие за прошлый год можно запросить до 1 сентября.'
+      nl: 'Een te laag geschat inkomen betekent later terugbetalen. Pas het aan in Mijn toeslagen; een toeslag over vorig jaar kunt u tot 1 september aanvragen.'

@@ -1,0 +1,90 @@
+# The Netherlands: the general holidays of the Algemene termijnenwet (Atw) and the commonly observed days off, as
+# data (ADR 0005 §2, §4). The deadline law is Go in packs/nl/region. Research and sources:
+# docs/research/nl/process-and-deadlines.md §2 (the NL-R draft is packs/nl/drafts/holidays/nl.yaml).
+#
+#   deadline   a general holiday of art. 3 Atw, or a day equated with one by decree (art. 3 (3) Atw)
+#   work       a day off for work purposes (paydays, office days). No Dutch law makes any of these days a day off:
+#              the collective agreement decides. The flags are the pack's convention for the commonly observed
+#              days and ship verified: false on purpose.
+#
+# Not modelled: Koninginnedag before 2014 (the catalogue starts in 2014); the move of King's Day to Saturday 26 April
+# when the 27th is a Sunday (2014, 2025, 2031, ...): both days are weekend days, so no working day and no deadline
+# changes, only the day the list shows; 5 May as a day off in lustrum years (2025, 2030, ...), which many collective
+# agreements give [V].
+#
+# Every value is verified: false until a reviewer other than the author checks it (ADR 0004 §10, owner decision 4).
+catalog: holidays
+schema: 1
+version: 2026-12-27
+region: NL
+country: NL
+name: Nederland
+timezone: Europe/Amsterdam
+source:
+  label: "Algemene termijnenwet art. 3 (1) and (2) (text read via maxius.nl, version in force since 2010-10-10)"
+  url: "https://wetten.overheid.nl/BWBR0002448/"
+  verified: false
+  checked: 2026-12-25
+entries:
+  - {key: nieuwjaarsdag, name: Nieuwjaarsdag, date: "01-01", valid_from: 2014-01-01, status: final}
+  - key: goede_vrijdag
+    name: Goede Vrijdag
+    easter: -2
+    work: false
+    valid_from: 2014-01-01
+    status: final
+    note: "Equated with a general holiday by art. 3 (2) Atw; commonly a working day (work false is the pack's convention)."
+  - key: eerste_paasdag
+    name: Eerste Paasdag
+    easter: 0
+    deadline: false
+    valid_from: 2014-01-01
+    status: final
+    note: "Always a Sunday; listed for display (art. 3 Atw does not name it)."
+    source: &officiele
+      label: "Rijksoverheid, Wat zijn de officiële feestdagen in Nederland?"
+      url: "https://www.rijksoverheid.nl/vraag-en-antwoord/arbeidsovereenkomst-en-cao/officiele-feestdagen"
+      verified: false
+      checked: 2026-12-25
+  - {key: tweede_paasdag, name: Tweede Paasdag, easter: 1, valid_from: 2014-01-01, status: final}
+  - key: koningsdag
+    name: Koningsdag
+    date: "04-27"
+    valid_from: 2014-01-01
+    status: final
+    note: "Art. 3 (1) Atw: the day the King's birthday is celebrated; on Saturday 26 April when the 27th is a Sunday (royal decree, not read) [V]."
+  - key: bevrijdingsdag
+    name: Bevrijdingsdag
+    date: "05-05"
+    work: false
+    valid_from: 2014-01-01
+    status: final
+    note: "A general holiday of art. 3 (1) Atw every year; a common day off only in lustrum years, by collective agreement [V]."
+  - {key: hemelvaartsdag, name: Hemelvaartsdag, easter: 39, valid_from: 2014-01-01, status: final}
+  - key: eerste_pinksterdag
+    name: Eerste Pinksterdag
+    easter: 49
+    deadline: false
+    valid_from: 2014-01-01
+    status: final
+    note: "Always a Sunday; listed for display."
+    source: *officiele
+  - {key: tweede_pinksterdag, name: Tweede Pinksterdag, easter: 50, valid_from: 2014-01-01, status: final}
+  - {key: eerste_kerstdag, name: Eerste Kerstdag, date: "12-25", valid_from: 2014-01-01, status: final}
+  - {key: tweede_kerstdag, name: Tweede Kerstdag, date: "12-26", valid_from: 2014-01-01, status: final}
+
+  # Days equated with a general holiday for the Atw (art. 3 (3)): deadline days, not days off.
+  - key: gelijkstelling.2026-01-02
+    name: "Gelijkgestelde dag (Atw)"
+    on: 2026-01-02
+    work: false
+    status: final
+    source: &gelijk
+      label: "Besluit van 1 juli 2025, nr. 2025001422, gelijkstelling van 2 januari 2026, 15 mei 2026, 7 mei 2027, 28 april 2028 en 26 mei 2028 met een algemeen erkende feestdag, Stcrt. 2025, 24713"
+      url: "https://zoek.officielebekendmakingen.nl/stcrt-2025-24713.html"
+      verified: false
+      checked: 2026-12-25
+  - {key: gelijkstelling.2026-05-15, name: "Gelijkgestelde dag (Atw)", on: 2026-05-15, work: false, status: final, source: *gelijk}
+  - {key: gelijkstelling.2027-05-07, name: "Gelijkgestelde dag (Atw)", on: 2027-05-07, work: false, status: final, source: *gelijk}
+  - {key: gelijkstelling.2028-04-28, name: "Gelijkgestelde dag (Atw)", on: 2028-04-28, work: false, status: final, source: *gelijk}
+  - {key: gelijkstelling.2028-05-26, name: "Gelijkgestelde dag (Atw)", on: 2028-05-26, work: false, status: final, source: *gelijk}

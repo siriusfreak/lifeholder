@@ -1,0 +1,232 @@
+/* «Подписки» and «Договоры» on the record tracker (obligations/obligations-subscriptions.html):
+   the page's own parts — the list cells and the calendar beside it. The tracker, the drawer and the
+   forms are the kit's. */
+.page {
+  min-width: 0;
+}
+
+.muted {
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-sm);
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-5) var(--space-4);
+  color: var(--text-3);
+}
+
+.empty p {
+  margin: 0;
+}
+
+.filter {
+  min-width: calc(var(--space-9) * 2);
+}
+
+/* ---- list cells ---- */
+.who {
+  display: inline-flex;
+  gap: var(--space-0);
+}
+
+.next {
+  display: flex;
+  flex-direction: column;
+  line-height: var(--lh-sm);
+}
+
+.endCell {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.soon {
+  color: var(--warn);
+  font-weight: var(--fw-semi);
+}
+
+/* ---- the calendar beside the list (.cal) ---- */
+.cal {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+}
+
+.calHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.calTitle {
+  margin: 0;
+  font-size: var(--fs-md);
+  line-height: var(--lh-md);
+  font-weight: var(--fw-semi);
+}
+
+.calTotal {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-1) var(--space-2);
+}
+
+.calNav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.calMonth {
+  flex: 1;
+  margin: 0;
+  color: var(--text-2);
+  font-weight: var(--fw-medium);
+  text-align: center;
+}
+
+.calGrid {
+  display: grid;
+  width: 100%;
+  max-width: calc(var(--space-9) * 5);
+  margin: 0 auto;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--space-0);
+}
+
+.calWd {
+  padding: var(--space-0) 0 var(--space-1);
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+  text-align: center;
+}
+
+.calDay {
+  display: grid;
+  place-items: center;
+  height: var(--cal-cell);
+  border-radius: var(--radius-sm);
+  color: var(--text-2);
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+}
+
+.calDay[data-charge] {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: var(--fw-semi);
+}
+
+.calDay[data-deadline] {
+  background: var(--warn-bg);
+  color: var(--warn);
+  font-weight: var(--fw-semi);
+}
+
+.calDay[data-today] {
+  box-shadow: inset 0 0 0 var(--ring-w) var(--accent-solid);
+}
+
+.calLegend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  margin: 0;
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+
+.calLegend span::before {
+  display: inline-block;
+  width: var(--space-2);
+  height: var(--space-2);
+  margin-right: var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--accent-solid);
+  content: "";
+}
+
+.calLegend span[data-kind="deadline"]::before {
+  background: var(--warn-dot);
+}
+
+.calList {
+  display: flex;
+  flex-direction: column;
+  margin: var(--space-2) calc(-1 * var(--space-4)) calc(-1 * var(--space-4));
+  padding: 0;
+  list-style: none;
+}
+
+.calEntry {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--row-h-2);
+  padding: var(--space-2) var(--space-4);
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.calEntry:hover {
+  background: var(--hover);
+}
+
+.calEntry:focus-visible {
+  outline: none;
+  box-shadow: inset var(--focus-ring);
+}
+
+.calBadge {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--avatar);
+  height: var(--avatar);
+  border-radius: var(--radius-sm);
+  background: var(--surface-3);
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semi);
+}
+
+.calEntry[data-deadline] .calBadge {
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+
+.calName {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.calName small {
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}

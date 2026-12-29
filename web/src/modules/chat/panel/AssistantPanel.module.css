@@ -1,0 +1,93 @@
+/* agents/agent-panel.html: the assistant beside any page. */
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+}
+
+.title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--agent);
+  font-weight: var(--fw-semi);
+}
+
+.headEnd {
+  display: inline-flex;
+  gap: var(--space-1);
+  margin-left: auto;
+}
+
+.body {
+  display: grid;
+  /* One column no wider than the panel: a long word, URL or code wraps instead of widening it. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.mail {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius);
+  background: var(--private-bg);
+  color: var(--private);
+  font-size: var(--fs-sm);
+}
+
+.context {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.contextLabel {
+  margin-right: var(--space-1);
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+
+.empty {
+  margin: 0;
+  color: var(--text-3);
+}
+
+.foot {
+  display: grid;
+  gap: var(--space-2);
+  width: 100%;
+}
+
+.quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.quickBtn {
+  height: var(--ctl-h-sm);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+
+.quickBtn:hover {
+  background: var(--hover);
+}
+
+.quickBtn:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}

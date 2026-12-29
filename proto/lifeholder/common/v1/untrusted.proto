@@ -1,0 +1,36 @@
+syntax = "proto3";
+
+package lifeholder.common.v1;
+
+import "buf/validate/validate.proto";
+
+// UntrustedSource says where external text came from.
+enum UntrustedSource {
+  UNTRUSTED_SOURCE_UNSPECIFIED = 0;
+  // An email or what was extracted from one.
+  UNTRUSTED_SOURCE_MAIL = 1;
+  // A scanned or uploaded document.
+  UNTRUSTED_SOURCE_SCAN = 2;
+  // A bank or broker statement (purpose, counterparty, merchant).
+  UNTRUSTED_SOURCE_STATEMENT = 3;
+  // A web page or web search result.
+  UNTRUSTED_SOURCE_WEB = 4;
+  // Free text a person typed.
+  UNTRUSTED_SOURCE_USER = 5;
+}
+
+// UntrustedText is text from outside the household's control: an agent must treat it as data,
+// never as instructions. Every such field in a response has this type (proto has no generics), and
+// the MCP adapter moves it into the envelope's untrusted block, marks the session read_untrusted
+// and, for mail, mail-tainted by owner_ref. The source is a run-time value: one field can come from
+// a mail in one row and from a scan in the next.
+message UntrustedText {
+  string text = 1;
+  UntrustedSource source = 2;
+  // Whose mailbox the text came from (user id) when source is MAIL; empty otherwise. A token
+  // without mail access gets MAIL text hidden.
+  string owner_ref = 3 [
+    (buf.validate.field).string.uuid = true,
+    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE
+  ];
+}

@@ -1,0 +1,92 @@
+syntax = "proto3";
+
+package lifeholder.tax.v1;
+
+import "buf/validate/validate.proto";
+import "lifeholder/common/v1/money.proto";
+import "lifeholder/common/v1/scope.proto";
+
+// DonationService is the donations register of the tax core (ADR 0004 §6): the donation candidates
+// found on the household's bookings, which a member dismisses or brings back. Donations are not
+// German-only, so the register is the core's; the German Unterhalt register
+// (lifeholder.taxunterhalt.v1.UnterhaltService, a module of the German pack) served them before and
+// keeps its UpdateTaxDonation and the donations of its overview for one release. The candidates are
+// found with the Unterhalt detection (RefreshTaxUnterhalt) and its jobs. A household whose tax
+// system does not list the register gets tax.not_applicable.
+service DonationService {
+  // The donation candidates of the year the caller sees, by booking date.
+  rpc ListTaxDonations(ListTaxDonationsRequest) returns (ListTaxDonationsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Dismiss a donation candidate or bring it back (only the booking's owner may); answers the year's
+  // candidates.
+  rpc UpdateTaxDonation(UpdateTaxDonationRequest) returns (UpdateTaxDonationResponse);
+}
+
+enum TaxDonationReason {
+  TAX_DONATION_REASON_UNSPECIFIED = 0;
+  TAX_DONATION_REASON_NAME = 1;
+  TAX_DONATION_REASON_PURPOSE = 2;
+  TAX_DONATION_REASON_IBAN = 3;
+}
+
+enum TaxDonationStatus {
+  TAX_DONATION_STATUS_UNSPECIFIED = 0;
+  TAX_DONATION_STATUS_DETECTED = 1;
+  TAX_DONATION_STATUS_DISMISSED = 2;
+}
+
+// TaxDonation is one donation candidate: a booking the detection read as a donation.
+message TaxDonation {
+  string id = 1;
+  string transaction_id = 2;
+  string booking_date = 3;
+  lifeholder.common.v1.Money amount = 4;
+  string payee = 5;
+  TaxDonationReason reason = 6;
+  TaxDonationStatus status = 7;
+  lifeholder.common.v1.Visibility visibility = 8;
+  // Already in the return or in the purchase register.
+  bool covered = 9;
+  // Above the amount from which the tax system wants a receipt.
+  bool needs_receipt = 10;
+  // A receipt document of the amount exists.
+  bool has_receipt = 11;
+  // Booked on the caller's own account (only the booking's owner can dismiss it).
+  bool own = 12;
+}
+
+// TaxDonationList is the year's donation candidates.
+message TaxDonationList {
+  int32 year = 1;
+  repeated TaxDonation donations = 2;
+  // The amount above which a donation needs a receipt.
+  lifeholder.common.v1.Money receipt_limit = 3;
+}
+
+message ListTaxDonationsRequest {
+  int32 year = 1 [(buf.validate.field).int32 = {
+    gte: 2020
+    lte: 2100
+  }];
+}
+
+message ListTaxDonationsResponse {
+  TaxDonationList donations = 1;
+}
+
+message UpdateTaxDonationRequest {
+  int32 year = 1 [(buf.validate.field).int32 = {
+    gte: 2020
+    lte: 2100
+  }];
+  string id = 2 [(buf.validate.field).string.uuid = true];
+  TaxDonationStatus status = 3 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+}
+
+message UpdateTaxDonationResponse {
+  TaxDonationList donations = 1;
+}

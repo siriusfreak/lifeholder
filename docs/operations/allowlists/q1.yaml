@@ -1,0 +1,15 @@
+# docs/operations/allowlists/q1.yaml: Q1, approval quorum guard in the database (docs/roadmap.md §6, ADR 0008 §2,
+# owner decision 24).
+#
+# Expected differences of `lifeholder verify` (ADR 0011 §3) between the build before Q1 and Q1's.
+# - migrations/20270204180000_platform_actions_quorum_guard.sql, core ledger: expand only. New functions
+#   (lh_action_quorum_of, lh_action_kind_needs_quorum, lh_guard_action_quorum, lh_guard_action_shared) and two
+#   BEFORE INSERT OR UPDATE triggers on proposed_actions and action_shared. No column, no row written or
+#   rewritten; the triggers fire only on later writes, and every write the previous release makes passes them
+#   (it computes the same quorum).
+# - No backfill. verify computes nothing from plans, so tax, wages, ledgers, retention, due dates, settle balances
+#   and net worth stay identical; only the ledger version is new. In the rollback comparison (A against C) only
+#   the ledger differs.
+allow:
+  - path: /ledgers/goose_db_version/**
+    reason: Q1's migration 20270204180000_platform_actions_quorum_guard (expand, functions and triggers)

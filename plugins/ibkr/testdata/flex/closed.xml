@@ -1,0 +1,7 @@
+<FlexQueryResponse><FlexStatements count="1">
+<FlexStatement accountId="U7000001" fromDate="20261120" toDate="20261120" period="">
+<AccountInformation accountId="U7000001" currency="EUR" />
+<Trades /><CashTransactions /><CorporateActions />
+<OpenPositions>
+<OpenPosition currency="EUR" fxRateToBase="1" assetCategory="STK" subCategory="ETF" symbol="VWCE" description="VANGUARD FTSE ALL-WORLD ACC" isin="IE00BK5BQT80" reportDate="20261120" position="2" markPrice="105" costBasisMoney="201" levelOfDetail="SUMMARY" />
+</OpenPositions></FlexStatement></FlexStatements></FlexQueryResponse>

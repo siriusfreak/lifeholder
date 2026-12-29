@@ -1,0 +1,11 @@
+# oapi-codegen config shared by every module spec (api/<module>.yaml). The Makefile passes
+# -package api and -o internal/<module>/api/gen.go. Refs into common.yaml resolve to
+# github.com/siriusfreak/lifeholder/sdk/apicommon, so shared types are one Go type across modules.
+package: api
+generate:
+  models: true
+  std-http-server: true
+  strict-server: true
+  embedded-spec: true
+import-mapping:
+  common.yaml: github.com/siriusfreak/lifeholder/sdk/apicommon

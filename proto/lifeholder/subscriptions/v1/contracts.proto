@@ -1,0 +1,236 @@
+syntax = "proto3";
+
+package lifeholder.subscriptions.v1;
+
+import "buf/validate/validate.proto";
+import "lifeholder/common/v1/money.proto";
+import "lifeholder/common/v1/rules.proto";
+import "lifeholder/common/v1/scope.proto";
+import "lifeholder/subscriptions/v1/subscriptions.proto";
+
+// ContractService is «Договоры»: subscriptions with terms, contract documents (evidence_links
+// document → subscription), a contract-like category or the contract mark. A Kündigung letter is
+// written in German; its sending and the company's confirmation are recorded.
+service ContractService {
+  // The contracts the caller sees with their totals.
+  rpc ListContracts(ListContractsRequest) returns (ListContractsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Takes over a stored terms suggestion. share: the person agreed that a private suggestion's
+  // content (terms, numbers, address) becomes visible to the household on a shared subscription;
+  // without it such an accept fails with share_confirm.
+  rpc AcceptTermsSuggestion(AcceptTermsSuggestionRequest) returns (AcceptTermsSuggestionResponse);
+  // Dismisses a stored terms suggestion.
+  rpc DismissTermsSuggestion(DismissTermsSuggestionRequest) returns (DismissTermsSuggestionResponse);
+  // Records that the Kündigung was sent.
+  rpc MarkCancellationSent(MarkCancellationSentRequest) returns (MarkCancellationSentResponse);
+  // Forgets the Kündigung (sent and confirmed).
+  rpc UndoCancellation(UndoCancellationRequest) returns (UndoCancellationResponse);
+  // Records the company's confirmation of the Kündigung.
+  rpc ConfirmCancellation(ConfirmCancellationRequest) returns (ConfirmCancellationResponse);
+  // Writes the Kündigung letter, ready to print (nothing is stored).
+  rpc CancellationLetter(CancellationLetterRequest) returns (CancellationLetterResponse);
+  // Saves the cancellation terms a person entered or checked.
+  rpc SetSubscriptionTerms(SetSubscriptionTermsRequest) returns (SetSubscriptionTermsResponse);
+  // Reads the terms from a document or the caller's own mail with the LLM; nothing is stored.
+  rpc ExtractSubscriptionTerms(ExtractSubscriptionTermsRequest) returns (ExtractSubscriptionTermsResponse);
+  // Links a document to the subscription.
+  rpc LinkSubscriptionDocument(LinkSubscriptionDocumentRequest) returns (LinkSubscriptionDocumentResponse);
+  // Unlinks a document; the detection never links the two again.
+  rpc UnlinkSubscriptionDocument(UnlinkSubscriptionDocumentRequest) returns (UnlinkSubscriptionDocumentResponse);
+}
+
+// LetterReason is why a Kündigung is sent.
+enum LetterReason {
+  LETTER_REASON_UNSPECIFIED = 0;
+  LETTER_REASON_ORDINARY = 1;
+  LETTER_REASON_PRICE_INCREASE = 2;
+  LETTER_REASON_MOVE = 3;
+}
+
+message ListContractsRequest {
+  lifeholder.common.v1.ListScope scope = 1 [(buf.validate.field).enum.defined_only = true];
+  optional string lang = 2 [(buf.validate.field).string = {
+    in: [
+      "ru",
+      "en"
+    ]
+  }];
+  optional Category category = 3 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+}
+
+// The totals add the confirmed contracts' costs as they are (the household's are in euros).
+message ListContractsResponse {
+  repeated Subscription items = 1;
+  lifeholder.common.v1.Money monthly = 2;
+  lifeholder.common.v1.Money yearly = 3;
+  // Kündigung deadlines in the next 60 days not sent yet.
+  int32 due_soon = 4;
+}
+
+message AcceptTermsSuggestionRequest {
+  // The suggestion.
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  bool share = 2;
+}
+
+message AcceptTermsSuggestionResponse {
+  Subscription subscription = 1;
+}
+
+message DismissTermsSuggestionRequest {
+  // The suggestion.
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message DismissTermsSuggestionResponse {}
+
+message MarkCancellationSentRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  // YYYY-MM-DD.
+  string sent_on = 2 [
+    (buf.validate.field).string.min_len = 1,
+    (buf.validate.field).string.(lifeholder.common.v1.iso_date) = true
+  ];
+  CancelVia via = 3 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // Unset: computed from the terms as of sent_on.
+  optional string effective = 4 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+}
+
+message MarkCancellationSentResponse {
+  Subscription subscription = 1;
+}
+
+message UndoCancellationRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message UndoCancellationResponse {
+  Subscription subscription = 1;
+}
+
+message ConfirmCancellationRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  // YYYY-MM-DD.
+  string confirmed_on = 2 [
+    (buf.validate.field).string.min_len = 1,
+    (buf.validate.field).string.(lifeholder.common.v1.iso_date) = true
+  ];
+  optional string effective = 3 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  // The company's confirmation.
+  optional string document_id = 4 [(buf.validate.field).string.uuid = true];
+}
+
+message ConfirmCancellationResponse {
+  Subscription subscription = 1;
+}
+
+message CancellationLetterRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  optional string sender_name = 2 [(buf.validate.field).string.max_len = 120];
+  // Lines separated by newlines.
+  optional string sender_address = 3 [(buf.validate.field).string.max_len = 400];
+  optional string place = 4 [(buf.validate.field).string.max_len = 80];
+  optional LetterReason reason = 5 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // YYYY-MM-DD: the end the letter names (a price increase's day, the moving day).
+  optional string effective = 6 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+}
+
+message CancellationLetterResponse {
+  // Name and address, lines separated by newlines.
+  string sender = 1;
+  string recipient = 2;
+  // «Berlin, 20.11.2026».
+  string place_date = 3;
+  string subject = 4;
+  string body = 5;
+  // YYYY-MM-DD; unset: «zum nächstmöglichen Zeitpunkt» only.
+  optional string end = 6;
+  // The provisions the letter relies on («§ 41 Abs. 5 EnWG»).
+  repeated string law = 7;
+}
+
+message SetSubscriptionTermsRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  // YYYY-MM-DD.
+  optional string contract_start = 2 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  optional string contract_end = 3 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  int32 min_term_months = 4 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 120
+  }];
+  int32 notice_value = 5 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 365
+  }];
+  optional NoticeUnit notice_unit = 6 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  bool notice_month_end = 7;
+  // 0 = indefinite (cancellable any time with the notice).
+  int32 renewal_months = 8 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 60
+  }];
+  bool consumer_rules = 9;
+  optional TermsSource source = 10 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // The document the terms come from.
+  optional string document_id = 11 [(buf.validate.field).string.uuid = true];
+}
+
+message SetSubscriptionTermsResponse {
+  Subscription subscription = 1;
+}
+
+// One of document_id and email_id.
+message ExtractSubscriptionTermsRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  optional string document_id = 2 [(buf.validate.field).string.uuid = true];
+  // One of the caller's own mails.
+  optional string email_id = 3 [(buf.validate.field).string.uuid = true];
+}
+
+message ExtractSubscriptionTermsResponse {
+  Terms terms = 1;
+  bool cancel_anytime = 2;
+  string quote = 3;
+  // What the terms would give today; unset when they give none.
+  Deadline deadline = 4;
+  string provider = 5;
+  string model = 6;
+  optional string contract_number = 7;
+  optional string customer_number = 8;
+  optional string provider_name = 9;
+  optional string provider_address = 10;
+}
+
+message LinkSubscriptionDocumentRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  string document_id = 2 [(buf.validate.field).string.uuid = true];
+  optional DocumentRole role = 3 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+}
+
+message LinkSubscriptionDocumentResponse {}
+
+message UnlinkSubscriptionDocumentRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  string document_id = 2 [(buf.validate.field).string.uuid = true];
+}
+
+message UnlinkSubscriptionDocumentResponse {}

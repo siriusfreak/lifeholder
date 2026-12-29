@@ -1,0 +1,14 @@
+# Deep links to the Dutch statutes the case steps cite (internal/cases/steps.go), on wetten.overheid.nl: one entry
+# per page, its source the page. wetten.overheid.nl refused automated reads during the research; every link is [V].
+catalog: cases.links
+schema: 1
+version: 2026-12-27
+entries:
+  - key: awb.6-7
+    source: {label: 'art. 6:7 Awb', url: 'https://wetten.overheid.nl/jci1.3:c:BWBR0005537&hoofdstuk=6&artikel=6:7', verified: false, checked: 2026-12-25}
+  - key: bw.3-310
+    source: {label: 'art. 3:310 BW', url: 'https://wetten.overheid.nl/jci1.3:c:BWBR0005291&boek=3&artikel=310', verified: false, checked: 2026-12-24}
+  - key: bw.7-941
+    source: {label: 'art. 7:941 BW', url: 'https://wetten.overheid.nl/jci1.3:c:BWBR0006000&boek=7&artikel=941', verified: false, checked: 2026-12-24}
+  - key: brp.2-39
+    source: {label: 'art. 2.39 Wet basisregistratie personen', url: 'https://wetten.overheid.nl/jci1.3:c:BWBR0033715&artikel=2.39', verified: false, checked: 2026-12-24}

@@ -1,0 +1,50 @@
+import type { LocaleMessages } from '../../../i18n/messages.ts'
+import type { splitMessages } from './i18n.ts'
+
+// German of splitMessages (i18n.ts), loaded when German is first used.
+export default {
+  'split.title': 'Diesen Kauf aufteilen',
+  'split.hint':
+    'Eine Zahlung, mehrere Kategorien: die Teile zählen in Summen, Budget, Prüfung und Steuer statt des ganzen Betrags — nichts doppelt.',
+  'split.fromReceipt': 'Aus dem Beleg von {merchant}',
+  'split.fromReceiptOther': 'Aus dem geteilten Beleg von {merchant}',
+  'split.manual': 'Von Hand aufteilen',
+  'split.edit': 'Bearbeiten',
+  'split.undo': 'Aufteilung rückgängig',
+  'split.undoHint': 'Die Kategorie wird wieder „{category}“.',
+  'split.save': 'Teile speichern',
+  'split.cancel': 'Abbrechen',
+  'split.addPart': 'Teil hinzufügen',
+  'split.removePart': 'Teil entfernen',
+  'split.category': 'Kategorie',
+  'split.label': 'Was es ist',
+  'split.labelPlaceholder': 'z. B. Druckerpapier',
+  'split.amount': 'Betrag',
+  'split.person': 'Wessen',
+  'split.joint': 'gemeinsam',
+  'split.me': 'meins',
+  'split.taxTag': 'Steuer',
+  'split.taxDefault': 'nach Kategorie',
+  'split.remainder': 'Rest (Rabatte, Pfand, Versand)',
+  'split.remainderNone': 'Die Teile decken den ganzen Betrag.',
+  'split.over': 'Die Teile übersteigen die Zahlung um {amount}.',
+  'split.exceeds':
+    'Die Positionen des Belegs kosten mehr als diese Zahlung ({amount}) — die Bestellung wurde wahrscheinlich in Teilen abgebucht. Entfernen Sie die überzähligen Positionen.',
+  'split.netLines': 'Positionen der E-Rechnung mit ihrem Steuersatz in brutto umgerechnet: {n}.',
+  'split.shareLabels': 'Die Artikelnamen dem Haushalt zeigen',
+  'split.labelsPrivate': 'Nur Sie sehen die Artikelnamen.',
+  'split.labelsShared': 'Der Haushalt sieht die Artikelnamen.',
+  'split.labelsHidden':
+    'Ihr Partner hat diesen Kauf aufgeteilt und die Artikelnamen privat gehalten.',
+  'split.share': 'Namen zeigen',
+  'split.unshare': 'Namen verbergen',
+  'split.saved': 'Kauf aufgeteilt.',
+  'split.removed': 'Aufteilung rückgängig gemacht.',
+  'split.revert': 'Wiederherstellen',
+  'split.failed': 'Fehlgeschlagen: {reason}',
+  'split.part': 'Teil {n}',
+  'split.noLabel': '—',
+  'split.byPartner': 'von Ihrem Partner aufgeteilt',
+  'split.rulesNote': 'Kategorieregeln ändern einen aufgeteilten Kauf nie.',
+  'split.parts': 'Teile: {n}',
+} satisfies LocaleMessages<typeof splitMessages>

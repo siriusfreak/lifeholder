@@ -1,0 +1,17 @@
+# The number formats of the carriers in the core's list that deliver in the Netherlands (internal/shipments/detect.go):
+# the international formats of packs/de/data/shipments/numbers.yaml, without the German-only carriers. Order matters
+# among ambiguous formats. [V]
+catalog: shipments.numbers
+schema: 1
+version: 2026-12-27
+entries:
+  - {key: ups.1, carrier: ups, pattern: '^1Z[0-9A-Z]{16}$', unique: true, in_text: true}
+  - {key: amazon_logistics.1, carrier: amazon_logistics, pattern: '^(TBA|TBC|TBM)[0-9]{9,15}$', unique: true, in_text: true}
+  - {key: dhl.1, carrier: dhl, pattern: '^JJD[0-9]{16,26}$', unique: true, in_text: true}
+  - {key: dhl.2, carrier: dhl, pattern: '^JV[A-Z]{2}[0-9]{8,20}$', unique: true}
+  - {key: fedex.1, carrier: fedex, pattern: '^[0-9]{15}$'}
+  - {key: dpd.1, carrier: dpd, pattern: '^[0-9]{14}$'}
+  - {key: gls.1, carrier: gls, pattern: '^[0-9]{12}$'}
+  - {key: gls.2, carrier: gls, pattern: '^[0-9]{11}$'}
+  - {key: dhl.7, carrier: dhl, pattern: '^[0-9]{10}$'}
+  - {key: fedex.2, carrier: fedex, pattern: '^[0-9]{12}$'}

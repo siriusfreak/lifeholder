@@ -1,0 +1,54 @@
+# The German pack's retention rules (internal/retention/rules.go): how long a paper must be kept before it may be
+# shredded, with the law (checked on gesetze-im-internet.de, 2026-11-21). The core engine tries the rules in its
+# order (never_permit first, receipt last); this file gives each rule's documents, periods and source. Patterns are
+# RE2 over the title, issuer and the head of the transcription.
+catalog: retention.rules
+schema: 1
+version: 2026-12-26
+entries:
+  # Pass, Aufenthaltstitel, Einbürgerung, Führerschein: never.
+  - key: never_permit
+    pattern: '(?i)(aufenthaltstitel|aufenthaltserlaubnis|niederlassungserlaubnis|daueraufenthalt|blaue karte|reisepass|personalausweis|f(ü|ue)hrerschein|fahrerlaubnis|einb(ü|ue)rgerung|staatsangeh(ö|oe)rigkeitsausweis|residence permit|passport|вид на жительство|паспорт)'
+    source: {label: '§ 48 Abs. 1, § 82 Abs. 1 AufenthG; § 10 StAG; § 4 Abs. 2 FeV', url: 'https://www.gesetze-im-internet.de/', verified: false, checked: 2026-11-21}
+  # Urkunden, Zeugnisse, Testament, Erbschein, Grundbuch: never.
+  - key: never_civil
+    pattern: '(?i)(urkunde|apostille|testament|erbschein|erbvertrag|grundbuch|zeugnis|diplom|scheidungs(urteil|beschluss)|rentenbescheid|vaterschaftsanerkennung|sorgeerkl(ä|ae)rung|свидетельство|диплом|аттестат)'
+    source: {label: '§§ 415–418 ZPO (Beweiskraft der Urschrift); § 2247, § 2259 BGB; § 55 PStG', url: 'https://www.gesetze-im-internet.de/', verified: false, checked: 2026-11-21}
+  # Payslips and the Lohnsteuerbescheinigung: until the Kontenklärung covers the year.
+  - key: payslip
+    pattern: '(?i)(verdienstabrechnung|entgeltabrechnung|lohnabrechnung|gehaltsabrechnung|brutto/netto|lohnsteuerbescheinigung|sozialversicherungsmeldung|meldebescheinigung zur sozialversicherung)'
+    source: {label: '§ 149 Abs. 4 SGB VI (Kontenklärung)', url: 'https://www.gesetze-im-internet.de/', verified: false, checked: 2026-11-21}
+  # Mietvertrag and Kaution: six months after the Kaution is repaid (the landlord's claims expire, § 548 Abs. 1 BGB).
+  - key: lease
+    pattern: '(?i)(mietvertrag|wohnraummiet|mietkaution|kautionsvereinbarung|mietsicherheit|(ü|ue)bergabeprotokoll|wohnungs(ü|ue)bergabe|договор аренды)'
+    # A contract linked to a «Verträge» subscription that speaks of renting is a lease too.
+    rent: '(?i)(miet|vermiet|wohnung|hausverwaltung|kaution)'
+    months: 6
+    # Words of a landlord's name too common to tell two landlords apart.
+    stop_words: [gmbh, mbh, gbr, ohg, kg, eg, ag, se, 'co.', berlin, hausverwaltung, verwaltung, immobilien, wohnbau, wohnen, wohnung, wohnungsbau, wohnungsgenossenschaft, genossenschaft, vermieter, vermieterin, vermietung, grundstücksgesellschaft, grundbesitz, property, management, real, estate, herr, frau, und, mietkaution, kaution, mietvertrag, deutsche, deutschland, service, services]
+    source: {label: '§ 551 BGB (Mietsicherheit); § 548 Abs. 1 BGB', url: 'https://www.gesetze-im-internet.de/', verified: false, checked: 2026-11-21}
+  # A Handwerker invoice (§ 35a EStG): two years after the year (§ 14b Abs. 1 Satz 5 UStG).
+  - key: handwerker
+    tax_categories: [Handwerkerleistung_35a, haushaltsnahe_DL_35a]
+    years: 2
+    source: {label: '§ 14b Abs. 1 Satz 5 UStG', url: 'https://www.gesetze-im-internet.de/', verified: false, checked: 2026-11-21}
+  # Belege of a tax year: until the Festsetzungsfrist ends, 31 December of the Bescheid's year + 4; without a
+  # Bescheid the latest possible end (Anlaufhemmung up to three years): the tax year + 7.
+  - key: tax_evidence
+    years: 4
+    years_without_notice: 7
+    notice:
+      tax: '(?i)einkommensteuer'
+      notice: '(?i)bescheid'
+      year: '(?i)(?:f(?:ü|ue)r|veranlagungszeitraum|kalenderjahr|jahr)\s+(20\d\d)'
+      reservation: '(?i)vorbehalt\s+der\s+nachpr(ü|ue)fung'
+      reservation_lifted: '(?i)vorbehalt\s+der\s+nachpr(ü|ue)fung\s+(wird\s+)?aufgehoben'
+    source: {label: '§ 169 Abs. 2 Satz 1 Nr. 2, § 170 Abs. 1–2 AO; § 355 Abs. 1, § 122 Abs. 2 Nr. 1 AO; § 164 Abs. 4 AO', url: 'https://www.gesetze-im-internet.de/', verified: false, checked: 2026-11-21}
+  # Other invoices: the regular limitation period, three years from the end of the year.
+  - key: invoice
+    years: 3
+    source: {label: '§ 195, § 199 Abs. 1 BGB', url: 'https://www.gesetze-im-internet.de/', verified: false, checked: 2026-11-21}
+  # Receipts: the statutory warranty of two years.
+  - key: receipt
+    years: 2
+    source: {label: '§ 438 Abs. 1 Nr. 3, Abs. 2 BGB', url: 'https://www.gesetze-im-internet.de/', verified: false, checked: 2026-11-21}

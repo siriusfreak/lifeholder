@@ -1,0 +1,38 @@
+/* Static layout of IncomeView.tsx (moved out of inline styles). */
+.iv-head {
+  flex-wrap: wrap;
+}
+.iv-banner-text {
+  flex: 1;
+}
+.iv-facts {
+  margin: 0;
+}
+.iv-block {
+  margin-top: var(--space-3);
+}
+.iv-caption {
+  text-align: left;
+}
+.iv-list {
+  padding-left: 18px;
+}
+.iv-inline-form {
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.iv-amount-field {
+  width: 120px;
+}
+.iv-checks {
+  padding-left: 18px;
+  margin: var(--space-1) 0 0;
+}
+.iv-fsa-line {
+  margin: var(--space-1) 0;
+}
+.iv-fsa-actions {
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  flex-wrap: wrap;
+}

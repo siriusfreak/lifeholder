@@ -1,0 +1,103 @@
+syntax = "proto3";
+
+package lifeholder.finance.v1;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/struct.proto";
+import "google/protobuf/timestamp.proto";
+import "lifeholder/common/v1/scope.proto";
+
+// SavedViewService is the caller's saved filters (the views operations of api/finance.yaml): the
+// bookings list's filters and the documents list's, private unless shared with the household.
+service SavedViewService {
+  // The caller's saved views and the ones the other member shares.
+  rpc ListSavedViews(ListSavedViewsRequest) returns (ListSavedViewsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Saves a filter under a name (private unless shared).
+  rpc CreateSavedView(CreateSavedViewRequest) returns (CreateSavedViewResponse);
+  // Renames, re-filters, pins or shares one of the caller's views.
+  rpc UpdateSavedView(UpdateSavedViewRequest) returns (UpdateSavedViewResponse);
+  // Deletes one of the caller's views.
+  rpc DeleteSavedView(DeleteSavedViewRequest) returns (DeleteSavedViewResponse);
+}
+
+// ViewModule is the list a view filters.
+enum ViewModule {
+  VIEW_MODULE_UNSPECIFIED = 0;
+  VIEW_MODULE_BOOKINGS = 1;
+  VIEW_MODULE_DOCUMENTS = 2;
+}
+
+message SavedView {
+  string id = 1;
+  ViewModule module = 2;
+  string name = 3;
+  // bookings: a BookingFilter in its JSON form; documents: the documents list's query parameters.
+  google.protobuf.Struct filter = 4;
+  bool pinned = 5;
+  bool is_mine = 6;
+  lifeholder.common.v1.Visibility visibility = 7;
+  google.protobuf.Timestamp created_at = 8;
+}
+
+message ListSavedViewsRequest {
+  // Unset: every module.
+  optional ViewModule module = 1 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // Only the caller's pinned views (the overview).
+  bool pinned = 2;
+}
+
+message ListSavedViewsResponse {
+  repeated SavedView views = 1;
+}
+
+message CreateSavedViewRequest {
+  ViewModule module = 1 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  string name = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 80
+  }];
+  google.protobuf.Struct filter = 3 [(buf.validate.field).required = true];
+  bool pinned = 4;
+  // Default private.
+  optional lifeholder.common.v1.Visibility visibility = 5 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+}
+
+message CreateSavedViewResponse {
+  SavedView view = 1;
+}
+
+message UpdateSavedViewRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  optional string name = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 80
+  }];
+  // Unset keeps the filter.
+  google.protobuf.Struct filter = 3;
+  optional bool pinned = 4;
+  optional lifeholder.common.v1.Visibility visibility = 5 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+}
+
+message UpdateSavedViewResponse {
+  SavedView view = 1;
+}
+
+message DeleteSavedViewRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message DeleteSavedViewResponse {}

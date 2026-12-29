@@ -1,0 +1,216 @@
+openapi: 3.0.3
+info:
+  title: lifeholder export
+  version: 0.1.0
+  description: |
+    Full open-format export per member («Экспорт архива», ARCHITECTURE.md §9.61): a ZIP with one CSV and one JSON file
+    per table (bookings, accounts, contracts, tax, to-dos, claims, inventory, payslips, brokers; mail only for the
+    mailbox owner and only when ticked and confirmed), the member's documents as a folder tree, generated summaries,
+    manifest.json (schema_version, SHA-256 of every file), a JSON Schema and a README in ru/en/de. Scope: own data,
+    plus the household's shared data when ticked; never the spouse's private data. Preset `tax_advisor` holds one tax
+    year for a Steuerberater. The archive is built by a job into the blob store and can be downloaded for 7 days.
+    Runs are private to the member.
+servers:
+  - url: /api
+paths:
+  /export:
+    get:
+      operationId: getExportOverview
+      summary: The caller's runs (newest first) and the choices.
+      responses:
+        '200':
+          description: Overview.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Overview'
+        default:
+          $ref: '#/components/responses/Problem'
+  /export/runs:
+    post:
+      operationId: createExportRun
+      summary: Ask for an archive; it is built in the background (409 already_running while another is made).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RunInput'
+      responses:
+        '202':
+          description: Queued.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Run'
+        default:
+          $ref: '#/components/responses/Problem'
+  /export/runs/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    delete:
+      operationId: deleteExportRun
+      summary: Remove a run and its archive (409 already_running while it is built).
+      responses:
+        '204':
+          description: Removed.
+        default:
+          $ref: '#/components/responses/Problem'
+  /export/runs/{id}/download:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      operationId: downloadExportRun
+      summary: The archive (application/zip), streamed part by part. 409 not_ready, 410 expired, 503 busy.
+      responses:
+        '200':
+          description: The ZIP.
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+          content:
+            application/zip:
+              schema:
+                type: string
+                format: binary
+        default:
+          $ref: '#/components/responses/Problem'
+components:
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema:
+        $ref: 'common.yaml#/components/schemas/Uuid'
+  responses:
+    Problem:
+      description: Error.
+      content:
+        application/problem+json:
+          schema:
+            $ref: 'common.yaml#/components/schemas/Problem'
+  schemas:
+    Preset:
+      type: string
+      enum: [full, tax_advisor]
+    Lang:
+      description: |
+        The archive's language (CSV headers, labels, the README order). Deprecated: lang_tag, a BCP 47
+        string; the enum stays for de, en and ru.
+      type: string
+      enum: [de, en, ru]
+    LangTag:
+      description: The archive's language, a BCP 47 tag the export has texts in ("de", "en", "ru").
+      type: string
+      pattern: '^[a-z]{2,3}(-[A-Z]{2})?$'
+    Status:
+      type: string
+      enum: [queued, running, done, failed, expired]
+    RunInput:
+      type: object
+      description: Without lang and lang_tag the archive is in de; given together, both must name the same language.
+      required: [preset]
+      properties:
+        preset:
+          $ref: '#/components/schemas/Preset'
+        tax_year:
+          type: integer
+          description: Required for tax_advisor, refused for full.
+        lang:
+          $ref: '#/components/schemas/Lang'
+        lang_tag:
+          $ref: '#/components/schemas/LangTag'
+        include_household:
+          type: boolean
+          default: true
+          description: Also the household's shared rows and documents of the spouse.
+        include_files:
+          type: boolean
+          default: true
+          description: The document files (else only their list).
+        include_mail:
+          type: boolean
+          default: false
+          description: The caller's own mail and documents made from it (§9.11). Needs confirm_mail.
+        confirm_mail:
+          type: boolean
+          default: false
+          description: The explicit confirmation that the caller's mail goes into this archive (422 mail_confirm_required without it).
+    Run:
+      type: object
+      required: [id, preset, lang, include_household, include_files, include_mail, status, size_bytes, table_count,
+        row_count, file_count, skipped_count, downloads, created_at]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        preset:
+          $ref: '#/components/schemas/Preset'
+        tax_year:
+          type: integer
+        lang:
+          $ref: '#/components/schemas/Lang'
+        lang_tag:
+          description: Always sent (optional in the schema only for clients written before it).
+          allOf:
+            - $ref: '#/components/schemas/LangTag'
+        include_household:
+          type: boolean
+        include_files:
+          type: boolean
+        include_mail:
+          type: boolean
+        status:
+          $ref: '#/components/schemas/Status'
+        error_class:
+          type: string
+          description: A content-free cause (timeout, interrupted, storage, archive, temp_files, internal).
+        size_bytes:
+          type: integer
+          format: int64
+        table_count:
+          type: integer
+        row_count:
+          type: integer
+        file_count:
+          type: integer
+        skipped_count:
+          type: integer
+        downloads:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+        started_at:
+          type: string
+          format: date-time
+        finished_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+        last_download_at:
+          type: string
+          format: date-time
+    Overview:
+      type: object
+      required: [runs, tax_years, has_mail, expiry_days, schema_version]
+      properties:
+        runs:
+          type: array
+          items:
+            $ref: '#/components/schemas/Run'
+        tax_years:
+          type: array
+          items:
+            type: integer
+          description: The tax years the caller sees, for the tax_advisor preset.
+        has_mail:
+          type: boolean
+          description: The caller has a linked mailbox (the mail tick is offered).
+        expiry_days:
+          type: integer
+        schema_version:
+          type: integer

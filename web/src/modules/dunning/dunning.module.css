@@ -1,0 +1,186 @@
+/* «Mahnungen» on the record tracker: the list cells and the drawer's sections (the tracker, the
+   drawer and the forms are the kit's). */
+.page {
+  min-width: 0;
+}
+
+.lead {
+  margin: calc(-1 * var(--space-3)) 0 var(--space-4);
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+
+.sources {
+  margin: var(--space-4) 0 0;
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+
+.muted {
+  margin: 0;
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-sm);
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.grow {
+  flex: 1;
+  min-width: 0;
+}
+
+.pre {
+  margin: 0;
+  white-space: pre-line;
+}
+
+.empty {
+  margin: 0;
+  padding: var(--space-5) var(--space-4);
+  color: var(--text-3);
+}
+
+.court {
+  color: var(--danger);
+  font-weight: var(--fw-semi);
+}
+
+.tab {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.tab p {
+  margin: 0;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.deadline {
+  color: var(--warn);
+  font-weight: var(--fw-semi);
+}
+
+.courtDeadline {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius);
+  background: var(--danger-bg);
+  color: var(--danger);
+  font-weight: var(--fw-semi);
+}
+
+.findings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.finding {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+
+.finding[data-severity="critical"] {
+  box-shadow: inset var(--selected-bar) 0 0 var(--danger-dot);
+}
+
+.finding[data-severity="warn"] {
+  box-shadow: inset var(--selected-bar) 0 0 var(--warn-dot);
+}
+
+.kv {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+}
+
+.kv > div {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: var(--space-2);
+}
+
+.kv dt {
+  color: var(--text-3);
+}
+
+.kv dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.sec {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.secTitle {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semi);
+}
+
+.plain {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.candidate {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.timeline {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0 0 0 var(--space-3);
+  border-left: var(--space-0) solid var(--line);
+  list-style: none;
+}
+
+.step[data-current] {
+  font-weight: var(--fw-medium);
+}
+
+.stepButton {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.stepButton:focus-visible {
+  outline: none;
+  border-radius: var(--radius-xs);
+  box-shadow: var(--focus-ring);
+}

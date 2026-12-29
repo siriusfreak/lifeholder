@@ -1,0 +1,114 @@
+syntax = "proto3";
+
+package lifeholder.payroll.v1;
+
+import "buf/validate/validate.proto";
+import "lifeholder/agent/v1/options.proto";
+import "lifeholder/common/v1/money.proto";
+import "lifeholder/common/v1/scope.proto";
+
+// PayrollAgentService is «План и капитал → Доходы»'s agent tool (AGENT-FIRST §3.3 payroll_status,
+// Этап 5): a year's payslips, totals and gaps as the page shows them. list_payslips and
+// payroll_coverage stay as they are. Served in-process only, never on the public mux.
+service PayrollAgentService {
+  // Reads a payroll year as «Income» («Доходы») shows it: each month's payslip (gross, net, payout, Lohnsteuer,
+  // employer; one per person, employer and month), the year's totals per person and employer, and the
+  // caller's own gaps: months without a payslip, months read twice, payslips flagged for review and the
+  // difference to the Lohnsteuerbescheinigung. The spouse's payslips appear only when they shared
+  // them; gaps are the caller's own. whose: mine, household (shared) or all (default). Employer names
+  // are a payslip's text.
+  rpc PayrollStatus(PayrollAgentServicePayrollStatusRequest) returns (PayrollAgentServicePayrollStatusResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+    option (lifeholder.agent.v1.tool) = {
+      name: "payroll_status"
+      title: "Payroll year"
+      kind: TOOL_KIND_READ
+      risk: RISK_R
+      read_only: true
+      surfaces: [
+        SURFACE_MCP,
+        SURFACE_CHAT,
+        SURFACE_SCHEDULE
+      ]
+      scopes: ["records:read"]
+      // Employers are what a payslip (a scan or a mailed PDF) prints.
+      untrusted_sources: [SOURCE_SCAN]
+    };
+  }
+}
+
+message PayrollAgentServicePayrollStatusRequest {
+  // the payroll year, e.g. 2026 (default the current year)
+  int32 year = 1 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 2100
+  }];
+  // mine, household or all (default)
+  lifeholder.common.v1.ListScope whose = 2 [(buf.validate.field).enum.defined_only = true];
+}
+
+message PayrollAgentServicePayrollStatusResponse {
+  int32 year = 1;
+  repeated AgentPayslip payslips = 2;
+  repeated AgentPayrollTotal totals = 3;
+  // the caller's own payroll year: gaps, duplicates, the certificates
+  repeated AgentPayrollGap gaps = 4;
+  // the caller's payslips flagged for review in the year
+  int32 needs_review = 5;
+  // the caller's open notices of a new payslip in DATEV Arbeitnehmer online
+  int32 open_notices = 6;
+  // the page for the year
+  string url = 7;
+}
+
+// AgentPayslip is the payslip that counts for a person's month.
+message AgentPayslip {
+  // payslip:<id>
+  string ref = 1;
+  // YYYY-MM
+  string month = 2;
+  // the employer as the payslip prints it
+  string employer = 3;
+  // Gesamt-Brutto
+  lifeholder.common.v1.Money gross = 4;
+  // Netto-Verdienst
+  lifeholder.common.v1.Money net = 5;
+  // Auszahlungsbetrag
+  lifeholder.common.v1.Money payout = 6;
+  lifeholder.common.v1.Money lohnsteuer = 7;
+  // the values look misread: it feeds no tax until its owner fixes or confirms it
+  bool needs_review = 8;
+  // a Lohnsteuerbescheinigung covers the month
+  bool covered = 9;
+  bool mine = 10;
+  bool shared = 11;
+  // the page with the payslip open
+  string url = 12;
+}
+
+// AgentPayrollTotal is a person's year with one employer, summed over the months' payslips.
+message AgentPayrollTotal {
+  // me or partner
+  string person = 1;
+  // the employer as the payslips print it
+  string employer = 2;
+  int32 months = 3;
+  lifeholder.common.v1.Money gross = 4;
+  lifeholder.common.v1.Money net = 5;
+  lifeholder.common.v1.Money payout = 6;
+  lifeholder.common.v1.Money lohnsteuer = 7;
+}
+
+// AgentPayrollGap is what is missing or doubtful in the caller's year with one employer.
+message AgentPayrollGap {
+  // the employer as the payslips print it
+  string employer = 1;
+  int32 payslips = 2;
+  // the months between the first and the last payslip that have none, YYYY-MM
+  repeated string missing_months = 3;
+  // months read more than once, YYYY-MM
+  repeated string duplicate_months = 4;
+  bool has_certificate = 5;
+  // the payslips' gross minus the certificate's line 3, EUR; empty without a certificate
+  string certificate_difference = 6;
+}

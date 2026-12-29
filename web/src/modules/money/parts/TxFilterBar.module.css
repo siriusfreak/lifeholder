@@ -1,0 +1,77 @@
+/* The filter bar row: the shared FilterBar with the saved views and the density toggle in its end
+   slot (money/money-transactions.html .fbar .fbar-end), so they wrap with the filters instead of
+   taking a row of their own. */
+.bar {
+  margin: var(--space-4) 0 var(--space-3);
+}
+
+/* Wide enough for its placeholder («Контрагент, назначение…»), growing up to the token's max. */
+.search {
+  position: relative;
+  display: inline-flex;
+  flex: 1 1 calc(var(--search-w) + var(--space-9));
+  align-items: center;
+  min-width: calc(var(--search-w) + var(--space-9));
+  max-width: var(--search-w-max);
+}
+
+.search > * {
+  flex: 1;
+  max-width: none;
+}
+
+.searchKey {
+  position: absolute;
+  right: var(--space-2);
+  pointer-events: none;
+}
+
+.search:focus-within .searchKey {
+  display: none;
+}
+
+/* The density toggle, wrapped so a phone can drop it. */
+.density {
+  display: contents;
+}
+
+/* The chips sit in the row as they are; «Фильтры» stands in for them where the row is narrow. */
+.chips {
+  display: contents;
+}
+
+.more {
+  display: none;
+}
+
+/* A drawer docked beside the page (1280–1440px windows): the chips go into «Фильтры» (it counts
+   the set ones and clears them), and the search shrinks to its minimum before anything wraps. The
+   filters then fit one row and the views with the density toggle the second
+   (TxFilterBar.stories.tsx). */
+@container money (max-width: 759px) {
+  .chips {
+    display: none;
+  }
+
+  .more {
+    display: contents;
+  }
+
+  .search {
+    flex: 1 1 var(--search-w-min);
+    min-width: var(--search-w-min);
+  }
+}
+
+/* On a phone the search takes its own row and the density toggle has nothing to do (rows are
+   touch-sized either way). */
+@media (max-width: 760px) {
+  .search {
+    flex: 1 1 100%;
+    max-width: none;
+  }
+
+  .density {
+    display: none;
+  }
+}

@@ -1,0 +1,24 @@
+# The German pack's mail patterns: job applications for the tax trips register (internal/mail/applications.go).
+# German households receive German and English mail, so the patterns speak both. Every pattern is RE2
+# (Go regexp); {{key}} is replaced by the pattern of that key (date.name_dmy and date.name_mdy are the
+# core's named-date grammar over the English and German month names, data/lang/{en,de}/mail/months.yaml).
+# The keys and the capturing groups each reader expects are mailPatterns in internal/mail/rules.go.
+catalog: mail.patterns
+schema: 1
+version: 2026-12-26
+entries:
+  # The SQL pre-filter of subjects (a Postgres regular expression).
+  - key: applications.sql_words
+    pattern: '(bewerbung|application|applying|applied|vorstellungsgespr|interview|candidature)'
+  - key: applications.sent
+    pattern: '(?i)((ihre|deine|eure)\s+bewerbung\s+(als|bei|für|fuer|um|auf|zum|zur|wurde|ist|ging)|bewerbung\s+(erfolgreich\s+)?(versendet|verschickt|gesendet|eingegangen|erhalten|übermittelt|uebermittelt)|eingangsbest(ä|ae)tigung|vielen\s+dank\s+f(ü|ue)r\s+(ihre|deine)\s+bewerbung|danke\s+f(ü|ue)r\s+(ihre|deine)\s+bewerbung|thank(s|\s+you)\s+for\s+(your\s+)?(applying|application|your\s+interest\s+in\s+the)|your\s+application\s+(was\s+sent|has\s+been\s+(sent|received|submitted)|to|for|at)|application\s+(received|submitted|confirmation)|we(\s+have|''ve)?\s+received\s+your\s+application|you\s+applied\s+(to|for)|bewerbungseingang)'
+  - key: applications.interview
+    pattern: '(?i)(einladung\s+zu(m|r)\s+(vorstellungsgespr(ä|ae)ch|interview|kennenlern|gespr(ä|ae)ch)|interview\s+(invitation|invite|request|einladung)|invitation\s+to\s+(an\s+)?interview|vorstellungsgespr(ä|ae)ch\s+(am|bei|mit|für|fuer)|schedule\s+(an?|your)\s+interview)'
+  - key: applications.noise
+    pattern: '(?i)(job\s*alert|jobs?\s+f(ü|ue)r\s+dich|neue\s+jobs|new\s+jobs|jobempfehlung|recommended\s+jobs|newsletter|webinar|stellenangebote\s+f(ü|ue)r|is\s+hiring|people\s+also\s+viewed|absage|leider|unfortunately|rejected|not\s+moving\s+forward)'
+  - key: applications.housing
+    pattern: '(?i)(wohnung|mietwohnung|mietobjekt|mietinteress|wohnungsangebot|besichtigung|expos(é|e)\b|immobilie|wg-?zimmer|\bzimmer\b|apartment|appartement|\bflat\b|tenancy|rental|nachmieter)'
+  - key: applications.housing_domain
+    pattern: '(?i)(immo|wohn|living|moovin|wg-gesucht|wunderflats|housinganywhere|spotahome|homelike|vonovia|gewobag|degewo|howoge|gesobau|stadtundland|berlinovo|heimstaden|akelius|adler-group|covivio|wbm\.de|deutsche-wohnen|mieter|miet|hausverwaltung|vermietung)'
+  - key: applications.reply
+    pattern: '(?i)^\s*(re|aw|wg|fw|fwd|antw|sv|tr)\s*(\[\d+\])?\s*:'

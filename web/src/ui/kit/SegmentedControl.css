@@ -1,0 +1,73 @@
+/* SegmentedControl (SegmentedControl.tsx): ds.css .seg, radio semantics. */
+.kit-segmented-control-group {
+  display: inline-flex;
+  flex: none;
+  gap: var(--space-0);
+  padding: var(--space-0);
+  border-radius: var(--radius);
+  background: var(--surface-3);
+}
+
+.kit-segmented-control-group[data-block] {
+  display: flex;
+}
+
+.kit-segmented-control-option {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--space-1) + var(--space-0));
+  height: calc(var(--ctl-h) - 2 * var(--space-0));
+  padding: 0 calc(var(--space-2) + var(--space-0));
+  border-radius: var(--radius-sm);
+  color: var(--text-2);
+  font-size: var(--fs-base);
+  font-weight: var(--fw-medium);
+  white-space: nowrap;
+  cursor: pointer;
+  outline: none;
+}
+
+.kit-segmented-control-group[data-block] .kit-segmented-control-option {
+  flex: 1;
+}
+
+.kit-segmented-control-group[data-size="sm"] .kit-segmented-control-option {
+  height: calc(var(--ctl-h-sm) - 2 * var(--space-0));
+  padding: 0 var(--space-2);
+  font-size: var(--fs-sm);
+}
+
+.kit-segmented-control-option[data-hovered] {
+  color: var(--text);
+}
+
+.kit-segmented-control-option[data-selected] {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-1);
+}
+
+.kit-segmented-control-option[data-focus-visible] {
+  box-shadow: var(--focus);
+}
+
+.kit-segmented-control-option[data-disabled] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.kit-segmented-control-count {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  color: var(--text-3);
+}
+
+/* A finger needs the whole 44 px on the option itself, not on the group around it. */
+/* (As specific as the small size's rule, which set 40 px on a phone before.) */
+@media (pointer: coarse) {
+  .kit-segmented-control-option,
+  .kit-segmented-control-group[data-size="sm"] .kit-segmented-control-option {
+    height: var(--target-min);
+  }
+}

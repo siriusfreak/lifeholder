@@ -1,0 +1,258 @@
+/* FilterBar, FilterSearch, FilterChip and OptionList (FilterBar.tsx): ds.css .fbar, .fsearch and
+   .fchip. A page lays the row out through .ui-filter-bar-bar, -chips, -help and -search. */
+.ui-filter-bar-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.ui-filter-bar-chips {
+  display: contents;
+}
+
+.ui-filter-bar-help {
+  margin-left: auto;
+}
+
+/* The page's view controls (saved views, density) at the row's end, kept together. */
+.ui-filter-bar-end {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+/* Without help before it, it takes the help's place at the end. */
+:not(.ui-filter-bar-help) + .ui-filter-bar-end {
+  margin-left: auto;
+}
+
+.ui-filter-bar-caret {
+  font-size: var(--fs-xs);
+  color: var(--text-4);
+}
+
+/* ---- search ---- */
+.ui-filter-bar-search {
+  display: flex;
+  flex: 1 1 var(--search-w);
+  align-items: center;
+  gap: var(--space-2);
+  min-width: var(--search-w-min);
+  max-width: var(--search-w-max);
+  height: var(--ctl-h);
+  padding: 0 calc(var(--space-2) + var(--space-0));
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--field-border);
+  color: var(--text-3);
+}
+.ui-filter-bar-search:focus-within {
+  box-shadow:
+    inset 0 0 0 1px var(--accent-solid),
+    0 0 0 calc(var(--space-0) + 1px) var(--accent-soft);
+}
+.ui-filter-bar-search input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-base);
+  outline: none;
+}
+.ui-filter-bar-search input:focus-visible {
+  box-shadow: none;
+}
+.ui-filter-bar-search-icon {
+  color: var(--text-3);
+}
+.ui-filter-bar-search-clear {
+  padding: 0 var(--space-1);
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--text-3);
+  font-size: var(--fs-lg);
+  line-height: 1;
+  cursor: pointer;
+}
+.ui-filter-bar-search-clear:hover {
+  color: var(--text);
+}
+
+/* ---- filter chip: «Счёт ▾», set: «Счёт: …3000 ▾ ×» ---- */
+.ui-filter-bar-chip {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  min-width: 0;
+  height: var(--ctl-h);
+  border-radius: var(--radius);
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+.ui-filter-bar-chip[data-active] {
+  background: var(--accent-soft);
+  box-shadow: none;
+}
+
+.ui-filter-bar-chip-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  max-width: var(--chip-w-max);
+  height: 100%;
+  padding: 0 calc(var(--space-2) + var(--space-0));
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-size: var(--fs-base);
+  font-weight: var(--fw-medium);
+  cursor: pointer;
+}
+.ui-filter-bar-chip-button:focus-visible {
+  box-shadow: var(--focus-ring);
+}
+.ui-filter-bar-chip-button:hover {
+  background: var(--hover);
+}
+.ui-filter-bar-chip[data-active] .ui-filter-bar-chip-button {
+  padding-right: var(--space-1);
+  color: var(--accent);
+}
+.ui-filter-bar-chip[data-active] .ui-filter-bar-chip-button:hover {
+  background: transparent;
+}
+.ui-filter-bar-chip[data-active] .ui-filter-bar-caret {
+  color: var(--accent);
+}
+
+.ui-filter-bar-chip-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ui-filter-bar-chip-clear {
+  height: 100%;
+  padding: 0 var(--space-2) 0 var(--space-1);
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--accent);
+  font-size: var(--fs-lg);
+  line-height: 1;
+  cursor: pointer;
+}
+.ui-filter-bar-chip-clear:focus-visible {
+  box-shadow: var(--focus-ring);
+}
+
+/* ---- «＋ Фильтры»: the filters list, then one filter's options under «← name» ---- */
+.ui-filter-bar-menu ul {
+  min-width: calc(var(--search-w) * 1.6);
+}
+.ui-filter-bar-option-hint[data-set] {
+  color: var(--accent);
+}
+.ui-filter-bar-menu-back {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  width: 100%;
+  min-height: var(--ctl-h);
+  margin-bottom: var(--space-1);
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-weight: var(--fw-semi);
+  cursor: pointer;
+}
+.ui-filter-bar-menu-back:hover {
+  background: var(--hover);
+}
+.ui-filter-bar-menu-back:focus-visible {
+  box-shadow: var(--focus-ring);
+}
+
+/* ---- option list inside a chip's popover ---- */
+.ui-filter-bar-option-list ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ui-filter-bar-option-search {
+  padding: var(--space-0) var(--space-0) var(--space-2);
+}
+.ui-filter-bar-option-search-input {
+  width: 100%;
+}
+
+.ui-filter-bar-option {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: var(--ctl-h);
+  padding: var(--space-1) calc(var(--space-2) + var(--space-0));
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ui-filter-bar-option:focus-visible {
+  box-shadow: var(--focus-ring);
+}
+.ui-filter-bar-option[data-depth] {
+  padding-left: var(--space-6);
+}
+.ui-filter-bar-option:hover {
+  background: var(--hover);
+}
+.ui-filter-bar-option[aria-pressed="true"] {
+  background: var(--selected);
+  color: var(--accent);
+  font-weight: var(--fw-semi);
+}
+
+.ui-filter-bar-option-label {
+  flex: 1;
+  min-width: 0;
+}
+
+.ui-filter-bar-option-hint {
+  font-size: var(--fs-xs);
+  color: var(--text-4);
+  white-space: nowrap;
+}
+
+.ui-filter-bar-option-empty {
+  padding: var(--space-2) calc(var(--space-2) + var(--space-0));
+  font-size: var(--fs-sm);
+  color: var(--text-3);
+}
+
+@media (pointer: coarse) {
+  .ui-filter-bar-chip,
+  .ui-filter-bar-menu-back,
+  .ui-filter-bar-option {
+    min-height: var(--target-min);
+  }
+}

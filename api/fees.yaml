@@ -1,0 +1,271 @@
+openapi: 3.0.3
+info:
+  title: lifeholder fees
+  version: 0.1.0
+  description: |
+    Fee audit «Комиссии» (ARCHITECTURE.md §9.46): what the household paid in fees over the last 12 months — account
+    and card fees, Auslandseinsatzentgelt and FX markups against the ECB reference rate, ATM fees, PayPal/Klarna fees,
+    Rücklastschrift fees, Mahngebühren, broker fees, what price rises cost and the Ratenzuschlag of insurances paid
+    in instalments — per kind and per account, with hints. Each fee has the visibility of its source.
+servers:
+  - url: /api
+paths:
+  /fees:
+    get:
+      operationId: getFees
+      summary: The fees of the last 12 months the caller sees, with totals and hints.
+      responses:
+        '200':
+          description: Overview.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Overview'
+        default:
+          $ref: '#/components/responses/Problem'
+  /fees/check:
+    post:
+      operationId: checkFees
+      summary: Queue the caller's audit now.
+      responses:
+        '202':
+          description: Queued.
+        default:
+          $ref: '#/components/responses/Problem'
+  /fees/items/{id}/dismissed:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    put:
+      operationId: setFeeItemDismissed
+      summary: Mark a fee «not a fee» (or undo it). A shared fee may be marked by either member.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DismissInput'
+      responses:
+        '204':
+          description: Saved.
+        default:
+          $ref: '#/components/responses/Problem'
+  /fees/hints/{id}/dismissed:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    put:
+      operationId: setFeeHintDismissed
+      summary: Hide a hint (or bring it back); its to-do closes.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DismissInput'
+      responses:
+        '204':
+          description: Saved.
+        default:
+          $ref: '#/components/responses/Problem'
+components:
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema:
+        $ref: 'common.yaml#/components/schemas/Uuid'
+  responses:
+    Problem:
+      description: Error.
+      content:
+        application/problem+json:
+          schema:
+            $ref: 'common.yaml#/components/schemas/Problem'
+  schemas:
+    Amount:
+      description: Decimal string (EUR).
+      type: string
+      pattern: '^-?[0-9]+(\.[0-9]+)?$'
+    Kind:
+      type: string
+      enum: [account, card, fx, fx_markup, atm, payment, return_debit, dunning, broker, price_rise, instalment, other]
+    HintCode:
+      type: string
+      enum: [free_account, card_fee, fx_card, paypal_fx, atm, payment, return_debit, dunning, broker, price_rise, pay_yearly]
+    DismissInput:
+      type: object
+      required: [dismissed]
+      properties:
+        dismissed:
+          type: boolean
+    Total:
+      type: object
+      required: [paid, estimated, claimed, count]
+      properties:
+        paid:
+          $ref: '#/components/schemas/Amount'
+        estimated:
+          $ref: '#/components/schemas/Amount'
+        claimed:
+          $ref: '#/components/schemas/Amount'
+        count:
+          type: integer
+    CategoryTotal:
+      type: object
+      required: [kind, paid, estimated, claimed, count]
+      properties:
+        kind:
+          $ref: '#/components/schemas/Kind'
+        paid:
+          $ref: '#/components/schemas/Amount'
+        estimated:
+          $ref: '#/components/schemas/Amount'
+        claimed:
+          $ref: '#/components/schemas/Amount'
+        count:
+          type: integer
+    AccountTotal:
+      type: object
+      required: [key, label, shared, paid, estimated, claimed, count, kinds]
+      properties:
+        key:
+          type: string
+          description: account:<id> | broker:<id> | subscription:<id> | dunning
+        label:
+          type: string
+        shared:
+          type: boolean
+        paid:
+          $ref: '#/components/schemas/Amount'
+        estimated:
+          $ref: '#/components/schemas/Amount'
+        claimed:
+          $ref: '#/components/schemas/Amount'
+        count:
+          type: integer
+        kinds:
+          type: array
+          items:
+            $ref: '#/components/schemas/CategoryTotal'
+    FXCheck:
+      type: object
+      required: [currency, amount, ecb_rate, ecb_day]
+      properties:
+        currency:
+          type: string
+        amount:
+          $ref: '#/components/schemas/Amount'
+        bank_rate:
+          type: string
+          description: The bank's rate (units per EUR) when it printed one.
+        ecb_rate:
+          type: string
+          description: ECB reference rate (units per EUR) of the value day or the last fixing before it.
+        ecb_day:
+          type: string
+          format: date
+    Item:
+      type: object
+      required: [id, kind, source_kind, source_id, account_key, account_label, counterparty, booked_on, amount, estimated,
+                 claimed, detail, dismissed, mine, shared]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        kind:
+          $ref: '#/components/schemas/Kind'
+        source_kind:
+          type: string
+          enum: [transaction, broker_event, dunning_letter, subscription]
+        source_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        account_key:
+          type: string
+        account_label:
+          type: string
+        counterparty:
+          type: string
+        booked_on:
+          type: string
+          format: date
+        amount:
+          $ref: '#/components/schemas/Amount'
+        estimated:
+          type: boolean
+        claimed:
+          type: boolean
+        detail:
+          type: string
+        dismissed:
+          type: boolean
+        mine:
+          type: boolean
+        shared:
+          type: boolean
+        fx:
+          $ref: '#/components/schemas/FXCheck'
+    Hint:
+      type: object
+      required: [id, code, account_key, account_label, paid, saving, count, alt_key, alt_label, dismissed, mine, shared,
+                 has_task]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        code:
+          $ref: '#/components/schemas/HintCode'
+        account_key:
+          type: string
+        account_label:
+          type: string
+        paid:
+          $ref: '#/components/schemas/Amount'
+        saving:
+          $ref: '#/components/schemas/Amount'
+        count:
+          type: integer
+        alt_key:
+          type: string
+          description: An account of the household that converts at (near) the ECB rate (fx_card).
+        alt_label:
+          type: string
+        dismissed:
+          type: boolean
+        mine:
+          type: boolean
+        shared:
+          type: boolean
+        has_task:
+          type: boolean
+    Overview:
+      type: object
+      required: [from, to, total, categories, accounts, items, hints, account_fees]
+      properties:
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        total:
+          $ref: '#/components/schemas/Total'
+        categories:
+          type: array
+          items:
+            $ref: '#/components/schemas/CategoryTotal'
+        accounts:
+          type: array
+          items:
+            $ref: '#/components/schemas/AccountTotal'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Item'
+        hints:
+          type: array
+          items:
+            $ref: '#/components/schemas/Hint'
+        account_fees:
+          type: boolean
+          description: Kontoführung was paid; the tax module's Kontoführungspauschale applies (linked, not recomputed).
+        checked_at:
+          type: string
+          format: date-time

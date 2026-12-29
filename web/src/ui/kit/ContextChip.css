@@ -1,0 +1,48 @@
+/* ContextChip (ContextChip.tsx): agents/agent-panel.html .ctx chips. */
+.kit-context-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  max-width: var(--chip-w-max);
+  height: var(--chip-h);
+  padding: 0 var(--space-1) 0 var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+
+.kit-context-chip-icon {
+  display: inline-flex;
+  color: var(--text-3);
+}
+
+.kit-context-chip-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kit-context-chip-remove {
+  display: inline-grid;
+  place-items: center;
+  width: var(--chip-h);
+  height: var(--chip-h);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text-3);
+  cursor: pointer;
+}
+
+.kit-context-chip-remove[data-hovered] {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.kit-context-chip-remove[data-focus-visible] {
+  outline: none;
+  box-shadow: var(--focus);
+}

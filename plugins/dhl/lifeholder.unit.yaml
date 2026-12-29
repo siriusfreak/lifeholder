@@ -1,0 +1,24 @@
+# DHL and Deutsche Post parcels through the DHL Shipment Tracking - Unified API (developer.dhl.com):
+# a carrier adapter contributed to shipments (shipments.Adapter). Without a key the plugin is not
+# configured and both carriers are read from mail. The SHIPMENTS_* names of the shipments module
+# before wave 5 of R2 keep working as aliases.
+id: dhl
+kind: plugin
+version: 1.0.0
+sdk: ">=0.1 <0.2"
+title: {en: DHL parcel tracking, de: DHL-Sendungsverfolgung, ru: Отслеживание посылок DHL}
+licence: MIT
+requires: [{unit: identity}, {unit: shipments}]
+consumes: [identity.Settings]
+provides: [shipments.Adapter]
+activation: when_configured
+config:
+  - {key: DHL_API_KEY, type: string, secret: true, required: true, aliases: [SHIPMENTS_DHL_API_KEY],
+     doc: "Key of the DHL Shipment Tracking - Unified API (developer.dhl.com): live statuses for DHL and Deutsche Post"}
+  - {key: DHL_DAILY_LIMIT, type: int, default: "250", aliases: [SHIPMENTS_DHL_DAILY_LIMIT],
+     doc: "The key's daily quota, 1 to 100000; polling stops for the household day when it is used up"}
+  - {key: DHL_RECIPIENT_POSTCODE, type: string, aliases: [SHIPMENTS_RECIPIENT_PLZ, SHIPMENTS_DHL_RECIPIENT_PLZ],
+     doc: "Postcode sent with each call when the household's address has none (the household address wins)"}
+  - {key: DHL_BASE_URL, type: url, default: "https://api-eu.dhl.com", aliases: [SHIPMENTS_DHL_BASE_URL],
+     doc: "The API's address; only a host the egress lists"}
+egress: [api-eu.dhl.com]

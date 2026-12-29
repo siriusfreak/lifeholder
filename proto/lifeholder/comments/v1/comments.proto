@@ -1,0 +1,277 @@
+syntax = "proto3";
+
+package lifeholder.comments.v1;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+import "lifeholder/common/v1/scope.proto";
+
+// CommentService is the comments and requests between the spouses on any record (ARCHITECTURE.md §9.63): the
+// threads of a record, the inbox and the summary of what is open. The 10 operations of
+// api/comments.yaml, which stays until the web app has moved over (ARCH-V2 §7.2). Field names are
+// the REST API's JSON names and enum values its strings; every RPC runs the REST operation's
+// handler, so both APIs answer with the same data.
+service CommentService {
+  // GET /api/comments: The caller's threads with activity, unread first (at most 100).
+  rpc GetCommentsInbox(GetCommentsInboxRequest) returns (GetCommentsInboxResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // GET /api/comments/summary: The sidebar badge.
+  rpc GetCommentsSummary(GetCommentsSummaryRequest) returns (GetCommentsSummaryResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // GET /api/comments/subjects/{kind}/{id}: A record's threads, comments, requests and household
+  // members.
+  rpc GetSubjectComments(GetSubjectCommentsRequest) returns (GetSubjectCommentsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // POST /api/comments/subjects/{kind}/{id}/comments: Add a comment to the record's thread for its
+  // current audience; the caller's comment answers their open questions.
+  rpc PostComment(PostCommentRequest) returns (PostCommentResponse);
+  // POST /api/comments/subjects/{kind}/{id}/requests: Ask the other member about a shared record,
+  // or assign its review to a member (a to-do and a push for them).
+  rpc OpenCommentRequest(OpenCommentRequestRequest) returns (OpenCommentRequestResponse);
+  // POST /api/comments/subjects/{kind}/{id}/read: Mark the record's threads read.
+  rpc ReadSubjectComments(ReadSubjectCommentsRequest) returns (ReadSubjectCommentsResponse);
+  // PATCH /api/comments/items/{id}: Change the caller's own comment.
+  rpc EditComment(EditCommentRequest) returns (EditCommentResponse);
+  // DELETE /api/comments/items/{id}: Remove the caller's own comment.
+  rpc DeleteComment(DeleteCommentRequest) returns (DeleteCommentResponse);
+  // POST /api/comments/requests/{id}/close: Mark a request done (either member) or withdraw it (the
+  // asker); the to-do closes with it.
+  rpc CloseCommentRequest(CloseCommentRequestRequest) returns (CloseCommentRequestResponse);
+  // PUT /api/comments/threads/{id}/resolved: Mark a thread resolved (its open requests are done) or
+  // reopen it.
+  rpc ResolveCommentThread(ResolveCommentThreadRequest) returns (ResolveCommentThreadResponse);
+}
+
+message GetCommentsInboxRequest {}
+
+message ThreadHead {
+  string id = 1;
+  lifeholder.common.v1.Visibility visibility = 2;
+  google.protobuf.Timestamp resolved_at = 3;
+  optional string resolved_by = 4;
+  google.protobuf.Timestamp read_at = 5;
+  int32 unread = 6;
+  // The caller started the thread.
+  bool mine = 7;
+}
+
+enum SubjectKind {
+  SUBJECT_KIND_UNSPECIFIED = 0;
+  SUBJECT_KIND_TRANSACTION = 1;
+  SUBJECT_KIND_DOCUMENT = 2;
+  SUBJECT_KIND_SUBSCRIPTION = 3;
+}
+
+message Subject {
+  SubjectKind kind = 1;
+  string id = 2;
+  string title = 3;
+  string url = 4;
+  lifeholder.common.v1.Visibility visibility = 5;
+}
+
+message Comment {
+  string id = 1;
+  string thread_id = 2;
+  string author_id = 3;
+  bool mine = 4;
+  string body = 5;
+  repeated string mentions = 6;
+  google.protobuf.Timestamp edited_at = 7;
+  google.protobuf.Timestamp created_at = 8;
+}
+
+enum RequestKind {
+  REQUEST_KIND_UNSPECIFIED = 0;
+  REQUEST_KIND_QUESTION = 1;
+  REQUEST_KIND_REVIEW = 2;
+}
+
+enum RequestStatus {
+  REQUEST_STATUS_UNSPECIFIED = 0;
+  REQUEST_STATUS_OPEN = 1;
+  REQUEST_STATUS_DONE = 2;
+  REQUEST_STATUS_WITHDRAWN = 3;
+}
+
+message CommentRequest {
+  string id = 1;
+  string thread_id = 2;
+  RequestKind kind = 3;
+  string asker_id = 4;
+  string assignee_id = 5;
+  optional string comment_id = 6;
+  RequestStatus status = 7;
+  google.protobuf.Timestamp closed_at = 8;
+  optional string closed_by = 9;
+  google.protobuf.Timestamp created_at = 10;
+  // The caller is the one asked.
+  bool for_me = 11;
+  // The caller asked.
+  bool mine = 12;
+}
+
+message InboxItem {
+  ThreadHead thread = 1;
+  Subject subject = 2;
+  Comment last = 3;
+  int32 count = 4;
+  int32 unread = 5;
+  // An unread comment names the caller.
+  bool mentioned = 6;
+  repeated CommentRequest for_me = 7;
+  repeated CommentRequest by_me = 8;
+}
+
+message Member {
+  string id = 1;
+  string name = 2;
+  bool me = 3;
+}
+
+message GetCommentsInboxResponse {
+  repeated InboxItem items = 1;
+  repeated Member members = 2;
+}
+
+message GetCommentsSummaryRequest {}
+
+message GetCommentsSummaryResponse {
+  // Threads with unread comments or an open request for the caller (the badge).
+  int32 threads = 1;
+  int32 unread = 2;
+  int32 for_me = 3;
+  int32 mentioned = 4;
+}
+
+message GetSubjectCommentsRequest {
+  SubjectKind subject_kind = 1 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  string subject_id = 2 [(buf.validate.field).string.uuid = true];
+}
+
+message Thread {
+  string id = 1;
+  lifeholder.common.v1.Visibility visibility = 2;
+  google.protobuf.Timestamp resolved_at = 3;
+  optional string resolved_by = 4;
+  google.protobuf.Timestamp read_at = 5;
+  int32 unread = 6;
+  // The caller started the thread.
+  bool mine = 7;
+  // New comments go here (its audience matches the record's sharing). A household thread on a
+  // record made private again is read-only and only the record's owner still sees it.
+  bool active = 8;
+  repeated Comment comments = 9;
+  repeated CommentRequest requests = 10;
+}
+
+message GetSubjectCommentsResponse {
+  Subject subject = 1;
+  lifeholder.common.v1.Visibility audience = 2;
+  repeated Thread threads = 3;
+  repeated Member members = 4;
+}
+
+message PostCommentRequest {
+  SubjectKind subject_kind = 1 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  string subject_id = 2 [(buf.validate.field).string.uuid = true];
+  string body = 3 [(buf.validate.field).string = {max_len: 8000}];
+  // Members named in addition to the «@Name» found in the text.
+  repeated string mentions = 4 [(buf.validate.field).repeated = {
+    max_items: 10
+    items: {
+      string: {uuid: true}
+    }
+  }];
+}
+
+message PostCommentResponse {
+  Comment comment = 1;
+}
+
+message OpenCommentRequestRequest {
+  SubjectKind subject_kind = 1 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  string subject_id = 2 [(buf.validate.field).string.uuid = true];
+  RequestKind kind = 3 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  string assignee_id = 4 [(buf.validate.field).string.uuid = true];
+  // The question (required for a question), or a note for the review.
+  optional string body = 5 [(buf.validate.field).string = {max_len: 8000}];
+}
+
+message OpenCommentRequestResponse {
+  CommentRequest comment_request = 1;
+}
+
+message ReadSubjectCommentsRequest {
+  SubjectKind subject_kind = 1 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  string subject_id = 2 [(buf.validate.field).string.uuid = true];
+}
+
+message ReadSubjectCommentsResponse {}
+
+message EditCommentRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  string body = 2 [(buf.validate.field).string = {max_len: 8000}];
+  // Members named in addition to the «@Name» found in the text.
+  repeated string mentions = 3 [(buf.validate.field).repeated = {
+    max_items: 10
+    items: {
+      string: {uuid: true}
+    }
+  }];
+}
+
+message EditCommentResponse {
+  Comment comment = 1;
+}
+
+message DeleteCommentRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message DeleteCommentResponse {}
+
+enum CloseCommentRequestRequestStatus {
+  CLOSE_COMMENT_REQUEST_REQUEST_STATUS_UNSPECIFIED = 0;
+  CLOSE_COMMENT_REQUEST_REQUEST_STATUS_DONE = 1;
+  CLOSE_COMMENT_REQUEST_REQUEST_STATUS_WITHDRAWN = 2;
+}
+
+message CloseCommentRequestRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  CloseCommentRequestRequestStatus status = 2 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+}
+
+message CloseCommentRequestResponse {
+  CommentRequest comment_request = 1;
+}
+
+message ResolveCommentThreadRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  bool resolved = 2;
+}
+
+message ResolveCommentThreadResponse {
+  ThreadHead thread_head = 1;
+}

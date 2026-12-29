@@ -1,0 +1,131 @@
+/* «История» (ARCHITECTURE.md §9.55): the record drawer, run review and the settings card. */
+.hist-list,
+.hist-runs,
+.hist-conflicts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.hist-item,
+.hist-run-row {
+  padding: 10px 0;
+  border-top: 1px solid var(--divider);
+}
+.hist-item:first-child,
+.hist-run-row:first-child {
+  border-top: 0;
+}
+.hist-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.hist-head .grow {
+  flex: 1;
+  min-width: 160px;
+}
+.hist-fields {
+  margin: 6px 0 0;
+  display: grid;
+  gap: 4px;
+}
+.hist-field {
+  display: grid;
+  grid-template-columns: minmax(96px, 30%) 1fr;
+  gap: 8px;
+  font-size: 13px;
+}
+.hist-field dt {
+  color: var(--text-2);
+}
+.hist-field dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.hist-old {
+  text-decoration: line-through;
+  color: var(--text-2);
+}
+.hist-new {
+  font-weight: 600;
+}
+.hist-run {
+  margin: 8px 0 12px;
+  padding: 12px;
+  border-radius: var(--radius);
+  background: var(--surface-muted);
+}
+.hist-run-title {
+  margin: 0 0 4px;
+}
+.hist-label {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.hist-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+.hist-conflicts {
+  margin-top: 4px;
+  max-height: 200px;
+  overflow: auto;
+}
+.hist-filter {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 8px 0;
+}
+.hist-filter .chip {
+  cursor: pointer;
+  border: 0;
+}
+/* Settings: the run rows share one column grid (subgrid), so the date and the counts start at the
+   same x on every row whatever the actor chip's width. */
+.hist-runs {
+  display: grid;
+  grid-template-columns: minmax(120px, max-content) max-content minmax(0, 1fr) max-content;
+  column-gap: 12px;
+}
+.hist-run-row {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+}
+.hist-run-row > * {
+  grid-column: 1 / -1;
+}
+.hist-run-row > .hist-run-head {
+  display: grid;
+  grid-template-columns: subgrid;
+  align-items: center;
+  gap: 0 12px;
+}
+.hist-run-head > * {
+  grid-column: auto;
+}
+.hist-count {
+  white-space: nowrap;
+}
+@media (max-width: 760px) {
+  .hist-runs,
+  .hist-run-row {
+    display: block;
+  }
+  .hist-run-row > .hist-run-head {
+    display: flex;
+  }
+  .hist-field {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+}
+fieldset.hist-filter {
+  border: 0;
+  padding: 0;
+  min-width: 0;
+}

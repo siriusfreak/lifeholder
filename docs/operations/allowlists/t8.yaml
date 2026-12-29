@@ -1,0 +1,15 @@
+# docs/operations/allowlists/t8.yaml: T8, tax units (docs/roadmap.md §6, ADR 0006 §4; owner decisions 21, 23).
+#
+# Expected differences of `lifeholder verify` (ADR 0011 §3) between the build before T8 and T8's.
+# - migrations/20270204160000_tax_units.sql, core ledger: expand only. New tables tax_units and
+#   tax_unit_members, nullable tax_years.tax_unit_id with the partial unique index (tax_unit_id, year),
+#   nullable tax_persons.person_id, triggers that keep units, members and links inside the row's household,
+#   the system role's read of the link columns.
+# - migrations/20270204160100_identity_birth_date_guard.sql, core ledger: expand only, a trigger on
+#   household_persons (a login's birth date is that person's, owner decision 23).
+# - The startup backfill (tax.Module.Start) links every tax year and tax person: one unit per household with tax
+#   years and persons (the reference household: one de:couple). verify does not read the links.
+# In the rollback comparison (A against C) only the ledger differs: the old build ignores the tables and columns.
+allow:
+  - path: /ledgers/goose_db_version/**
+    reason: T8's migrations 20270204160000_tax_units and 20270204160100_identity_birth_date_guard (expand)

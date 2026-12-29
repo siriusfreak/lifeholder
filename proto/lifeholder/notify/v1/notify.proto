@@ -1,0 +1,300 @@
+syntax = "proto3";
+
+package lifeholder.notify.v1;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+
+// NotifyService is the caller's notifications (ARCHITECTURE.md §9.25, §9.65): preferences, delivery channels, calendar
+// feeds and muted topics. The 10 operations of api/notify.yaml, which stays until the web app has
+// moved over (ARCH-V2 §7.2). Field names are the REST API's JSON names and enum values its strings;
+// every RPC runs the REST operation's handler, so both APIs answer with the same data.
+service NotifyService {
+  // GET /api/notify/settings: The caller's preferences, channels, feeds and latest deliveries.
+  rpc GetNotifySettings(GetNotifySettingsRequest) returns (GetNotifySettingsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // PUT /api/notify/prefs: What to push (new to-dos and alerts, due reminders, the Monday digest).
+  rpc SaveNotifyPrefs(SaveNotifyPrefsRequest) returns (SaveNotifyPrefsResponse);
+  // POST /api/notify/channels: Add a push channel. Webhook hosts and ntfy servers other than
+  // ntfy.sh must be allowed by the server.
+  rpc CreateNotifyChannel(CreateNotifyChannelRequest) returns (CreateNotifyChannelResponse);
+  // PUT /api/notify/channels/{id}: Rename, switch, set the detail and quiet hours of a channel (the
+  // target is not editable).
+  rpc UpdateNotifyChannel(UpdateNotifyChannelRequest) returns (UpdateNotifyChannelResponse);
+  // DELETE /api/notify/channels/{id}: Remove a channel.
+  rpc DeleteNotifyChannel(DeleteNotifyChannelRequest) returns (DeleteNotifyChannelResponse);
+  // POST /api/notify/channels/{id}/test: Send a test message now (quiet hours do not apply).
+  rpc TestNotifyChannel(TestNotifyChannelRequest) returns (TestNotifyChannelResponse);
+  // POST /api/notify/feeds: Create a calendar feed link; the URL (with its token) is returned only
+  // now.
+  rpc CreateNotifyFeed(CreateNotifyFeedRequest) returns (CreateNotifyFeedResponse);
+  // DELETE /api/notify/feeds/{id}: Revoke a calendar feed link; it answers 404 from then on.
+  rpc RevokeNotifyFeed(RevokeNotifyFeedRequest) returns (RevokeNotifyFeedResponse);
+  // PUT /api/notify/mutes/{topic}: Mute a kind of push (the to-dos themselves stay), or decline the
+  // suggestion to mute it.
+  rpc SetNotifyMute(SetNotifyMuteRequest) returns (SetNotifyMuteResponse);
+  // DELETE /api/notify/mutes/{topic}: Forget the decision about a kind (unmute it; a declined
+  // suggestion may come back).
+  rpc ClearNotifyMute(ClearNotifyMuteRequest) returns (ClearNotifyMuteResponse);
+}
+
+message GetNotifySettingsRequest {}
+
+enum NotifyMuteState {
+  NOTIFY_MUTE_STATE_UNSPECIFIED = 0;
+  NOTIFY_MUTE_STATE_MUTED = 1;
+  NOTIFY_MUTE_STATE_DECLINED = 2;
+}
+
+message NotifyMute {
+  string topic = 1;
+  NotifyMuteState state = 2;
+  // The latest announced to-do or record of this kind, as the caller sees it now.
+  optional string example = 3;
+  google.protobuf.Timestamp updated_at = 4;
+}
+
+message NotifyMuteSuggestion {
+  string topic = 1;
+  // How many to-dos of this kind were dismissed in the last 90 days.
+  int32 dismissed = 2;
+  optional string example = 3;
+}
+
+message NotifyPrefs {
+  // Push new to-dos and alerts (tax deadlines, bank consent, subscription notices).
+  bool events = 1;
+  // Push «due in N days» and «due today».
+  bool due = 2;
+  int32 lead_days = 3;
+  // The Monday 07:00 digest.
+  bool digest = 4;
+}
+
+enum ChannelKind {
+  CHANNEL_KIND_UNSPECIFIED = 0;
+  CHANNEL_KIND_NTFY = 1;
+  CHANNEL_KIND_WEBHOOK = 2;
+}
+
+// full = title, due day and link; minimal = «a reminder in Lifeholder» and the link only.
+enum Detail {
+  DETAIL_UNSPECIFIED = 0;
+  DETAIL_FULL = 1;
+  DETAIL_MINIMAL = 2;
+}
+
+message NotifyChannel {
+  string id = 1;
+  ChannelKind kind = 2;
+  string label = 3;
+  // The harmless part of the target (server host and the topic's last characters, or the webhook
+  // host).
+  string target_hint = 4;
+  bool enabled = 5;
+  Detail detail = 6;
+  // Quiet hours start, minutes after local midnight.
+  optional int32 quiet_start = 7;
+  optional int32 quiet_end = 8;
+  google.protobuf.Timestamp last_sent_at = 9;
+  // Stable code of the last failed send (timeout, http_401, host_not_allowed, ...).
+  optional string last_error = 10;
+  google.protobuf.Timestamp created_at = 11;
+}
+
+// mine = every deadline I see; household = shared deadlines only (safe for a shared calendar).
+enum FeedKind {
+  FEED_KIND_UNSPECIFIED = 0;
+  FEED_KIND_MINE = 1;
+  FEED_KIND_HOUSEHOLD = 2;
+}
+
+message NotifyFeed {
+  string id = 1;
+  FeedKind feed = 2;
+  // The token's last four characters.
+  string token_hint = 3;
+  google.protobuf.Timestamp created_at = 4;
+  google.protobuf.Timestamp last_used_at = 5;
+}
+
+enum NotifyDeliveryReason {
+  NOTIFY_DELIVERY_REASON_UNSPECIFIED = 0;
+  NOTIFY_DELIVERY_REASON_EVENT = 1;
+  NOTIFY_DELIVERY_REASON_DUE = 2;
+  NOTIFY_DELIVERY_REASON_DUE_TODAY = 3;
+  NOTIFY_DELIVERY_REASON_DIGEST = 4;
+  NOTIFY_DELIVERY_REASON_TEST = 5;
+}
+
+enum NotifyDeliveryStatus {
+  NOTIFY_DELIVERY_STATUS_UNSPECIFIED = 0;
+  NOTIFY_DELIVERY_STATUS_PENDING = 1;
+  NOTIFY_DELIVERY_STATUS_SENT = 2;
+  NOTIFY_DELIVERY_STATUS_SKIPPED = 3;
+  NOTIFY_DELIVERY_STATUS_FAILED = 4;
+}
+
+message NotifyDelivery {
+  string id = 1;
+  string channel_id = 2;
+  NotifyDeliveryReason reason = 3;
+  optional string event_kind = 4;
+  optional string due_on = 5;
+  NotifyDeliveryStatus status = 6;
+  // Why it was skipped or failed (merged = folded into a push about the same cause, muted).
+  optional string status_code = 7;
+  // What an event push is about (the kind a mute applies to).
+  optional string topic = 8;
+  // The push this one was folded into.
+  optional string merged_into = 9;
+  google.protobuf.Timestamp send_after = 10;
+  google.protobuf.Timestamp sent_at = 11;
+  google.protobuf.Timestamp created_at = 12;
+}
+
+message GetNotifySettingsResponse {
+  repeated NotifyMute mutes = 1;
+  // Kinds whose last to-dos the caller dismissed every time (none done), not decided yet.
+  repeated NotifyMuteSuggestion mute_suggestions = 2;
+  NotifyPrefs prefs = 3;
+  repeated NotifyChannel channels = 4;
+  repeated NotifyFeed feeds = 5;
+  repeated NotifyDelivery deliveries = 6;
+  // Hosts webhooks and self-hosted ntfy servers may use (NOTIFY_ALLOWED_HOSTS).
+  repeated string allowed_hosts = 7;
+  string ntfy_default_server = 8;
+}
+
+message SaveNotifyPrefsRequest {
+  // Push new to-dos and alerts (tax deadlines, bank consent, subscription notices).
+  bool events = 1;
+  // Push «due in N days» and «due today».
+  bool due = 2;
+  int32 lead_days = 3 [(buf.validate.field).int32 = {
+    gte: 1
+    lte: 30
+  }];
+  // The Monday 07:00 digest.
+  bool digest = 4;
+}
+
+message SaveNotifyPrefsResponse {
+  NotifyPrefs notify_prefs = 1;
+}
+
+message CreateNotifyChannelRequest {
+  ChannelKind kind = 1 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  string label = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 80
+  }];
+  optional Detail detail = 3 [(buf.validate.field).enum = {defined_only: true}];
+  optional int32 quiet_start = 4 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 1439
+  }];
+  optional int32 quiet_end = 5 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 1439
+  }];
+  // ntfy server origin; default https://ntfy.sh.
+  optional string ntfy_server = 6 [(buf.validate.field).string = {max_len: 300}];
+  optional string ntfy_topic = 7 [(buf.validate.field).string = {max_len: 64}];
+  // Optional ntfy access token (write-only).
+  optional string ntfy_token = 8 [(buf.validate.field).string = {max_len: 200}];
+  optional string webhook_url = 9 [(buf.validate.field).string = {max_len: 500}];
+  // Optional HMAC secret; requests then carry X-Lifeholder-Signature (write-only).
+  optional string webhook_secret = 10 [(buf.validate.field).string = {max_len: 200}];
+}
+
+message CreateNotifyChannelResponse {
+  NotifyChannel notify_channel = 1;
+}
+
+message UpdateNotifyChannelRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  string label = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 80
+  }];
+  bool enabled = 3;
+  Detail detail = 4 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  optional int32 quiet_start = 5 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 1439
+  }];
+  optional int32 quiet_end = 6 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 1439
+  }];
+}
+
+message UpdateNotifyChannelResponse {
+  NotifyChannel notify_channel = 1;
+}
+
+message DeleteNotifyChannelRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message DeleteNotifyChannelResponse {}
+
+message TestNotifyChannelRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message TestNotifyChannelResponse {
+  bool sent = 1;
+  optional string code = 2;
+}
+
+message CreateNotifyFeedRequest {
+  FeedKind feed = 1 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+}
+
+message CreateNotifyFeedResponse {
+  NotifyFeed feed = 1;
+  // The feed URL with its token; shown only once.
+  string url = 2;
+}
+
+message RevokeNotifyFeedRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message RevokeNotifyFeedResponse {}
+
+message SetNotifyMuteRequest {
+  string topic = 1 [(buf.validate.field).string = {
+    max_len: 2000
+    pattern: "^[a-z0-9_.]{1,80}$"
+  }];
+  NotifyMuteState state = 2 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+}
+
+message SetNotifyMuteResponse {
+  NotifyMute notify_mute = 1;
+}
+
+message ClearNotifyMuteRequest {
+  string topic = 1 [(buf.validate.field).string = {
+    max_len: 2000
+    pattern: "^[a-z0-9_.]{1,80}$"
+  }];
+}
+
+message ClearNotifyMuteResponse {}

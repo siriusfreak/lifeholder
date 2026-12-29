@@ -1,0 +1,29 @@
+# Sachsen: public holidays as data (ADR 0005 §2). The deadline law is Go in packs/de/region.
+catalog: holidays
+schema: 1
+version: 2026-12-25
+region: DE-SN
+country: DE
+name: Sachsen
+timezone: Europe/Berlin
+source:
+  label: "Gesetz über Sonn- und Feiertage im Freistaat Sachsen (SächsSFG), § 1"
+  verified: false
+entries:
+  - {key: neujahr, name: Neujahr, date: "01-01"}
+  - {key: karfreitag, name: Karfreitag, easter: -2}
+  - {key: ostermontag, name: Ostermontag, easter: 1}
+  - {key: tag_der_arbeit, name: "Tag der Arbeit", date: "05-01"}
+  - {key: christi_himmelfahrt, name: "Christi Himmelfahrt", easter: 39}
+  - {key: pfingstmontag, name: Pfingstmontag, easter: 50}
+  - {key: tag_der_deutschen_einheit, name: "Tag der Deutschen Einheit", date: "10-03"}
+  - {key: weihnachtstag_1, name: "1. Weihnachtstag", date: "12-25"}
+  - {key: weihnachtstag_2, name: "2. Weihnachtstag", date: "12-26"}
+  - key: fronleichnam
+    name: Fronleichnam
+    easter: 60
+    work: false
+    deadline: false
+    note: "Only in the municipalities the Saxon Fronleichnam regulation lists: listed, but neither a day off nor a deadline holiday for the whole Land (a deadline is never extended by a holiday that may not apply)."
+  - {key: reformationstag, name: Reformationstag, date: "10-31"}
+  - {key: buss_und_bettag, name: "Buß- und Bettag", weekday: wednesday, on_or_after: "11-16"}

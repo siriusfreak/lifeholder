@@ -1,0 +1,35 @@
+# The official build profile (ADR 0001 §8): the units the image of this repository compiles. The
+# core (package server, its modules) is always in; which packs and plugins run is decided at
+# runtime (LIFEHOLDER_PACKS and the households' countries, LIFEHOLDER_DISABLE, each plugin's
+# configuration). lhbuild writes cmd/lifeholder/units.gen.go, server/units_gen_test.go and
+# build/units.json from this file: edit it, then `make gen` (gen-check fails when they differ).
+#
+# A unit is its id (packs/<id>, plugins/<id> of this module) or the import path of its folder.
+# The official image contains every first-party pack and plugin; plugins/example is the author
+# kit's sample (ADR 0001 §12) and stays out.
+name: official
+# Owner decision 3: compile de and nl, enable the countries of the existing households.
+packs: [de, nl]
+plugins:
+  - amex
+  - anthropic
+  - dhl
+  - enablebanking
+  - equateplus
+  - gcalendar
+  - gdrive
+  - gls
+  - gmail
+  - google
+  - hibob
+  - ibkr
+  - klarna
+  - ntfy
+  - openaicompat
+  - paypal
+  - tavily
+  - tei
+  - timeoff
+  - track17
+  - traderepublic
+  - webhook

@@ -1,0 +1,38 @@
+/* The money plans' leads on a decision card (money/money-review.html .diff--stack): what the plan
+   decides, in the kind's words, above the server's diff. */
+.lead {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  font-size: var(--fs-sm);
+}
+
+.label {
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+}
+
+.list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The rule as it will be stored: the agent's text in full, never cut, never a link. */
+.text {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-xs);
+  background: var(--surface-2);
+  font-family: var(--font-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.note {
+  margin: 0;
+  color: var(--text-3);
+}

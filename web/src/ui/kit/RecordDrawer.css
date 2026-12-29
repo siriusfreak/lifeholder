@@ -1,0 +1,86 @@
+/* RecordDrawer (RecordDrawer.tsx): ds.css .drawer-top .drawer-kind .drawer-head .drawer-title
+   .drawer-amount .drawer-meta .byline inside ui/Drawer. */
+.kit-record-drawer-top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.kit-record-drawer-kind {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-sm);
+  white-space: nowrap;
+}
+
+.kit-record-drawer-spacer {
+  flex: 1;
+}
+
+.kit-record-drawer-position {
+  color: var(--text-3);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  line-height: var(--lh-xs);
+  white-space: nowrap;
+}
+
+.kit-record-drawer-arrow {
+  font-size: var(--fs-md);
+  line-height: 1;
+}
+
+.kit-record-drawer-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-bottom: var(--space-3);
+}
+
+.kit-record-drawer-title {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--fs-xl);
+  line-height: var(--lh-xl);
+  font-weight: var(--fw-semi);
+  letter-spacing: var(--tracking-title);
+}
+
+.kit-record-drawer-amount {
+  font-size: var(--fs-3xl);
+  line-height: var(--lh-3xl);
+}
+
+.kit-record-drawer-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-sm);
+}
+
+.kit-record-drawer-byline {
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-sm);
+}
+
+.kit-record-drawer-notice {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.kit-record-drawer-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-4) 0 var(--space-5);
+}

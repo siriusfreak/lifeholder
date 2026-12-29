@@ -1,0 +1,176 @@
+syntax = "proto3";
+
+package lifeholder.fees.v1;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+import "lifeholder/common/v1/money.proto";
+
+// FeeService is the fee audit (api/fees.yaml, which stays until the web app has moved over): the
+// fees of the last 12 months the caller sees (account and card fees, FX mark-ups, ATM, return
+// debits, dunning, broker), with totals per kind and account and hints how to pay less. Field
+// names are the REST names, enum values its strings; amounts are EUR unless an FX check says
+// otherwise.
+service FeeService {
+  // The fees of the last 12 months the caller sees, with totals and hints.
+  rpc GetFees(GetFeesRequest) returns (GetFeesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Queues the caller's audit now.
+  rpc CheckFees(CheckFeesRequest) returns (CheckFeesResponse);
+  // Marks a fee «not a fee» (or undoes it). A shared fee may be marked by either member.
+  rpc SetFeeItemDismissed(SetFeeItemDismissedRequest) returns (SetFeeItemDismissedResponse);
+  // Hides a hint (or brings it back); its to-do closes.
+  rpc SetFeeHintDismissed(SetFeeHintDismissedRequest) returns (SetFeeHintDismissedResponse);
+}
+
+enum FeeKind {
+  FEE_KIND_UNSPECIFIED = 0;
+  FEE_KIND_ACCOUNT = 1;
+  FEE_KIND_CARD = 2;
+  FEE_KIND_FX = 3;
+  FEE_KIND_FX_MARKUP = 4;
+  FEE_KIND_ATM = 5;
+  FEE_KIND_PAYMENT = 6;
+  FEE_KIND_RETURN_DEBIT = 7;
+  FEE_KIND_DUNNING = 8;
+  FEE_KIND_BROKER = 9;
+  FEE_KIND_PRICE_RISE = 10;
+  FEE_KIND_INSTALMENT = 11;
+  FEE_KIND_OTHER = 12;
+}
+
+enum SourceKind {
+  SOURCE_KIND_UNSPECIFIED = 0;
+  SOURCE_KIND_TRANSACTION = 1;
+  SOURCE_KIND_BROKER_EVENT = 2;
+  SOURCE_KIND_DUNNING_LETTER = 3;
+  SOURCE_KIND_SUBSCRIPTION = 4;
+}
+
+enum HintCode {
+  HINT_CODE_UNSPECIFIED = 0;
+  HINT_CODE_FREE_ACCOUNT = 1;
+  HINT_CODE_CARD_FEE = 2;
+  HINT_CODE_FX_CARD = 3;
+  HINT_CODE_PAYPAL_FX = 4;
+  HINT_CODE_ATM = 5;
+  HINT_CODE_PAYMENT = 6;
+  HINT_CODE_RETURN_DEBIT = 7;
+  HINT_CODE_DUNNING = 8;
+  HINT_CODE_BROKER = 9;
+  HINT_CODE_PRICE_RISE = 10;
+  HINT_CODE_PAY_YEARLY = 11;
+}
+
+message Total {
+  lifeholder.common.v1.Money paid = 1;
+  lifeholder.common.v1.Money estimated = 2;
+  lifeholder.common.v1.Money claimed = 3;
+  int32 count = 4;
+}
+
+message CategoryTotal {
+  FeeKind kind = 1;
+  lifeholder.common.v1.Money paid = 2;
+  lifeholder.common.v1.Money estimated = 3;
+  lifeholder.common.v1.Money claimed = 4;
+  int32 count = 5;
+}
+
+message AccountTotal {
+  // account:<id> | broker:<id> | subscription:<id> | dunning
+  string key = 1;
+  string label = 2;
+  bool shared = 3;
+  lifeholder.common.v1.Money paid = 4;
+  lifeholder.common.v1.Money estimated = 5;
+  lifeholder.common.v1.Money claimed = 6;
+  int32 count = 7;
+  repeated CategoryTotal kinds = 8;
+}
+
+// FXCheck compares the bank's conversion with the ECB reference rate.
+message FXCheck {
+  string currency = 1;
+  // In currency.
+  lifeholder.common.v1.Money amount = 2;
+  // The bank's rate (units per EUR) when it printed one; a decimal string.
+  optional string bank_rate = 3;
+  // ECB reference rate (units per EUR) of the value day or the last fixing before it.
+  string ecb_rate = 4;
+  // YYYY-MM-DD.
+  string ecb_day = 5;
+}
+
+message Item {
+  string id = 1;
+  FeeKind kind = 2;
+  SourceKind source_kind = 3;
+  string source_id = 4;
+  string account_key = 5;
+  string account_label = 6;
+  string counterparty = 7;
+  // YYYY-MM-DD.
+  string booked_on = 8;
+  lifeholder.common.v1.Money amount = 9;
+  bool estimated = 10;
+  bool claimed = 11;
+  string detail = 12;
+  bool dismissed = 13;
+  bool mine = 14;
+  bool shared = 15;
+  FXCheck fx = 16;
+}
+
+message Hint {
+  string id = 1;
+  HintCode code = 2;
+  string account_key = 3;
+  string account_label = 4;
+  lifeholder.common.v1.Money paid = 5;
+  lifeholder.common.v1.Money saving = 6;
+  int32 count = 7;
+  // An account of the household that converts at (near) the ECB rate (fx_card).
+  string alt_key = 8;
+  string alt_label = 9;
+  bool dismissed = 10;
+  bool mine = 11;
+  bool shared = 12;
+  bool has_task = 13;
+}
+
+message GetFeesRequest {}
+
+message GetFeesResponse {
+  // YYYY-MM-DD.
+  string from = 1;
+  string to = 2;
+  Total total = 3;
+  repeated CategoryTotal categories = 4;
+  repeated AccountTotal accounts = 5;
+  repeated Item items = 6;
+  repeated Hint hints = 7;
+  // Kontoführung was paid; the tax module's Kontoführungspauschale applies (linked, not
+  // recomputed).
+  bool account_fees = 8;
+  google.protobuf.Timestamp checked_at = 9;
+}
+
+message CheckFeesRequest {}
+
+message CheckFeesResponse {}
+
+message SetFeeItemDismissedRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  bool dismissed = 2;
+}
+
+message SetFeeItemDismissedResponse {}
+
+message SetFeeHintDismissedRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  bool dismissed = 2;
+}
+
+message SetFeeHintDismissedResponse {}

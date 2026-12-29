@@ -1,0 +1,22 @@
+# docs/operations/allowlists/x8.yaml: X8, the time-off and workday-evidence sources as plugins
+# (docs/roadmap.md §8, ADR 0001 §4). Written by the wave-6 integrator: X8 has no migration and shipped none, but the
+# wave's final rehearsal found its two new units, which no other rule explains.
+#
+# Expected differences of `lifeholder verify` (ADR 0011 §3) between the build before X8 and X8's.
+# - No migration, no ledger. HiBob's feed, export, time-off log and notice mails are read by the plugin hibob, other
+#   HR systems' exports and feeds by the plugin timeoff (calendar.TimeOffSource). Stored workday evidence keeps its
+#   source key hibob; the workday register is unchanged.
+# - The build composes two more units (activation always): they are in the units section as enabled modules and in
+#   every member's Me.enabled_modules.
+# Nothing else may change.
+allow:
+  - path: /households/*/units/modules/hibob
+    kind: added
+    to: '^enabled$'
+    reason: X8's plugin hibob (HiBob's feed, export, time-off log and notice mails), always on
+  - path: /households/*/units/modules/timeoff
+    kind: added
+    to: '^enabled$'
+    reason: X8's plugin timeoff (exports and ICS feeds of other HR systems), always on
+  - path: /households/*/members/*/identity/enabled_modules/**
+    reason: Me.enabled_modules lists the build's units, now with hibob and timeoff

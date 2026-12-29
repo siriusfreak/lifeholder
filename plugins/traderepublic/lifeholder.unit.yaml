@@ -1,0 +1,17 @@
+# Trade Republic (roadmap X5): the reader of Trade Republic's «Transaktionsexport» CSV, contributed
+# to invest's extension point for brokers (invest.BrokerSource). invest keeps the account, the
+# upload routes and RPCs (/api/invest/imports/tr-csv and its preview), the stored events and the
+# ledger; the plugin parses the file. Nothing leaves the house.
+id: traderepublic
+kind: plugin
+version: 1.0.0
+sdk: ">=0.1 <0.2"
+title: {en: Trade Republic (transaction export), de: Trade Republic (Transaktionsexport), ru: Trade Republic (выгрузка операций)}
+licence: MIT
+requires: [{unit: invest}]
+provides: [invest.BrokerSource]
+capabilities: [vocabulary]
+vocabulary:
+  broker_accounts.broker: [trade_republic]
+  broker_imports.source: [tr_csv]
+  broker_events.source: [tr_csv]

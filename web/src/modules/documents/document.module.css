@@ -1,0 +1,146 @@
+/* A document's page (papers/document-view.html): the head (.vhead) over the viewer and the aside
+   with its three tabs beside it; on a narrow page the aside follows the viewer and the page
+   scrolls. Loaded with the page. */
+.page {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  min-width: 0;
+}
+
+.back {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--target-min);
+  height: var(--target-min);
+  border-radius: var(--radius-sm);
+  color: var(--text-2);
+}
+
+.back:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.titleBox {
+  flex: 1 1 calc(var(--space-9) * 4);
+  min-width: 0;
+}
+
+.title {
+  overflow: hidden;
+  margin: 0;
+  font-size: var(--fs-xl);
+  font-weight: var(--fw-semi);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin-top: var(--space-1);
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+.amount {
+  flex: none;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.notMine {
+  max-width: calc(var(--space-9) * 4);
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+}
+
+.error {
+  flex-basis: 100%;
+  color: var(--danger);
+  font-size: var(--fs-sm);
+}
+
+.body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(calc(var(--space-9) * 5), 30%);
+  gap: var(--space-4);
+  align-items: start;
+  min-width: 0;
+}
+
+.viewer {
+  position: sticky;
+  top: var(--space-2);
+  height: calc(100dvh - var(--space-9) * 2.5);
+  min-height: calc(var(--space-9) * 6);
+  min-width: 0;
+}
+
+.viewer > * {
+  height: 100%;
+}
+
+.aside {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3);
+}
+
+.privateNote {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--private-bg);
+  color: var(--private);
+  font-size: var(--fs-sm);
+}
+
+/* Narrow (a phone, or a narrow window): the aside follows the viewer. */
+@container (max-width: 900px) {
+  .body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .viewer {
+    position: static;
+    height: calc(100dvh - var(--space-9) * 3);
+    min-height: calc(var(--space-9) * 5);
+  }
+
+  .title {
+    font-size: var(--fs-lg);
+    white-space: normal;
+  }
+}

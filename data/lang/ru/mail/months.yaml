@@ -1,0 +1,18 @@
+# Russian month names (nominative and genitive) and abbreviations in dates of mails
+# (internal/mail/forward.go).
+catalog: mail.months
+schema: 1
+version: 2026-12-26
+entries:
+  - {key: january, month: 1, names: [январь, января, янв]}
+  - {key: february, month: 2, names: [февраль, февраля, фев, февр]}
+  - {key: march, month: 3, names: [март, марта, мар]}
+  - {key: april, month: 4, names: [апрель, апреля, апр]}
+  - {key: may, month: 5, names: [май, мая]}
+  - {key: june, month: 6, names: [июнь, июня, июн]}
+  - {key: july, month: 7, names: [июль, июля, июл]}
+  - {key: august, month: 8, names: [август, августа, авг]}
+  - {key: september, month: 9, names: [сентябрь, сентября, сен, сент]}
+  - {key: october, month: 10, names: [октябрь, октября, окт]}
+  - {key: november, month: 11, names: [ноябрь, ноября, ноя, нояб]}
+  - {key: december, month: 12, names: [декабрь, декабря, дек]}

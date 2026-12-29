@@ -1,0 +1,115 @@
+/* ToolCallRow (ToolCallRow.tsx): agents/agent-panel.html and agent-hub.html tool call rows. */
+.kit-tool-call-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--ctl-h);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: var(--fs-sm);
+  list-style: none;
+}
+
+summary.kit-tool-call-row {
+  cursor: pointer;
+}
+
+summary.kit-tool-call-row::-webkit-details-marker {
+  display: none;
+}
+
+summary.kit-tool-call-row:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
+
+.kit-tool-call-row-state {
+  display: inline-flex;
+  flex: none;
+  color: var(--ok);
+}
+
+.kit-tool-call-row-state[data-state="failed"] {
+  color: var(--danger);
+}
+
+.kit-tool-call-row-state[data-state="running"] {
+  color: var(--accent);
+}
+
+.kit-tool-call-row-spin {
+  width: var(--space-3);
+  height: var(--space-3);
+  border: var(--ring-w) solid currentcolor;
+  border-right-color: transparent;
+  border-radius: var(--radius-pill);
+  animation: kit-tool-call-row-spin calc(var(--dur) * 4) linear infinite;
+}
+
+@keyframes kit-tool-call-row-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+.kit-tool-call-row-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.kit-tool-call-row-name {
+  font-family: var(--font-mono);
+  font-weight: var(--fw-medium);
+}
+
+.kit-tool-call-row-detail {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-3);
+  font-family: var(--font-mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kit-tool-call-row-end {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+  color: var(--text-3);
+  font-family: var(--font-mono);
+}
+
+.kit-tool-call-row-risk {
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-xs);
+  background: var(--risk-neutral-bg);
+  color: var(--risk-neutral-fg);
+  font-weight: var(--fw-semi);
+}
+
+.kit-tool-call-row-chevron {
+  display: inline-flex;
+  color: var(--text-3);
+}
+
+.kit-tool-call-row-details[open] .kit-tool-call-row-chevron {
+  transform: rotate(180deg);
+}
+
+.kit-tool-call-row-body {
+  padding: var(--space-2) var(--space-3);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+
+.kit-tool-call-row-time {
+  font-variant-numeric: tabular-nums;
+}

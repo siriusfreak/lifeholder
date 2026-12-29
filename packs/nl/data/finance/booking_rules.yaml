@@ -1,0 +1,50 @@
+# Built-in booking rules of the categorisation pipeline for a Dutch household (internal/finance, step 1 «hard
+# rules»): the stable wordings Dutch banks and public bodies use. The field meanings are those of
+# packs/de/data/finance/booking_rules.yaml. They run after the person's own IBANs and own rules, which may override
+# every one of them. No bank transaction codes: Dutch exports carry no DK codes (the Rabobank «Code» column holds
+# short letters such as «ei» or «cb», not researched [V]).
+catalog: booking_rules
+schema: 1
+version: 2026-12-27
+source: {label: "lifeholder maintainers: Dutch bank and public-body wordings (NL-R research)", verified: false}
+entries:
+  - {key: words.allowances, words: [belastingdienst/toeslagen, "toeslagen ", zorgtoeslag, huurtoeslag, kinderopvangtoeslag, kindgebonden budget], direction: credit, category: income.benefits, confidence: 0.95}
+  - {key: words.child_benefit, words: [kinderbijslag, sociale verzekeringsbank, "svb "], direction: credit, category: income.benefits, confidence: 0.95}
+  - {key: words.tax_refund, words: [belastingdienst], direction: credit, category: income.refunds, confidence: 0.9}
+  - {key: words.income_tax, words: [belastingdienst], direction: debit, category: taxes.income, confidence: 0.9}
+  - {key: words.municipal_tax, words: [gemeentelijke belastingen, waterschapsbelasting, "ozb ", afvalstoffenheffing], direction: debit, category: taxes.other, confidence: 0.9}
+  - key: words.salary
+    words: ["salaris ", salaris/, "loon ", "loonbetaling", salary]
+    direction: credit
+    category: income.salary
+    confidence: 0.9
+  - {key: words.holiday_allowance, words: [vakantiegeld, vakantietoeslag], direction: credit, category: income.salary, confidence: 0.9}
+  - key: words.capital
+    words: [rente, dividend, uitkering dividend]
+    direction: credit
+    category: income.capital
+    confidence: 0.85
+  - key: words.cash
+    words: [geldautomaat, geldopname, "opname ", cash withdrawal]
+    direction: debit
+    category: cash.withdrawal
+    confidence: 0.95
+  - key: words.account_fees
+    words: [kosten betaalpakket, kosten basispakket, kosten oranjepakket, kosten betaalrekening, "rente en kosten"]
+    direction: debit
+    category: fees.bank
+    confidence: 0.9
+  - {key: words.donation, words: ["gift ", donatie, donation], direction: debit, category: donations.charity, confidence: 0.85}
+  - {key: words.childcare, words: [kinderopvang, kinderdagverblijf, buitenschoolse opvang, gastouder], direction: debit, category: children.childcare, confidence: 0.85}
+  - {key: words.rent, words: ["huur ", huur/, huurpenningen, kale huur], direction: debit, category: housing.rent, confidence: 0.85}
+  - {key: words.service_charges, words: [servicekosten, "vve ", bijdrage vve], direction: debit, category: housing.utilities, confidence: 0.85}
+  - {key: words.pharmacy, words: [apotheek], direction: debit, category: health.pharmacy, confidence: 0.85}
+  - {key: words.doctor, words: [huisarts, tandarts, fysiotherap, mondzorg], direction: debit, category: health.doctor, confidence: 0.8}
+  - {key: words.health_insurance, words: [zorgverzekering, eigen risico], direction: debit, category: insurance.health, confidence: 0.85}
+  - {key: words.ov_chipkaart, words: [ov-chipkaart, ov chipkaart, ovpay, "ns reizen"], direction: debit, category: mobility.public_transport, confidence: 0.9}
+  - key: union
+    union:
+      names: '\bfnv\b|\bcnv\b|vakbond|\bvcp\b|de unie'
+    direction: debit
+    category: work.union
+    confidence: 0.85

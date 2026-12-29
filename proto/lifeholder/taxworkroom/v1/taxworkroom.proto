@@ -1,0 +1,295 @@
+syntax = "proto3";
+
+package lifeholder.taxworkroom.v1;
+
+import "buf/validate/validate.proto";
+import "lifeholder/common/v1/money.proto";
+import "lifeholder/common/v1/rules.proto";
+
+// ArbeitszimmerService is the häusliches Arbeitszimmer (§9.74): the setup of a year and its
+// comparison with the Tagespauschale. The 3 operations of api/tax.yaml, which stays until the web
+// app has moved over (ARCH-V2 §7.2). Field names are the REST API's JSON names, enum values its
+// strings (a set of values that are no identifiers, such as categories or tax classes, is a
+// string); an amount in euros is Money, a share, rate, area or distance a decimal string as REST
+// writes it, and an amount a person sends a decimal string as REST takes it. The answers are the
+// REST views (internal/tax views), so both APIs return the same.
+service ArbeitszimmerService {
+  // GET /api/tax/years/{year}/arbeitszimmer: The caller's own häusliches Arbeitszimmer of the year
+  // (ARCHITECTURE.md §9.74): the setup (periods, the questionnaire, typed costs, include/exclude
+  // decisions), the cost lines found in the caller's bookings, tenancies, Betriebskosten statements
+  // and Hausrat policies, the Mittelpunkt evidence from the workdays, and the comparison of the
+  // actual costs, the pro-rata Jahrespauschale and the Tagespauschale. Always private.
+  rpc GetTaxArbeitszimmer(GetTaxArbeitszimmerRequest) returns (GetTaxArbeitszimmerResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // PUT /api/tax/years/{year}/arbeitszimmer: Create or replace the caller's Arbeitszimmer setup of
+  // the year (private); the year is re-evaluated.
+  rpc PutTaxArbeitszimmer(PutTaxArbeitszimmerRequest) returns (PutTaxArbeitszimmerResponse);
+  // DELETE /api/tax/years/{year}/arbeitszimmer: Remove the caller's Arbeitszimmer setup of the year
+  // (the Tagespauschale counts again).
+  rpc DeleteTaxArbeitszimmer(DeleteTaxArbeitszimmerRequest) returns (DeleteTaxArbeitszimmerResponse);
+}
+
+message GetTaxArbeitszimmerRequest {
+  int32 year = 1 [(buf.validate.field).int32 = {
+    gte: 2020
+    lte: 2100
+  }];
+}
+
+message ArbeitszimmerPeriod {
+  int32 from_month = 1 [(buf.validate.field).int32 = {
+    gte: 1
+    lte: 12
+  }];
+  int32 to_month = 2 [(buf.validate.field).int32 = {
+    gte: 1
+    lte: 12
+  }];
+  string room_m2 = 3 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  // The whole living area including the room (BMF Rn. 9).
+  string flat_m2 = 4 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  // The rent module's tenancy of the flat.
+  optional string lease_id = 5 [(buf.validate.field).string.uuid = true];
+  optional string label = 6 [(buf.validate.field).string.max_len = 100];
+}
+
+enum ArbeitszimmerCostKind {
+  ARBEITSZIMMER_COST_KIND_UNSPECIFIED = 0;
+  ARBEITSZIMMER_COST_KIND_RENT = 1;
+  ARBEITSZIMMER_COST_KIND_NEBENKOSTEN = 2;
+  ARBEITSZIMMER_COST_KIND_ENERGY = 3;
+  ARBEITSZIMMER_COST_KIND_HAUSRAT = 4;
+  ARBEITSZIMMER_COST_KIND_CLEANING = 5;
+  ARBEITSZIMMER_COST_KIND_RENOVATION = 6;
+  ARBEITSZIMMER_COST_KIND_FURNISHING = 7;
+  ARBEITSZIMMER_COST_KIND_OTHER = 8;
+}
+
+message ArbeitszimmerCost {
+  string id = 1 [(buf.validate.field).string.max_len = 40];
+  ArbeitszimmerCostKind kind = 2 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  string description = 3 [(buf.validate.field).string.max_len = 200];
+  // Paid amount; negative for a refund.
+  lifeholder.common.v1.Money amount = 4;
+  optional string paid_on = 5 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  // The room's alone (Ausstattung, its own renovation) — counted in full, not by the area share.
+  bool room = 6;
+}
+
+message ArbeitszimmerOverride {
+  // A found line's key: transaction:<id>, statement:<id> or insurance:<id>.
+  string key = 1 [(buf.validate.field).string.max_len = 60];
+  bool include = 2;
+}
+
+message ArbeitszimmerSetup {
+  repeated ArbeitszimmerPeriod periods = 1 [(buf.validate.field).repeated = {max_items: 4}];
+  // Used (almost) only for work, private use under 10 % (BMF Rn. 3); null = unanswered.
+  optional bool exclusive_use = 2;
+  // A separate room, not a passage room or a work corner (BMF Rn. 4); null = unanswered.
+  optional bool not_passage = 3;
+  // The same kind of work at home and at the office (BMF Rn. 14); null = unanswered.
+  optional bool same_work = 4;
+  string mittelpunkt = 5 [(buf.validate.field).string = {
+    in: [
+      "",
+      "yes",
+      "no"
+    ]
+  }];
+  // The person's part of household-account bookings, in percent (BMF Rn. 19).
+  int32 shared_pct = 6 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 100
+  }];
+  repeated ArbeitszimmerCost costs = 7 [(buf.validate.field).repeated = {max_items: 100}];
+  repeated ArbeitszimmerOverride overrides = 8 [(buf.validate.field).repeated = {max_items: 500}];
+}
+
+enum ArbeitszimmerStatusBlockers {
+  ARBEITSZIMMER_STATUS_BLOCKERS_UNSPECIFIED = 0;
+  ARBEITSZIMMER_STATUS_BLOCKERS_NO_PERIODS = 1;
+  ARBEITSZIMMER_STATUS_BLOCKERS_EXCLUSIVE_USE = 2;
+  ARBEITSZIMMER_STATUS_BLOCKERS_PASSAGE = 3;
+  ARBEITSZIMMER_STATUS_BLOCKERS_MITTELPUNKT = 4;
+}
+
+message ArbeitszimmerEvidenceDays {
+  // The calendar has working days for these months.
+  bool known = 1;
+  // More than half of the working days were at home (BMF Rn. 14).
+  bool supports = 2;
+  int32 home_days = 3;
+  int32 office_days = 4;
+  int32 trip_days = 5;
+  string home_share = 6;
+}
+
+enum ArbeitszimmerLineSource {
+  ARBEITSZIMMER_LINE_SOURCE_UNSPECIFIED = 0;
+  ARBEITSZIMMER_LINE_SOURCE_TRANSACTION = 1;
+  ARBEITSZIMMER_LINE_SOURCE_STATEMENT = 2;
+  ARBEITSZIMMER_LINE_SOURCE_INSURANCE = 3;
+  ARBEITSZIMMER_LINE_SOURCE_MANUAL = 4;
+}
+
+enum ArbeitszimmerLineReason {
+  ARBEITSZIMMER_LINE_REASON_UNSPECIFIED = 0;
+  ARBEITSZIMMER_LINE_REASON_DEPOSIT = 1;
+  ARBEITSZIMMER_LINE_REASON_ONE_OFF = 2;
+  ARBEITSZIMMER_LINE_REASON_ALSO_35A = 3;
+  ARBEITSZIMMER_LINE_REASON_OUTSIDE = 4;
+  ARBEITSZIMMER_LINE_REASON_EXCLUDED = 5;
+  ARBEITSZIMMER_LINE_REASON_UNPAID_STATEMENT = 6;
+  ARBEITSZIMMER_LINE_REASON_SET_OFF = 7;
+  ARBEITSZIMMER_LINE_REASON_OTHER_LEASE = 8;
+}
+
+message ArbeitszimmerEvidence {
+  // transaction | rent_statement
+  string kind = 1;
+  string id = 2;
+}
+
+message ArbeitszimmerLine {
+  string key = 1;
+  ArbeitszimmerLineSource source = 2;
+  optional string source_id = 3;
+  ArbeitszimmerCostKind kind = 4;
+  // The day it was paid (rent - the month it pays); null for a yearly amount spread over the
+  // months.
+  optional string date = 5;
+  string description = 6;
+  lifeholder.common.v1.Money amount = 7;
+  // The person's part (1, or shared_pct for a household account's booking).
+  string share = 8;
+  bool room = 9;
+  bool shared = 10;
+  // Counted unless the person decides otherwise.
+  bool default = 11;
+  // Why it is not counted (deposit, one_off, also_35a, outside, excluded, unpaid_statement - a
+  // statement without a found payment, set_off - a statement the rent booking already holds,
+  // other_lease - a tenancy no period names).
+  optional ArbeitszimmerLineReason reason = 12;
+  bool include = 13;
+  bool overridden = 14;
+  // The index of the covering period (-1 = none).
+  int32 period = 15;
+  lifeholder.common.v1.Money deductible = 16;
+  repeated ArbeitszimmerEvidence evidence = 17;
+}
+
+enum ArbeitszimmerVariantKey {
+  ARBEITSZIMMER_VARIANT_KEY_UNSPECIFIED = 0;
+  ARBEITSZIMMER_VARIANT_KEY_TAGESPAUSCHALE = 1;
+  ARBEITSZIMMER_VARIANT_KEY_ACTUAL = 2;
+  ARBEITSZIMMER_VARIANT_KEY_PAUSCHALE = 3;
+}
+
+message ArbeitszimmerVariant {
+  ArbeitszimmerVariantKey key = 1;
+  bool allowed = 2;
+  lifeholder.common.v1.Money arbeitszimmer = 3;
+  int32 tages_days = 4;
+  lifeholder.common.v1.Money tages = 5;
+  lifeholder.common.v1.Money total = 6;
+}
+
+enum ArbeitszimmerStatusChosen {
+  ARBEITSZIMMER_STATUS_CHOSEN_UNSPECIFIED = 0;
+  ARBEITSZIMMER_STATUS_CHOSEN_TAGESPAUSCHALE = 1;
+  ARBEITSZIMMER_STATUS_CHOSEN_ACTUAL = 2;
+  ARBEITSZIMMER_STATUS_CHOSEN_PAUSCHALE = 3;
+}
+
+message ArbeitszimmerLease {
+  string id = 1;
+  string title = 2;
+  optional string area_m2 = 3;
+  optional string start_on = 4;
+  optional string end_on = 5;
+}
+
+message ArbeitszimmerStatus {
+  int32 year = 1;
+  ArbeitszimmerSetup setup = 2;
+  // The questionnaire and the periods allow the room.
+  bool ready = 3;
+  repeated ArbeitszimmerStatusBlockers blockers = 4;
+  // The qualifying months (1–12).
+  repeated int32 months = 5;
+  ArbeitszimmerEvidenceDays evidence = 6;
+  int32 all_home_days = 7;
+  // Home-office days in the setup's months (no Tagespauschale for them when the room counts).
+  int32 in_months_days = 8;
+  repeated ArbeitszimmerLine lines = 9;
+  lifeholder.common.v1.Money actual = 10;
+  lifeholder.common.v1.Money pauschale = 11;
+  repeated ArbeitszimmerVariant variants = 12;
+  ArbeitszimmerStatusChosen chosen = 13;
+  // The household's tax saved by the chosen option against the Tagespauschale alone.
+  lifeholder.common.v1.Money effect_eur = 14;
+  // What the best option of the setup's months would save once allowed.
+  lifeholder.common.v1.Money potential_eur = 15;
+  // The Werbungskosten stay below the Arbeitnehmer-Pauschbetrag anyway.
+  bool lump_sum = 16;
+  repeated ArbeitszimmerLease leases = 17;
+  // Periods suggested from the tenancies of the year (the room's m² is 0, to enter).
+  repeated ArbeitszimmerPeriod suggested = 18;
+  repeated string sources_failed = 19;
+  lifeholder.common.v1.Money jahrespauschale = 20;
+  lifeholder.common.v1.Money tages_per_day = 21;
+  int32 tages_max_days = 22;
+  // The Anlage N Kennzahl of the deduction.
+  string kz = 23;
+  bool kz_verified = 24;
+}
+
+message GetTaxArbeitszimmerResponse {
+  ArbeitszimmerStatus status = 1;
+}
+
+message PutTaxArbeitszimmerRequest {
+  int32 year = 1 [(buf.validate.field).int32 = {
+    gte: 2020
+    lte: 2100
+  }];
+  repeated ArbeitszimmerPeriod periods = 2 [(buf.validate.field).repeated = {max_items: 4}];
+  // Used (almost) only for work, private use under 10 % (BMF Rn. 3); null = unanswered.
+  optional bool exclusive_use = 3;
+  // A separate room, not a passage room or a work corner (BMF Rn. 4); null = unanswered.
+  optional bool not_passage = 4;
+  // The same kind of work at home and at the office (BMF Rn. 14); null = unanswered.
+  optional bool same_work = 5;
+  string mittelpunkt = 6 [(buf.validate.field).string = {
+    in: [
+      "",
+      "yes",
+      "no"
+    ]
+  }];
+  // The person's part of household-account bookings, in percent (BMF Rn. 19).
+  int32 shared_pct = 7 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 100
+  }];
+  repeated ArbeitszimmerCost costs = 8 [(buf.validate.field).repeated = {max_items: 100}];
+  repeated ArbeitszimmerOverride overrides = 9 [(buf.validate.field).repeated = {max_items: 500}];
+}
+
+message PutTaxArbeitszimmerResponse {
+  ArbeitszimmerStatus status = 1;
+}
+
+message DeleteTaxArbeitszimmerRequest {
+  int32 year = 1 [(buf.validate.field).int32 = {
+    gte: 2020
+    lte: 2100
+  }];
+}
+
+message DeleteTaxArbeitszimmerResponse {}

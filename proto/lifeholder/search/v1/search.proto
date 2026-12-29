@@ -1,0 +1,128 @@
+syntax = "proto3";
+
+package lifeholder.search.v1;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+import "lifeholder/common/v1/money.proto";
+import "lifeholder/common/v1/scope.proto";
+
+// SearchService is the search over every record the caller may see (ARCHITECTURE.md §3) and its coverage. The 2
+// operations of api/search.yaml, which stays until the web app has moved over (ARCH-V2 §7.2). Field
+// names are the REST API's JSON names and enum values its strings; every RPC runs the REST
+// operation's handler, so both APIs answer with the same data.
+service SearchService {
+  // GET /api/search: Search the caller's visible records.
+  rpc Search(SearchRequest) returns (SearchResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+  // GET /api/search/coverage: How much of the caller's searchable text is in the semantic index
+  // yet.
+  rpc SearchCoverage(SearchCoverageRequest) returns (SearchCoverageResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+// mine = my records; household = shared records; all = everything I may see.
+enum SearchScope {
+  SEARCH_SCOPE_UNSPECIFIED = 0;
+  SEARCH_SCOPE_MINE = 1;
+  SEARCH_SCOPE_HOUSEHOLD = 2;
+  SEARCH_SCOPE_ALL = 3;
+}
+
+message SearchRequest {
+  string q = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 500
+  }];
+  optional SearchScope scope = 2 [(buf.validate.field).enum = {defined_only: true}];
+  repeated string kind = 3 [(buf.validate.field).repeated = {
+    max_items: 20
+    items: {
+      string: {
+        max_len: 2000
+        pattern: "^[a-z][a-z0-9_]*$"
+      }
+    }
+  }];
+  optional int32 limit = 4 [(buf.validate.field).int32 = {
+    gte: 1
+    lte: 50
+  }];
+  optional bool expand = 5;
+}
+
+// A record as a citation (kind, id, a title the viewer may see and an in-app link).
+message Ref {
+  string kind = 1;
+  string id = 2;
+  string title = 3;
+  string url = 4;
+  // The record's name, for a label in the reader's locale (a booking's counterparty).
+  optional string name = 5;
+  lifeholder.common.v1.Money amount = 6;
+  lifeholder.common.v1.Visibility visibility = 7;
+}
+
+message SearchHit {
+  Ref ref = 1;
+  // Plain-text excerpt of the best-matching passage.
+  string snippet = 2;
+  double score = 3;
+  google.protobuf.Timestamp occurred_at = 4;
+  bool mine = 5;
+}
+
+enum SearchResponseMode {
+  SEARCH_RESPONSE_MODE_UNSPECIFIED = 0;
+  SEARCH_RESPONSE_MODE_HYBRID = 1;
+  SEARCH_RESPONSE_MODE_FULLTEXT = 2;
+}
+
+enum SearchResponseDegradedReasons {
+  SEARCH_RESPONSE_DEGRADED_REASONS_UNSPECIFIED = 0;
+  SEARCH_RESPONSE_DEGRADED_REASONS_SEMANTIC = 1;
+  SEARCH_RESPONSE_DEGRADED_REASONS_EXPANSION = 2;
+}
+
+message Expansion {
+  repeated string de = 1;
+  repeated string en = 2;
+  repeated string ru = 3;
+}
+
+message SearchResponse {
+  repeated SearchHit items = 1;
+  // hybrid = full-text and semantic; fulltext = semantic search unavailable for this query.
+  SearchResponseMode mode = 2;
+  // True when a configured part of the search did not run for this query (see degraded_reasons).
+  bool degraded = 3;
+  // semantic = the query could not be embedded in time; expansion = the keyword expansion was
+  // unavailable.
+  repeated SearchResponseDegradedReasons degraded_reasons = 4;
+  // True when the query was also searched as keywords in German, English and Russian.
+  bool expanded = 5;
+  // The keywords the query was expanded to, per language (absent when not expanded).
+  Expansion expansion = 6;
+}
+
+message SearchCoverageRequest {
+  optional SearchScope scope = 1 [(buf.validate.field).enum = {defined_only: true}];
+}
+
+message KindCoverage {
+  string kind = 1;
+  int32 total = 2;
+  int32 embedded = 3;
+}
+
+message SearchCoverageResponse {
+  // Whether semantic search is configured at all.
+  bool semantic = 1;
+  // Searchable passages in the caller's view.
+  int32 total = 2;
+  // Of those, how many are in the semantic index.
+  int32 embedded = 3;
+  repeated KindCoverage kinds = 4;
+}

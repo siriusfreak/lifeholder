@@ -1,0 +1,10 @@
+{"kind": "final_bill", "commodity": "electricity", "supplier": {"name": "Stromdiscount Beispiel GmbH", "is_basic_supplier": false},
+ "tariff_type": null, "customer_number": "4000001", "contract_number": null, "meter_number": "ZN-0000123456", "malo_id": null,
+ "supply_start": null, "supply_end": "2027-03-31", "prices": null, "previous_prices": null, "abschlag": null,
+ "min_term_months": null, "price_guarantee_until": null, "price_guarantee_months": null, "price_guarantee_scope": null,
+ "notice": null, "bonus": null, "price_change": null,
+ "bill": {"period_from": "2027-01-01", "period_to": "2027-03-31", "consumption_kwh": "900", "consumption_m3": null,
+   "paid_abschlaege": "400.00", "balance": "120.00", "balance_label": "nachzahlung", "due_or_refund_on": "2027-05-15"},
+ "meter_readings": [{"read_on": "2027-03-31", "value": "10900", "unit": "kwh", "kind": "supplier_estimate"}],
+ "reading_requested_for": null, "sepa_mandate_present": null, "delivery_address_present": false, "letter_date": "2027-05-01",
+ "quote": "Schlussrechnung"}

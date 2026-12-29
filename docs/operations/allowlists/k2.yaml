@@ -1,0 +1,50 @@
+# docs/operations/allowlists/k2.yaml: K2, household settings (ADR 0004 §4).
+#
+# Expected differences of `lifeholder verify` (ADR 0011 §3) between snapshot A (the build before K2) and
+# snapshot B (K2 migrated and started once).
+# - migrations/20270204000000_identity_household_settings.sql, core ledger: expand (nullable columns and
+#   columns with a constant default; no data written in SQL).
+# - identity.Service.FillSettings at every start: backfill in Go, idempotent, in a member's scope.
+# Every household of an existing installation starts with the German defaults (the default region
+# DE-BE for installations created before R2), its zone from HOUSEHOLD_TZ, EUR and en; nothing else may change: tax estimates, findings,
+# sheets, wage summaries, ledger totals, retention decisions, due dates, settle balances, net worth.
+# In the rollback comparison (A against C) none of these rules explains anything: the old build does
+# not read the new columns.
+allow:
+  - path: /households/*/members/*/identity/household/settings/country
+    kind: added
+    to: '^DE$'
+    reason: an existing household with an empty country counts as Germany (ADR 0004 §4)
+  - path: /households/*/members/*/identity/household/settings/region
+    kind: added
+    to: '^DE-BE$'
+    reason: the region of existing German households is DE-BE (owner decision 7), unless HOUSEHOLD_REGION says otherwise
+  - path: /households/*/members/*/identity/household/settings/timezone
+    kind: added
+    reason: the deployment's HOUSEHOLD_TZ, Europe/Berlin when unset
+  - path: /households/*/members/*/identity/household/settings/location
+    kind: added
+    reason: the loaded zone of the setting above (verify renders a time.Location as an empty object)
+  - path: /households/*/members/*/identity/household/settings/currency
+    kind: added
+    to: '^EUR$'
+    reason: the column default EUR
+  - path: /households/*/members/*/identity/household/settings/locale_default
+    kind: added
+    to: '^en$'
+    reason: the default language of an existing household is en
+  - path: /households/*/members/*/identity/household/settings/address/**
+    kind: added
+    reason: empty, or the postal code of SHIPMENTS_RECIPIENT_PLZ at the first fill
+  - path: /households/*/members/*/identity/household/settings/id
+    kind: added
+    reason: the settings carry their household's id
+  - path: /households/*/members/*/identity/enabled_modules/**
+    kind: added
+    reason: Me.enabled_modules (field 8), every module of the build until F4/K4
+  - path: /households/*/members/*/identity/packs/**
+    kind: added
+    to: '^de$'
+    reason: Me.packs (field 9), ["de"] until F4/K4
+  - path: /ledgers/goose_db_version/**
+    reason: K2's migration 20270204000000_identity_household_settings (expand)

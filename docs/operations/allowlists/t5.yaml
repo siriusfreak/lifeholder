@@ -1,0 +1,35 @@
+# docs/operations/allowlists/t5.yaml: T5, payroll readers and one surcharge table (docs/roadmap.md §4, ADR 0007 §2-4).
+#
+# Expected differences of `lifeholder verify` (ADR 0011 §3) between the build before T5 and T5's. T5 has no
+# migration and writes nothing: the resolver and the German pack sum the same sources onto the same fields.
+# verify's payroll section is the port's wage summaries, which gained the generic amounts and the pack's figures
+# (ADR 0007 §4): they appear in snapshot B, every other value is unchanged. The generic amounts are the German
+# fields' sums (internal/payroll TestGermanSummaryGenericAmounts*), the figures the German fields by key
+# (TestGermanAccessorKeys). In the rollback comparison (A against C) these rules explain nothing: the old build
+# does not have the fields. A summary's key is "<person>/<employer>", two segments once unescaped: hence "**".
+allow:
+  - path: /households/*/members/*/payroll/*/**/taxable_gross
+    kind: added
+    reason: WageSummary.TaxableGross, equal to gross (line 3 or the Steuer-Brutto; T5, ADR 0007 §4)
+  - path: /households/*/members/*/payroll/*/**/gross_pay
+    kind: added
+    reason: WageSummary.GrossPay, gross before the Entgeltumwandlung (what the year review summed; T5)
+  - path: /households/*/members/*/payroll/*/**/withheld_tax
+    kind: added
+    reason: WageSummary.WithheldTax, Lohnsteuer + Soli + Kirchensteuer incl. lines 13/14 (T5)
+  - path: /households/*/members/*/payroll/*/**/social_contrib
+    kind: added
+    reason: WageSummary.SocialContrib, the employee's RV, KV, PV, AV less a Firmenzahler's subsidy (T5)
+  - path: /households/*/members/*/payroll/*/**/pension_deferral
+    kind: added
+    reason: WageSummary.PensionDeferral, the Entgeltumwandlung of the canonical payslips (= bav; T5)
+  - path: /households/*/members/*/payroll/*/**/payout
+    kind: added
+    reason: WageSummary.Payout, the payout of the payslip months without a certificate (T5)
+  - path: /households/*/members/*/payroll/*/**/figures/*
+    kind: added
+    reason: WageSummary.Figures, the German pack's totals by key ("de:lohnsteuer", "de:lstb.22a"; T5)
+  - path: /households/*/members/*/payroll/*/**/figures
+    kind: added
+    to: '^\{\}$'
+    reason: a summary whose sources sum nothing has an empty figures map (T5)

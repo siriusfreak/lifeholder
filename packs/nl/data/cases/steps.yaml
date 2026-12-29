@@ -1,0 +1,74 @@
+# The Dutch pack's case steps (internal/cases/steps.go): the next steps a case of each kind suggests, with their
+# legal basis and a link of links.yaml; the field meanings are those of packs/de/data/cases/steps.yaml. The kinds of
+# the German residence, naturalisation and pension cases have no Dutch steps yet. Every step is [V].
+catalog: cases.steps
+schema: 1
+version: 2026-12-27
+# A document of the case titled with this word is a notice (the latest one dates the objection).
+notice_title: aanslag
+kinds:
+  accident: [report_insurer, evidence, limitation]
+  insurance_claim: [report_insurer, limitation]
+  dispute: [limitation]
+  tax: [bezwaar]
+  move: [verhuizing_melden]
+entries:
+  - key: limitation
+    title:
+      en: 'Check the limitation period'
+      ru: 'Проверить срок исковой давности'
+      nl: 'Verjaringstermijn controleren'
+    notes:
+      en: 'A claim for damages expires five years after the day after you knew of the damage and of who is liable (at the latest twenty years after the event). Count from that day, not from when you opened this case.'
+      ru: 'Требование о возмещении ущерба истекает через пять лет со дня, следующего за днём, когда вы узнали об ущербе и о виновном (не позже двадцати лет после события). Считайте от того дня, а не от открытия дела.'
+      nl: 'Een vordering tot schadevergoeding verjaart vijf jaar na de dag na die waarop u de schade en de aansprakelijke persoon kende (uiterlijk twintig jaar na de gebeurtenis).'
+    law: 'art. 3:310 BW'
+    link: bw.3-310
+    due: {months: 60}
+  - key: report_insurer
+    title:
+      en: 'Report the event to the insurer'
+      ru: 'Сообщить о случае страховщику'
+      nl: 'Schade melden bij de verzekeraar'
+    notes:
+      en: 'As soon as reasonably possible after you learnt of it; the policy may name a term.'
+      ru: 'Как можно скорее после того, как стало известно; в полисе может быть указан срок.'
+      nl: 'Zo spoedig als redelijkerwijs mogelijk; de polis kan een termijn noemen.'
+    law: 'art. 7:941 BW'
+    link: bw.7-941
+    due: {days: 3}
+  - key: evidence
+    title:
+      en: 'Collect photos, the police report and witness details; fill in the European accident statement'
+      ru: 'Собрать фото, протокол полиции, данные свидетелей; заполнить европротокол (schadeformulier)'
+      nl: 'Foto''s, proces-verbaal en getuigen verzamelen; Europees schadeformulier invullen'
+    due: {days: 3}
+  - key: bezwaar
+    title:
+      en: 'Check the assessment; objection (bezwaar) deadline'
+      ru: 'Проверить налоговое извещение (aanslag); срок возражения (bezwaar)'
+      nl: 'Aanslag controleren; termijn voor bezwaar'
+    notes:
+      en: 'Six weeks from the day after the date on the assessment, moved off weekends and holidays (Algemene termijnenwet).'
+      ru: 'Шесть недель со дня после даты на извещении, с переносом с выходных и праздников (Algemene termijnenwet).'
+      nl: 'Zes weken vanaf de dag na de dagtekening van de aanslag, verlengd over weekend en feestdagen (Algemene termijnenwet).'
+    law: 'art. 6:7 Awb, art. 22j AWR'
+    link: awb.6-7
+    due: {appeal: tax_notice}
+    from_notice: true
+    no_notice:
+      en: 'Add the assessment (aanslag) to the case: the deadline counts from its date.'
+      ru: 'Добавьте извещение (aanslag) в дело: срок считается от его даты.'
+      nl: 'Voeg de aanslag toe aan de zaak: de termijn telt vanaf de dagtekening.'
+  - key: verhuizing_melden
+    title:
+      en: 'Report the move to the municipality'
+      ru: 'Сообщить о переезде в муниципалитет (gemeente)'
+      nl: 'Verhuizing doorgeven aan de gemeente'
+    notes:
+      en: 'From four weeks before until five days after the move.'
+      ru: 'Не раньше чем за четыре недели и не позже пяти дней после переезда.'
+      nl: 'Vanaf vier weken vóór tot uiterlijk vijf dagen na de verhuizing.'
+    law: 'art. 2.39 Wet BRP'
+    link: brp.2-39
+    due: {days: 5}

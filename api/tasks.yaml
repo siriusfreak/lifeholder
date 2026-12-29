@@ -1,0 +1,576 @@
+openapi: 3.0.3
+info:
+  title: lifeholder tasks
+  version: 0.1.0
+  description: |
+    To-dos and deadlines, mounted under /api/tasks. Tasks come from the UI, from task.create proposals (rules,
+    chat, agent) and from other modules (tax deadlines). Private to their owner unless shared; a shared task
+    can be edited and completed by either household member, only its owner changes who sees it or deletes it.
+servers:
+  - url: /api
+paths:
+  /tasks:
+    get:
+      operationId: listTasks
+      summary: Open tasks (due first) or finished ones (newest first) visible to the caller.
+      parameters:
+        - name: scope
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/ListScope'
+        - name: state
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [open, closed]
+            default: open
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 200
+            default: 50
+      responses:
+        '200':
+          description: Tasks.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskList'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: createTask
+      summary: Create a task by hand.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewTask'
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        default:
+          $ref: '#/components/responses/Problem'
+  /tasks/deadlines:
+    get:
+      operationId: listDeadlines
+      summary: One list of deadlines across modules.
+      description: |
+        Open tasks with a due date, an escalation or a source (documents, tax, subscriptions, invoices),
+        snoozed ones included and marked, plus upcoming deadlines that are not tasks yet (a
+        subscription's Kündigung date, a tax year's deadlines) up to the horizon. An upcoming deadline
+        that a task already covers is left out. Everything is read in the caller's scope.
+      parameters:
+        - name: horizon_days
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 400
+            default: 120
+      responses:
+        '200':
+          description: Deadlines, overdue and due first.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeadlineList'
+        default:
+          $ref: '#/components/responses/Problem'
+  /tasks/activity:
+    get:
+      operationId: getActivity
+      summary: Who did what in a month (household tasks only).
+      description: |
+        The household tasks ticked off in the month (in the household's zone), with who did each one,
+        and per member how many were done and how many due that month were assigned to them. Private
+        tasks never count.
+      parameters:
+        - name: month
+          in: query
+          required: false
+          description: YYYY-MM; default the current month.
+          schema:
+            type: string
+            pattern: '^[0-9]{4}-(0[1-9]|1[0-2])$'
+      responses:
+        '200':
+          description: The month.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Activity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /tasks/templates:
+    get:
+      operationId: listTemplates
+      summary: The opt-in template pack (chores and yearly admin checks) with the caller's state.
+      responses:
+        '200':
+          description: Templates.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TemplateList'
+        default:
+          $ref: '#/components/responses/Problem'
+  /tasks/templates/{key}:
+    parameters:
+      - name: key
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: '^[a-z][a-z0-9_]{0,40}$'
+    put:
+      operationId: setTemplate
+      summary: Switch a template on (its first to-do is made) or off (its open to-dos are dismissed).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TemplateChange'
+      responses:
+        '200':
+          description: The template.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Template'
+        default:
+          $ref: '#/components/responses/Problem'
+  /tasks/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+    get:
+      operationId: getTask
+      summary: One task.
+      responses:
+        '200':
+          description: The task.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        default:
+          $ref: '#/components/responses/Problem'
+    patch:
+      operationId: updateTask
+      summary: Edit, complete, reopen or dismiss a task, or change who sees it (owner only).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskPatch'
+      responses:
+        '200':
+          description: The updated task.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: deleteTask
+      summary: Delete a task (owner only).
+      responses:
+        '204':
+          description: Deleted.
+        default:
+          $ref: '#/components/responses/Problem'
+components:
+  responses:
+    Problem:
+      description: Error.
+      content:
+        application/problem+json:
+          schema:
+            $ref: 'common.yaml#/components/schemas/Problem'
+  schemas:
+    ListScope:
+      description: mine = my tasks; household = shared ones; all = everything I may see.
+      type: string
+      enum: [mine, household, all]
+      default: all
+    Status:
+      type: string
+      enum: [open, done, dismissed]
+    Origin:
+      description: user = created by hand; action = an approved proposal (rule, chat, agent); module = another module (tax deadlines).
+      type: string
+      enum: [user, action, module]
+    Priority:
+      description: high = escalated.
+      type: string
+      enum: [normal, high]
+    Recurrence:
+      description: |
+        none = once; otherwise the next occurrence is created when the task is done. custom = every
+        recur_every recur_unit (set recur_every + recur_unit instead of a preset; one month comes back
+        as monthly, three months as quarterly, twelve months or one year as yearly).
+      type: string
+      enum: [none, monthly, quarterly, yearly, custom]
+    RecurUnit:
+      type: string
+      enum: [day, week, month, year]
+    RecurFrom:
+      description: due = whole periods from the planned day; completion = one period after the day it was done.
+      type: string
+      enum: [due, completion]
+    Rotation:
+      description: alternate = the next occurrence goes to the other member (household tasks with an assignee).
+      type: string
+      enum: [none, alternate]
+    Assignee:
+      description: Who a household task is for, seen from the caller.
+      type: string
+      enum: [me, partner]
+    AssignTo:
+      description: none clears the assignee.
+      type: string
+      enum: [none, me, partner]
+    Category:
+      description: What the deadline is about, from the task's source.
+      type: string
+      enum: [document, tax, subscription, invoice, other]
+    Task:
+      type: object
+      required: [id, owner_id, is_mine, visibility, title, notes, status, origin, priority, recurrence, recur_from, rotation, category, created_at, updated_at]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        owner_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        is_mine:
+          type: boolean
+        visibility:
+          $ref: 'common.yaml#/components/schemas/Visibility'
+        title:
+          type: string
+        notes:
+          type: string
+        due:
+          type: string
+          format: date
+        status:
+          $ref: '#/components/schemas/Status'
+        completed_at:
+          type: string
+          format: date-time
+        source:
+          $ref: 'common.yaml#/components/schemas/EvidenceRef'
+        origin:
+          $ref: '#/components/schemas/Origin'
+        priority:
+          $ref: '#/components/schemas/Priority'
+        escalated_at:
+          type: string
+          format: date-time
+        snoozed_until:
+          type: string
+          format: date
+          description: Hidden from the open list until this day.
+        recurrence:
+          $ref: '#/components/schemas/Recurrence'
+        recur_every:
+          type: integer
+          format: int32
+          description: The interval of a custom recurrence.
+        recur_unit:
+          $ref: '#/components/schemas/RecurUnit'
+        recur_from:
+          $ref: '#/components/schemas/RecurFrom'
+        assignee:
+          $ref: '#/components/schemas/Assignee'
+        rotation:
+          $ref: '#/components/schemas/Rotation'
+        completed_by_me:
+          type: boolean
+          description: Set on a done task when it is known who ticked it off.
+        category:
+          $ref: '#/components/schemas/Category'
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    TaskList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Task'
+    NewTask:
+      type: object
+      required: [title]
+      additionalProperties: false
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 300
+        notes:
+          type: string
+          maxLength: 4000
+        due:
+          type: string
+          format: date
+        visibility:
+          $ref: 'common.yaml#/components/schemas/Visibility'
+        recurrence:
+          $ref: '#/components/schemas/Recurrence'
+        recur_every:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 999
+          description: With recur_unit, any interval (every 2 weeks); overrides recurrence.
+        recur_unit:
+          $ref: '#/components/schemas/RecurUnit'
+        recur_from:
+          $ref: '#/components/schemas/RecurFrom'
+        assignee:
+          $ref: '#/components/schemas/Assignee'
+        rotation:
+          $ref: '#/components/schemas/Rotation'
+    TaskPatch:
+      type: object
+      additionalProperties: false
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 300
+        notes:
+          type: string
+          maxLength: 4000
+        due:
+          type: string
+          format: date
+        clear_due:
+          type: boolean
+          description: Remove the due date.
+        status:
+          $ref: '#/components/schemas/Status'
+        visibility:
+          $ref: 'common.yaml#/components/schemas/Visibility'
+        snoozed_until:
+          type: string
+          format: date
+          description: Snooze until this day (hidden from the open list until then).
+        clear_snooze:
+          type: boolean
+          description: Show a snoozed task again.
+        priority:
+          $ref: '#/components/schemas/Priority'
+        recurrence:
+          $ref: '#/components/schemas/Recurrence'
+        recur_every:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 999
+          description: With recur_unit, any interval (every 2 weeks); overrides recurrence.
+        recur_unit:
+          $ref: '#/components/schemas/RecurUnit'
+        recur_from:
+          $ref: '#/components/schemas/RecurFrom'
+        assignee:
+          $ref: '#/components/schemas/AssignTo'
+        rotation:
+          $ref: '#/components/schemas/Rotation'
+        swap:
+          type: boolean
+          description: Hand this occurrence of an assigned household task to the other member.
+        skip:
+          type: boolean
+          description: Skip this occurrence of a recurring task (dismissed, the next one is made; a rotation keeps the turn). Only its owner skips a document's to-do.
+    DeadlineList:
+      type: object
+      required: [today, items]
+      properties:
+        today:
+          type: string
+          format: date
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Deadline'
+    Deadline:
+      description: A task (task is set) or an upcoming deadline that is not a task yet (kind names it).
+      type: object
+      required: [key, category, kind, label, visibility, is_mine]
+      properties:
+        key:
+          type: string
+        category:
+          $ref: '#/components/schemas/Category'
+        kind:
+          type: string
+          description: |
+            task for a task; otherwise the upcoming deadline's kind: cancel_by (subscription Kündigung),
+            or a tax deadline kind (filing, advisor, voluntary, lst_ermaessigung, ...).
+        label:
+          type: string
+          description: The task title, or the subscription name / tax year for an upcoming deadline.
+        due:
+          type: string
+          format: date
+        year:
+          type: integer
+          format: int32
+          description: Tax year of a tax deadline.
+        source:
+          $ref: 'common.yaml#/components/schemas/EvidenceRef'
+        visibility:
+          $ref: 'common.yaml#/components/schemas/Visibility'
+        is_mine:
+          type: boolean
+          description: The caller's own, or the household's (an upcoming deadline without an owner, e.g. a tax year); false = the partner's.
+        task:
+          $ref: '#/components/schemas/Task'
+    Activity:
+      type: object
+      required: [month, members, items]
+      properties:
+        month:
+          type: string
+          description: YYYY-MM
+        members:
+          type: array
+          items:
+            $ref: '#/components/schemas/MemberActivity'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/DoneItem'
+    MemberActivity:
+      type: object
+      required: [is_me, name, done, assigned]
+      properties:
+        is_me:
+          type: boolean
+        name:
+          type: string
+        done:
+          type: integer
+          format: int32
+        assigned:
+          type: integer
+          format: int32
+          description: Household tasks due in the month that were assigned to the member.
+    DoneItem:
+      type: object
+      required: [task_id, title, completed_at, by_me, recurring]
+      properties:
+        task_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        title:
+          type: string
+        completed_at:
+          type: string
+          format: date-time
+        by_me:
+          type: boolean
+        recurring:
+          type: boolean
+    TemplateList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Template'
+    Template:
+      type: object
+      required: [key, shared, enabled, enabled_by_me, needs_cert_date, recurrence, recur_from]
+      properties:
+        key:
+          type: string
+          description: smoke_alarms, descaling, bike_service, elster_cert, schufa, rundfunk_check, dental_bonusheft
+        shared:
+          type: boolean
+          description: One household series; otherwise private, one per member.
+        enabled:
+          type: boolean
+        enabled_by_me:
+          type: boolean
+          description: False for a household template the other member switched on.
+        needs_cert_date:
+          type: boolean
+        cert_expires_on:
+          type: string
+          format: date
+        recurrence:
+          $ref: '#/components/schemas/Recurrence'
+        recur_every:
+          type: integer
+          format: int32
+        recur_unit:
+          $ref: '#/components/schemas/RecurUnit'
+        recur_from:
+          $ref: '#/components/schemas/RecurFrom'
+        next:
+          $ref: '#/components/schemas/Task'
+        rundfunk:
+          $ref: '#/components/schemas/RundfunkFinding'
+    RundfunkFinding:
+      description: Rundfunkbeitrag debits in the household's shared bookings (private accounts are never read).
+      type: object
+      required: [since, debits, accounts, numbers, double]
+      properties:
+        since:
+          type: string
+          format: date
+        debits:
+          type: integer
+          format: int32
+        accounts:
+          type: integer
+          format: int32
+        numbers:
+          type: array
+          items:
+            type: string
+        double:
+          type: boolean
+    TemplateChange:
+      type: object
+      required: [enabled]
+      additionalProperties: false
+      properties:
+        enabled:
+          type: boolean
+        first_due:
+          type: string
+          format: date
+          description: The first due day (default per template).
+        cert_expires_on:
+          type: string
+          format: date
+          description: ELSTER only; needed to switch it on, a new date replaces the open renewal to-do.

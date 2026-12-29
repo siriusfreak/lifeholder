@@ -1,0 +1,10 @@
+{"kind": "contract_confirmation", "commodity": "electricity", "supplier": {"name": "Neustrom AG", "is_basic_supplier": false},
+ "tariff_type": "special", "customer_number": null, "contract_number": "V-0000777", "meter_number": "ZN-0000123456", "malo_id": null,
+ "supply_start": "2027-05-05", "supply_end": null,
+ "prices": {"unit_price_ct": "30.00", "base_price_month": "12.00", "base_price_year": null, "valid_from": null, "gross": true},
+ "previous_prices": null, "abschlag": {"amount": "80.00", "interval": "month", "first_due": null},
+ "min_term_months": 18, "price_guarantee_until": null, "price_guarantee_months": 24, "price_guarantee_scope": "excluding_levies",
+ "notice": {"value": 1, "unit": "month", "month_end": false, "anytime": false},
+ "bonus": {"amount": "100.00", "kind": "new_customer", "condition_months": 12, "payout_after": null}, "price_change": null, "bill": null,
+ "meter_readings": [], "reading_requested_for": null, "sepa_mandate_present": true, "delivery_address_present": true,
+ "letter_date": "2027-04-12", "quote": "Wir bestätigen Ihren Stromliefervertrag."}

@@ -1,0 +1,87 @@
+/* «Разделить покупку» (§9.47): the parts of a split payment and their editor; one column on a phone. */
+.split-parts {
+  list-style: none;
+  margin: 4px 0;
+  padding: 0;
+}
+.split-parts > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--divider);
+}
+.split-parts > li[data-remainder] {
+  opacity: 0.85;
+}
+.split-part-what {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 160px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.split-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 6px;
+}
+.split-row {
+  border: 1px solid var(--divider);
+  border-radius: 8px;
+  padding: 8px;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.split-row-main,
+.split-row-more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.split-row-main > select {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+.split-row-more > input {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+.split-row-more > select {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.split-amount {
+  width: 7.5em;
+  text-align: right;
+}
+.split-rest {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+@media (max-width: 480px) {
+  .split-row-main > select,
+  .split-row-more > input,
+  .split-row-more > select {
+    flex-basis: 100%;
+  }
+  .split-amount {
+    flex: 1 1 auto;
+  }
+}
+.split-chip {
+  margin-left: var(--space-2);
+}
+.split-hint {
+  margin: 0;
+}
+.split-row-text {
+  flex: 1;
+}

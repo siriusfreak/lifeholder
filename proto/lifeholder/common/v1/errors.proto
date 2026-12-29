@@ -1,0 +1,611 @@
+syntax = "proto3";
+
+package lifeholder.common.v1;
+
+import "google/protobuf/descriptor.proto";
+
+// Code is a Connect (gRPC) status code; the numbers are the protocol's, so a value converts to
+// connect.Code by number.
+enum Code {
+  CODE_UNSPECIFIED = 0;
+  CODE_CANCELED = 1;
+  CODE_UNKNOWN = 2;
+  CODE_INVALID_ARGUMENT = 3;
+  CODE_DEADLINE_EXCEEDED = 4;
+  CODE_NOT_FOUND = 5;
+  CODE_ALREADY_EXISTS = 6;
+  CODE_PERMISSION_DENIED = 7;
+  CODE_RESOURCE_EXHAUSTED = 8;
+  CODE_FAILED_PRECONDITION = 9;
+  CODE_ABORTED = 10;
+  CODE_OUT_OF_RANGE = 11;
+  CODE_UNIMPLEMENTED = 12;
+  CODE_INTERNAL = 13;
+  CODE_UNAVAILABLE = 14;
+  CODE_DATA_LOSS = 15;
+  CODE_UNAUTHENTICATED = 16;
+}
+
+// AppErrorSpec describes one catalogue entry.
+message AppErrorSpec {
+  // The stable machine code ("not_found"): the problem+json `code` of the REST API, the MCP error
+  // code and the key the web app translates (error.<reason>). Frozen once released.
+  string reason = 1;
+  // The Connect code an RPC answers with; it decides the HTTP status, not the handler.
+  Code code = 2;
+  // Trying the same call again later can succeed (rate limits, busy upstreams).
+  bool retryable = 3;
+}
+
+extend google.protobuf.EnumValueOptions {
+  AppErrorSpec app_error = 51101;
+}
+
+// AppError is the catalogue of stable error codes (be-Q02). It holds every code the REST API and
+// the chat stream returned when it was frozen (internal/platform/apperr checks that against the
+// source) plus the MCP codes of AGENT-FIRST §3.1. Values are only added: a reason never changes
+// and a value is never removed or renumbered (buf breaking and the apperr golden test).
+// Normalising near-duplicates (not_owner vs forbidden, bad_request vs invalid) is a separate step.
+// The values are the core's; packs and plugins answer with APP_ERROR_EXTENSION and a reason of
+// their own.
+enum AppError {
+  APP_ERROR_UNSPECIFIED = 0;
+  APP_ERROR_NOT_FOUND = 1 [(app_error) = {
+    reason: "not_found"
+    code: CODE_NOT_FOUND
+  }];
+  APP_ERROR_NOT_OWNER = 2 [(app_error) = {
+    reason: "not_owner"
+    code: CODE_PERMISSION_DENIED
+  }];
+  APP_ERROR_FORBIDDEN = 3 [(app_error) = {
+    reason: "forbidden"
+    code: CODE_PERMISSION_DENIED
+  }];
+  APP_ERROR_INVALID = 4 [(app_error) = {
+    reason: "invalid"
+    code: CODE_INVALID_ARGUMENT
+  }];
+  APP_ERROR_CONFLICT = 5 [(app_error) = {
+    reason: "conflict"
+    code: CODE_ALREADY_EXISTS
+  }];
+  // The data changed since the plan was made; the plan is withdrawn (MCP, AGENT-FIRST §3.1).
+  APP_ERROR_STALE_PLAN = 6 [(app_error) = {
+    reason: "stale_plan"
+    code: CODE_FAILED_PRECONDITION
+  }];
+  // The plan is older than its time to live.
+  APP_ERROR_PLAN_EXPIRED = 7 [(app_error) = {
+    reason: "plan_expired"
+    code: CODE_FAILED_PRECONDITION
+  }];
+  // The policy wants a person to approve the plan in the app.
+  APP_ERROR_NEEDS_APPROVAL = 8 [(app_error) = {
+    reason: "needs_approval"
+    code: CODE_FAILED_PRECONDITION
+  }];
+  // An LLM or write budget is used up (also a failed chat answer).
+  APP_ERROR_BUDGET_EXCEEDED = 9 [(app_error) = {
+    reason: "budget_exceeded"
+    code: CODE_RESOURCE_EXHAUSTED
+  }];
+
+  // From here on: every other code the API returned when the catalogue was frozen, by name.
+  APP_ERROR_ALREADY_IN_RETURN = 10 [(app_error) = {
+    reason: "already_in_return"
+    code: CODE_ALREADY_EXISTS
+  }];
+  APP_ERROR_ALREADY_LINKED = 11 [(app_error) = {
+    reason: "already_linked"
+    code: CODE_ALREADY_EXISTS
+  }];
+  APP_ERROR_ALREADY_RUNNING = 12 [(app_error) = {
+    reason: "already_running"
+    code: CODE_FAILED_PRECONDITION
+    retryable: true
+  }];
+  // The OpenID provider (its discovery document or keys) cannot be reached, so a token could not
+  // be checked; try again.
+  APP_ERROR_AUTH_UNAVAILABLE = 121 [(app_error) = {
+    reason: "auth_unavailable"
+    code: CODE_UNAVAILABLE
+    retryable: true
+  }];
+  APP_ERROR_BAD_BROKER_FILE = 13 [(app_error) = {
+    reason: "bad_broker_file"
+    code: CODE_INVALID_ARGUMENT
+  }];
+  APP_ERROR_BAD_IDEMPOTENCY_KEY = 14 [(app_error) = {
+    reason: "bad_idempotency_key"
+    code: CODE_INVALID_ARGUMENT
+  }];
+  APP_ERROR_BAD_REQUEST = 15 [(app_error) = {
+    reason: "bad_request"
+    code: CODE_INVALID_ARGUMENT
+  }];
+  APP_ERROR_BAD_TRACKING_NUMBER = 16 [(app_error) = {
+    reason: "bad_tracking_number"
+    code: CODE_INVALID_ARGUMENT
+  }];
+  APP_ERROR_BANK_ERROR = 17 [(app_error) = {
+    reason: "bank_error"
+    code: CODE_UNAVAILABLE
+  }];
+  APP_ERROR_BANK_NOT_CONFIGURED = 18 [(app_error) = {
+    reason: "bank_not_configured"
+    code: CODE_UNAVAILABLE
+  }];
+  APP_ERROR_BANK_NOT_WHITELISTED = 19 [(app_error) = {
+    reason: "bank_not_whitelisted"
+    code: CODE_FAILED_PRECONDITION
+  }];
+  APP_ERROR_BANK_UNKNOWN = 20 [(app_error) = {
+    reason: "bank_unknown"
+    code: CODE_INVALID_ARGUMENT
+  }];
+  APP_ERROR_BUSY = 21 [(app_error) = {
+    reason: "busy"
+    code: CODE_UNAVAILABLE
+    retryable: true
+  }];
+  APP_ERROR_CALENDAR_NOT_CONFIGURED = 22 [(app_error) = {
+    reason: "calendar_not_configured"
+    code: CODE_FAILED_PRECONDITION
+  }];
+  APP_ERROR_CHAT_BUSY = 23 [(app_error) = {
+    reason: "chat_busy"
+    code: CODE_FAILED_PRECONDITION
+    retryable: true
+  }];
+  // The client went away before the answer (HTTP 499).
+  APP_ERROR_CLIENT_CLOSED = 24 [(app_error) = {
+    reason: "client_closed"
+    code: CODE_CANCELED
+  }];
+  APP_ERROR_CONSENT_EXPIRED = 25 [(app_error) = {
+    reason: "consent_expired"
+    code: CODE_FAILED_PRECONDITION
+  }];
+  APP_ERROR_CSRF = 26 [(app_error) = {
+    reason: "csrf"
+    code: CODE_PERMISSION_DENIED
+  }];
+  APP_ERROR_DETECTED_INSURANCE = 27 [(app_error) = {
+    reason: "detected_insurance"
+    code: CODE_FAILED_PRECONDITION
+  }];
+  APP_ERROR_DRIVE_NOT_CONFIGURED = 28 [(app_error) = {
+    reason: "drive_not_configured"
+    code: CODE_FAILED_PRECONDITION
+  }];
+  APP_ERROR_DUPLEX_SOURCE = 29 [(app_error) = {
+    reason: "duplex_source"
+    code: CODE_FAILED_PRECONDITION
+  }];
+  APP_ERROR_EMPTY_FILE = 30 [(app_error) = {
+    reason: "empty_file"
+    code: CODE_INVALID_ARGUMENT
+  }];
+  APP_ERROR_EXPIRED = 31 [(app_error) = {
+    reason: "expired"
+    code: CODE_FAILED_PRECONDITION
+  }];
+  // A unit's own error (ADR 0002 §4): a pack or plugin never adds a value here, it answers with
+  // this one and names its own reason "<unit>.<code>" in ErrorDetail.reason ("nltoeslagen.no_partner"),
+  // the key the web app translates (error.<unit>.<code>) and the code agents read. The unit's
+  // reason decides the Connect code and retryable, and the unit's own error golden freezes it as
+  // this catalogue freezes the core's; the code below is only what a server that cannot read the
+  // reason answers with.
+  APP_ERROR_EXTENSION = 125 [(app_error) = {
+    reason: "extension"
+    code: CODE_UNKNOWN
+  }];
+  // The token's scopes do not cover the call (MCP).
+  APP_ERROR_FORBIDDEN_SCOPE = 32 [(app_error) = {
+    reason: "forbidden_scope"
+    code: CODE_PERMISSION_DENIED
+  }];
+  APP_ERROR_GOOGLE_NOT_CONFIGURED = 33 [(app_error) = {
+    reason: "google_not_configured"
+    code: CODE_UNAVAILABLE
+  }];
+  APP_ERROR_HAS_PARTS = 34 [(app_error) = {
+    reason: "has_parts"
+    code: CODE_FAILED_PRECONDITION
+  }];
+  APP_ERROR_HIBOB_BAD_RESPONSE = 35 [(app_error) = {
+    reason: "hibob_bad_response"
+    code: CODE_UNAVAILABLE
+  }];
+  APP_ERROR_HIBOB_BLOCKED_ADDRESS = 36 [(app_error) = {
+    reason: "hibob_blocked_address"
+    code: CODE_UNAVAILABLE
+  }];
+  APP_ERROR_HIBOB_NO_POLICIES = 37 [(app_error) = {
+    reason: "hibob_no_policies"
+    code: CODE_UNAVAILABLE
+  }];
+  APP_ERROR_HIBOB_SESSION_EXPIRED = 38 [(app_error) = {
+    reason: "hibob_session_expired"
+    code: CODE_FAILED_PRECONDITION
+  }];
+  APP_ERROR_HIBOB_THROTTLED = 39 [(app_error) = {
+    reason: "hibob_throttled"
+    code: CODE_UNAVAILABLE
+    retryable: true
+  }];
+  APP_ERROR_HIBOB_TIMEOUT = 40 [(app_error) = {
+    reason: "hibob_timeout"
+    code: CODE_UNAVAILABLE
+    retryable: true
+  }];
+  APP_ERROR_HIBOB_TOO_LARGE = 41 [(app_error) = {
+    reason: "hibob_too_large"
+    code: CODE_UNAVAILABLE
+  }];
+  APP_ERROR_HIBOB_UNREACHABLE = 42 [(app_error) = {
+    reason: "hibob_unreachable"
+    code: CODE_UNAVAILABLE
+    retryable: true
+  }];
+  APP_ERROR_HOST_NOT_ALLOWED = 43 [(app_error) = {
+    reason: "host_not_allowed"
+    code: CODE_INVALID_ARGUMENT
+  }];
+  APP_ERROR_IBKR_NOT_CONNECTED = 44 [(app_error) = {
+    reason: "ibkr_not_connected"
+    code: CODE_FAILED_PRECONDITION
+  }];
+  APP_ERROR_IDEMPOTENCY_IN_PROGRESS = 45 [(app_error) = {
+    reason: "idempotency_in_progress"
+    code: CODE_ABORTED
+    retryable: true
+  }];
+  APP_ERROR_IDEMPOTENCY_KEY_REUSED = 46 [(app_error) = {
+    reason: "idempotency_key_reused"
+    code: CODE_INVALID_ARGUMENT
+  }];
+  APP_ERROR_IDEMPOTENCY_UNAVAILABLE = 47 [(app_error) = {
+    reason: "idempotency_unavailable"
+    code: CODE_UNAVAILABLE
+    retryable: true
+  }];
+  APP_ERROR_INTERNAL = 48 [(app_error) = {
+    reason: "internal"
+    code: CODE_INTERNAL
+  }];
+  APP_ERROR_INTERNAL_TRANSFER = 49 [(app_error) = {
+    reason: "internal_transfer"
+    code: CODE_FAILED_PRECONDITION
+  }];
+  // An argument an agent sent is malformed (MCP).
+  APP_ERROR_INVALID_ARGUMENT = 50 [(app_error) = {
+    reason: "invalid_argument"
+    code: CODE_INVALID_ARGUMENT
+  }];
+  APP_ERROR_INVALID_RULE = 51 [(app_error) = {
+    reason: "invalid_rule"
+    code: CODE_INVALID_ARGUMENT
+  }];
+  APP_ERROR_LABEL_NOT_ALLOWED = 52 [(app_error) = {
+    reason: "label_not_allowed"
+    code: CODE_INVALID_ARGUMENT
+  }];
+  APP_ERROR_LINE_CONFIRM_WORK_USE = 53 [(app_error) = {
+    reason: "line_confirm_work_use"
+    code: CODE_FAILED_PRECONDITION
+  }];
+  APP_ERROR_LINE_NEEDS_EUR = 54 [(app_error) = {
+    reason: "line_needs_eur"
+    code: CODE_FAILED_PRECONDITION
+  }];
+  APP_ERROR_LINE_NOT_DEDUCTIBLE = 55 [(app_error) = {
+    reason: "line_not_deductible"
+    code: CODE_FAILED_PRECONDITION
+  }];
+  APP_ERROR_LINE_REFUNDED = 56 [(app_error) = {
+    reason: "line_refunded"
+    code: CODE_FAILED_PRECONDITION
+  }];
+  APP_ERROR_LINE_UNPAID = 57 [(app_error) = {
+    reason: "line_unpaid"
+    code: CODE_FAILED_PRECONDITION
+  }];
+  APP_ERROR_LLM_BUDGET = 58 [(app_error) = {
+    reason: "llm_budget"
+    code: CODE_RESOURCE_EXHAUSTED
+  }];
+  // A chat answer failed in the model or its runner.
+  APP_ERROR_LLM_ERROR = 59 [(app_error) = {
+    reason: "llm_error"
+    code: CODE_UNAVAILABLE
+    retryable: true
+  }];
+  APP_ERROR_LLM_UNAVAILABLE = 60 [(app_error) = {
+    reason: "llm_unavailable"
+    code: CODE_UNAVAILABLE
+    retryable: true
+  }];
+  APP_ERROR_LOCKED = 61 [(app_error) = {
+    reason: "locked"
+    code: CODE_FAILED_PRECONDITION
+  }];
+  APP_ERROR_LOTS_BELOW_SOLD = 62 [(app_error) = {
+    reason: "lots_below_sold"
+    code: CODE_INVALID_ARGUMENT
+  }];
+  APP_ERROR_LOTS_QUANTITY_MISMATCH = 63 [(app_error) = {
+    reason: "lots_quantity_mismatch"
+    code: CODE_INVALID_ARGUMENT
+  }];
+  APP_ERROR_MAIL_CONFIRM_REQUIRED = 64 [(app_error) = {
+    reason: "mail_confirm_required"
+    code: CODE_FAILED_PRECONDITION
+  }];
+  APP_ERROR_MAIL_FOREIGN = 65 [(app_error) = {
+    reason: "mail_foreign"
+    code: CODE_PERMISSION_DENIED
+  }];
+  APP_ERROR_MCP_TOO_MANY_TOKENS = 66 [(app_error) = {
+    reason: "mcp_too_many_tokens"
+    code: CODE_RESOURCE_EXHAUSTED
+  }];
+  APP_ERROR_METER_MISMATCH = 67 [(app_error) = {
+    reason: "meter_mismatch"
+    code: CODE_FAILED_PRECONDITION
+  }];
+  APP_ERROR_METHOD_NOT_ALLOWED = 68 [(app_error) = {
+    reason: "method_not_allowed"
+    code: CODE_UNIMPLEMENTED
+  }];
+  APP_ERROR_NEED_ACCOUNT = 69 [(app_error) = {
+    reason: "need_account"
+    code: CODE_INVALID_ARGUMENT
+  }];
+  APP_ERROR_NK_ITEMS_CONFIRMED = 70 [(app_error) = {
+    reason: "nk_items_confirmed"
+    code: CODE_FAILED_PRECONDITION
+  }];
+  APP_ERROR_NO_LLM = 71 [(app_error) = {
+    reason: "no_llm"
+    code: CODE_UNAVAILABLE
+  }];
+  APP_ERROR_NO_TEXT = 72 [(app_error) = {
+    reason: "no_text"
+    code: CODE_INVALID_ARGUMENT
+  }];
+  APP_ERROR_NOT_A_CREDIT = 73 [(app_error) = {
+    reason: "not_a_credit"
+    code: CODE_FAILED_PRECONDITION
+  }];
+  APP_ERROR_NOT_A_MEMBER = 74 [(app_error) = {
+    reason: "not_a_member"
+    code: CODE_PERMISSION_DENIED
+  }];
+  APP_ERROR_NOT_CONFIGURED = 75 [(app_error) = {
+    reason: "not_configured"
+    code: CODE_UNAVAILABLE
+  }];
+  APP_ERROR_NOT_IMPLEMENTED = 76 [(app_error) = {
+    reason: "not_implemented"
+    code: CODE_UNIMPLEMENTED
+  }];
+  APP_ERROR_NOT_LINKED = 77 [(app_error) = {
+    reason: "not_linked"
+    code: CODE_FAILED_PRECONDITION
+  }];
+  APP_ERROR_NOT_PAYROLL = 78 [(app_error) = {
+    reason: "not_payroll"
+    code: CODE_INVALID_ARGUMENT
+  }];
+  APP_ERROR_NOT_PDF = 79 [(app_error) = {
+    reason: "not_pdf"
+    code: CODE_INVALID_ARGUMENT
+  }];
+  APP_ERROR_NOT_READY = 80 [(app_error) = {
+    reason: "not_ready"
+    code: CODE_FAILED_PRECONDITION
+  }];
+  APP_ERROR_NOT_SHREDDABLE = 81 [(app_error) = {
+    reason: "not_shreddable"
+    code: CODE_FAILED_PRECONDITION
+  }];
+  // Other members booked or counted in a household wallet: spouse_entries for households of any
+  // size (ADR 0008 §7). Both reasons mean the same; the web app translates both.
+  APP_ERROR_OTHER_MEMBERS_ENTRIES = 122 [(app_error) = {
+    reason: "other_members_entries"
+    code: CODE_FAILED_PRECONDITION
+  }];
+  APP_ERROR_OVERLAPPING_SUPPLY = 82 [(app_error) = {
+    reason: "overlapping_supply"
+    code: CODE_FAILED_PRECONDITION
+  }];
+  APP_ERROR_PAIR_EXISTS = 83 [(app_error) = {
+    reason: "pair_exists"
+    code: CODE_ALREADY_EXISTS
+  }];
+  APP_ERROR_PAIR_STATE = 84 [(app_error) = {
+    reason: "pair_state"
+    code: CODE_FAILED_PRECONDITION
+  }];
+  APP_ERROR_PURCHASES_OFF = 85 [(app_error) = {
+    reason: "purchases_off"
+    code: CODE_UNAVAILABLE
+  }];
+  APP_ERROR_RATE_LIMITED = 86 [(app_error) = {
+    reason: "rate_limited"
+    code: CODE_RESOURCE_EXHAUSTED
+    retryable: true
+  }];
+  APP_ERROR_REJECTED_BY_OTHER = 87 [(app_error) = {
+    reason: "rejected_by_other"
+    code: CODE_FAILED_PRECONDITION
+  }];
+  APP_ERROR_RETIRED = 88 [(app_error) = {
+    reason: "retired"
+    code: CODE_FAILED_PRECONDITION
+  }];
+  APP_ERROR_RULE_EXISTS = 89 [(app_error) = {
+    reason: "rule_exists"
+    code: CODE_ALREADY_EXISTS
+  }];
+  APP_ERROR_RUN_TOO_LARGE = 90 [(app_error) = {
+    reason: "run_too_large"
+    code: CODE_RESOURCE_EXHAUSTED
+  }];
+  APP_ERROR_SCAN_LIMIT = 91 [(app_error) = {
+    reason: "scan_limit"
+    code: CODE_RESOURCE_EXHAUSTED
+  }];
+  APP_ERROR_SCAN_UNAVAILABLE = 92 [(app_error) = {
+    reason: "scan_unavailable"
+    code: CODE_UNAVAILABLE
+    retryable: true
+  }];
+  APP_ERROR_SECRET_LIKE = 93 [(app_error) = {
+    reason: "secret_like"
+    code: CODE_INVALID_ARGUMENT
+  }];
+  // Settling up (the settle module) works only in a household of exactly two adults; params: adults
+  // (how many the household has).
+  APP_ERROR_SETTLE_NEEDS_TWO_ADULTS = 124 [(app_error) = {
+    reason: "settle_needs_two_adults"
+    code: CODE_FAILED_PRECONDITION
+  }];
+  APP_ERROR_SHARE_ACTIVE = 94 [(app_error) = {
+    reason: "share_active"
+    code: CODE_FAILED_PRECONDITION
+  }];
+  APP_ERROR_SHARE_CONFIRM = 95 [(app_error) = {
+    reason: "share_confirm"
+    code: CODE_FAILED_PRECONDITION
+  }];
+  APP_ERROR_SHARE_ENDED = 96 [(app_error) = {
+    reason: "share_ended"
+    code: CODE_FAILED_PRECONDITION
+  }];
+  // Another member already shares an account with this IBAN: shared_by_spouse for households of
+  // any size (ADR 0008 §7). Both reasons mean the same; the web app translates both.
+  APP_ERROR_SHARED_BY_OTHER_MEMBER = 123 [(app_error) = {
+    reason: "shared_by_other_member"
+    code: CODE_FAILED_PRECONDITION
+  }];
+  APP_ERROR_SHARED_BY_SPOUSE = 97 [(app_error) = {
+    reason: "shared_by_spouse"
+    code: CODE_FAILED_PRECONDITION
+  }];
+  APP_ERROR_SPOUSE_ENTRIES = 98 [(app_error) = {
+    reason: "spouse_entries"
+    code: CODE_FAILED_PRECONDITION
+  }];
+  APP_ERROR_STALE = 99 [(app_error) = {
+    reason: "stale"
+    code: CODE_ABORTED
+  }];
+  // A chat answer took more tool steps than allowed.
+  APP_ERROR_STEP_LIMIT = 100 [(app_error) = {
+    reason: "step_limit"
+    code: CODE_RESOURCE_EXHAUSTED
+  }];
+  // The person stopped a chat answer.
+  APP_ERROR_STOPPED = 101 [(app_error) = {
+    reason: "stopped"
+    code: CODE_CANCELED
+  }];
+  APP_ERROR_SYSTEM_RULE = 102 [(app_error) = {
+    reason: "system_rule"
+    code: CODE_FAILED_PRECONDITION
+  }];
+  APP_ERROR_TAX_YEAR_UNSUPPORTED = 103 [(app_error) = {
+    reason: "tax_year_unsupported"
+    code: CODE_NOT_FOUND
+  }];
+  APP_ERROR_TOO_LARGE = 104 [(app_error) = {
+    reason: "too_large"
+    code: CODE_RESOURCE_EXHAUSTED
+  }];
+  APP_ERROR_TOO_MANY = 105 [(app_error) = {
+    reason: "too_many"
+    code: CODE_RESOURCE_EXHAUSTED
+  }];
+  APP_ERROR_TOO_MANY_CONNECTIONS = 106 [(app_error) = {
+    reason: "too_many_connections"
+    code: CODE_RESOURCE_EXHAUSTED
+  }];
+  APP_ERROR_UI_NOT_BUILT = 107 [(app_error) = {
+    reason: "ui_not_built"
+    code: CODE_NOT_FOUND
+  }];
+  APP_ERROR_UNAUTHENTICATED = 108 [(app_error) = {
+    reason: "unauthenticated"
+    code: CODE_UNAUTHENTICATED
+  }];
+  // A chat answer could not start safely (its agent session was not recorded); try again.
+  APP_ERROR_UNAVAILABLE = 120 [(app_error) = {
+    reason: "unavailable"
+    code: CODE_UNAVAILABLE
+    retryable: true
+  }];
+  APP_ERROR_UNKNOWN_CARRIER = 109 [(app_error) = {
+    reason: "unknown_carrier"
+    code: CODE_INVALID_ARGUMENT
+  }];
+  APP_ERROR_UNKNOWN_FORMAT = 110 [(app_error) = {
+    reason: "unknown_format"
+    code: CODE_INVALID_ARGUMENT
+  }];
+  APP_ERROR_UNREADABLE = 111 [(app_error) = {
+    reason: "unreadable"
+    code: CODE_INVALID_ARGUMENT
+  }];
+  APP_ERROR_UNSUPPORTED_MEDIA_TYPE = 112 [(app_error) = {
+    reason: "unsupported_media_type"
+    code: CODE_INVALID_ARGUMENT
+  }];
+  APP_ERROR_UNSUPPORTED_TYPE = 113 [(app_error) = {
+    reason: "unsupported_type"
+    code: CODE_INVALID_ARGUMENT
+  }];
+  APP_ERROR_UNTERHALT_NOT_READY = 114 [(app_error) = {
+    reason: "unterhalt_not_ready"
+    code: CODE_FAILED_PRECONDITION
+  }];
+  APP_ERROR_VERSION_CONFLICT = 115 [(app_error) = {
+    reason: "version_conflict"
+    code: CODE_ABORTED
+    retryable: true
+  }];
+  APP_ERROR_VEST_ALREADY_BOOKED = 116 [(app_error) = {
+    reason: "vest_already_booked"
+    code: CODE_ALREADY_EXISTS
+  }];
+  APP_ERROR_VEST_DATE_REQUIRED = 117 [(app_error) = {
+    reason: "vest_date_required"
+    code: CODE_INVALID_ARGUMENT
+  }];
+  APP_ERROR_VEST_UNMATCHED = 118 [(app_error) = {
+    reason: "vest_unmatched"
+    code: CODE_FAILED_PRECONDITION
+  }];
+  APP_ERROR_WRONG_CREDENTIALS = 119 [(app_error) = {
+    reason: "wrong_credentials"
+    code: CODE_INVALID_ARGUMENT
+  }];
+}
+
+// ErrorDetail is attached to every RPC error (connect error details) the server creates on
+// purpose; an error without it is internal.
+message ErrorDetail {
+  AppError code = 1;
+  // The (app_error).reason of code, repeated for clients without the descriptor; for
+  // APP_ERROR_EXTENSION the unit's reason "<unit>.<code>". Clients read this, not code.
+  string reason = 2;
+  // Parameters of the localized message (error.<reason>), e.g. {"max": "200"}.
+  map<string, string> params = 3;
+  // Trying again later can succeed; the (app_error).retryable of code unless the server knows better.
+  bool retryable = 4;
+  // A hint for an agent: a help topic key (lh://help/<topic>) or the tool to call next, never text
+  // for a person.
+  string hint = 5;
+}

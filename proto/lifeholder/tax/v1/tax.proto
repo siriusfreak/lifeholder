@@ -1,0 +1,1042 @@
+syntax = "proto3";
+
+package lifeholder.tax.v1;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/struct.proto";
+import "google/protobuf/timestamp.proto";
+import "lifeholder/common/v1/money.proto";
+import "lifeholder/common/v1/rules.proto";
+import "lifeholder/common/v1/scope.proto";
+
+// TaxService is the tax core («Налоги», ARCHITECTURE.md §9.30 ff.): the household's tax years with
+// their persons, the overview and the sheet of the return, the findings of the rules, the items,
+// the parameters, the simulator and the small checks. Its operations were the JSON operations of
+// api/tax.yaml, whose REST twin is retired (ADR 0006 §6): only the filing sheet's CSV and HTML
+// downloads stay plain HTTP (GET /api/tax/years/{year}/sheet.csv and sheet.html). Field names are
+// the JSON names of that schema, which remains the internal schema of the views, and enum values
+// its strings (a set of values that are no identifiers, such as categories or tax classes, is a
+// string); an amount in euros is Money, a share, rate, area or distance a decimal string, and an
+// amount a person sends a decimal string. The answers are the views (internal/tax views) plus what
+// the schema has no field for (ADR 0006 §6): GetTaxCatalogue, the variants' keys, lines and
+// choices, the choices of years and persons by key and the string keys of deadlines and sources.
+// A value of an opened vocabulary (a category, a tax class, a Land) is checked by the year's tax
+// system, not by a list here; the catalogue lists the values.
+service TaxService {
+  // Years with parameters, newest first, with their stored settings or the defaults.
+  rpc ListTaxYears(ListTaxYearsRequest) returns (ListTaxYearsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Change the shared year settings (status, assessment choice, advisor).
+  rpc UpdateTaxYear(UpdateTaxYearRequest) returns (UpdateTaxYearResponse);
+  // Year summary - joint vs separate estimate, persons, sources, deadlines, Anlagen progress.
+  rpc GetTaxOverview(GetTaxOverviewRequest) returns (GetTaxOverviewResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Change a household member's settings for the year (either spouse may).
+  rpc UpdateTaxPerson(UpdateTaxPersonRequest) returns (UpdateTaxPersonResponse);
+  // Run the rules now (they also run nightly).
+  rpc EvaluateTaxYear(EvaluateTaxYearRequest) returns (EvaluateTaxYearResponse);
+  // Findings in the caller's language, most urgent first.
+  rpc ListTaxFindings(ListTaxFindingsRequest) returns (ListTaxFindingsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Dismiss or re-open a finding.
+  rpc UpdateTaxFinding(UpdateTaxFindingRequest) returns (UpdateTaxFindingResponse);
+  // Deductible items with evidence, newest first.
+  rpc ListTaxItems(ListTaxItemsRequest) returns (ListTaxItemsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Add an item by hand (it is confirmed).
+  rpc CreateTaxItem(CreateTaxItemRequest) returns (CreateTaxItemResponse);
+  // Confirm, reject or edit an item.
+  rpc UpdateTaxItem(UpdateTaxItemRequest) returns (UpdateTaxItemResponse);
+  // The filling sheet per Anlage with Kennzahlen and sources.
+  rpc GetTaxSheet(GetTaxSheetRequest) returns (GetTaxSheetResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // The year's parameters with their sources and verified flags.
+  rpc ListTaxParams(ListTaxParamsRequest) returns (ListTaxParamsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Veranlagung and Steuerklassen simulator on the caller's view of the year: joint vs separate,
+  // III/V vs IV/IV vs IV/IV with Faktor (Lohnsteuer approximated with the §32a tariff), the
+  // Günstigerprüfung (§32d Abs. 6) and the Pflichtveranlagung (§46 Abs. 2 Nr. 3a). Nothing is
+  // stored.
+  rpc SimulateTaxYear(SimulateTaxYearRequest) returns (SimulateTaxYearResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // The small checks of the year as the caller sees them (§9.64): the bAV employer subsidy per
+  // employer (§1a Abs. 1a BetrAVG), the projected §39a Freibetrag with its deadline, the
+  // Freistellungsauftrag split, church tax against the denomination, and the caller's own ELSTER
+  // notice mails (private, never the spouse's).
+  rpc GetTaxChecks(GetTaxChecksRequest) returns (GetTaxChecksResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // The year's tax catalogue (ADR 0006 §6): what the year's tax system declares, with its labels
+  // in the caller's language.
+  rpc GetTaxCatalogue(GetTaxCatalogueRequest) returns (GetTaxCatalogueResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Who of the year's tax unit shares the totals of their private accounts with the unit (ADR 0006
+  // §5): each member opts in for themselves; without it the year is computed on what the caller can
+  // see and the finding core:PRIV01 says so.
+  rpc GetTaxUnitSharing(GetTaxUnitSharingRequest) returns (GetTaxUnitSharingResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Opt the caller in or out for the year's tax unit. Opting in lets the caller's own job write
+  // aggregates without account ids that the other members read; opting out deletes them.
+  rpc UpdateTaxUnitSharing(UpdateTaxUnitSharingRequest) returns (UpdateTaxUnitSharingResponse);
+}
+
+message ListTaxYearsRequest {}
+
+enum YearStatus {
+  YEAR_STATUS_UNSPECIFIED = 0;
+  YEAR_STATUS_OPEN = 1;
+  YEAR_STATUS_FILED = 2;
+  YEAR_STATUS_ASSESSED = 3;
+  YEAR_STATUS_FINAL = 4;
+}
+
+// auto = whichever assessment is cheaper.
+enum AssessmentChoice {
+  ASSESSMENT_CHOICE_UNSPECIFIED = 0;
+  ASSESSMENT_CHOICE_AUTO = 1;
+  ASSESSMENT_CHOICE_JOINT = 2;
+  ASSESSMENT_CHOICE_SEPARATE = 3;
+}
+
+message TaxYear {
+  int32 year = 1;
+  YearStatus status = 2;
+  AssessmentChoice assessment = 3;
+  bool with_advisor = 4;
+  // false = defaults, nothing saved for this year yet.
+  bool stored = 5;
+  google.protobuf.Timestamp evaluated_at = 6;
+  // The year's value of each year choice of its catalogue, by the choice's key
+  // (CatalogueChoice.key, scope "year"; DE: "assessment"). assessment carries the same value.
+  map<string, string> choices = 7;
+}
+
+message ListTaxYearsResponse {
+  repeated TaxYear years = 1;
+}
+
+message UpdateTaxYearRequest {
+  int32 year = 1 [(buf.validate.field).int32 = {
+    gte: 2020
+    lte: 2100
+  }];
+  optional YearStatus status = 2 [(buf.validate.field).enum = {defined_only: true}];
+  optional AssessmentChoice assessment = 3 [(buf.validate.field).enum = {defined_only: true}];
+  optional bool with_advisor = 4;
+  // Year choices to set, by the catalogue's key ("assessment": "joint"); each value is one of the
+  // choice's options. A key the year's catalogue has no year choice for, a value it does not list
+  // or a choice set here and by its own field to another value is invalid_argument.
+  map<string, string> choices = 5 [(buf.validate.field).map = {
+    max_pairs: 20
+    keys: {
+      string: {
+        min_len: 1
+        max_len: 40
+      }
+    }
+    values: {
+      string: {max_len: 40}
+    }
+  }];
+}
+
+message UpdateTaxYearResponse {
+  TaxYear tax_year = 1;
+}
+
+message GetTaxOverviewRequest {
+  int32 year = 1 [(buf.validate.field).int32 = {
+    gte: 2020
+    lte: 2100
+  }];
+}
+
+// TaxPersonRole is a person's place in the household's return. TAX_PERSON_ROLE_PARTNER is the
+// neutral name (ADR 0008 §7); TAX_PERSON_ROLE_SPOUSE stays an alias. Both names parse. The old
+// name is declared first, so JSON and the REST string ("spouse") stay as before; the units of
+// ADR 0006 replace the role later.
+enum TaxPersonRole {
+  // buf:lint:ignore ENUM_NO_ALLOW_ALIAS
+  option allow_alias = true;
+  TAX_PERSON_ROLE_UNSPECIFIED = 0;
+  TAX_PERSON_ROLE_OWNER = 1;
+  TAX_PERSON_ROLE_SPOUSE = 2;
+  TAX_PERSON_ROLE_PARTNER = 2;
+}
+
+enum Church {
+  CHURCH_UNSPECIFIED = 0;
+  CHURCH_NONE = 1;
+  CHURCH_EV = 2;
+  CHURCH_RK = 3;
+  CHURCH_OTHER = 4;
+}
+
+// How the commute is claimed (R010): auto lets the year's public-transport pass costs replace the
+// Entfernungspauschale when higher (§9 Abs. 2 S. 2 EStG); pauschale claims the Entfernungspauschale
+// only.
+enum CommuteMode {
+  COMMUTE_MODE_UNSPECIFIED = 0;
+  COMMUTE_MODE_AUTO = 1;
+  COMMUTE_MODE_PAUSCHALE = 2;
+}
+
+message TaxPerson {
+  string user_id = 1;
+  TaxPersonRole role = 2;
+  string display_name = 3;
+  bool is_me = 4;
+  optional string tax_class = 5;
+  Church church = 6;
+  optional string state = 7;
+  optional int32 commute_km = 8;
+  CommuteMode commute_mode = 9;
+  bool employed = 10;
+  // The person's value of each person choice of the year's catalogue that has one, by the
+  // choice's key (scope "person"; DE: "tax_class", "church", "state", "commute_mode"). The fields
+  // above carry the same values.
+  map<string, string> choices = 11;
+}
+
+message PersonIncome {
+  string user_id = 1;
+  lifeholder.common.v1.Money gross = 2;
+  lifeholder.common.v1.Money entfernung = 3;
+  lifeholder.common.v1.Money homeoffice = 4;
+  int32 homeoffice_days = 5;
+  lifeholder.common.v1.Money werbungskosten = 6;
+  bool lump_sum = 7;
+  lifeholder.common.v1.Money einkuenfte_n = 8;
+  lifeholder.common.v1.Money vorsorge = 9;
+  // Werbungskosten that count against the Arbeitnehmer-Pauschbetrag (after employer commuting
+  // payments).
+  lifeholder.common.v1.Money wk_actual = 10;
+  lifeholder.common.v1.Money lump_sum_amount = 11;
+  // How much more Werbungskosten are needed before itemising pays (zero once above).
+  lifeholder.common.v1.Money lump_sum_left = 12;
+  // Lohnsteuerbescheinigung lines 17 + 18, set off against the Entfernungspauschale.
+  lifeholder.common.v1.Money employer_commute = 13;
+  // Union fees deducted on top of the lump sum (from 2026).
+  lifeholder.common.v1.Money union_on_top = 14;
+}
+
+enum Assessment {
+  ASSESSMENT_UNSPECIFIED = 0;
+  ASSESSMENT_JOINT = 1;
+  ASSESSMENT_SEPARATE = 2;
+}
+
+// PersonTax is one person's part of a variant. The German amounts (zve to kist) stay while
+// clients move to lines.
+message PersonTax {
+  string user_id = 1;
+  lifeholder.common.v1.Money zve = 2 [deprecated = true];
+  lifeholder.common.v1.Money est = 3 [deprecated = true];
+  lifeholder.common.v1.Money soli = 4 [deprecated = true];
+  lifeholder.common.v1.Money kist = 5 [deprecated = true];
+  string marginal_rate = 6;
+  // The person's lines ("de:est", ...), each declared by the catalogue's summary lines.
+  repeated EstimateLine lines = 7;
+}
+
+// Variant is one way of filing the year (ADR 0006 §1): DE joint or separate assessment. Fields 1-7
+// are the German system's own and stay while clients move to key and lines.
+message Variant {
+  Assessment kind = 1 [deprecated = true];
+  lifeholder.common.v1.Money zve = 2 [deprecated = true];
+  lifeholder.common.v1.Money est = 3 [deprecated = true];
+  lifeholder.common.v1.Money credit_35a = 4 [deprecated = true];
+  lifeholder.common.v1.Money soli = 5 [deprecated = true];
+  lifeholder.common.v1.Money kist = 6 [deprecated = true];
+  lifeholder.common.v1.Money capital_tax = 7 [deprecated = true];
+  lifeholder.common.v1.Money total = 8;
+  lifeholder.common.v1.Money withheld = 9;
+  // Positive = refund, negative = back-payment.
+  lifeholder.common.v1.Money refund = 10;
+  string marginal_rate = 11;
+  repeated PersonTax per_person = 12;
+  // The variant's key, namespaced by the tax system: "de:joint", "de:separate".
+  string key = 13;
+  // The variant's lines in the order of the catalogue's summary lines.
+  repeated EstimateLine lines = 14;
+  // How allocable items are split between the persons (empty for DE).
+  repeated Share allocation = 15;
+  // What adopting this variant merges into the year's settings ({"assessment": "joint"}).
+  google.protobuf.Struct choice = 16;
+  // A text key explaining the variant ("" = none).
+  string explanation_key = 17;
+}
+
+// EstimateLine is one named amount of a variant or of a person's part of it.
+message EstimateLine {
+  // Namespaced by the tax system ("de:est"); the catalogue's summary lines declare every key.
+  string key = 1;
+  // The key of the line's label in the system's texts (the catalogue's summary line has it).
+  string label_key = 2;
+  lifeholder.common.v1.Money amount = 3;
+  // The person the amount belongs to (a person's line).
+  optional string person_user_id = 4;
+  // The form reference when the amount is a line of the return ("" = none).
+  string ref = 5;
+}
+
+// Share is the part of an allocable item a person declares (NL fiscal partners).
+message Share {
+  // The allocable item ("nl:box3").
+  string item = 1;
+  string person_user_id = 2;
+  // 0 to 1 as a decimal string.
+  string share = 3;
+}
+
+enum SourceStatusName {
+  SOURCE_STATUS_NAME_UNSPECIFIED = 0;
+  SOURCE_STATUS_NAME_WAGES = 1;
+  SOURCE_STATUS_NAME_WORKDAYS = 2;
+  SOURCE_STATUS_NAME_CAPITAL = 3;
+  SOURCE_STATUS_NAME_PURCHASES = 4;
+  SOURCE_STATUS_NAME_INSURANCES = 5;
+  SOURCE_STATUS_NAME_DOCUMENTS = 6;
+  SOURCE_STATUS_NAME_SUBSCRIPTIONS = 7;
+}
+
+enum SourceStatusState {
+  SOURCE_STATUS_STATE_UNSPECIFIED = 0;
+  SOURCE_STATUS_STATE_OK = 1;
+  SOURCE_STATUS_STATE_EMPTY = 2;
+  SOURCE_STATUS_STATE_NOT_CONNECTED = 3;
+  SOURCE_STATUS_STATE_FAILED = 4;
+}
+
+message SourceStatus {
+  // The German sources' enum, while the source names one; source_key is the name.
+  SourceStatusName name = 1 [deprecated = true];
+  SourceStatusState state = 2;
+  int32 count = 3;
+  // The source's name ("wages", "capital"), as the year's tax system asks for it.
+  string source_key = 4;
+}
+
+enum DeadlineKind {
+  DEADLINE_KIND_UNSPECIFIED = 0;
+  DEADLINE_KIND_FILING = 1;
+  DEADLINE_KIND_ADVISOR = 2;
+  DEADLINE_KIND_VOLUNTARY = 3;
+  DEADLINE_KIND_VERLUSTBESCH = 4;
+}
+
+message Source {
+  string label = 1;
+  string url = 2;
+  bool verified = 3;
+}
+
+message Deadline {
+  // The German system's enum, while the kind names one; kind_key is the kind.
+  DeadlineKind kind = 1 [deprecated = true];
+  string due = 2;
+  Source source = 3;
+  // The deadline's kind ("filing", "vz_q1"), declared by the catalogue's deadline kinds.
+  string kind_key = 4;
+}
+
+message FormProgress {
+  string form = 1;
+  optional string person_user_id = 2;
+  int32 filled = 3;
+  int32 total = 4;
+  int32 pending = 5;
+}
+
+message ItemCounts {
+  int32 total = 1;
+  int32 confirmed = 2;
+  int32 suggested = 3;
+  int32 rejected = 4;
+  int32 without_evidence = 5;
+}
+
+message FindingCounts {
+  int32 open = 1;
+  // Open findings with severity action or a deadline within 60 days.
+  int32 urgent = 2;
+  lifeholder.common.v1.Money effect_total = 3;
+}
+
+message TaxOverview {
+  TaxYear year = 1;
+  string params_version = 2;
+  string rules_version = 3;
+  string today = 4;
+  // false = the estimate includes the caller's private data (findings from it stay private).
+  bool shared = 5;
+  repeated TaxPerson persons = 6;
+  repeated PersonIncome incomes = 7;
+  Variant joint = 8;
+  Variant separate = 9;
+  Assessment chosen = 10;
+  Assessment recommended = 11;
+  repeated SourceStatus sources = 12;
+  repeated Deadline deadlines = 13;
+  repeated FormProgress forms = 14;
+  ItemCounts items = 15;
+  FindingCounts findings = 16;
+}
+
+message GetTaxOverviewResponse {
+  TaxOverview overview = 1;
+}
+
+message UpdateTaxPersonRequest {
+  int32 year = 1 [(buf.validate.field).int32 = {
+    gte: 2020
+    lte: 2100
+  }];
+  string user_id = 2 [(buf.validate.field).string.uuid = true];
+  // A tax class of the year's system (the catalogue's choice tax_class; DE: the Steuerklassen I to
+  // VI and IV_F), or "" to clear it. The system checks the value.
+  optional string tax_class = 3 [(buf.validate.field).string.max_len = 23];
+  optional Church church = 4 [(buf.validate.field).enum = {defined_only: true}];
+  // A state of the year's system (the catalogue's choice state; DE: a Bundesland code), or "" to
+  // clear it. The system checks the value.
+  optional string state = 5 [(buf.validate.field).string.max_len = 6];
+  optional int32 commute_km = 6 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 1000
+  }];
+  optional CommuteMode commute_mode = 7 [(buf.validate.field).enum = {defined_only: true}];
+  optional bool employed = 8;
+  // Person choices to set, by the catalogue's key ("church": "ev"); each value is one of the
+  // choice's options, or "" to clear a choice without a default. A key the year's catalogue has
+  // no person choice for, a value it does not list or a choice set here and by its own field to
+  // another value is invalid_argument.
+  map<string, string> choices = 9 [(buf.validate.field).map = {
+    max_pairs: 20
+    keys: {
+      string: {
+        min_len: 1
+        max_len: 40
+      }
+    }
+    values: {
+      string: {max_len: 40}
+    }
+  }];
+}
+
+message UpdateTaxPersonResponse {
+  TaxPerson person = 1;
+}
+
+message EvaluateTaxYearRequest {
+  int32 year = 1 [(buf.validate.field).int32 = {
+    gte: 2020
+    lte: 2100
+  }];
+}
+
+message Evaluation {
+  int32 created = 1;
+  int32 updated = 2;
+  int32 resolved = 3;
+  int32 suggested = 4;
+}
+
+message EvaluateTaxYearResponse {
+  Evaluation evaluation = 1;
+}
+
+message ListTaxFindingsRequest {
+  int32 year = 1 [(buf.validate.field).int32 = {
+    gte: 2020
+    lte: 2100
+  }];
+  optional bool all = 2;
+}
+
+enum Severity {
+  SEVERITY_UNSPECIFIED = 0;
+  SEVERITY_INFO = 1;
+  SEVERITY_HINT = 2;
+  SEVERITY_WARN = 3;
+  SEVERITY_ACTION = 4;
+}
+
+enum TaxFindingStatus {
+  TAX_FINDING_STATUS_UNSPECIFIED = 0;
+  TAX_FINDING_STATUS_OPEN = 1;
+  TAX_FINDING_STATUS_DISMISSED = 2;
+  TAX_FINDING_STATUS_RESOLVED = 3;
+}
+
+enum CitationKind {
+  CITATION_KIND_UNSPECIFIED = 0;
+  CITATION_KIND_LAW = 1;
+  CITATION_KIND_PARAM = 2;
+  CITATION_KIND_EVIDENCE = 3;
+  CITATION_KIND_SOURCE = 4;
+}
+
+message Citation {
+  CitationKind kind = 1;
+  string label = 2;
+  optional string url = 3;
+  // Evidence record as "<subject_kind>:<uuid>".
+  optional string ref = 4;
+  optional bool verified = 5;
+}
+
+message TaxFinding {
+  string id = 1;
+  string rule_id = 2;
+  string rule_version = 3;
+  Severity severity = 4;
+  string form = 5;
+  optional string person_user_id = 6;
+  string title = 7;
+  string detail = 8;
+  // Estimated yearly effect in EUR (a saving or refund).
+  lifeholder.common.v1.Money effect = 9;
+  optional string deadline = 10;
+  TaxFindingStatus status = 11;
+  repeated Citation citations = 12;
+  lifeholder.common.v1.Visibility visibility = 13;
+  // The caller's own finding: a private one (only its owner sees it), or a household one about the
+  // caller (person_user_id) or about the household as a whole (no person). Not who stored it.
+  bool is_mine = 14;
+  google.protobuf.Timestamp first_seen_at = 15;
+}
+
+message ListTaxFindingsResponse {
+  repeated TaxFinding findings = 1;
+}
+
+enum UpdateTaxFindingRequestStatus {
+  UPDATE_TAX_FINDING_REQUEST_STATUS_UNSPECIFIED = 0;
+  UPDATE_TAX_FINDING_REQUEST_STATUS_OPEN = 1;
+  UPDATE_TAX_FINDING_REQUEST_STATUS_DISMISSED = 2;
+}
+
+message UpdateTaxFindingRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  UpdateTaxFindingRequestStatus status = 2 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+}
+
+message UpdateTaxFindingResponse {
+  TaxFinding finding = 1;
+}
+
+message ListTaxItemsRequest {
+  int32 year = 1 [(buf.validate.field).int32 = {
+    gte: 2020
+    lte: 2100
+  }];
+}
+
+enum ItemStatus {
+  ITEM_STATUS_UNSPECIFIED = 0;
+  ITEM_STATUS_SUGGESTED = 1;
+  ITEM_STATUS_CONFIRMED = 2;
+  ITEM_STATUS_REJECTED = 3;
+}
+
+// A record backing an item or purchase line. A hidden entry (a record the caller may not see, e.g.
+// the spouse's private receipt) carries only kind, role, hidden=true and the owner's name: no id,
+// title or link.
+message Evidence {
+  optional string id = 1;
+  // document, transaction, mail_extraction, subscription, payslip, broker_event, …
+  string subject_kind = 2;
+  optional string subject_id = 3;
+  // receipt, order, invoice, payment, refund, certificate, contract or evidence.
+  string role = 4;
+  // The record's name (merchant, counterparty) without the date and amount, which come as date,
+  // amount and currency for the UI to format.
+  optional string title = 5;
+  // The record's date when its title carries one (a booking).
+  optional string date = 6;
+  // The record's amount as an exact decimal ("699.00"), in currency.
+  optional string amount = 7;
+  // ISO 4217 code of amount.
+  optional string currency = 8;
+  // In-app link (resolver URL).
+  optional string url = 9;
+  bool hidden = 10;
+  // Whose record it is (for a hidden entry «из почты <owner>»).
+  optional string owner_name = 11;
+}
+
+message TaxItem {
+  string id = 1;
+  optional string person_user_id = 2;
+  string category = 3;
+  string form = 4;
+  string description = 5;
+  lifeholder.common.v1.Money amount = 6;
+  string deductible_share = 7;
+  lifeholder.common.v1.Money labour_amount = 8;
+  lifeholder.common.v1.Money deductible = 9;
+  optional string paid_on = 10;
+  ItemStatus status = 11;
+  // manual or rule:R0xx
+  string origin = 12;
+  lifeholder.common.v1.Visibility visibility = 13;
+  bool is_mine = 14;
+  repeated Evidence evidence = 15;
+  // Kennzahl of the person-A column, read with the form.
+  optional string kz = 16;
+  optional string purchase_line_id = 17;
+  optional string asset_id = 18;
+  optional string insurance_id = 19;
+  // A correction (e.g. a refund in a later year); the amount may be negative.
+  bool adjustment = 20;
+  google.protobuf.Timestamp created_at = 21;
+}
+
+message ListTaxItemsResponse {
+  repeated TaxItem items = 1;
+}
+
+message CreateTaxItemRequest {
+  int32 year = 1 [(buf.validate.field).int32 = {
+    gte: 2020
+    lte: 2100
+  }];
+  // An item category of the year's system that a person may enter (the catalogue's categories
+  // without rule_only). The system checks the value.
+  string category = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 60
+  }];
+  optional string person_user_id = 3 [(buf.validate.field).string.uuid = true];
+  string description = 4 [(buf.validate.field).string.max_len = 300];
+  string amount = 5 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional string deductible_share = 6 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional string labour_amount = 7 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional string paid_on = 8 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  optional lifeholder.common.v1.Visibility visibility = 9 [(buf.validate.field).enum = {defined_only: true}];
+}
+
+message CreateTaxItemResponse {
+  TaxItem item = 1;
+}
+
+message UpdateTaxItemRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  optional ItemStatus status = 2 [(buf.validate.field).enum = {defined_only: true}];
+  optional string description = 3 [(buf.validate.field).string.max_len = 300];
+  optional string amount = 4 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional string deductible_share = 5 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional string labour_amount = 6 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional lifeholder.common.v1.Visibility visibility = 7 [(buf.validate.field).enum = {defined_only: true}];
+}
+
+message UpdateTaxItemResponse {
+  TaxItem item = 1;
+}
+
+message GetTaxSheetRequest {
+  int32 year = 1 [(buf.validate.field).int32 = {
+    gte: 2020
+    lte: 2100
+  }];
+}
+
+message SheetLine {
+  string form = 1;
+  optional string person_user_id = 2;
+  string field = 3;
+  // Kennzahl of the year; "" when not on file.
+  string kz = 4;
+  bool kz_verified = 5;
+  // German field label as on the form.
+  string label = 6;
+  string unit = 7;
+  string value = 8;
+  bool required = 9;
+  repeated Citation sources = 10;
+}
+
+message TaxSheet {
+  int32 year = 1;
+  Assessment assessment = 2;
+  repeated FormProgress forms = 3;
+  repeated SheetLine lines = 4;
+}
+
+message GetTaxSheetResponse {
+  TaxSheet sheet = 1;
+}
+
+message ListTaxParamsRequest {
+  int32 year = 1 [(buf.validate.field).int32 = {
+    gte: 2020
+    lte: 2100
+  }];
+}
+
+message TaxParam {
+  string key = 1;
+  string value = 2;
+  string unit = 3;
+  Source source = 4;
+}
+
+message TaxParams {
+  int32 year = 1;
+  string version = 2;
+  repeated TaxParam params = 3;
+  repeated Deadline deadlines = 4;
+}
+
+message ListTaxParamsResponse {
+  TaxParams params = 1;
+}
+
+message TaxSimulationGross {
+  string user_id = 1 [(buf.validate.field).string.uuid = true];
+  string gross = 2 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+}
+
+message SimulateTaxYearRequest {
+  int32 year = 1 [(buf.validate.field).int32 = {
+    gte: 2020
+    lte: 2100
+  }];
+  // What-if annual wages per person (contributions scaled below the Beitragsbemessungsgrenzen).
+  repeated TaxSimulationGross gross = 2 [(buf.validate.field).repeated = {max_items: 2}];
+}
+
+message TaxWageTax {
+  string user_id = 1;
+  string class = 2;
+  lifeholder.common.v1.Money zve = 3;
+  lifeholder.common.v1.Money lohnsteuer = 4;
+  lifeholder.common.v1.Money soli = 5;
+  lifeholder.common.v1.Money kist = 6;
+}
+
+message TaxClassScenario {
+  string class = 1;
+  string label = 2;
+  optional string faktor = 3;
+  lifeholder.common.v1.Money withheld = 4;
+  lifeholder.common.v1.Money final = 5;
+  // Withheld minus the assessed tax (positive = refund, negative = back-payment).
+  lifeholder.common.v1.Money settlement = 6;
+  lifeholder.common.v1.Money monthly_net = 7;
+  bool mandatory = 8;
+  repeated TaxWageTax persons = 9;
+}
+
+enum TaxSimulationReasons {
+  TAX_SIMULATION_REASONS_UNSPECIFIED = 0;
+  TAX_SIMULATION_REASONS_CLASSES_V = 1;
+  TAX_SIMULATION_REASONS_FAKTOR = 2;
+}
+
+message TaxSimulationPerson {
+  string user_id = 1;
+  string name = 2;
+  lifeholder.common.v1.Money gross = 3;
+}
+
+message TaxSimulation {
+  int32 year = 1;
+  Assessment best = 2;
+  lifeholder.common.v1.Money joint_total = 3;
+  lifeholder.common.v1.Money separate_total = 4;
+  lifeholder.common.v1.Money capital_taxable = 5;
+  lifeholder.common.v1.Money abgeltung_total = 6;
+  lifeholder.common.v1.Money tariff_total = 7;
+  bool tariff_better = 8;
+  repeated TaxClassScenario classes = 9;
+  // The current combination ("" unknown).
+  string current = 10;
+  bool obliged = 11;
+  repeated TaxSimulationReasons reasons = 12;
+  repeated TaxSimulationPerson persons = 13;
+  repeated TaxParam params = 14;
+}
+
+message SimulateTaxYearResponse {
+  TaxSimulation simulation = 1;
+}
+
+message GetTaxChecksRequest {
+  int32 year = 1 [(buf.validate.field).int32 = {
+    gte: 2020
+    lte: 2100
+  }];
+}
+
+enum TaxBavCheckStatus {
+  TAX_BAV_CHECK_STATUS_UNSPECIFIED = 0;
+  TAX_BAV_CHECK_STATUS_OK = 1;
+  TAX_BAV_CHECK_STATUS_NONE = 2;
+  TAX_BAV_CHECK_STATUS_BELOW = 3;
+  TAX_BAV_CHECK_STATUS_LOW = 4;
+  TAX_BAV_CHECK_STATUS_NO_SAVINGS = 5;
+}
+
+message TaxBAVCheck {
+  string person_user_id = 1;
+  string person = 2;
+  string employer = 3;
+  int32 months = 4;
+  lifeholder.common.v1.Money conversion = 5;
+  lifeholder.common.v1.Money employer_paid = 6;
+  // Share of the conversion the employer must add (0.15; less above the BBG KV, 0 above the BBG
+  // RV).
+  string due_rate = 7;
+  lifeholder.common.v1.Money due = 8;
+  lifeholder.common.v1.Money shortfall = 9;
+  // employer_paid / conversion.
+  string ratio = 10;
+  TaxBavCheckStatus status = 11;
+  lifeholder.common.v1.Visibility visibility = 12;
+}
+
+enum TaxFreibetragVariant {
+  TAX_FREIBETRAG_VARIANT_UNSPECIFIED = 0;
+  TAX_FREIBETRAG_VARIANT_CURRENT = 1;
+  TAX_FREIBETRAG_VARIANT_NEXT = 2;
+}
+
+message TaxFreibetragPerson {
+  string person_user_id = 1;
+  string person = 2;
+  lifeholder.common.v1.Money wk_over = 3;
+  string share = 4;
+  lifeholder.common.v1.Money total = 5;
+  lifeholder.common.v1.Money monthly = 6;
+  lifeholder.common.v1.Money net_monthly = 7;
+}
+
+message TaxFreibetrag {
+  TaxFreibetragVariant variant = 1;
+  int32 base_year = 2;
+  int32 target_year = 3;
+  string opens_on = 4;
+  string deadline = 5;
+  int32 months = 6;
+  lifeholder.common.v1.Money sa = 7;
+  lifeholder.common.v1.Money agb = 8;
+  lifeholder.common.v1.Money credit35a_x4 = 9;
+  lifeholder.common.v1.Money joint = 10;
+  lifeholder.common.v1.Money test_sum = 11;
+  lifeholder.common.v1.Money limit = 12;
+  bool eligible = 13;
+  lifeholder.common.v1.Money total = 14;
+  repeated TaxFreibetragPerson persons = 15;
+}
+
+message TaxFSARow {
+  string broker = 1;
+  repeated string person_user_ids = 2;
+  lifeholder.common.v1.Money income = 3;
+  lifeholder.common.v1.Money used = 4;
+  lifeholder.common.v1.Money withheld = 5;
+  lifeholder.common.v1.Money proposed = 6;
+  lifeholder.common.v1.Visibility visibility = 7;
+}
+
+message TaxFSAProposal {
+  lifeholder.common.v1.Money limit = 1;
+  bool joint = 2;
+  lifeholder.common.v1.Money used = 3;
+  lifeholder.common.v1.Money foreign = 4;
+  bool needs_change = 5;
+  repeated TaxFSARow rows = 6;
+}
+
+enum TaxKiStCheckStatus {
+  TAX_KI_ST_CHECK_STATUS_UNSPECIFIED = 0;
+  TAX_KI_ST_CHECK_STATUS_WITHHELD = 1;
+  TAX_KI_ST_CHECK_STATUS_NOT_WITHHELD = 2;
+}
+
+message TaxKiStCheck {
+  string person_user_id = 1;
+  string person = 2;
+  Church church = 3;
+  bool church_set = 4;
+  lifeholder.common.v1.Money wage = 5;
+  lifeholder.common.v1.Money capital = 6;
+  TaxKiStCheckStatus status = 7;
+  lifeholder.common.v1.Visibility visibility = 8;
+}
+
+message TaxElsterNotice {
+  string email_id = 1;
+  string provided_on = 2;
+  optional int32 tax_year = 3;
+  optional string issued_on = 4;
+  // Deemed day of receipt (§122a Abs. 4 AO, fourth day after the provision, off weekends/holidays).
+  string bekanntgabe = 5;
+  string appeal_until = 6;
+  bool appeal_open = 7;
+  // The parsed Bescheid (tax notice) it announced, once the PDF is in documents.
+  optional string notice_id = 8;
+}
+
+message TaxChecks {
+  int32 year = 1;
+  repeated TaxBAVCheck bav = 2;
+  TaxFreibetrag freibetrag = 3;
+  TaxFSAProposal fsa = 4;
+  repeated TaxKiStCheck kist = 5;
+  // The caller's own ELSTER notice mails of the last weeks (mail is private, §9.11).
+  repeated TaxElsterNotice elster = 6;
+}
+
+message GetTaxChecksResponse {
+  TaxChecks checks = 1;
+}
+
+message GetTaxCatalogueRequest {
+  int32 year = 1 [(buf.validate.field).int32 = {
+    gte: 2020
+    lte: 2100
+  }];
+}
+
+// TaxCatalogue is what the year's tax system declares (ADR 0006 §6): the registers it serves, the
+// values of its vocabularies with their labels, its choices, deadline kinds, summary lines and
+// sections, and the JSON Schemas of its person attributes and year settings. Every list is in
+// display order.
+message TaxCatalogue {
+  int32 year = 1;
+  // The tax system: an ISO 3166-1 alpha-2 code ("DE"); its lower case namespaces the keys.
+  string jurisdiction = 2;
+  string params_version = 3;
+  // The registers the system uses: purchases, insurances, trips, donations, notices.
+  repeated CatalogueEntry registers = 4;
+  // Item categories (TaxItem.category); parent is the category's form.
+  repeated CatalogueEntry categories = 5;
+  // Forms of the return (TaxFinding.form, SheetLine.form), in the filing sheet's order.
+  repeated CatalogueEntry forms = 6;
+  // Year settings and person attributes picked from a list.
+  repeated CatalogueChoice choices = 7;
+  // Purchase line categories; children are the subcategories a person may pick.
+  repeated CatalogueEntry line_categories = 8;
+  // Depreciation methods of a purchase line.
+  repeated CatalogueEntry depreciations = 9;
+  // Policy types of the insurance register.
+  repeated CatalogueEntry insurance_types = 10;
+  // Deadline kinds (Deadline.kind_key); flag "listed" marks the year's own list.
+  repeated CatalogueEntry deadline_kinds = 11;
+  // The keys of EstimateLine, in the order a summary shows them.
+  repeated CatalogueEntry summary_lines = 12;
+  // The sections of the tax pages; parent is the page ("expenses", "declaration", "year").
+  repeated CatalogueEntry sections = 13;
+  // JSON Schema of a person's attributes.
+  google.protobuf.Struct person_attributes = 14;
+  // JSON Schema of the year's settings.
+  google.protobuf.Struct year_settings = 15;
+  // The year's parameters (TaxParam.key) with their labels, in ListTaxParams's order.
+  repeated CatalogueEntry params = 16;
+}
+
+// CatalogueEntry is one value of a catalogue list.
+message CatalogueEntry {
+  // The value the API carries ("wk.arbeitsmittel", "N", "de:est").
+  string key = 1;
+  // The key of the label in the system's texts.
+  string label_key = 2;
+  // The label in the caller's language.
+  string label = 3;
+  // The language of label (BCP 47) when it is not the caller's: a legal term stays in the
+  // system's language ("de"); "" = the caller's.
+  string label_lang = 4;
+  // The entry of another list this one belongs to (a category's form, a section's page).
+  string parent = 5;
+  // per_person, qualifying_part, rule_only, credit, hide_zero, person_only, listed, deductible.
+  repeated string flags = 6;
+  // The entry's own values (a line category's subcategories).
+  repeated CatalogueEntry children = 7;
+  // What picking the entry means, in the caller's language ("" = none): a choice's option.
+  string hint = 8;
+}
+
+// CatalogueChoice is a setting picked from a list.
+message CatalogueChoice {
+  // A key of the year's settings ("assessment") or a person attribute ("tax_class").
+  string key = 1;
+  // "year" or "person".
+  string scope = 2;
+  string label_key = 3;
+  string label = 4;
+  string label_lang = 5;
+  repeated CatalogueEntry options = 6;
+  // The option a year or person without a stored value reads ("" = none).
+  string default_key = 7;
+}
+
+message GetTaxCatalogueResponse {
+  TaxCatalogue catalogue = 1;
+}
+
+message GetTaxUnitSharingRequest {
+  int32 year = 1 [(buf.validate.field).int32 = {
+    gte: 2020
+    lte: 2100
+  }];
+}
+
+message GetTaxUnitSharingResponse {
+  TaxUnitSharing sharing = 1;
+}
+
+message UpdateTaxUnitSharingRequest {
+  int32 year = 1 [(buf.validate.field).int32 = {
+    gte: 2020
+    lte: 2100
+  }];
+  // true: share the caller's aggregates with the unit; false: stop and delete them.
+  bool shared = 2;
+}
+
+message UpdateTaxUnitSharingResponse {
+  TaxUnitSharing sharing = 1;
+}
+
+// TaxUnitSharing is a year's tax unit with who of its members shares their aggregates (ADR 0006 §5).
+message TaxUnitSharing {
+  int32 year = 1;
+  // false: the year has no stored tax unit yet (a household without persons); nothing to share.
+  bool available = 2;
+  // The unit's kind, namespaced by its tax system ("de:couple", "de:single").
+  string unit_kind = 3;
+  // The facts the year's tax system needs from every member, as stored ("balances_at.20260101": the
+  // kind and the day of a fact on a date). Empty: it needs no member's private figures this year.
+  repeated string needed_facts = 4;
+  // The unit's members with a login, in the year's order.
+  repeated TaxUnitSharingMember members = 5;
+}
+
+message TaxUnitSharingMember {
+  string person_id = 1;
+  string user_id = 2;
+  string display_name = 3;
+  // The member's role in the unit ("de:taxpayer", "de:spouse").
+  string role = 4;
+  // The caller.
+  bool me = 5;
+  bool shared = 6;
+  google.protobuf.Timestamp shared_at = 7;
+  // When the member's newest aggregate of the year was written; absent while none exists.
+  google.protobuf.Timestamp computed_at = 8;
+}

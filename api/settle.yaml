@@ -1,0 +1,465 @@
+openapi: 3.0.3
+info:
+  title: lifeholder settle
+  version: 0.1.0
+  description: |
+    Settle-up between the spouses «Кто кому должен» (ARCHITECTURE.md §9.54): the running balance of who
+    paid the household's costs, split equally, by a fixed percentage or by net income, with a monthly
+    settle-up proposal. The other member sees per-category monthly totals only — never a booking, a
+    merchant, an account name of a private account or an income figure (the income split shows the
+    resulting percentage only).
+servers:
+  - url: /api
+paths:
+  /settle:
+    get:
+      operationId: getSettle
+      summary: The household's balance, split, months, settlements and shared-account modes.
+      responses:
+        '200':
+          description: Overview.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Overview'
+        default:
+          $ref: '#/components/responses/Problem'
+  /settle/settings:
+    put:
+      operationId: putSettleSettings
+      summary: Change the household's split (either member); both members' runs are queued.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SettingsInput'
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Settings'
+        default:
+          $ref: '#/components/responses/Problem'
+  /settle/check:
+    post:
+      operationId: checkSettle
+      summary: Queue the caller's run now.
+      responses:
+        '202':
+          description: Queued.
+        default:
+          $ref: '#/components/responses/Problem'
+  /settle/accounts/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    put:
+      operationId: putSettleAccount
+      summary: How one of the caller's own shared accounts counts (joint or paid by the caller).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccountModeInput'
+      responses:
+        '204':
+          description: Saved.
+        default:
+          $ref: '#/components/responses/Problem'
+  /settle/entries:
+    post:
+      operationId: createSettleEntry
+      summary: Record a settlement paid outside the bank feed, or an adjustment with a note.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EntryInput'
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Entry'
+        default:
+          $ref: '#/components/responses/Problem'
+  /settle/entries/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    delete:
+      operationId: deleteSettleEntry
+      summary: Remove an own entry; a recognised bank transfer is never counted again.
+      responses:
+        '204':
+          description: Removed.
+        default:
+          $ref: '#/components/responses/Problem'
+  /settle/bookings:
+    get:
+      operationId: listSettleBookings
+      summary: The caller's own bookings of a month and how each counts (only ever the caller's own).
+      parameters:
+        - name: month
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Bookings.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingList'
+        default:
+          $ref: '#/components/responses/Problem'
+  /settle/bookings/{id}/override:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    put:
+      operationId: putSettleOverride
+      summary: Count one of the caller's own bookings, never count it, or go back to the rules (auto).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OverrideInput'
+      responses:
+        '204':
+          description: Saved.
+        default:
+          $ref: '#/components/responses/Problem'
+components:
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema:
+        $ref: 'common.yaml#/components/schemas/Uuid'
+  responses:
+    Problem:
+      description: Error.
+      content:
+        application/problem+json:
+          schema:
+            $ref: 'common.yaml#/components/schemas/Problem'
+  schemas:
+    Amount:
+      description: Decimal string (EUR).
+      type: string
+      pattern: '^-?[0-9]+(\.[0-9]+)?$'
+    Mode:
+      type: string
+      enum: [equal, fixed, income]
+    Settings:
+      type: object
+      required: [mode, fixed_pct, categories, counted_categories, start_month, effective_start_month, threshold, configured]
+      properties:
+        configured:
+          description: A member saved the split at least once; before that no settle-up to-do is opened.
+          type: boolean
+        mode:
+          $ref: '#/components/schemas/Mode'
+        fixed_user_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        fixed_pct:
+          $ref: '#/components/schemas/Amount'
+        categories:
+          description: The caller's own choice of counted categories (the defaults until they saved the split).
+          type: array
+          items:
+            type: string
+        counted_categories:
+          description: >-
+            What every member chose: only these count, for everyone (the other member never decides which of
+            the owner's bookings are shared).
+          type: array
+          items:
+            type: string
+        start_month:
+          description: The household's start month (either member may propose it).
+          type: string
+          format: date
+        effective_start_month:
+          description: >-
+            The month the balance actually starts: the latest of start_month and each member's own agreed start
+            (a member agrees by saving the split with that start).
+          type: string
+          format: date
+        threshold:
+          $ref: '#/components/schemas/Amount'
+    SettingsInput:
+      type: object
+      required: [mode]
+      properties:
+        mode:
+          $ref: '#/components/schemas/Mode'
+        fixed_user_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        fixed_pct:
+          $ref: '#/components/schemas/Amount'
+        categories:
+          type: array
+          maxItems: 80
+          items:
+            type: string
+        start_month:
+          type: string
+          format: date
+        threshold:
+          $ref: '#/components/schemas/Amount'
+    Member:
+      type: object
+      required: [id, name, me, share_pct, income_known]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        name:
+          type: string
+        me:
+          type: boolean
+        share_pct:
+          description: The member's share of the household's costs in percent.
+          allOf:
+            - $ref: '#/components/schemas/Amount'
+        income_known:
+          description: The member's run found payslips for the split by income (the figure is never sent).
+          type: boolean
+        checked_at:
+          type: string
+          format: date-time
+    Balance:
+      type: object
+      required: [amount, settled]
+      properties:
+        amount:
+          description: What the debtor owes the creditor (0 when settled).
+          allOf:
+            - $ref: '#/components/schemas/Amount'
+        debtor_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        creditor_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        settled:
+          type: boolean
+    Proposal:
+      type: object
+      required: [amount, debtor_id, creditor_id]
+      properties:
+        amount:
+          $ref: '#/components/schemas/Amount'
+        debtor_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        creditor_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        joint_account_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        joint_account_name:
+          type: string
+        joint_amount:
+          description: The same settle-up as a deposit into the joint account (it counts at the debtor's share).
+          allOf:
+            - $ref: '#/components/schemas/Amount'
+    MemberMonth:
+      type: object
+      required: [member_id, costs, deposits, paid, share, delta]
+      properties:
+        member_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        costs:
+          $ref: '#/components/schemas/Amount'
+        deposits:
+          $ref: '#/components/schemas/Amount'
+        paid:
+          $ref: '#/components/schemas/Amount'
+        share:
+          $ref: '#/components/schemas/Amount'
+        delta:
+          $ref: '#/components/schemas/Amount'
+    CategoryRow:
+      type: object
+      required: [member_id, category_key, amount, count]
+      properties:
+        member_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        category_key:
+          type: string
+        amount:
+          $ref: '#/components/schemas/Amount'
+        count:
+          type: integer
+    Month:
+      type: object
+      required: [month, total, members, categories]
+      properties:
+        month:
+          type: string
+          format: date
+        total:
+          $ref: '#/components/schemas/Amount'
+        members:
+          type: array
+          items:
+            $ref: '#/components/schemas/MemberMonth'
+        categories:
+          type: array
+          items:
+            $ref: '#/components/schemas/CategoryRow'
+    EntryKind:
+      type: string
+      enum: [transfer, adjustment]
+    Entry:
+      type: object
+      required: [id, kind, source, payer_id, payee_id, amount, day, note, mine, counted, voided]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        kind:
+          $ref: '#/components/schemas/EntryKind'
+        source:
+          type: string
+          enum: [bank, manual]
+        payer_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        payee_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        amount:
+          $ref: '#/components/schemas/Amount'
+        day:
+          type: string
+          format: date
+        note:
+          type: string
+        mine:
+          type: boolean
+        counted:
+          description: false when the other member's run recorded the same bank transfer (it counts once) or when voided.
+          type: boolean
+        voided:
+          description: >-
+            A member said this bank transfer is not a settlement (this record or the other member's record of the
+            same transfer): it counts nowhere.
+          type: boolean
+    EntryInput:
+      type: object
+      required: [kind, payer_id, payee_id, amount, day]
+      properties:
+        kind:
+          $ref: '#/components/schemas/EntryKind'
+        payer_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        payee_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        amount:
+          $ref: '#/components/schemas/Amount'
+        day:
+          type: string
+          format: date
+        note:
+          type: string
+          maxLength: 300
+    AccountMode:
+      type: string
+      enum: [joint, payer]
+    SharedAccount:
+      type: object
+      required: [id, name, owner_id, mine, mode]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        name:
+          type: string
+        owner_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        mine:
+          type: boolean
+        mode:
+          $ref: '#/components/schemas/AccountMode'
+    AccountModeInput:
+      type: object
+      required: [mode]
+      properties:
+        mode:
+          $ref: '#/components/schemas/AccountMode'
+    Overview:
+      type: object
+      required: [settings, members, share_reason, balance, months, entries, accounts]
+      properties:
+        settings:
+          $ref: '#/components/schemas/Settings'
+        members:
+          type: array
+          items:
+            $ref: '#/components/schemas/Member'
+        share_reason:
+          description: How the shares came about; income_missing = split equally until both members have payslips.
+          type: string
+          enum: [equal, fixed, income, income_missing, single]
+        balance:
+          $ref: '#/components/schemas/Balance'
+        proposal:
+          $ref: '#/components/schemas/Proposal'
+        months:
+          type: array
+          items:
+            $ref: '#/components/schemas/Month'
+        entries:
+          type: array
+          items:
+            $ref: '#/components/schemas/Entry'
+        accounts:
+          type: array
+          items:
+            $ref: '#/components/schemas/SharedAccount'
+    BookingRole:
+      type: string
+      enum: [cost, deposit, settlement_out, settlement_in, joint, transfer, not_counted, excluded]
+    Booking:
+      type: object
+      required: [id, day, name, account_name, amount, category_key, role, override]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        day:
+          type: string
+          format: date
+        name:
+          type: string
+        account_name:
+          type: string
+        amount:
+          $ref: '#/components/schemas/Amount'
+        category_key:
+          type: string
+        role:
+          $ref: '#/components/schemas/BookingRole'
+        counted:
+          description: What counts for the household (positive for a cost).
+          allOf:
+            - $ref: '#/components/schemas/Amount'
+        override:
+          type: string
+          enum: [auto, include, exclude]
+    BookingList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Booking'
+    OverrideInput:
+      type: object
+      required: [mode]
+      properties:
+        mode:
+          type: string
+          enum: [auto, include, exclude]

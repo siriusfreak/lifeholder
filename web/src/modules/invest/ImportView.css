@@ -1,0 +1,7 @@
+/* Static layout of ImportView.tsx (moved out of inline styles). */
+.iiv-banner-text {
+  flex: 1;
+}
+.iiv-hint {
+  display: block;
+}

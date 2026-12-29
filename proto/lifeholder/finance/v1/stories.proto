@@ -1,0 +1,234 @@
+syntax = "proto3";
+
+package lifeholder.finance.v1;
+
+import "buf/validate/validate.proto";
+import "lifeholder/common/v1/money.proto";
+import "lifeholder/finance/v1/links.proto";
+
+// StoryService is the stories operations of api/finance.yaml: chains of bookings that belong
+// together (a purchase with its refunds, a person's reimbursements and money sent back, transfers
+// to a person and back), linked automatically or by hand. Open = still waiting for money. Private
+// stories are their owner's only; a story is edited by the bookings' owner.
+service StoryService {
+  // The caller's stories, open first, newest first.
+  rpc ListStories(ListStoriesRequest) returns (ListStoriesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // The story a booking belongs to (if any) and the caller's own bookings that may belong to it.
+  rpc GetTransactionStory(GetTransactionStoryRequest) returns (GetTransactionStoryResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Owner only: «мероприятие отменено, жду возврат» (refund; amount defaults to the purchase) or
+  // «X должен мне» (owed). Private to the caller; an overdue one becomes a to-do.
+  rpc SetStoryExpectation(SetStoryExpectationRequest) returns (SetStoryExpectationResponse);
+  // Drops the caller's expectation of this kind on the booking's story.
+  rpc ClearStoryExpectation(ClearStoryExpectationRequest) returns (ClearStoryExpectationResponse);
+  // Owner only. Closes the story by hand (nothing is waited for any more) or opens it again.
+  rpc CloseStory(CloseStoryRequest) returns (CloseStoryResponse);
+  // Puts two of the caller's own bookings into one story (role defaults to same_story). A link
+  // made by hand is kept by every run.
+  rpc LinkStory(LinkStoryRequest) returns (LinkStoryResponse);
+  // Takes one of the caller's bookings out of its story: its story links go and are never made
+  // automatically again.
+  rpc RemoveFromStory(RemoveFromStoryRequest) returns (RemoveFromStoryResponse);
+  // Names the private person behind a booking's IBAN («коллега Аня»); an empty name removes it.
+  // Private to the caller; the IBAN itself never leaves the server.
+  rpc NamePerson(NamePersonRequest) returns (NamePersonResponse);
+}
+
+enum StoryStatus {
+  STORY_STATUS_UNSPECIFIED = 0;
+  STORY_STATUS_OPEN = 1;
+  STORY_STATUS_CLOSED = 2;
+}
+
+// StoryRole: refund_of = a merchant's credit (from) refunds a purchase (to); reimbursed_by = a
+// purchase (from) is paid back by a person's transfer (to); returned_to = a transfer (from) sends
+// back an earlier one with the same person (to); same_story = grouped by hand.
+enum StoryRole {
+  STORY_ROLE_UNSPECIFIED = 0;
+  STORY_ROLE_REFUND_OF = 1;
+  STORY_ROLE_REIMBURSED_BY = 2;
+  STORY_ROLE_RETURNED_TO = 3;
+  STORY_ROLE_SAME_STORY = 4;
+}
+
+enum StoryMemberRole {
+  STORY_MEMBER_ROLE_UNSPECIFIED = 0;
+  STORY_MEMBER_ROLE_PURCHASE = 1;
+  STORY_MEMBER_ROLE_REFUND = 2;
+  STORY_MEMBER_ROLE_REIMBURSEMENT = 3;
+  STORY_MEMBER_ROLE_RETURNED = 4;
+  STORY_MEMBER_ROLE_P2P = 5;
+  STORY_MEMBER_ROLE_OTHER = 6;
+}
+
+// ExpectationKind: refund = money back after a cancellation; owed = a person owes it; share = the
+// other shares of a split bill (computed, never set by hand).
+enum ExpectationKind {
+  EXPECTATION_KIND_UNSPECIFIED = 0;
+  EXPECTATION_KIND_REFUND = 1;
+  EXPECTATION_KIND_OWED = 2;
+  EXPECTATION_KIND_SHARE = 3;
+}
+
+message StoryMember {
+  string id = 1;
+  // YYYY-MM-DD.
+  string booking_date = 2;
+  lifeholder.common.v1.Money amount = 3;
+  string account_name = 4;
+  // The caller's name for the person, the bank's name of the counterparty, «…0042», or the
+  // merchant.
+  string name = 5;
+  StoryMemberRole role = 6;
+  // «…0042» when the booking is a transfer with a private person.
+  optional string person = 7;
+  bool person_named = 8;
+  bool is_mine = 9;
+  bool shared = 10;
+}
+
+message StoryLink {
+  string from_id = 1;
+  string to_id = 2;
+  StoryRole role = 3;
+  bool manual = 4;
+  double confidence = 5;
+}
+
+message StoryExpectation {
+  ExpectationKind kind = 1;
+  lifeholder.common.v1.Money amount = 2;
+  string counterparty = 3;
+  // YYYY-MM-DD.
+  optional string since = 4;
+  bool manual = 5;
+  // Waiting for more than 14 days (the owner gets a to-do).
+  bool overdue = 6;
+}
+
+message Story {
+  string id = 1;
+  optional string anchor_id = 2;
+  string title = 3;
+  StoryStatus status = 4;
+  lifeholder.common.v1.Money net = 5;
+  bool shared = 6;
+  bool closed_by_hand = 7;
+  // YYYY-MM-DD.
+  string first_date = 8;
+  string last_date = 9;
+  repeated StoryMember members = 10;
+  repeated StoryLink links = 11;
+  repeated StoryExpectation expectations = 12;
+}
+
+message StoryCandidate {
+  StoryRole role = 1;
+  double confidence = 2;
+  string from_id = 3;
+  string to_id = 4;
+  TxBrief tx = 5;
+}
+
+// TxStory is a booking's story and the candidates.
+message TxStory {
+  Story story = 1;
+  repeated StoryCandidate candidates = 2;
+  // The booking is the caller's own (stories are edited by the bookings' owner).
+  bool can_edit = 3;
+}
+
+message ListStoriesRequest {
+  // Unset: every story.
+  optional StoryStatus status = 1 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+}
+
+message ListStoriesResponse {
+  repeated Story stories = 1;
+}
+
+message GetTransactionStoryRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message GetTransactionStoryResponse {
+  TxStory story = 1;
+}
+
+message SetStoryExpectationRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  // refund or owed.
+  ExpectationKind kind = 2 [(buf.validate.field).enum = {
+    in: [
+      1,
+      2
+    ]
+  }];
+  // Positive decimal as typed («49,90»); refund defaults to the purchase.
+  optional string amount = 3 [(buf.validate.field).string.pattern = "^[0-9]{1,10}([.,][0-9]{1,2})?$"];
+  optional string counterparty = 4 [(buf.validate.field).string.max_len = 200];
+  optional string note = 5 [(buf.validate.field).string.max_len = 500];
+}
+
+message SetStoryExpectationResponse {
+  TxStory story = 1;
+}
+
+message ClearStoryExpectationRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  // refund or owed.
+  ExpectationKind kind = 2 [(buf.validate.field).enum = {
+    in: [
+      1,
+      2
+    ]
+  }];
+}
+
+message ClearStoryExpectationResponse {
+  TxStory story = 1;
+}
+
+message CloseStoryRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  bool closed = 2;
+}
+
+message CloseStoryResponse {
+  TxStory story = 1;
+}
+
+message LinkStoryRequest {
+  string a_id = 1 [(buf.validate.field).string.uuid = true];
+  string b_id = 2 [(buf.validate.field).string.uuid = true];
+  // Default same_story.
+  optional StoryRole role = 3 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+}
+
+message LinkStoryResponse {
+  // The story of a_id.
+  TxStory story = 1;
+}
+
+message RemoveFromStoryRequest {
+  string tx_id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message RemoveFromStoryResponse {}
+
+message NamePersonRequest {
+  string tx_id = 1 [(buf.validate.field).string.uuid = true];
+  // Empty removes the name.
+  string name = 2 [(buf.validate.field).string.max_len = 80];
+}
+
+message NamePersonResponse {}

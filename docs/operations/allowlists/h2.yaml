@@ -1,0 +1,13 @@
+# docs/operations/allowlists/h2.yaml: H2, approval quorum (docs/roadmap.md §3, ADR 0008 §2).
+#
+# Expected differences of `lifeholder verify` (ADR 0011 §3) between the build before H2 and H2's.
+# - migrations/20270204040000_platform_actions_approval_quorum.sql, core ledger: expand only. It adds
+#   households.approval_policy (default: one approval of the other adults, any one vetoes, the rule of
+#   the two-member household), the quorum's columns on proposed_actions and action_shared (defaults, no
+#   rewrite), replaces lh_action_shared_sync() to copy them and adds a guard trigger on the new column.
+# No stored value is rewritten and no startup backfill runs. verify computes nothing from plans or the
+# approval policy, so tax, wages, ledgers, retention, due dates, settle balances and net worth stay
+# identical; only the ledger version is new. In the rollback comparison (A against C) nothing differs.
+allow:
+  - path: /ledgers/goose_db_version/**
+    reason: H2's migration 20270204040000_platform_actions_approval_quorum (expand)

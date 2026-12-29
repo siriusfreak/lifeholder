@@ -1,0 +1,29 @@
+description: >
+  Union dues of a single employee with no other Werbungskosten: in 2025 they are inside the
+  Arbeitnehmer-Pauschbetrag, from 2026 they are deductible on top of it (StÄndG 2025).
+source:
+  kind: own
+  title: Edge case of the German tax golden (G2); the figures are the engine's own as of rules 2026.12.6
+  date: 2026-12-25
+unit:
+  kind: de:single
+  members:
+    - {id: anna, role: de:taxpayer, attrs: {tax_class: I}}
+items:
+  - {category: wk.gewerkschaft, person: anna, description: Gewerkschaftsbeitrag, amount: 300}
+facts:
+  wages:
+    - {person: anna, employer: Beispiel Software GmbH, gross: 40000, lohnsteuer: 5200, rv_employee: 3720, rv_employer: 3720, kv_employee: 3260, pv_employee: 720, av_employee: 520}
+expect:
+  chosen: de:separate
+  variants:
+    - key: de:separate
+      total: 4636.00
+      withheld: 5200.00
+      refund: 564.00
+      lines:
+        de:zve: 31164.00
+        de:est: 4636.00
+  findings:
+    - {rule: R064, key: anna, variant: in_wk, person: anna}
+    - {rule: R012, key: anna, variant: lump_sum, person: anna}

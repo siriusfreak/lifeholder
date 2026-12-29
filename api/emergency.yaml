@@ -1,0 +1,409 @@
+openapi: 3.0.3
+info:
+  title: lifeholder emergency
+  version: 0.1.0
+  description: |
+    Emergency binder («Папка на случай ЧП», Notfallordner; ARCHITECTURE.md §9.39). Strict opt-in per item: a
+    member marks register rows (or adds contacts by hand); the spouse sees a marked item only when its owner
+    marked it and the owner's dead-man switch is off or fired. Never passwords, PINs, mail or unmarked items.
+servers:
+  - url: /api
+paths:
+  /emergency/overview:
+    get:
+      operationId: getEmergencyOverview
+      summary: The caller's settings, the items they see (own and the spouse's shared ones), open releases.
+      responses:
+        '200':
+          description: Overview.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Overview'
+        default:
+          $ref: '#/components/responses/Problem'
+  /emergency/candidates:
+    get:
+      operationId: listEmergencyCandidates
+      summary: Register rows the caller may mark (own and household ones), with their item when marked.
+      responses:
+        '200':
+          description: Candidates.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CandidateList'
+        default:
+          $ref: '#/components/responses/Problem'
+  /emergency/items:
+    post:
+      operationId: addEmergencyItem
+      summary: Mark a register row for the binder, or add a manual entry.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ItemInput'
+      responses:
+        '201':
+          description: Marked.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Item'
+        default:
+          $ref: '#/components/responses/Problem'
+  /emergency/items/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+    patch:
+      operationId: updateEmergencyItem
+      summary: Change an own item's note and location (and a manual entry's title, section, fields).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ItemPatch'
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Item'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: deleteEmergencyItem
+      summary: Take an own item out of the binder.
+      responses:
+        '204':
+          description: Removed.
+        default:
+          $ref: '#/components/responses/Problem'
+  /emergency/settings:
+    put:
+      operationId: saveEmergencySettings
+      summary: Switch the dead-man switch (null = off, marked items are shared at once).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SettingsInput'
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Settings'
+        default:
+          $ref: '#/components/responses/Problem'
+  /emergency/presence:
+    post:
+      operationId: emergencyPresence
+      summary: The caller opened or used the app (the web app sends it, at most every few minutes).
+      responses:
+        '204':
+          description: Recorded.
+        default:
+          $ref: '#/components/responses/Problem'
+  /emergency/review:
+    post:
+      operationId: reviewEmergencyBinder
+      summary: The yearly review is done (snapshots refreshed, the review to-do closed).
+      responses:
+        '200':
+          description: Reviewed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Settings'
+        default:
+          $ref: '#/components/responses/Problem'
+  /emergency/refresh:
+    post:
+      operationId: refreshEmergencyBinder
+      summary: Reread the caller's marked register rows now.
+      responses:
+        '200':
+          description: Refreshed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RefreshResult'
+        default:
+          $ref: '#/components/responses/Problem'
+  /emergency/binder.html:
+    get:
+      operationId: emergencyBinderHtml
+      summary: The printable binder (print it to PDF from the browser) or, with download, an offline HTML file.
+      parameters:
+        - name: lang
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [ru, en, de]
+        - name: whose
+          in: query
+          schema:
+            type: string
+            enum: [all, mine, partner]
+        - name: download
+          in: query
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: Printable page.
+          content:
+            text/html:
+              schema:
+                type: string
+        default:
+          $ref: '#/components/responses/Problem'
+components:
+  responses:
+    Problem:
+      description: Error.
+      content:
+        application/problem+json:
+          schema:
+            $ref: 'common.yaml#/components/schemas/Problem'
+  schemas:
+    Section:
+      type: string
+      enum: [contacts, accounts, brokers, insurance, health, pension, income, housing, contracts, subscriptions, claims, documents, other]
+    FieldType:
+      type: string
+      enum: [text, date, money, enum, notice]
+    Field:
+      type: object
+      required: [key, value]
+      properties:
+        key:
+          type: string
+          maxLength: 40
+        value:
+          type: string
+          maxLength: 300
+        type:
+          $ref: '#/components/schemas/FieldType'
+    Item:
+      type: object
+      required: [id, owner_id, owner_name, mine, visibility, source_key, section, title, fields, note, location, manual, gone, as_of]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        owner_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        owner_name:
+          type: string
+        mine:
+          type: boolean
+        visibility:
+          $ref: 'common.yaml#/components/schemas/Visibility'
+        source_key:
+          type: string
+        section:
+          $ref: '#/components/schemas/Section'
+        title:
+          type: string
+        fields:
+          type: array
+          items:
+            $ref: '#/components/schemas/Field'
+        note:
+          type: string
+        location:
+          type: string
+        manual:
+          type: boolean
+        gone:
+          type: boolean
+          description: The register no longer lists the row; the last snapshot stays.
+        as_of:
+          type: string
+          format: date-time
+    Settings:
+      type: object
+      required: [deadman_days, reviewed_on, armed, released]
+      properties:
+        deadman_days:
+          type: integer
+          nullable: true
+        last_seen_at:
+          type: string
+          format: date-time
+        released_at:
+          type: string
+          format: date-time
+        release_at:
+          type: string
+          format: date-time
+          description: When the switch fires if the caller stays away.
+        warn_at:
+          type: string
+          format: date-time
+        reviewed_on:
+          type: string
+          format: date
+          nullable: true
+        armed:
+          type: boolean
+          description: The switch holds the caller's marked items back (private) right now.
+        released:
+          type: boolean
+    SettingsInput:
+      type: object
+      required: [deadman_days]
+      properties:
+        deadman_days:
+          type: integer
+          nullable: true
+          minimum: 7
+          maximum: 365
+    Release:
+      type: object
+      required: [id, owner_id, owner_name, mine, released_at, last_seen_at, days]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        owner_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        owner_name:
+          type: string
+        mine:
+          type: boolean
+        released_at:
+          type: string
+          format: date-time
+        last_seen_at:
+          type: string
+          format: date-time
+        days:
+          type: integer
+    Partner:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        name:
+          type: string
+    Overview:
+      type: object
+      required: [settings, items, releases, partners, deadman_choices]
+      properties:
+        settings:
+          $ref: '#/components/schemas/Settings'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Item'
+        releases:
+          type: array
+          items:
+            $ref: '#/components/schemas/Release'
+        partners:
+          type: array
+          items:
+            $ref: '#/components/schemas/Partner'
+        review_due:
+          type: string
+          format: date
+        deadman_choices:
+          type: array
+          items:
+            type: integer
+    Candidate:
+      type: object
+      required: [source_key, section, title, fields, shared, mine]
+      properties:
+        source_key:
+          type: string
+        section:
+          $ref: '#/components/schemas/Section'
+        title:
+          type: string
+        fields:
+          type: array
+          items:
+            $ref: '#/components/schemas/Field'
+        shared:
+          type: boolean
+        mine:
+          type: boolean
+        item_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+    CandidateList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Candidate'
+    ManualInput:
+      type: object
+      required: [section, title]
+      properties:
+        section:
+          $ref: '#/components/schemas/Section'
+        title:
+          type: string
+          maxLength: 200
+        fields:
+          type: array
+          maxItems: 20
+          items:
+            $ref: '#/components/schemas/Field'
+    ItemInput:
+      type: object
+      properties:
+        source_key:
+          type: string
+          maxLength: 220
+        manual:
+          $ref: '#/components/schemas/ManualInput'
+        note:
+          type: string
+          maxLength: 2000
+        location:
+          type: string
+          maxLength: 300
+    ItemPatch:
+      type: object
+      properties:
+        note:
+          type: string
+          maxLength: 2000
+        location:
+          type: string
+          maxLength: 300
+        title:
+          type: string
+          maxLength: 200
+        section:
+          $ref: '#/components/schemas/Section'
+        fields:
+          type: array
+          maxItems: 20
+          items:
+            $ref: '#/components/schemas/Field'
+    RefreshResult:
+      type: object
+      required: [updated, gone]
+      properties:
+        updated:
+          type: integer
+        gone:
+          type: integer

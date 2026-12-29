@@ -1,0 +1,592 @@
+openapi: 3.0.3
+info:
+  title: lifeholder budget
+  version: 0.1.0
+  description: |
+    Budgets (ARCHITECTURE.md §9.32): the budget period (calendar month, a fixed day or the learnt pay day),
+    category envelopes with rollover, saving pots and each member's private allowance. Spending is computed on
+    read in the caller's scope. The partner's allowance appears only as a total, and only after its owner opted in.
+servers:
+  - url: /api
+paths:
+  /budget/overview:
+    get:
+      operationId: getBudgetOverview
+      summary: The period containing the day (default today) with envelopes, pots and allowances.
+      parameters:
+        - name: date
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Overview.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Overview'
+        default:
+          $ref: '#/components/responses/Problem'
+  /budget/settings:
+    put:
+      operationId: saveBudgetSettings
+      summary: How the household's budget period is cut (either member).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SettingsInput'
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Settings'
+        default:
+          $ref: '#/components/responses/Problem'
+  /budget/envelopes:
+    post:
+      operationId: createBudgetEnvelope
+      summary: Add a category envelope (household or private).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EnvelopeInput'
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        default:
+          $ref: '#/components/responses/Problem'
+  /budget/envelopes/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+    put:
+      operationId: updateBudgetEnvelope
+      summary: Change an envelope's cap, rollover or source (a household one by either member).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EnvelopeUpdate'
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: deleteBudgetEnvelope
+      summary: Remove an envelope.
+      responses:
+        '204':
+          description: Deleted.
+        default:
+          $ref: '#/components/responses/Problem'
+  /budget/pots:
+    post:
+      operationId: createBudgetPot
+      summary: Add a saving pot (linked to an own account or virtual).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PotInput'
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pot'
+        default:
+          $ref: '#/components/responses/Problem'
+  /budget/pots/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+    put:
+      operationId: updateBudgetPot
+      summary: Change a pot (a household one by either member).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PotUpdate'
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pot'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: deleteBudgetPot
+      summary: Remove a pot and its moves.
+      responses:
+        '204':
+          description: Deleted.
+        default:
+          $ref: '#/components/responses/Problem'
+  /budget/pots/{id}/moves:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+    post:
+      operationId: addBudgetPotMove
+      summary: Put money into (positive) or take it out of (negative) a virtual pot.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MoveInput'
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Move'
+        default:
+          $ref: '#/components/responses/Problem'
+  /budget/pots/{id}/moves/{move_id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+      - name: move_id
+        in: path
+        required: true
+        schema:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+    delete:
+      operationId: deleteBudgetPotMove
+      summary: Remove one of the caller's own moves.
+      responses:
+        '204':
+          description: Deleted.
+        default:
+          $ref: '#/components/responses/Problem'
+  /budget/allowance:
+    put:
+      operationId: saveBudgetAllowance
+      summary: Set the caller's private allowance and whether the partner sees its total.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AllowanceInput'
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Allowance'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: deleteBudgetAllowance
+      summary: Remove the caller's allowance (and the shared total).
+      responses:
+        '204':
+          description: Deleted.
+        default:
+          $ref: '#/components/responses/Problem'
+  /budget/check:
+    post:
+      operationId: checkBudget
+      summary: Queue the caller's check now (pay day, alerts, shared allowance total).
+      responses:
+        '202':
+          description: Queued.
+        default:
+          $ref: '#/components/responses/Problem'
+components:
+  responses:
+    Problem:
+      description: Error.
+      content:
+        application/problem+json:
+          schema:
+            $ref: 'common.yaml#/components/schemas/Problem'
+  schemas:
+    Amount:
+      description: EUR amount as a decimal string.
+      type: string
+      pattern: '^-?[0-9]+(\.[0-9]+)?$'
+    PeriodMode:
+      type: string
+      enum: [month, day, payday]
+    Person:
+      description: A household member as the caller sees them.
+      type: string
+      enum: [me, partner]
+    Level:
+      description: ok below 80 %, warn from 80 %, over from 100 %.
+      type: string
+      enum: [ok, warn, over]
+    Source:
+      description: Which bookings an envelope counts — shared accounts, the owner's own private accounts, or all they see.
+      type: string
+      enum: [shared, mine, all]
+    Settings:
+      type: object
+      required: [period_mode, anchor_day, saved]
+      properties:
+        period_mode:
+          $ref: '#/components/schemas/PeriodMode'
+        anchor_day:
+          type: integer
+        payday_person:
+          $ref: '#/components/schemas/Person'
+        learned_on:
+          type: string
+          format: date
+        saved:
+          type: boolean
+    SettingsInput:
+      type: object
+      required: [period_mode, anchor_day]
+      properties:
+        period_mode:
+          $ref: '#/components/schemas/PeriodMode'
+        anchor_day:
+          type: integer
+          minimum: 1
+          maximum: 31
+        payday_person:
+          $ref: '#/components/schemas/Person'
+    Period:
+      type: object
+      required: [start, end, last_day, days, days_left, prev_date, next_date]
+      properties:
+        start:
+          type: string
+          format: date
+        end:
+          description: First day of the next period (exclusive).
+          type: string
+          format: date
+        last_day:
+          type: string
+          format: date
+        days:
+          type: integer
+        days_left:
+          description: Days from today to the end, today included (0 for a past period, days for a future one).
+          type: integer
+        prev_date:
+          description: A day in the previous period (to page back).
+          type: string
+          format: date
+        next_date:
+          type: string
+          format: date
+    Envelope:
+      type: object
+      required: [id, category_key, amount, rollover, source, is_shared, is_mine, carry, limit, spent, remaining, percent, level]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        category_key:
+          type: string
+        amount:
+          $ref: '#/components/schemas/Amount'
+        rollover:
+          type: boolean
+        source:
+          $ref: '#/components/schemas/Source'
+        is_shared:
+          type: boolean
+        is_mine:
+          type: boolean
+        carry:
+          description: What earlier periods left (positive) or overspent (negative); zero without rollover.
+          $ref: '#/components/schemas/Amount'
+        limit:
+          $ref: '#/components/schemas/Amount'
+        spent:
+          $ref: '#/components/schemas/Amount'
+        remaining:
+          $ref: '#/components/schemas/Amount'
+        percent:
+          type: integer
+        level:
+          $ref: '#/components/schemas/Level'
+    EnvelopeInput:
+      type: object
+      required: [category_key, amount, rollover, source, is_shared]
+      properties:
+        category_key:
+          type: string
+          pattern: '^[a-z_]{1,40}(\.[a-z_]{1,40})?$'
+        amount:
+          $ref: '#/components/schemas/Amount'
+        rollover:
+          type: boolean
+        source:
+          $ref: '#/components/schemas/Source'
+        is_shared:
+          type: boolean
+    EnvelopeUpdate:
+      type: object
+      required: [amount, rollover, source]
+      properties:
+        amount:
+          $ref: '#/components/schemas/Amount'
+        rollover:
+          type: boolean
+        source:
+          $ref: '#/components/schemas/Source'
+    Move:
+      type: object
+      required: [id, day, amount, note, is_mine]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        day:
+          type: string
+          format: date
+        amount:
+          $ref: '#/components/schemas/Amount'
+        note:
+          type: string
+        is_mine:
+          type: boolean
+    MoveInput:
+      type: object
+      required: [amount]
+      properties:
+        amount:
+          $ref: '#/components/schemas/Amount'
+        note:
+          type: string
+          maxLength: 200
+        day:
+          type: string
+          format: date
+    Pot:
+      type: object
+      required: [id, name, target, is_shared, is_mine, archived, saved_known, saved, progress, monthly_need, done, moves]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        name:
+          type: string
+        target:
+          $ref: '#/components/schemas/Amount'
+        target_date:
+          type: string
+          format: date
+        monthly:
+          $ref: '#/components/schemas/Amount'
+        account_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        account_name:
+          type: string
+        is_shared:
+          type: boolean
+        is_mine:
+          type: boolean
+        archived:
+          type: boolean
+        saved_known:
+          description: False for a linked account without a balance the caller can see.
+          type: boolean
+        saved:
+          $ref: '#/components/schemas/Amount'
+        progress:
+          type: integer
+        monthly_need:
+          description: What to put in per month to reach the target by its date (or the fixed monthly amount).
+          $ref: '#/components/schemas/Amount'
+        months_left:
+          type: integer
+        done:
+          type: boolean
+        moves:
+          description: The latest moves of a virtual pot (newest first).
+          type: array
+          items:
+            $ref: '#/components/schemas/Move'
+    PotInput:
+      type: object
+      required: [name, target, is_shared]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        target:
+          $ref: '#/components/schemas/Amount'
+        target_date:
+          type: string
+          format: date
+        monthly:
+          $ref: '#/components/schemas/Amount'
+        account_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        is_shared:
+          type: boolean
+    PotUpdate:
+      type: object
+      required: [name, target, archived]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        target:
+          $ref: '#/components/schemas/Amount'
+        target_date:
+          type: string
+          format: date
+        monthly:
+          $ref: '#/components/schemas/Amount'
+        account_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        archived:
+          type: boolean
+    Allowance:
+      type: object
+      required: [amount, account_ids, share_total, spent, remaining, percent, level]
+      properties:
+        amount:
+          $ref: '#/components/schemas/Amount'
+        account_ids:
+          type: array
+          items:
+            $ref: 'common.yaml#/components/schemas/Uuid'
+        share_total:
+          type: boolean
+        spent:
+          $ref: '#/components/schemas/Amount'
+        remaining:
+          $ref: '#/components/schemas/Amount'
+        percent:
+          type: integer
+        level:
+          $ref: '#/components/schemas/Level'
+    AllowanceInput:
+      type: object
+      required: [amount, account_ids, share_total]
+      properties:
+        amount:
+          $ref: '#/components/schemas/Amount'
+        account_ids:
+          type: array
+          maxItems: 20
+          items:
+            $ref: 'common.yaml#/components/schemas/Uuid'
+        share_total:
+          type: boolean
+    PartnerAllowance:
+      description: The partner's allowance total, shared by its owner («X of Y»); never a single booking.
+      type: object
+      required: [amount, spent, percent, level, period_start, period_end, updated_at]
+      properties:
+        amount:
+          $ref: '#/components/schemas/Amount'
+        spent:
+          $ref: '#/components/schemas/Amount'
+        percent:
+          type: integer
+        level:
+          $ref: '#/components/schemas/Level'
+        period_start:
+          type: string
+          format: date
+        period_end:
+          type: string
+          format: date
+        updated_at:
+          type: string
+          format: date-time
+    Account:
+      type: object
+      required: [id, name, kind, is_shared, is_mine]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        name:
+          type: string
+        kind:
+          type: string
+        is_shared:
+          type: boolean
+        is_mine:
+          type: boolean
+    Totals:
+      type: object
+      required: [budgeted, spent, monthly_need]
+      properties:
+        budgeted:
+          description: The envelopes' limits of the period.
+          $ref: '#/components/schemas/Amount'
+        spent:
+          $ref: '#/components/schemas/Amount'
+        monthly_need:
+          description: What the active pots need per month.
+          $ref: '#/components/schemas/Amount'
+    Overview:
+      type: object
+      required: [settings, period, today, envelopes, pots, accounts, totals]
+      properties:
+        settings:
+          $ref: '#/components/schemas/Settings'
+        period:
+          $ref: '#/components/schemas/Period'
+        today:
+          type: string
+          format: date
+        envelopes:
+          type: array
+          items:
+            $ref: '#/components/schemas/Envelope'
+        pots:
+          type: array
+          items:
+            $ref: '#/components/schemas/Pot'
+        allowance:
+          $ref: '#/components/schemas/Allowance'
+        partner_allowance:
+          $ref: '#/components/schemas/PartnerAllowance'
+        accounts:
+          description: Accounts the caller may link a pot to or count in the allowance.
+          type: array
+          items:
+            $ref: '#/components/schemas/Account'
+        totals:
+          $ref: '#/components/schemas/Totals'

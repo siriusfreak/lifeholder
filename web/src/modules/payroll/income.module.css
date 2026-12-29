@@ -1,0 +1,293 @@
+/* «Доходы» (PLAN §3 stage 5, in the language of money/budget.html): per person and employer the
+   year's totals with the basis and the twelve months, the payslip's drawer and its salary credit,
+   the salary part of the transaction drawer. The tracker, the list, the drawer and the form are the
+   kit's. The months are four a row on a phone, six from 480px of content, twelve from 880px. */
+.page {
+  min-width: 0;
+}
+
+.muted {
+  margin: 0;
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-sm);
+}
+
+.warn {
+  margin: 0;
+  color: var(--amber-text);
+  font-size: var(--fs-sm);
+}
+
+.notice {
+  margin: 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--warn-bg);
+  font-size: var(--fs-sm);
+}
+
+.h {
+  margin: 0;
+  font-size: var(--fs-md);
+  line-height: var(--lh-md);
+  font-weight: var(--fw-semi);
+}
+
+.sub {
+  margin: 0;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semi);
+}
+
+.title {
+  display: inline-flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+
+.col {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.colTight {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.ext {
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+/* ---- the year per person and employer ---- */
+.summaries {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+  container-type: inline-size;
+}
+
+.cardHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.gross {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.basis {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  flex-direction: column;
+  gap: var(--space-0);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  list-style: none;
+}
+
+.kv {
+  display: flex;
+  margin: 0;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.kvRow {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.kvRow dt {
+  min-width: 0;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+
+.kvRow dd {
+  margin: 0;
+  text-align: right;
+}
+
+.grid {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.months {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-1);
+  list-style: none;
+}
+
+@container (min-width: 480px) {
+  .months {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+@container (min-width: 880px) {
+  .months {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+}
+
+.cell {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--space-0);
+  padding: var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font-size: var(--fs-xs);
+}
+
+.cell[data-covered] {
+  border-color: var(--accent-soft-border);
+  background: var(--accent-soft);
+}
+
+.cell[data-state="empty"] {
+  border-style: dashed;
+  background: transparent;
+  color: var(--text-3);
+}
+
+.cell[data-state="review"] {
+  border-color: var(--amber-border);
+  background: var(--warn-bg);
+}
+
+.cellMonth {
+  color: var(--text-3);
+}
+
+.cellValue {
+  overflow: hidden;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.marks {
+  display: flex;
+  min-height: var(--space-4);
+  gap: var(--space-1);
+  color: var(--text-3);
+}
+
+.certs {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  list-style: none;
+}
+
+/* ---- lists in the drawer ---- */
+.rows {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  flex-direction: column;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  min-height: var(--target-min);
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-1) 0;
+  border-top: 1px solid var(--line);
+}
+
+.row:first-child {
+  border-top: 0;
+}
+
+.drawerFoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.docLink {
+  display: inline-flex;
+  min-height: var(--target-min);
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--accent);
+}
+
+/* ---- the transaction drawer's salary part ---- */
+.txSalary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+
+/* ---- the workdays card (documents' WorkdaySummary) ---- */
+/* On a touch screen its review select and buttons are 44px targets like the kit's. */
+@media (pointer: coarse) {
+  .workdays select,
+  .workdays button,
+  .workdays summary {
+    min-height: var(--target-min);
+  }
+
+  .workdays summary {
+    display: flex;
+    align-items: center;
+  }
+}

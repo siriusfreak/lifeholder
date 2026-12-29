@@ -1,0 +1,12 @@
+# The German pack's mail patterns: the rule stage before the LLM (internal/mail/rules.go).
+# German households receive German and English mail, so the patterns speak both. Every pattern is RE2
+# (Go regexp); {{key}} is replaced by the pattern of that key (date.name_dmy and date.name_mdy are the
+# core's named-date grammar over the English and German month names, data/lang/{en,de}/mail/months.yaml).
+# The keys and the capturing groups each reader expects are mailPatterns in internal/mail/rules.go.
+catalog: mail.patterns
+schema: 1
+version: 2026-12-26
+entries:
+  # A promotional mail is worth an LLM look only with an offer or a discount (code, expiry).
+  - key: rules.deal_words
+    pattern: '(?i)(rabatt|gutschein|coupon|promo|discount|code|sale|% ?off|-\s?\d{1,2}\s?%|\d{1,2}\s?%|скидк|промокод|купон|распродаж)'

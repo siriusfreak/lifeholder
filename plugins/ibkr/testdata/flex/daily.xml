@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic Flex response for an explicit range (not real account data): one FlexStatement per
+     business day, as IBKR answers fd/td for a query saved with a daily period. Day 1: a deposit.
+     Day 2: a fractional share appears without any trade (stock award). Day 3: a buy, the deposit
+     repeated (overlap), a LOT row that must not count. Day 3 again: a later restatement of the
+     same day with a newer mark price and the same trade. -->
+<FlexQueryResponse queryName="lifeholder-daily" type="AF">
+<FlexStatements count="4">
+<FlexStatement accountId="U7000001" fromDate="20260804" toDate="20260804" period="" whenGenerated="20261120;060512">
+<AccountInformation accountId="U7000001" currency="EUR" name="Test Person" />
+<Trades />
+<CashTransactions>
+<CashTransaction accountId="U7000001" currency="EUR" fxRateToBase="1" assetCategory="CASH" symbol="" description="CASH RECEIPTS / ELECTRONIC FUND TRANSFERS" isin="" dateTime="20260804" settleDate="20260804" amount="250" type="Deposits/Withdrawals" transactionID="9001" levelOfDetail="DETAIL" />
+</CashTransactions>
+<CorporateActions />
+<OpenPositions />
+</FlexStatement>
+<FlexStatement accountId="U7000001" fromDate="20260805" toDate="20260805" period="" whenGenerated="20261120;060512">
+<AccountInformation accountId="U7000001" currency="EUR" name="Test Person" />
+<Trades />
+<CashTransactions />
+<CorporateActions />
+<OpenPositions>
+<OpenPosition accountId="U7000001" currency="USD" fxRateToBase="0.9" assetCategory="STK" subCategory="COMMON" symbol="AAPL" description="APPLE INC" isin="US0378331005" reportDate="20260805" position="0.0063" markPrice="91.2" positionValue="0.57456" costBasisMoney="0.567" costBasisPrice="90" openDateTime="" levelOfDetail="SUMMARY" side="Long" />
+</OpenPositions>
+</FlexStatement>
+<FlexStatement accountId="U7000001" fromDate="20260806" toDate="20260806" period="" whenGenerated="20261120;060512">
+<AccountInformation accountId="U7000001" currency="EUR" name="Test Person" />
+<Trades>
+<Trade accountId="U7000001" currency="EUR" fxRateToBase="1" assetCategory="STK" subCategory="ETF" symbol="VWCE" description="VANGUARD FTSE ALL-WORLD ACC" isin="IE00BK5BQT80" tradeID="8101" transactionID="9101" tradeDate="20260806" dateTime="20260806;100501" quantity="2" tradePrice="100" proceeds="-200" ibCommission="-1" ibCommissionCurrency="EUR" buySell="BUY" levelOfDetail="EXECUTION" />
+</Trades>
+<CashTransactions>
+<CashTransaction accountId="U7000001" currency="EUR" fxRateToBase="1" assetCategory="CASH" symbol="" description="CASH RECEIPTS / ELECTRONIC FUND TRANSFERS" isin="" dateTime="20260804" settleDate="20260804" amount="250" type="Deposits/Withdrawals" transactionID="9001" levelOfDetail="DETAIL" />
+</CashTransactions>
+<CorporateActions />
+<OpenPositions>
+<OpenPosition accountId="U7000001" currency="USD" fxRateToBase="0.91" assetCategory="STK" subCategory="COMMON" symbol="AAPL" description="APPLE INC" isin="US0378331005" reportDate="20260806" position="0.0063" markPrice="92" positionValue="0.5796" costBasisMoney="0.567" costBasisPrice="90" openDateTime="" levelOfDetail="SUMMARY" side="Long" />
+<OpenPosition accountId="U7000001" currency="EUR" fxRateToBase="1" assetCategory="STK" subCategory="ETF" symbol="VWCE" description="VANGUARD FTSE ALL-WORLD ACC" isin="IE00BK5BQT80" reportDate="20260806" position="2" markPrice="101" positionValue="202" costBasisMoney="201" costBasisPrice="100.5" openDateTime="20260806;100501" levelOfDetail="SUMMARY" side="Long" />
+<OpenPosition accountId="U7000001" currency="EUR" fxRateToBase="1" assetCategory="STK" subCategory="ETF" symbol="VWCE" description="VANGUARD FTSE ALL-WORLD ACC" isin="IE00BK5BQT80" reportDate="20260806" position="2" markPrice="101" positionValue="202" costBasisMoney="201" openDateTime="20260806;100501" levelOfDetail="LOT" side="Long" />
+</OpenPositions>
+</FlexStatement>
+<FlexStatement accountId="U7000001" fromDate="20260806" toDate="20260806" period="" whenGenerated="20261120;060600">
+<AccountInformation accountId="U7000001" currency="EUR" name="Test Person" />
+<Trades>
+<Trade accountId="U7000001" currency="EUR" fxRateToBase="1" assetCategory="STK" subCategory="ETF" symbol="VWCE" description="VANGUARD FTSE ALL-WORLD ACC" isin="IE00BK5BQT80" tradeID="8101" transactionID="9101" tradeDate="20260806" dateTime="20260806;100501" quantity="2" tradePrice="100" proceeds="-200" ibCommission="-1" ibCommissionCurrency="EUR" buySell="BUY" levelOfDetail="EXECUTION" />
+</Trades>
+<CashTransactions />
+<CorporateActions />
+<OpenPositions>
+<OpenPosition accountId="U7000001" currency="USD" fxRateToBase="0.91" assetCategory="STK" subCategory="COMMON" symbol="AAPL" description="APPLE INC" isin="US0378331005" reportDate="20260806" position="0.0063" markPrice="92" positionValue="0.5796" costBasisMoney="0.567" costBasisPrice="90" openDateTime="" levelOfDetail="SUMMARY" side="Long" />
+<OpenPosition accountId="U7000001" currency="EUR" fxRateToBase="1" assetCategory="STK" subCategory="ETF" symbol="VWCE" description="VANGUARD FTSE ALL-WORLD ACC" isin="IE00BK5BQT80" reportDate="20260806" position="2" markPrice="102" positionValue="204" costBasisMoney="201" costBasisPrice="100.5" openDateTime="20260806;100501" levelOfDetail="SUMMARY" side="Long" />
+</OpenPositions>
+</FlexStatement>
+</FlexStatements>
+</FlexQueryResponse>

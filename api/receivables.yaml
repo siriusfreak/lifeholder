@@ -1,0 +1,424 @@
+openapi: 3.0.3
+info:
+  title: lifeholder receivables
+  version: 0.1.0
+  description: |
+    «Нам должны» (ARCHITECTURE.md §9.28): money owed to the household or a member — Kaution, loans to people,
+    train and flight compensation, reimbursements, insurance payouts, bonuses — with the expected day, the
+    last day to claim it and the credit that settled it. Private by default; changes are the owner's only.
+servers:
+  - url: /api
+paths:
+  /receivables:
+    get:
+      operationId: listReceivables
+      summary: The receivables the caller sees, with counts.
+      parameters:
+        - name: scope
+          in: query
+          schema:
+            type: string
+            enum: [mine, household, all]
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [active, closed, all]
+      responses:
+        '200':
+          description: List.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReceivableList'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: createReceivable
+      summary: Record a receivable by hand.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReceivableInput'
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Receivable'
+        default:
+          $ref: '#/components/responses/Problem'
+  /receivables/origin-candidates:
+    get:
+      operationId: listReceivableOrigins
+      summary: The caller's recent debits a receivable may start from (the loan, the Kaution, the purchase).
+      responses:
+        '200':
+          description: Bookings, newest first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Booking'
+        default:
+          $ref: '#/components/responses/Problem'
+  /receivables/check:
+    post:
+      operationId: checkReceivables
+      summary: Queue the caller's run now (proposals, matching, to-dos).
+      responses:
+        '202':
+          description: Queued.
+        default:
+          $ref: '#/components/responses/Problem'
+  /receivables/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    put:
+      operationId: updateReceivable
+      summary: Edit the caller's own receivable.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReceivableInput'
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Receivable'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: deleteReceivable
+      summary: Delete one entered by hand; a proposal is dismissed and never proposed again.
+      responses:
+        '204':
+          description: Deleted.
+        default:
+          $ref: '#/components/responses/Problem'
+  /receivables/{id}/status:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      operationId: setReceivableStatus
+      summary: Confirm, dismiss, claim, mark paid, write off or reopen.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StatusInput'
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Receivable'
+        default:
+          $ref: '#/components/responses/Problem'
+  /receivables/{id}/candidates:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      operationId: listReceivableCandidates
+      summary: Credits the owner may pick to settle it.
+      responses:
+        '200':
+          description: Candidates, surest first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Candidate'
+        default:
+          $ref: '#/components/responses/Problem'
+  /receivables/{id}/settle:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    put:
+      operationId: settleReceivable
+      summary: Settle by the credits picked (kept by the automatic matching).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SettleInput'
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Receivable'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: unsettleReceivable
+      summary: Drop the settlement; the automatic matching decides again.
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Receivable'
+        default:
+          $ref: '#/components/responses/Problem'
+components:
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema:
+        $ref: 'common.yaml#/components/schemas/Uuid'
+  responses:
+    Problem:
+      description: Error.
+      content:
+        application/problem+json:
+          schema:
+            $ref: 'common.yaml#/components/schemas/Problem'
+  schemas:
+    Amount:
+      description: Decimal string.
+      type: string
+      pattern: '^-?[0-9]+(\.[0-9]+)?$'
+    Kind:
+      type: string
+      enum: [deposit, loan_to_person, rail_comp, flight_comp, reimbursement, insurance_payout, bonus, refund, other]
+    Status:
+      type: string
+      enum: [proposed, open, claimed, paid, written_off, dismissed]
+    Receivable:
+      type: object
+      required: [id, kind, status, title, counterparty, counterparty_iban, reference, currency, received, event_estimated,
+        dates_manual, settle_manual, source, note, is_shared, is_mine, overdue, links]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        kind:
+          $ref: '#/components/schemas/Kind'
+        status:
+          $ref: '#/components/schemas/Status'
+        title:
+          type: string
+        counterparty:
+          type: string
+        counterparty_iban:
+          type: string
+        reference:
+          type: string
+        amount:
+          allOf:
+            - $ref: '#/components/schemas/Amount'
+          nullable: true
+        currency:
+          type: string
+        received:
+          $ref: '#/components/schemas/Amount'
+        outstanding:
+          allOf:
+            - $ref: '#/components/schemas/Amount'
+          nullable: true
+        origin_on:
+          type: string
+          format: date
+        event_on:
+          type: string
+          format: date
+          description: The move-out of a Kaution.
+        event_estimated:
+          type: boolean
+          description: The move-out was inferred from the rent stopping.
+        expected_by:
+          type: string
+          format: date
+        claim_deadline:
+          type: string
+          format: date
+        dates_manual:
+          type: boolean
+        claimed_on:
+          type: string
+          format: date
+        paid_on:
+          type: string
+          format: date
+        settle_manual:
+          type: boolean
+        contract_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        source:
+          type: string
+          enum: [manual, bookings, calendar, module]
+        note:
+          type: string
+        is_shared:
+          type: boolean
+        is_mine:
+          type: boolean
+        overdue:
+          type: boolean
+        links:
+          type: array
+          items:
+            $ref: '#/components/schemas/Link'
+    Link:
+      type: object
+      required: [transaction_id, role, manual, seen]
+      properties:
+        transaction_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        role:
+          type: string
+          enum: [settles, origin]
+        manual:
+          type: boolean
+        seen:
+          type: boolean
+          description: False when the caller does not see the booking.
+        date:
+          type: string
+          format: date
+        amount:
+          $ref: '#/components/schemas/Amount'
+        currency:
+          type: string
+        name:
+          type: string
+        account_name:
+          type: string
+    Summary:
+      type: object
+      required: [outstanding, expected, unknown_amount, overdue, proposed, claim_soon]
+      properties:
+        outstanding:
+          $ref: '#/components/schemas/Amount'
+        expected:
+          type: integer
+        unknown_amount:
+          type: integer
+        overdue:
+          type: integer
+        proposed:
+          type: integer
+        claim_soon:
+          type: integer
+    ReceivableList:
+      type: object
+      required: [items, summary]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Receivable'
+        summary:
+          $ref: '#/components/schemas/Summary'
+    ReceivableInput:
+      type: object
+      required: [kind]
+      properties:
+        kind:
+          $ref: '#/components/schemas/Kind'
+        title:
+          type: string
+          maxLength: 200
+        counterparty:
+          type: string
+          maxLength: 200
+        counterparty_iban:
+          type: string
+          maxLength: 42
+        reference:
+          type: string
+          maxLength: 80
+        note:
+          type: string
+          maxLength: 1000
+        amount:
+          allOf:
+            - $ref: '#/components/schemas/Amount'
+          nullable: true
+        origin_on:
+          type: string
+          format: date
+        event_on:
+          type: string
+          format: date
+        expected_by:
+          type: string
+          format: date
+        claim_deadline:
+          type: string
+          format: date
+          description: Omitted — the kind's default (rail 3 months, flight/others §§195, 199 BGB).
+        is_shared:
+          type: boolean
+        origin_tx_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+    StatusInput:
+      type: object
+      required: [action]
+      properties:
+        action:
+          type: string
+          enum: [confirm, dismiss, claim, unclaim, paid, write_off, reopen]
+        on:
+          type: string
+          format: date
+    SettleInput:
+      type: object
+      required: [transaction_ids]
+      properties:
+        transaction_ids:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items:
+            $ref: 'common.yaml#/components/schemas/Uuid'
+    Booking:
+      type: object
+      required: [id, date, amount, currency, name, account_name, is_shared]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        date:
+          type: string
+          format: date
+        amount:
+          $ref: '#/components/schemas/Amount'
+        currency:
+          type: string
+        name:
+          type: string
+        purpose:
+          type: string
+        iban:
+          type: string
+        account_name:
+          type: string
+        is_shared:
+          type: boolean
+    Candidate:
+      type: object
+      required: [booking, evidence, fits]
+      properties:
+        booking:
+          $ref: '#/components/schemas/Booking'
+        evidence:
+          type: integer
+          description: 3 IBAN, reference or story; 2 the name; 1 the wording; 0 only the amount.
+        fits:
+          type: boolean

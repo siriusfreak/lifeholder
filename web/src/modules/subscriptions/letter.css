@@ -1,0 +1,48 @@
+/* The Kündigung letter (forms/LetterForm.tsx): the sheet as the company will read it, and the
+   print rules that print only the sheet (printLetter copies it under <body>). */
+.subs-letter-sheet {
+  margin: var(--space-3) 0;
+  padding: var(--space-6) var(--space-7);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: var(--fs-md);
+  line-height: var(--lh-md);
+}
+.subs-letter-sheet p {
+  margin: 0 0 var(--space-3);
+  white-space: pre-line;
+}
+.subs-letter-sender {
+  font-size: var(--fs-sm);
+}
+.subs-letter-recipient {
+  min-height: 5em;
+}
+.subs-letter-date {
+  text-align: right;
+}
+.subs-letter-subject {
+  font-weight: var(--fw-bold);
+}
+.subs-print-root {
+  display: none;
+}
+@media print {
+  body.subs-printing > :not(.subs-print-root) {
+    display: none;
+  }
+  body.subs-printing > .subs-print-root {
+    display: block;
+  }
+  body.subs-printing .subs-print-root .subs-letter-sheet {
+    margin: 0;
+    padding: 20mm 20mm 20mm 25mm;
+    border: 0;
+    border-radius: 0;
+    background: #fff;
+    color: #000;
+  }
+}

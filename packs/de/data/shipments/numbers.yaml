@@ -1,0 +1,90 @@
+# The number formats of the carriers that deliver in Germany (internal/shipments/detect.go): published or widely
+# observed, anchored RE2 over a normalised number (upper case, no separators). Order matters among ambiguous formats:
+# the more common carrier for that length comes first. unique: the format is one carrier's; in_text: it identifies
+# itself and is found anywhere in a mail (the others only after a tracking-number label).
+catalog: shipments.numbers
+schema: 1
+version: 2026-12-26
+entries:
+  - key: ups.1
+    carrier: ups
+    pattern: '^1Z[0-9A-Z]{16}$'
+    unique: true
+    in_text: true
+  - key: amazon_logistics.1
+    carrier: amazon_logistics
+    pattern: '^(TBA|TBC|TBM)[0-9]{9,15}$'
+    unique: true
+    in_text: true
+  # DHL Paket (international / Warenpost)
+  - key: dhl.1
+    carrier: dhl
+    pattern: '^JJD[0-9]{16,26}$'
+    unique: true
+    in_text: true
+  # DHL eCommerce / freight
+  - key: dhl.2
+    carrier: dhl
+    pattern: '^JV[A-Z]{2}[0-9]{8,20}$'
+    unique: true
+  # DHL Paket SSCC (20 digits)
+  - key: dhl.3
+    carrier: dhl
+    pattern: '^00340[0-9]{15}$'
+    unique: true
+    in_text: true
+  # UPU S10: Einschreiben, international letters
+  - key: deutsche_post.1
+    carrier: deutsche_post
+    pattern: '^[A-Z]{2}[0-9]{9}DE$'
+    unique: true
+    in_text: true
+  # DHL Global Mail
+  - key: dhl.4
+    carrier: dhl
+    pattern: '^GM[0-9]{16,18}$'
+    unique: true
+  # Hermes, current 20-character format
+  - key: hermes.1
+    carrier: hermes
+    pattern: '^H[0-9]{19}$'
+    unique: true
+    in_text: true
+  - key: fedex.1
+    carrier: fedex
+    pattern: '^[0-9]{15}$'
+  # DHL Paket piece code
+  - key: dhl.5
+    carrier: dhl
+    pattern: '^[0-9]{12}$'
+  # GLS parcel number
+  - key: gls.1
+    carrier: gls
+    pattern: '^[0-9]{12}$'
+  # DHL Paket, 20 digits outside the 00340 range
+  - key: dhl.6
+    carrier: dhl
+    pattern: '^[0-9]{20}$'
+  # DHL Express waybill
+  - key: dhl.7
+    carrier: dhl
+    pattern: '^[0-9]{10}$'
+  - key: hermes.2
+    carrier: hermes
+    pattern: '^[0-9]{14}$'
+  - key: dpd.1
+    carrier: dpd
+    pattern: '^[0-9]{14}$'
+  - key: hermes.3
+    carrier: hermes
+    pattern: '^[0-9]{16}$'
+  - key: gls.2
+    carrier: gls
+    pattern: '^[0-9]{11}$'
+  # GLS Track ID
+  - key: gls.3
+    carrier: gls
+    pattern: '^[A-Z0-9]{8}$'
+  - key: fedex.2
+    carrier: fedex
+    pattern: '^[0-9]{12}$'

@@ -1,0 +1,314 @@
+syntax = "proto3";
+
+package lifeholder.subscriptions.v1;
+
+import "buf/validate/validate.proto";
+import "lifeholder/common/v1/money.proto";
+import "lifeholder/common/v1/rules.proto";
+import "lifeholder/subscriptions/v1/subscriptions.proto";
+
+// PoolService is the shared subscriptions («в складчину»): participants share a subscription's
+// charges with its owner, who pays the provider; their payments are matched from incoming credits
+// or entered by hand. A pool's amounts are Money in the currency it counts in (its charges').
+service PoolService {
+  // The participants who owe money to the pools the caller sees (own and shared subscriptions),
+  // most first, with the totals per currency.
+  rpc ListPoolDebts(ListPoolDebtsRequest) returns (ListPoolDebtsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // A subscription's pool: the owner and the participants with their share per period, what they
+  // owe from the charges, what they paid, the balance and how far it covers; the history of
+  // charges and payments. Empty without participants.
+  rpc GetSubscriptionPool(GetSubscriptionPoolRequest) returns (GetSubscriptionPoolResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Replaces the participants (the owner, or the other member of a shared subscription): rows
+  // with an id are edited, new ones added, missing ones removed with their payments; an empty
+  // list ends the pool. The credits are matched anew.
+  rpc SetSubscriptionPoolMembers(SetSubscriptionPoolMembersRequest) returns (SetSubscriptionPoolMembersResponse);
+  // Records a cash payment (in or out) or a charge a participant paid to the provider.
+  rpc AddSubscriptionPoolPayment(AddSubscriptionPoolPaymentRequest) returns (AddSubscriptionPoolPaymentResponse);
+  // Removes a payment: cash or a provider charge is deleted; a matched or assigned credit is
+  // unassigned and the matching never gives it to this pool again.
+  rpc DeleteSubscriptionPoolPayment(DeleteSubscriptionPoolPaymentRequest) returns (DeleteSubscriptionPoolPaymentResponse);
+  // Incoming credits the caller sees that a participant may have paid with (best evidence first):
+  // the ambiguous ones the matching left, and with all every incoming credit since the pool
+  // started. Credits already given to a pool or settling a receivable are left out.
+  rpc ListSubscriptionPoolCandidates(ListSubscriptionPoolCandidatesRequest) returns (ListSubscriptionPoolCandidatesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Gives a visible incoming credit to a participant by hand (kept by the matching), or, without
+  // member_id, marks it as not for this pool.
+  rpc AssignSubscriptionPoolCredit(AssignSubscriptionPoolCreditRequest) returns (AssignSubscriptionPoolCreditResponse);
+}
+
+// PoolShareKind: equal = an equal part of what the percentage and fixed shares leave (the owner
+// always takes one); percent = share_value per cent of each charge; fixed = share_value per charge
+// (the owner covers the rest).
+enum PoolShareKind {
+  POOL_SHARE_KIND_UNSPECIFIED = 0;
+  POOL_SHARE_KIND_EQUAL = 1;
+  POOL_SHARE_KIND_PERCENT = 2;
+  POOL_SHARE_KIND_FIXED = 3;
+}
+
+enum PoolEntryKind {
+  POOL_ENTRY_KIND_UNSPECIFIED = 0;
+  POOL_ENTRY_KIND_CHARGE = 1;
+  POOL_ENTRY_KIND_PAYMENT = 2;
+}
+
+enum PoolEntrySource {
+  POOL_ENTRY_SOURCE_UNSPECIFIED = 0;
+  POOL_ENTRY_SOURCE_BANK = 1;
+  POOL_ENTRY_SOURCE_MAIL = 2;
+  POOL_ENTRY_SOURCE_PROVIDER = 3;
+  POOL_ENTRY_SOURCE_CASH = 4;
+}
+
+// PoolDirection: out = the owner gave cash back.
+enum PoolDirection {
+  POOL_DIRECTION_UNSPECIFIED = 0;
+  POOL_DIRECTION_IN = 1;
+  POOL_DIRECTION_OUT = 2;
+}
+
+enum PoolPaymentKind {
+  POOL_PAYMENT_KIND_UNSPECIFIED = 0;
+  POOL_PAYMENT_KIND_CASH = 1;
+  POOL_PAYMENT_KIND_PROVIDER = 2;
+}
+
+// PoolMember is the owner (is_owner, no id) or a participant.
+message PoolMember {
+  optional string id = 1;
+  // The subscription's owner, who pays the provider («Я» for them).
+  bool is_owner = 2;
+  string name = 3;
+  repeated string ibans = 4;
+  string match_words = 5;
+  PoolShareKind share_kind = 6;
+  // Per cent or an amount per charge, a decimal string.
+  optional string share_value = 7;
+  // YYYY-MM-DD.
+  optional string joined_on = 8;
+  optional string left_on = 9;
+  // Shares today's charges.
+  bool active = 10;
+  lifeholder.common.v1.Money share_per_period = 11;
+  lifeholder.common.v1.Money due = 12;
+  lifeholder.common.v1.Money paid = 13;
+  // due − paid; negative = paid ahead.
+  lifeholder.common.v1.Money owes = 14;
+  optional string last_paid_on = 15;
+  // The last day the payments cover.
+  optional string paid_until = 16;
+  int32 periods_behind = 17;
+  int32 periods_ahead = 18;
+}
+
+// PoolPart is one share of a charge; no member_id for the owner's.
+message PoolPart {
+  optional string member_id = 1;
+  lifeholder.common.v1.Money amount = 2;
+}
+
+// PoolEntry is a charge or a payment of a pool's history.
+message PoolEntry {
+  PoolEntryKind kind = 1;
+  // The charge's or the payment's id (a provider charge is a payment).
+  string id = 2;
+  // YYYY-MM-DD.
+  string date = 3;
+  lifeholder.common.v1.Money amount = 4;
+  PoolEntrySource source = 5;
+  optional PoolDirection direction = 6;
+  // Who paid (a payment, a provider charge); unset for the owner's charges.
+  optional string member_id = 7;
+  optional string transaction_id = 8;
+  optional string booking_name = 9;
+  optional string account_name = 10;
+  optional string note = 11;
+  bool manual = 12;
+  // The payment a person may remove (a payment or a provider charge).
+  optional string payment_id = 13;
+  // A charge's split between the owner and the participants.
+  repeated PoolPart parts = 14;
+}
+
+message Pool {
+  string subscription_id = 1;
+  bool editable = 2;
+  bool is_mine = 3;
+  string owner_name = 4;
+  string currency = 5;
+  Cadence cadence = 6;
+  lifeholder.common.v1.Money amount = 7;
+  lifeholder.common.v1.Money monthly = 8;
+  // The owner's part of the current price.
+  lifeholder.common.v1.Money my_share = 9;
+  // The owner's net cost per month after the participants' shares.
+  lifeholder.common.v1.Money my_monthly = 10;
+  // YYYY-MM-DD.
+  optional string next_charge = 11;
+  // The charges shared since the pool started.
+  lifeholder.common.v1.Money charged = 12;
+  // What the participants paid the owner (net of cash given back).
+  lifeholder.common.v1.Money collected = 13;
+  lifeholder.common.v1.Money owed_to_me = 14;
+  // The owner first, then the participants.
+  repeated PoolMember members = 15;
+  // Charges and payments, newest first.
+  repeated PoolEntry history = 16;
+}
+
+message PoolDebt {
+  string subscription_id = 1;
+  string subscription_name = 2;
+  string member_id = 3;
+  string name = 4;
+  lifeholder.common.v1.Money owes = 5;
+  string currency = 6;
+  int32 periods_behind = 7;
+}
+
+message PoolTotal {
+  string currency = 1;
+  lifeholder.common.v1.Money amount = 2;
+}
+
+message PoolCandidate {
+  string transaction_id = 1;
+  // YYYY-MM-DD.
+  string date = 2;
+  lifeholder.common.v1.Money amount = 3;
+  string currency = 4;
+  string name = 5;
+  string purpose = 6;
+  optional string account_name = 7;
+  // The participant it fits best.
+  optional string member_id = 8;
+  int32 evidence = 9;
+  // Two participants fit equally well, so the matching left it.
+  bool ambiguous = 10;
+  bool rejected = 11;
+}
+
+message PoolMemberInput {
+  // Unset: a new participant.
+  optional string id = 1 [(buf.validate.field).string.uuid = true];
+  string name = 2 [(buf.validate.field).string.max_len = 100];
+  repeated string ibans = 3 [(buf.validate.field).repeated = {
+    max_items: 5
+    items: {
+      string: {max_len: 42}
+    }
+  }];
+  optional string match_words = 4 [(buf.validate.field).string.max_len = 200];
+  optional PoolShareKind share_kind = 5 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // A decimal string.
+  optional string share_value = 6 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  // YYYY-MM-DD. Default the last charge (the current period is shared), else today.
+  optional string joined_on = 7 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  optional string left_on = 8 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  // When the share of an existing participant changes: the first charge day the new share applies
+  // to. Unset: the charges after today (what was charged keeps its split); the join day or
+  // earlier: every charge (a correction).
+  optional string share_since = 9 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+}
+
+message ListPoolDebtsRequest {
+  optional string lang = 1 [(buf.validate.field).string = {
+    in: [
+      "ru",
+      "en"
+    ]
+  }];
+}
+
+message ListPoolDebtsResponse {
+  repeated PoolDebt items = 1;
+  repeated PoolTotal totals = 2;
+}
+
+message GetSubscriptionPoolRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  optional string lang = 2 [(buf.validate.field).string = {
+    in: [
+      "ru",
+      "en"
+    ]
+  }];
+}
+
+message GetSubscriptionPoolResponse {
+  Pool pool = 1;
+}
+
+message SetSubscriptionPoolMembersRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  repeated PoolMemberInput members = 2 [(buf.validate.field).repeated.max_items = 20];
+}
+
+message SetSubscriptionPoolMembersResponse {
+  Pool pool = 1;
+}
+
+message AddSubscriptionPoolPaymentRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  string member_id = 2 [(buf.validate.field).string.uuid = true];
+  PoolPaymentKind kind = 3 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // Cash only.
+  optional PoolDirection direction = 4 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // A decimal string.
+  string amount = 5 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  // YYYY-MM-DD.
+  string paid_on = 6 [
+    (buf.validate.field).string.min_len = 1,
+    (buf.validate.field).string.(lifeholder.common.v1.iso_date) = true
+  ];
+  optional string note = 7 [(buf.validate.field).string.max_len = 200];
+}
+
+message AddSubscriptionPoolPaymentResponse {
+  Pool pool = 1;
+}
+
+message DeleteSubscriptionPoolPaymentRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  string payment_id = 2 [(buf.validate.field).string.uuid = true];
+}
+
+message DeleteSubscriptionPoolPaymentResponse {
+  Pool pool = 1;
+}
+
+message ListSubscriptionPoolCandidatesRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  bool all = 2;
+}
+
+message ListSubscriptionPoolCandidatesResponse {
+  repeated PoolCandidate items = 1;
+}
+
+message AssignSubscriptionPoolCreditRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  // An incoming credit the caller sees.
+  string transaction_id = 2 [(buf.validate.field).string.uuid = true];
+  // Unset: not for this pool.
+  optional string member_id = 3 [(buf.validate.field).string.uuid = true];
+}
+
+message AssignSubscriptionPoolCreditResponse {
+  Pool pool = 1;
+}

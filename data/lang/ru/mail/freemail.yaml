@@ -1,0 +1,9 @@
+# Free mail providers Russian speakers use (internal/mail/rules.go): a mail from one of them
+# without List-Unsubscribe is a person writing.
+catalog: mail.freemail
+schema: 1
+version: 2026-12-26
+entries:
+  - {key: yandex.ru}
+  - {key: ya.ru}
+  - {key: mail.ru}

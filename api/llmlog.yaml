@@ -1,0 +1,249 @@
+openapi: 3.0.3
+info:
+  title: lifeholder llmlog
+  version: 0.1.0
+  description: |
+    «Какая модель что видела» (ARCHITECTURE.md §9.62): the caller's own log of LLM calls — task,
+    provider, model, time, tokens, outcome, and which identifier classes were masked or sent as
+    they are — and the caller's per-class redaction switches. Never prompt or answer content. Each
+    member sees only their own calls; the spouse's calls are never listed.
+servers:
+  - url: /api
+paths:
+  /llmlog/calls:
+    get:
+      operationId: listLLMCalls
+      summary: The caller's LLM calls, newest first, with a 30-day summary.
+      parameters:
+        - $ref: 'common.yaml#/components/parameters/Cursor'
+        - $ref: 'common.yaml#/components/parameters/Limit'
+        - name: task
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 80
+      responses:
+        '200':
+          description: One page.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CallPage'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: clearLLMCalls
+      summary: Delete the caller's whole log.
+      responses:
+        '204':
+          description: Cleared.
+        default:
+          $ref: '#/components/responses/Problem'
+  /llmlog/settings:
+    get:
+      operationId: getRedactionSettings
+      summary: Which classes are masked for the caller, and which tasks keep which classes.
+      responses:
+        '200':
+          description: Settings.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Settings'
+        default:
+          $ref: '#/components/responses/Problem'
+    put:
+      operationId: putRedactionSettings
+      summary: Switch masking off for the listed classes (all others are masked).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SettingsUpdate'
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Settings'
+        default:
+          $ref: '#/components/responses/Problem'
+components:
+  responses:
+    Problem:
+      description: Error.
+      content:
+        application/problem+json:
+          schema:
+            $ref: 'common.yaml#/components/schemas/Problem'
+  schemas:
+    RedactionClass:
+      type: string
+      enum: [iban, tax_id, social_security, id_document, card, phone]
+    KeptReason:
+      type: string
+      enum: [task, setting]
+    Outcome:
+      type: string
+      enum: [ok, error, refused]
+    ClassCount:
+      type: object
+      required: [class, n]
+      properties:
+        class:
+          $ref: '#/components/schemas/RedactionClass'
+        n:
+          type: integer
+    KeptCount:
+      type: object
+      required: [class, n, reason]
+      properties:
+        class:
+          $ref: '#/components/schemas/RedactionClass'
+        n:
+          type: integer
+        reason:
+          $ref: '#/components/schemas/KeptReason'
+    Call:
+      type: object
+      required: [id, task, provider, model, started_at, duration_ms, outcome, input_tokens, output_tokens,
+        cache_read_tokens, cache_write_tokens, masked, kept, attachments]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        task:
+          type: string
+        provider:
+          type: string
+          description: anthropic, openai_compat (or fake in development).
+        model:
+          type: string
+        started_at:
+          type: string
+          format: date-time
+        duration_ms:
+          type: integer
+        outcome:
+          $ref: '#/components/schemas/Outcome'
+        input_tokens:
+          type: integer
+          format: int64
+        output_tokens:
+          type: integer
+          format: int64
+        cache_read_tokens:
+          type: integer
+          format: int64
+        cache_write_tokens:
+          type: integer
+          format: int64
+        masked:
+          type: array
+          description: Distinct values masked per class.
+          items:
+            $ref: '#/components/schemas/ClassCount'
+        kept:
+          type: array
+          description: Values sent as they are per class, with the reason.
+          items:
+            $ref: '#/components/schemas/KeptCount'
+        attachments:
+          type: integer
+          description: Files (PDFs, images) sent as they are; their content cannot be masked.
+    ModelUse:
+      type: object
+      required: [provider, model, calls, input_tokens, output_tokens]
+      properties:
+        provider:
+          type: string
+        model:
+          type: string
+        calls:
+          type: integer
+        input_tokens:
+          type: integer
+          format: int64
+          description: All prompt tokens, cached ones included (input + cache read + cache write), as each call row counts them.
+        output_tokens:
+          type: integer
+          format: int64
+    Summary:
+      type: object
+      required: [days, calls, models, masked, kept, attachments]
+      properties:
+        days:
+          type: integer
+          description: The window the summary covers (30).
+        calls:
+          type: integer
+        models:
+          type: array
+          items:
+            $ref: '#/components/schemas/ModelUse'
+        masked:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClassCount'
+        kept:
+          type: array
+          items:
+            $ref: '#/components/schemas/KeptCount'
+        attachments:
+          type: integer
+    CallPage:
+      type: object
+      required: [items, summary]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Call'
+        next_cursor:
+          type: string
+          nullable: true
+        summary:
+          $ref: '#/components/schemas/Summary'
+    TaskKeep:
+      type: object
+      required: [task, classes]
+      properties:
+        task:
+          type: string
+        classes:
+          type: array
+          items:
+            $ref: '#/components/schemas/RedactionClass'
+    ClassSetting:
+      type: object
+      required: [class, masked]
+      properties:
+        class:
+          $ref: '#/components/schemas/RedactionClass'
+        masked:
+          type: boolean
+    Settings:
+      type: object
+      required: [classes, task_keeps]
+      properties:
+        classes:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClassSetting'
+        task_keeps:
+          type: array
+          description: Tasks that must see a class as it is, whatever the switches say.
+          items:
+            $ref: '#/components/schemas/TaskKeep'
+    SettingsUpdate:
+      type: object
+      required: [disabled]
+      additionalProperties: false
+      properties:
+        disabled:
+          type: array
+          maxItems: 6
+          items:
+            $ref: '#/components/schemas/RedactionClass'

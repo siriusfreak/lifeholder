@@ -1,0 +1,618 @@
+syntax = "proto3";
+
+package lifeholder.finance.v1;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+import "lifeholder/common/v1/money.proto";
+import "lifeholder/common/v1/page.proto";
+import "lifeholder/common/v1/rules.proto";
+import "lifeholder/common/v1/scope.proto";
+import "lifeholder/finance/v1/finance.proto";
+
+// TransactionService is the caller's bookings: lists and the exact search of the saved views, one
+// booking, its category and transfer decision by hand, bulk edits and their undo, splits into
+// parts, and the reconciliation locks (the transaction, bulk, split and reconciliation operations
+// of api/finance.yaml). The CSV export stays a plain HTTP download (ARCH-V2 §2.5).
+service TransactionService {
+  // Bookings visible to the caller, newest booking date first.
+  rpc ListTransactions(ListTransactionsRequest) returns (ListTransactionsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Bookings matching an exact filter (a saved view), with the count and sums of all matches.
+  rpc SearchTransactions(SearchTransactionsRequest) returns (SearchTransactionsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // One booking.
+  rpc GetTransaction(GetTransactionRequest) returns (GetTransactionResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Sets the category (and optionally the tax tag) by hand. Both members may categorise shared
+  // bookings. A correction may come back with a suggested rule for the merchant.
+  rpc CategorizeTransaction(CategorizeTransactionRequest) returns (CategorizeTransactionResponse);
+  // Decides whether a booking is money moving between the household's own accounts (owner only):
+  // internal = always a transfer (not spending), spending = never paired with another account's
+  // booking, auto = let the pairing decide again. The pairing re-runs at once.
+  rpc SetTransactionTransfer(SetTransactionTransferRequest) returns (SetTransactionTransferResponse);
+  // Changes many bookings at once: sets a category, sets or removes the tax tag. Selected by ids or
+  // by a filter (at most 500). One run, undone as a whole; locked, split and foreign bookings are
+  // skipped and counted.
+  rpc BulkEditTransactions(BulkEditTransactionsRequest) returns (BulkEditTransactionsResponse);
+  // The caller's recent bulk edits, newest first.
+  rpc ListBulkRuns(ListBulkRunsRequest) returns (ListBulkRunsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Restores every booking of a bulk edit to its state before; one changed again since is left
+  // alone and counted as forbidden.
+  rpc UndoBulkRun(UndoBulkRunRequest) returns (UndoBulkRunResponse);
+  // The booking's split into parts and a suggestion from the linked receipts' line items the
+  // caller sees. Item names are shown only to whoever may see them.
+  rpc GetTransactionSplit(GetTransactionSplitRequest) returns (GetTransactionSplitResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Splits the booking (or replaces its split): the parts must sum to the booking's amount exactly.
+  // Either member splits a shared booking. Rules never change a split booking's category.
+  rpc SetTransactionSplit(SetTransactionSplitRequest) returns (SetTransactionSplitResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+  // Undoes the split; the booking gets back the category it had before.
+  rpc DeleteTransactionSplit(DeleteTransactionSplitRequest) returns (DeleteTransactionSplitResponse);
+  // Shares the caller's item names of a shared booking's split with the household, or takes them
+  // back.
+  rpc ShareTransactionSplitLabels(ShareTransactionSplitLabelsRequest) returns (ShareTransactionSplitLabelsResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+  // Whether a reconciliation locks the booking, and its active unlock.
+  rpc GetTransactionLock(GetTransactionLockRequest) returns (GetTransactionLockResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Opens one locked booking for changes, with a reason (kept until it is locked again).
+  rpc UnlockTransaction(UnlockTransactionRequest) returns (UnlockTransactionResponse);
+  // Locks an unlocked booking again.
+  rpc RelockTransaction(RelockTransactionRequest) returns (RelockTransactionResponse);
+  // Reconciliation checkpoints the caller sees, newest first, with the drift since each.
+  rpc ListReconciliations(ListReconciliationsRequest) returns (ListReconciliationsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Compares an account's balance on a day with the bank statement. When they agree to the cent
+  // the account's bookings dated on or before that day are locked; a mismatch is stored and gets a
+  // to-do.
+  rpc ReconcileAccount(ReconcileAccountRequest) returns (ReconcileAccountResponse);
+  // Pre-fill for the reconciliation form: the last CAMT.053 closing balance (or the bank's
+  // balance), its day, what the stored bookings give then, the locked-through day and the last
+  // checkpoint.
+  rpc ReconcileSuggestion(ReconcileSuggestionRequest) returns (ReconcileSuggestionResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Takes a matched checkpoint back (its bookings are no longer locked by it), with a reason.
+  rpc UnlockReconciliation(UnlockReconciliationRequest) returns (UnlockReconciliationResponse);
+  // Hides one of the caller's bookings of a shared account from the other members, or from some of
+  // them (hidden_from), or shows it again (owner only; never a cash wallet's entry). A member it is
+  // hidden from no longer sees it, its category, its links or its amount in any total; the others
+  // see it as the owner's private booking (ADR 0008 §3).
+  rpc SetTransactionHidden(SetTransactionHiddenRequest) returns (SetTransactionHiddenResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+  // The caller's own hiding rules.
+  rpc ListHideRules(ListHideRulesRequest) returns (ListHideRulesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Makes a hiding rule (from a booking, or from a field and value) and hides the caller's matching
+  // bookings of shared accounts at once; new ones are stored hidden. Private to the caller, no
+  // approval of the other member.
+  rpc CreateHideRule(CreateHideRuleRequest) returns (CreateHideRuleResponse);
+  // Removes one of the caller's hiding rules; the bookings it hid are shown again.
+  rpc DeleteHideRule(DeleteHideRuleRequest) returns (DeleteHideRuleResponse);
+}
+
+// TransferMode is the decision of SetTransactionTransfer.
+enum TransferMode {
+  TRANSFER_MODE_UNSPECIFIED = 0;
+  TRANSFER_MODE_INTERNAL = 1;
+  TRANSFER_MODE_SPENDING = 2;
+  TRANSFER_MODE_AUTO = 3;
+}
+
+enum BulkOpKind {
+  BULK_OP_KIND_UNSPECIFIED = 0;
+  BULK_OP_KIND_SET_CATEGORY = 1;
+  BULK_OP_KIND_SET_TAX_TAG = 2;
+  BULK_OP_KIND_REMOVE_TAX_TAG = 3;
+}
+
+// SplitPartSource is where a part's item name comes from.
+enum SplitPartSource {
+  SPLIT_PART_SOURCE_UNSPECIFIED = 0;
+  SPLIT_PART_SOURCE_MANUAL = 1;
+  SPLIT_PART_SOURCE_MAIL = 2;
+  SPLIT_PART_SOURCE_DOCUMENT = 3;
+}
+
+enum SplitSuggestionSource {
+  SPLIT_SUGGESTION_SOURCE_UNSPECIFIED = 0;
+  SPLIT_SUGGESTION_SOURCE_MAIL = 1;
+  SPLIT_SUGGESTION_SOURCE_DOCUMENT = 2;
+}
+
+// ReconciliationBasis is what a computed balance starts from.
+enum ReconciliationBasis {
+  RECONCILIATION_BASIS_UNSPECIFIED = 0;
+  RECONCILIATION_BASIS_CHECKPOINT = 1;
+  RECONCILIATION_BASIS_OPENING = 2;
+  RECONCILIATION_BASIS_ZERO = 3;
+}
+
+enum ReconcileStatus {
+  RECONCILE_STATUS_UNSPECIFIED = 0;
+  RECONCILE_STATUS_MATCHED = 1;
+  RECONCILE_STATUS_MISMATCH = 2;
+  RECONCILE_STATUS_UNLOCKED = 3;
+}
+
+enum ReconciliationSource {
+  RECONCILIATION_SOURCE_UNSPECIFIED = 0;
+  RECONCILIATION_SOURCE_MANUAL = 1;
+  RECONCILIATION_SOURCE_CAMT = 2;
+}
+
+// BalanceSource is where a suggested statement balance comes from.
+enum BalanceSource {
+  BALANCE_SOURCE_UNSPECIFIED = 0;
+  BALANCE_SOURCE_CAMT = 1;
+  BALANCE_SOURCE_BANK = 2;
+}
+
+message ListTransactionsRequest {
+  // Default all.
+  lifeholder.common.v1.ListScope scope = 1 [(buf.validate.field).enum.defined_only = true];
+  // First booking date (inclusive), YYYY-MM-DD.
+  optional string from = 2 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  // Last booking date (inclusive).
+  optional string to = 3 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  optional string account_id = 4 [(buf.validate.field).string.uuid = true];
+  // Category key; a parent key includes its children.
+  optional string category = 5 [(buf.validate.field).string.max_len = 64];
+  optional TaxTag tax_tag = 6 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // Only bookings waiting in the review queue.
+  bool review = 7;
+  // Text search in counterparty, merchant and purpose.
+  optional string q = 8 [(buf.validate.field).string.max_len = 100];
+  // 0 = 50.
+  int32 page_size = 9 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 500
+  }];
+  string page_token = 10 [(buf.validate.field).string.(lifeholder.common.v1.page_token) = true];
+}
+
+message ListTransactionsResponse {
+  repeated Transaction transactions = 1;
+  lifeholder.common.v1.PageInfo page = 2;
+}
+
+message SearchTransactionsRequest {
+  BookingFilter filter = 1 [(buf.validate.field).required = true];
+  // 0 = 50.
+  int32 page_size = 2 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 500
+  }];
+  string page_token = 3 [(buf.validate.field).string.(lifeholder.common.v1.page_token) = true];
+}
+
+// ViewTotals are the count and euro sums of every booking a filter matches; bookings in other
+// currencies count in count only.
+message ViewTotals {
+  int32 count = 1;
+  lifeholder.common.v1.Money sum = 2;
+  lifeholder.common.v1.Money income = 3;
+  lifeholder.common.v1.Money expenses = 4;
+}
+
+message SearchTransactionsResponse {
+  repeated Transaction transactions = 1;
+  lifeholder.common.v1.PageInfo page = 2;
+  ViewTotals totals = 3;
+}
+
+message GetTransactionRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message GetTransactionResponse {
+  Transaction transaction = 1;
+}
+
+message CategorizeTransactionRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  string category = 2 [(buf.validate.field).string.max_len = 64];
+  // A tax tag (its short name), or "" for the category's default; unset keeps the default.
+  optional string tax_tag = 3 [(buf.validate.field).string.max_len = 32];
+}
+
+message CategorizeTransactionResponse {
+  Transaction transaction = 1;
+  // Set when the correction is worth a rule for the merchant.
+  Rule suggested_rule = 2;
+}
+
+message SetTransactionTransferRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  TransferMode mode = 2 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+}
+
+message SetTransactionTransferResponse {
+  Transaction transaction = 1;
+}
+
+// BulkOp is what a bulk edit does to every booking.
+message BulkOp {
+  BulkOpKind kind = 1 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // For set_category.
+  optional string category = 2 [(buf.validate.field).string.max_len = 64];
+  // For set_tax_tag.
+  optional TaxTag tax_tag = 3 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+}
+
+message BulkEditTransactionsRequest {
+  // The bookings; when empty, filter selects them.
+  repeated string ids = 1 [(buf.validate.field).repeated = {
+    max_items: 500
+    items: {
+      string: {uuid: true}
+    }
+  }];
+  BookingFilter filter = 2;
+  BulkOp op = 3 [(buf.validate.field).required = true];
+}
+
+message BulkResult {
+  string run_id = 1;
+  int32 matched = 2;
+  int32 changed = 3;
+  int32 unchanged = 4;
+  // Skipped because a reconciliation locks them.
+  int32 locked = 5;
+  // Skipped because the booking is split into parts (edit the parts instead).
+  int32 split = 6;
+  // Skipped because only their owner may change them, or (undo) changed again since.
+  int32 forbidden = 7;
+}
+
+message BulkEditTransactionsResponse {
+  BulkResult result = 1;
+}
+
+message ListBulkRunsRequest {}
+
+message BulkRun {
+  string id = 1;
+  BulkOp op = 2;
+  int32 matched = 3;
+  int32 changed = 4;
+  google.protobuf.Timestamp undone_at = 5;
+  google.protobuf.Timestamp created_at = 6;
+}
+
+message ListBulkRunsResponse {
+  repeated BulkRun runs = 1;
+}
+
+message UndoBulkRunRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message UndoBulkRunResponse {
+  BulkResult result = 1;
+}
+
+message GetTransactionSplitRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+// SplitPart is one part of a split booking, in the booking's currency.
+message SplitPart {
+  string category = 1;
+  lifeholder.common.v1.Money amount = 2;
+  optional TaxTag tax_tag = 3;
+  optional string person_id = 4;
+  bool remainder = 5;
+  // The item name, only when the caller may see it.
+  optional string label = 6;
+  optional SplitPartSource source = 7;
+  optional string source_id = 8;
+  optional int32 item_index = 9;
+  // The tax tag's vocabulary key (transactions.tax_tag, ADR 0002 §4), when tagged: tax_tag is
+  // TAX_TAG_UNSPECIFIED for a pack's tag ("nl:zorgkosten"), which only the key names.
+  optional string tax_tag_key = 10;
+}
+
+// SplitSuggestion is a split proposed from a linked receipt's or document's line items.
+message SplitSuggestion {
+  SplitSuggestionSource source = 1;
+  string source_id = 2;
+  string merchant = 3;
+  bool is_mine = 4;
+  // Gross amount per line (e-invoice net lines with their VAT rate) and the remainder.
+  repeated SplitPart parts = 5;
+  lifeholder.common.v1.Money items_total = 6;
+  // The lines add up to more than the booking (an order charged in parts); no remainder.
+  bool exceeds = 7;
+  // How many lines were net amounts made gross with their VAT rate.
+  int32 net_lines = 8;
+}
+
+message TxSplit {
+  // The caller may split this booking (a payment they own, or a shared one).
+  bool can_edit = 1;
+  // The current parts in order (empty when the booking is not split).
+  repeated SplitPart parts = 2;
+  // The caller wrote the current split; unset when the booking is not split.
+  optional bool by_me = 3;
+  // The caller wrote item names on this split (and may share them).
+  bool labels_mine = 4;
+  // The caller's item names are shared with the household.
+  bool labels_shared = 5;
+  // The other member named the parts privately; the caller sees the categories only.
+  bool labels_hidden = 6;
+  // The category the booking gets back when the split is undone.
+  optional string previous_category = 7;
+  // One proposal per linked receipt or document with line items the caller sees.
+  repeated SplitSuggestion suggestions = 8;
+}
+
+message GetTransactionSplitResponse {
+  TxSplit split = 1;
+}
+
+message SplitPartInput {
+  string category = 1 [(buf.validate.field).string.max_len = 64];
+  // Signed like the booking (a payment's parts are negative; a discount line may be positive), in
+  // the booking's currency.
+  lifeholder.common.v1.Money amount = 2 [(buf.validate.field).required = true];
+  // A tax tag, or "" for the category's default.
+  optional string tax_tag = 3 [(buf.validate.field).string.max_len = 32];
+  optional string person_id = 4 [(buf.validate.field).string.uuid = true];
+  bool remainder = 5;
+  optional string label = 6 [(buf.validate.field).string.max_len = 200];
+  // The receipt line the part comes from.
+  optional int32 item_index = 7 [(buf.validate.field).int32.gte = 0];
+}
+
+message SetTransactionSplitRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  repeated SplitPartInput parts = 2 [(buf.validate.field).repeated = {
+    min_items: 2
+    max_items: 60
+  }];
+  optional SplitPartSource source = 3 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  optional string source_id = 4 [(buf.validate.field).string.uuid = true];
+  // Show the item names to the household (shared bookings only; default private).
+  bool share_labels = 5;
+}
+
+message SetTransactionSplitResponse {
+  TxSplit split = 1;
+}
+
+message DeleteTransactionSplitRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message DeleteTransactionSplitResponse {
+  TxSplit split = 1;
+}
+
+message ShareTransactionSplitLabelsRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  bool shared = 2;
+}
+
+message ShareTransactionSplitLabelsResponse {
+  TxSplit split = 1;
+}
+
+message GetTransactionLockRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message TxUnlock {
+  string reason = 1;
+  google.protobuf.Timestamp at = 2;
+  bool by_me = 3;
+}
+
+message TxLock {
+  // A matched checkpoint covers the booking and it is not unlocked.
+  bool locked = 1;
+  optional string reconciliation_id = 2;
+  // YYYY-MM-DD.
+  optional string as_of = 3;
+  TxUnlock unlocked = 4;
+  bool can_edit = 5;
+}
+
+message GetTransactionLockResponse {
+  TxLock lock = 1;
+}
+
+message UnlockTransactionRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  string reason = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 300
+  }];
+}
+
+message UnlockTransactionResponse {
+  TxLock lock = 1;
+}
+
+message RelockTransactionRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message RelockTransactionResponse {
+  TxLock lock = 1;
+}
+
+message ListReconciliationsRequest {
+  optional string account_id = 1 [(buf.validate.field).string.uuid = true];
+  // 0 = the default.
+  int32 limit = 2 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 500
+  }];
+}
+
+// Reconciliation is a checkpoint, in the account's currency.
+message Reconciliation {
+  string id = 1;
+  string account_id = 2;
+  string account_name = 3;
+  bool by_me = 4;
+  bool shared = 5;
+  optional string import_id = 6;
+  // YYYY-MM-DD.
+  string as_of = 7;
+  lifeholder.common.v1.Money statement = 8;
+  lifeholder.common.v1.Money computed = 9;
+  lifeholder.common.v1.Money difference = 10;
+  ReconciliationBasis basis = 11;
+  // Bookings of the account dated on or before as_of when it was reconciled.
+  int32 bookings = 12;
+  ReconcileStatus status = 13;
+  ReconciliationSource source = 14;
+  optional string note = 15;
+  lifeholder.common.v1.Money drift = 16;
+  // Bookings through as_of now minus then (stored late or removed since).
+  int32 drift_count = 17;
+  optional string unlock_reason = 18;
+  google.protobuf.Timestamp unlocked_at = 19;
+  google.protobuf.Timestamp created_at = 20;
+}
+
+message ListReconciliationsResponse {
+  repeated Reconciliation reconciliations = 1;
+}
+
+message ReconcileAccountRequest {
+  string account_id = 1 [(buf.validate.field).string.uuid = true];
+  string as_of = 2 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(lifeholder.common.v1.iso_date) = true
+  ];
+  // The statement's balance at the end of as_of (the amount counts; the currency is the
+  // account's).
+  lifeholder.common.v1.Money statement_balance = 3 [(buf.validate.field).required = true];
+  optional string import_id = 4 [(buf.validate.field).string.uuid = true];
+  optional string note = 5 [(buf.validate.field).string.max_len = 300];
+}
+
+message ReconcileAccountResponse {
+  Reconciliation reconciliation = 1;
+}
+
+message ReconcileSuggestionRequest {
+  // The account.
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+// ReconcileSuggestionResponse is in the account's currency.
+message ReconcileSuggestionResponse {
+  string account_id = 1;
+  // YYYY-MM-DD.
+  string as_of = 2;
+  lifeholder.common.v1.Money statement = 3;
+  optional BalanceSource source = 4;
+  optional string import_id = 5;
+  lifeholder.common.v1.Money computed = 6;
+  ReconciliationBasis basis = 7;
+  int32 bookings = 8;
+  optional string locked_through = 9;
+  Reconciliation last = 10;
+}
+
+message UnlockReconciliationRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  string reason = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 300
+  }];
+}
+
+message UnlockReconciliationResponse {
+  Reconciliation reconciliation = 1;
+}
+
+message SetTransactionHiddenRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  bool hidden = 2;
+  // With hidden: the members (identity Member ids) to hide it from; empty, or every other member:
+  // from everyone else (a member who joins later does not see it either). Hiding a hidden booking
+  // again with other members changes whom it is hidden from.
+  repeated string hidden_from = 3 [(buf.validate.field).repeated = {
+    max_items: 20
+    items: {
+      string: {uuid: true}
+    }
+  }];
+}
+
+message SetTransactionHiddenResponse {
+  Transaction transaction = 1;
+}
+
+message ListHideRulesRequest {}
+
+message ListHideRulesResponse {
+  repeated HideRule rules = 1;
+}
+
+message CreateHideRuleRequest {
+  // A booking of the caller's to take the rule from (its merchant, else its counterparty IBAN,
+  // else its name); field and value are then ignored.
+  optional string transaction_id = 1 [(buf.validate.field).string.uuid = true];
+  HideRuleField field = 2 [(buf.validate.field).enum.defined_only = true];
+  HideRuleOp op = 3 [(buf.validate.field).enum.defined_only = true];
+  string value = 4 [(buf.validate.field).string.max_len = 120];
+  string label = 5 [(buf.validate.field).string.max_len = 120];
+  // The members (identity Member ids) the rule hides from; empty, or every other member: everyone
+  // else. The same rule made again takes the new members, and so do the bookings it hid.
+  repeated string hidden_from = 6 [(buf.validate.field).repeated = {
+    max_items: 20
+    items: {
+      string: {uuid: true}
+    }
+  }];
+}
+
+message CreateHideRuleResponse {
+  HideRule rule = 1;
+  // Bookings it hid now.
+  int32 hidden = 2;
+}
+
+message DeleteHideRuleRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message DeleteHideRuleResponse {
+  // Bookings shown again.
+  int32 shown = 1;
+}

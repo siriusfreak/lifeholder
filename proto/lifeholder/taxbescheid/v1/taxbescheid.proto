@@ -1,0 +1,171 @@
+syntax = "proto3";
+
+package lifeholder.taxbescheid.v1;
+
+import "buf/validate/validate.proto";
+import "lifeholder/common/v1/money.proto";
+import "lifeholder/common/v1/scope.proto";
+
+// NoticeService is the Steuerbescheid check (§9.37): the notices of a year against the computed
+// return, and the Einspruch draft. The 3 operations of api/tax.yaml, which stays until the web app
+// has moved over (ARCH-V2 §7.2). Field names are the REST API's JSON names, enum values its strings
+// (a set of values that are no identifiers, such as categories or tax classes, is a string); an
+// amount in euros is Money, a share, rate, area or distance a decimal string as REST writes it, and
+// an amount a person sends a decimal string as REST takes it. The answers are the REST views
+// (internal/tax views), so both APIs return the same.
+service NoticeService {
+  // GET /api/tax/years/{year}/notices: Steuerbescheide and Vorauszahlungsbescheide of the year the
+  // caller sees (§9.37), each assessment compared with the caller's calculation of the year, with
+  // the bank verdict of every payment it expects.
+  rpc ListTaxNotices(ListTaxNoticesRequest) returns (ListTaxNoticesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // POST /api/tax/notices/refresh: Re-read the caller's own notice documents and rematch their
+  // payments now (it also runs daily).
+  rpc RefreshTaxNotices(RefreshTaxNoticesRequest) returns (RefreshTaxNoticesResponse);
+  // GET /api/tax/notices/{id}/einspruch: A German Einspruch draft against a visible assessment
+  // naming each figure that departs from the return to the household's disadvantage. A draft to
+  // check and sign; nothing is sent.
+  rpc GetTaxEinspruchDraft(GetTaxEinspruchDraftRequest) returns (GetTaxEinspruchDraftResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+message ListTaxNoticesRequest {
+  int32 year = 1 [(buf.validate.field).int32 = {
+    gte: 2020
+    lte: 2100
+  }];
+}
+
+enum TaxNoticeKind {
+  TAX_NOTICE_KIND_UNSPECIFIED = 0;
+  TAX_NOTICE_KIND_ASSESSMENT = 1;
+  TAX_NOTICE_KIND_PREPAYMENT = 2;
+}
+
+message TaxNoticeFigure {
+  string key = 1;
+  string label = 2;
+  repeated string values = 3;
+}
+
+message TaxNoticePrepayment {
+  string due = 1;
+  lifeholder.common.v1.Money amount = 2;
+}
+
+enum TaxNoticePaymentKind {
+  TAX_NOTICE_PAYMENT_KIND_UNSPECIFIED = 0;
+  TAX_NOTICE_PAYMENT_KIND_SETTLEMENT = 1;
+  TAX_NOTICE_PAYMENT_KIND_PREPAYMENT = 2;
+}
+
+enum TaxNoticePaymentStatus {
+  TAX_NOTICE_PAYMENT_STATUS_UNSPECIFIED = 0;
+  TAX_NOTICE_PAYMENT_STATUS_MATCHED = 1;
+  TAX_NOTICE_PAYMENT_STATUS_DIFFERS = 2;
+  TAX_NOTICE_PAYMENT_STATUS_MISSING = 3;
+  TAX_NOTICE_PAYMENT_STATUS_PENDING = 4;
+}
+
+message TaxNoticePayment {
+  TaxNoticePaymentKind kind = 1;
+  string due = 2;
+  // Signed like a booking (refund > 0, payment < 0).
+  lifeholder.common.v1.Money expected = 3;
+  TaxNoticePaymentStatus status = 4;
+  optional string transaction_id = 5;
+  lifeholder.common.v1.Money paid = 6;
+  optional string paid_on = 7;
+  lifeholder.common.v1.Visibility visibility = 8;
+}
+
+enum Assessment {
+  ASSESSMENT_UNSPECIFIED = 0;
+  ASSESSMENT_JOINT = 1;
+  ASSESSMENT_SEPARATE = 2;
+}
+
+message TaxNoticeRow {
+  string key = 1;
+  string label = 2;
+  optional string person_user_id = 3;
+  lifeholder.common.v1.Money ours = 4;
+  lifeholder.common.v1.Money theirs = 5;
+  lifeholder.common.v1.Money diff = 6;
+  bool unfavourable = 7;
+  lifeholder.common.v1.Money effect = 8;
+}
+
+message TaxNoticeComparison {
+  Assessment assessment = 1;
+  bool has_tax = 2;
+  lifeholder.common.v1.Money ours_tax = 3;
+  lifeholder.common.v1.Money theirs_tax = 4;
+  // The notice's ESt + Soli + KiSt minus ours (positive = the Finanzamt asks more).
+  lifeholder.common.v1.Money tax_diff = 5;
+  repeated TaxNoticeRow rows = 6;
+}
+
+message TaxNotice {
+  string id = 1;
+  string document_id = 2;
+  TaxNoticeKind kind = 3;
+  optional int32 tax_year = 4;
+  string title = 5;
+  optional string issued_on = 6;
+  // Deemed day of receipt (§122 Abs. 2 Nr. 1 AO, + 4 days since 2025, off weekends/holidays).
+  optional string bekanntgabe = 7;
+  // Last day of the Einspruch (§355 Abs. 1 AO).
+  optional string appeal_until = 8;
+  bool appeal_open = 9;
+  bool amended = 10;
+  optional bool joint = 11;
+  // Positive Erstattung, negative Nachzahlung.
+  lifeholder.common.v1.Money refund = 12;
+  bool provisional = 13;
+  string provisions = 14;
+  bool review_reserve = 15;
+  bool deviation = 16;
+  string deviation_text = 17;
+  string finanzamt = 18;
+  repeated TaxNoticeFigure figures = 19;
+  repeated TaxNoticePrepayment prepayments = 20;
+  repeated TaxNoticePayment payments = 21;
+  TaxNoticeComparison comparison = 22;
+  lifeholder.common.v1.Visibility visibility = 23;
+  bool is_mine = 24;
+}
+
+message TaxNoticeList {
+  int32 year = 1;
+  repeated TaxNotice notices = 2;
+}
+
+message ListTaxNoticesResponse {
+  TaxNoticeList list = 1;
+}
+
+message RefreshTaxNoticesRequest {}
+
+message TaxNoticeRefresh {
+  bool queued = 1;
+}
+
+message RefreshTaxNoticesResponse {
+  TaxNoticeRefresh refresh = 1;
+}
+
+message GetTaxEinspruchDraftRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message TaxEinspruchDraft {
+  string text = 1;
+  optional string deadline = 2;
+}
+
+message GetTaxEinspruchDraftResponse {
+  TaxEinspruchDraft draft = 1;
+}

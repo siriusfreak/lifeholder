@@ -1,0 +1,371 @@
+syntax = "proto3";
+
+package lifeholder.cases.v1;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+import "lifeholder/common/v1/rules.proto";
+import "lifeholder/common/v1/scope.proto";
+
+// CasesService is «Бумаги и дела → Дела и сроки», its cases («Дела», Vorgänge; ARCHITECTURE.md
+// §9.44, Этап 6): documents, transactions, tasks, mail extractions, emails and notes about one
+// matter, with a status and a timeline. Made by hand or from suggestions (documents naming the same
+// Aktenzeichen, Schadennummer, Kassenzeichen or Steuernummer). A case is private or shared with
+// the household; an item keeps the visibility of its record: in a household case a private
+// document or an email is shown to its owner only, and never counted for the spouse (§9.11). The
+// 14 operations of api/cases.yaml, which stays until the web app has moved over (ARCH-V2 §7.2).
+// Field names are the REST API's JSON names, enum values its strings.
+service CasesService {
+  // The cases the caller sees (own and household), open first.
+  rpc ListCases(ListCasesRequest) returns (ListCasesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Makes a case.
+  rpc CreateCase(CreateCaseRequest) returns (CreateCaseResponse);
+  // The visible cases holding a record.
+  rpc CasesForSubject(CasesForSubjectRequest) returns (CasesForSubjectResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Suggested cases (or records for an existing case) from shared references, in the caller's
+  // scope.
+  rpc ListCaseSuggestions(ListCaseSuggestionsRequest) returns (ListCaseSuggestionsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Makes the suggested case, or adds the suggested records to the case it names.
+  rpc AcceptCaseSuggestion(AcceptCaseSuggestionRequest) returns (AcceptCaseSuggestionResponse);
+  // Hides a suggestion for the caller.
+  rpc DismissCaseSuggestion(DismissCaseSuggestionRequest) returns (DismissCaseSuggestionResponse);
+  // A case with its timeline.
+  rpc GetCase(GetCaseRequest) returns (GetCaseResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Edits a case (owner, or either member of a household case).
+  rpc UpdateCase(UpdateCaseRequest) returns (UpdateCaseResponse);
+  // Deletes a case (owner only); its records stay.
+  rpc DeleteCase(DeleteCaseRequest) returns (DeleteCaseResponse);
+  // Shares a case with the household or makes it private (owner only).
+  rpc SetCaseVisibility(SetCaseVisibilityRequest) returns (SetCaseVisibilityResponse);
+  // Adds a visible record or a note to a case.
+  rpc AddCaseItem(AddCaseItemRequest) returns (AddCaseItemResponse);
+  // Removes an item (who added it, or either member for a household item). The record stays.
+  rpc RemoveCaseItem(RemoveCaseItemRequest) returns (RemoveCaseItemResponse);
+  // Creates a task about the case (Задачи, reminders, calendar feed) and puts it on the timeline.
+  rpc AddCaseTask(AddCaseTaskRequest) returns (AddCaseTaskResponse);
+  // Suggested next steps for the case's kind with their legal basis and due day.
+  rpc CaseSteps(CaseStepsRequest) returns (CaseStepsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+enum Kind {
+  KIND_UNSPECIFIED = 0;
+  KIND_GENERAL = 1;
+  KIND_ACCIDENT = 2;
+  KIND_INSURANCE_CLAIM = 3;
+  KIND_TAX = 4;
+  KIND_RESIDENCE = 5;
+  KIND_NATURALISATION = 6;
+  KIND_PENSION = 7;
+  KIND_DISPUTE = 8;
+  KIND_MOVE = 9;
+  KIND_HEALTH = 10;
+}
+
+enum Status {
+  STATUS_UNSPECIFIED = 0;
+  STATUS_OPEN = 1;
+  STATUS_WAITING = 2;
+  STATUS_CLOSED = 3;
+}
+
+enum ItemKind {
+  ITEM_KIND_UNSPECIFIED = 0;
+  ITEM_KIND_DOCUMENT = 1;
+  ITEM_KIND_TRANSACTION = 2;
+  ITEM_KIND_TASK = 3;
+  ITEM_KIND_MAIL_EXTRACTION = 4;
+  ITEM_KIND_EMAIL = 5;
+  ITEM_KIND_NOTE = 6;
+  ITEM_KIND_DUNNING_LETTER = 7;
+}
+
+enum ItemOrigin {
+  ITEM_ORIGIN_UNSPECIFIED = 0;
+  ITEM_ORIGIN_MANUAL = 1;
+  ITEM_ORIGIN_SUGGESTION = 2;
+  ITEM_ORIGIN_CREATED = 3;
+}
+
+enum RefKind {
+  REF_KIND_UNSPECIFIED = 0;
+  REF_KIND_AKTENZEICHEN = 1;
+  REF_KIND_CLAIM = 2;
+  REF_KIND_FILE = 3;
+  REF_KIND_KASSENZEICHEN = 4;
+  REF_KIND_TAX_NUMBER = 5;
+  REF_KIND_PENSION_NUMBER = 6;
+}
+
+message Case {
+  string id = 1;
+  bool is_mine = 2;
+  lifeholder.common.v1.Visibility visibility = 3;
+  string title = 4;
+  Kind kind = 5;
+  Status status = 6;
+  string reference = 7;
+  string notes = 8;
+  string opened_on = 9;
+  optional string closed_on = 10;
+  // Items the caller sees.
+  int32 items = 11;
+  google.protobuf.Timestamp last_activity = 12;
+  google.protobuf.Timestamp created_at = 13;
+  google.protobuf.Timestamp updated_at = 14;
+}
+
+message Item {
+  string id = 1;
+  ItemKind kind = 2;
+  optional string subject_id = 3;
+  bool is_mine = 4;
+  lifeholder.common.v1.Visibility visibility = 5;
+  string title = 6;
+  string url = 7;
+  string note = 8;
+  optional string occurred_on = 9;
+  ItemOrigin origin = 10;
+  google.protobuf.Timestamp created_at = 11;
+  // The record is gone or no longer visible (shown to whoever added it).
+  bool unavailable = 12;
+}
+
+// CaseDetail is a case with its timeline, oldest first.
+message CaseDetail {
+  string id = 1;
+  bool is_mine = 2;
+  lifeholder.common.v1.Visibility visibility = 3;
+  string title = 4;
+  Kind kind = 5;
+  Status status = 6;
+  string reference = 7;
+  string notes = 8;
+  string opened_on = 9;
+  optional string closed_on = 10;
+  int32 items = 11;
+  google.protobuf.Timestamp last_activity = 12;
+  google.protobuf.Timestamp created_at = 13;
+  google.protobuf.Timestamp updated_at = 14;
+  repeated Item timeline = 15;
+}
+
+message SuggestedRecord {
+  ItemKind kind = 1;
+  string id = 2;
+  string title = 3;
+  // The record's page in the app; unset when it cannot be resolved for the viewer.
+  optional string url = 4;
+  optional string date = 5;
+  lifeholder.common.v1.Visibility visibility = 6;
+}
+
+message Suggestion {
+  string key = 1;
+  // Language-neutral name (issuer · reference · year, names and numbers only). Clients build a
+  // localised title from issuer, reference, year and kind, and pass it on accept.
+  string title = 2;
+  // The issuer named on the suggestion's documents; unset when none is known.
+  optional string issuer = 3;
+  // For a tax number, the year of the letters.
+  optional int32 year = 4;
+  Kind kind = 5;
+  string reference = 6;
+  RefKind ref_kind = 7;
+  // Set when the records belong to an existing case.
+  optional string case_id = 8;
+  optional string case_title = 9;
+  repeated SuggestedRecord records = 10;
+}
+
+message Step {
+  string key = 1;
+  string title = 2;
+  string notes = 3;
+  string law = 4;
+  string url = 5;
+  optional string due_on = 6;
+}
+
+message ListCasesRequest {
+  optional Status status = 1 [
+    (buf.validate.field).enum.defined_only = true,
+    (buf.validate.field).enum.not_in = 0
+  ];
+}
+
+message ListCasesResponse {
+  repeated Case items = 1;
+}
+
+message CreateCaseRequest {
+  string title = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 200
+  }];
+  optional Kind kind = 2 [
+    (buf.validate.field).enum.defined_only = true,
+    (buf.validate.field).enum.not_in = 0
+  ];
+  optional Status status = 3 [
+    (buf.validate.field).enum.defined_only = true,
+    (buf.validate.field).enum.not_in = 0
+  ];
+  optional string reference = 4 [(buf.validate.field).string.max_len = 100];
+  optional string notes = 5 [(buf.validate.field).string.max_len = 4000];
+  optional string opened_on = 6 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  optional lifeholder.common.v1.Visibility visibility = 7 [
+    (buf.validate.field).enum.defined_only = true,
+    (buf.validate.field).enum.not_in = 0
+  ];
+}
+
+message CreateCaseResponse {
+  CaseDetail case = 1;
+}
+
+message CasesForSubjectRequest {
+  ItemKind kind = 1 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).enum.defined_only = true
+  ];
+  string id = 2 [(buf.validate.field).string.uuid = true];
+}
+
+message CasesForSubjectResponse {
+  repeated Case items = 1;
+}
+
+message ListCaseSuggestionsRequest {}
+
+message ListCaseSuggestionsResponse {
+  repeated Suggestion items = 1;
+}
+
+message AcceptCaseSuggestionRequest {
+  string key = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 200
+  }];
+  string title = 2 [(buf.validate.field).string.max_len = 200];
+  optional Kind kind = 3 [
+    (buf.validate.field).enum.defined_only = true,
+    (buf.validate.field).enum.not_in = 0
+  ];
+  lifeholder.common.v1.Visibility visibility = 4 [(buf.validate.field).enum.defined_only = true];
+}
+
+message AcceptCaseSuggestionResponse {
+  CaseDetail case = 1;
+}
+
+message DismissCaseSuggestionRequest {
+  string key = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 200
+  }];
+}
+
+message DismissCaseSuggestionResponse {}
+
+message GetCaseRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message GetCaseResponse {
+  CaseDetail case = 1;
+}
+
+message UpdateCaseRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  optional string title = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 200
+  }];
+  optional Kind kind = 3 [
+    (buf.validate.field).enum.defined_only = true,
+    (buf.validate.field).enum.not_in = 0
+  ];
+  optional Status status = 4 [
+    (buf.validate.field).enum.defined_only = true,
+    (buf.validate.field).enum.not_in = 0
+  ];
+  optional string reference = 5 [(buf.validate.field).string.max_len = 100];
+  optional string notes = 6 [(buf.validate.field).string.max_len = 4000];
+  optional string opened_on = 7 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+}
+
+message UpdateCaseResponse {
+  CaseDetail case = 1;
+}
+
+message DeleteCaseRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message DeleteCaseResponse {}
+
+message SetCaseVisibilityRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  lifeholder.common.v1.Visibility visibility = 2 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).enum.defined_only = true
+  ];
+}
+
+message SetCaseVisibilityResponse {
+  CaseDetail case = 1;
+}
+
+message AddCaseItemRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  ItemKind kind = 2 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).enum.defined_only = true
+  ];
+  optional string subject_id = 3 [(buf.validate.field).string.uuid = true];
+  string note = 4 [(buf.validate.field).string.max_len = 2000];
+  optional string occurred_on = 5 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+}
+
+message AddCaseItemResponse {
+  CaseDetail case = 1;
+}
+
+message RemoveCaseItemRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  string item_id = 2 [(buf.validate.field).string.uuid = true];
+}
+
+message RemoveCaseItemResponse {}
+
+message AddCaseTaskRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  string title = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 300
+  }];
+  string notes = 3 [(buf.validate.field).string.max_len = 2000];
+  optional string due_on = 4 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+}
+
+message AddCaseTaskResponse {
+  CaseDetail case = 1;
+}
+
+message CaseStepsRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message CaseStepsResponse {
+  repeated Step items = 1;
+}

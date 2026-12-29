@@ -1,0 +1,74 @@
+/* KpiStrip (KpiStrip.tsx): ds.css .kpis .kpi .kpi-label .kpi-value .kpi-sub. */
+.kit-kpi-strip {
+  container: kit-kpi / inline-size;
+}
+
+.kit-kpi-strip-strip {
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr));
+  gap: 1px;
+  margin: 0;
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  background: var(--line);
+  box-shadow: var(--shadow-1);
+}
+
+.kit-kpi-strip-kpi {
+  min-width: 0;
+  padding: var(--space-3) var(--space-4);
+  background: var(--surface);
+}
+
+.kit-kpi-strip-label {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--space-1) + var(--space-0));
+  font-size: var(--fs-sm);
+  line-height: var(--lh-sm);
+  color: var(--text-3);
+}
+
+.kit-kpi-strip-value {
+  margin: var(--space-0) 0 0;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--fs-xl);
+  line-height: var(--lh-xl);
+  font-weight: var(--fw-medium);
+  letter-spacing: var(--tracking-tighter);
+  white-space: nowrap;
+}
+
+.kit-kpi-strip-value[data-tone="positive"] {
+  color: var(--positive);
+}
+
+.kit-kpi-strip-value[data-tone="danger"] {
+  color: var(--danger);
+}
+
+.kit-kpi-strip-value[data-tone="warn"] {
+  color: var(--warn);
+}
+
+.kit-kpi-strip-sub {
+  margin: var(--space-0) 0 0;
+  font-size: var(--fs-sm);
+  line-height: var(--lh-sm);
+  color: var(--text-3);
+}
+
+/* Four amounts like «−10 500,49 €» need about 180px each: below that, two per row. */
+@container kit-kpi (max-width: 720px) {
+  .kit-kpi-strip-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container kit-kpi (max-width: 560px) {
+  .kit-kpi-strip-value {
+    font-size: var(--fs-lg);
+    line-height: var(--lh-lg);
+  }
+}

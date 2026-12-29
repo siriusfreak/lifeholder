@@ -1,0 +1,75 @@
+# The German pack's task templates (internal/tasks/templates.go): the opt-in chores and yearly admin checks of a
+# German household, in the order the UI shows them; smoke_alarms replaces the core's text with Berlin's
+# Rauchmelderpflicht, the others come after the core's chores (descaling, bike_service). Keys are stored in
+# task_templates. first_due: in_days from today, or on (MM-DD) the next such day, or this year's and passed_in_days
+# from today once it has passed. cert_date: a one-off lead_days before the certificate expires ({date} in the title).
+catalog: tasks.templates
+schema: 1
+version: 2026-12-27
+entries:
+  - key: smoke_alarms
+    shared: true
+    every: 1
+    unit: year
+    from: due
+    first_due: {in_days: 7}
+    title:
+      en: 'Test the smoke alarms (Rauchmelder): test button, batteries'
+      ru: 'Проверить дымовые извещатели (Rauchmelder): кнопка теста, батарейки'
+      de: 'Rauchmelder prüfen: Testknopf, Batterien'
+    notes:
+      en: 'Berlin has a Rauchmelderpflicht. In a rented flat the landlord (Vermieter) often does the yearly Wartung: check who is responsible.'
+      ru: 'Rauchmelderpflicht в Берлине. В съёмной квартире ежегодную Wartung часто делает Vermieter — проверьте, кто отвечает.'
+      de: 'In Berlin gilt die Rauchmelderpflicht. In einer Mietwohnung übernimmt oft der Vermieter die jährliche Wartung: Prüfen Sie, wer zuständig ist.'
+  - key: elster_cert
+    # Renewal is possible only in the last 90 days, and an expired certificate means registering again by letter.
+    cert_date: {lead_days: 80}
+    title:
+      en: 'Renew the ELSTER certificate (valid until {date})'
+      ru: 'Продлить сертификат ELSTER (действует до {date})'
+      de: 'ELSTER-Zertifikat verlängern (gültig bis {date})'
+    notes:
+      en: 'Mein ELSTER → “Zertifikat verlängern”: only possible in the last 90 days. An expired certificate means registering again by letter, weeks without filing. After renewing, enter the new date under Chores → Templates.'
+      ru: 'Mein ELSTER → «Zertifikat verlängern»: возможно только в последние 90 дней. Просроченный сертификат = новая регистрация по письму, несколько недель без подачи деклараций. После продления укажите новую дату в «Дела → Шаблоны».'
+      de: 'Mein ELSTER → „Zertifikat verlängern“: nur in den letzten 90 Tagen möglich. Ein abgelaufenes Zertifikat bedeutet eine neue Registrierung per Brief und Wochen ohne Abgabe. Tragen Sie nach der Verlängerung das neue Datum unter „Aufgaben → Vorlagen“ ein.'
+  - key: schufa
+    every: 1
+    unit: year
+    from: completion
+    first_due: {in_days: 14}
+    title:
+      en: 'Request the free SCHUFA copy (Datenkopie nach Art. 15 DSGVO)'
+      ru: 'Запросить бесплатную выписку SCHUFA (Datenkopie nach Art. 15 DSGVO)'
+      de: 'Die kostenlose SCHUFA-Auskunft anfordern (Datenkopie nach Art. 15 DSGVO)'
+    notes:
+      en: 'meineschufa.de → “kostenlose Datenkopie”. Check the entries; wrong ones can be disputed (Art. 16 DSGVO).'
+      ru: 'meineschufa.de → «kostenlose Datenkopie». Проверьте записи; неверные можно оспорить (Art. 16 DSGVO).'
+      de: 'meineschufa.de → „kostenlose Datenkopie“. Prüfen Sie die Einträge; falsche lassen sich bestreiten (Art. 16 DSGVO).'
+  - key: rundfunk_check
+    shared: true
+    every: 1
+    unit: year
+    from: due
+    first_due: {on: "01-15"}
+    levy: rundfunkbeitrag
+    title:
+      en: 'Check the Rundfunkbeitrag: one fee per flat'
+      ru: 'Проверить Rundfunkbeitrag: один взнос на квартиру'
+      de: 'Rundfunkbeitrag prüfen: ein Beitrag je Wohnung'
+    notes:
+      en: 'It is due once per flat. If another member of the household has their own Beitragsnummer for this address, deregister it (Abmeldung) naming the number the flat is already registered under.'
+      ru: 'Платится один раз на квартиру. Если у кого-то ещё из семьи есть своя Beitragsnummer на этот адрес — Abmeldung с указанием номера, под которым квартира уже зарегистрирована.'
+      de: 'Er ist einmal je Wohnung fällig. Hat ein anderes Haushaltsmitglied eine eigene Beitragsnummer für diese Adresse, melden Sie sie ab (Abmeldung) und nennen Sie die Nummer, unter der die Wohnung bereits angemeldet ist.'
+  - key: dental_bonusheft
+    every: 1
+    unit: year
+    from: due
+    first_due: {on: "10-01", passed_in_days: 7}
+    title:
+      en: 'Dental check-up and a stamp in the Bonusheft'
+      ru: 'Осмотр у стоматолога и отметка в Bonusheft'
+      de: 'Zahnärztliche Kontrolle und ein Stempel im Bonusheft'
+    notes:
+      en: 'One check-up per calendar year: after 5 years in a row the Festzuschuss for Zahnersatz is 70 %, after 10 years 75 %.'
+      ru: 'Один осмотр в календарный год: после 5 лет подряд Festzuschuss на Zahnersatz 70 %, после 10 лет — 75 %.'
+      de: 'Eine Kontrolle je Kalenderjahr: Nach 5 Jahren in Folge beträgt der Festzuschuss für Zahnersatz 70 %, nach 10 Jahren 75 %.'

@@ -1,0 +1,14 @@
+# docs/operations/allowlists/t9b.yaml: T9b, partner aggregates for the tax unit's members only (owner decision #27,
+# docs/roadmap.md §13, ADR 0006 §5).
+#
+# Expected differences of `lifeholder verify` (ADR 0011 §3) between the build before T9b and T9b's.
+# - migrations/20270204220000_tax_unit_facts_members.sql, core ledger: expand only. A RESTRICTIVE SELECT policy on
+#   tax_unit_facts (the owner, or a member of the row's unit), the guard function lh_tax_unit_facts_check replaced
+#   (an opt-in only by a member of the unit) and the trigger tax_unit_fact_shares_check also on owner_id.
+# - No data changes: no row is written or rewritten. In a household whose year unit holds every adult (every
+#   household today: one unit per household year) every reader sees what it saw.
+# In the rollback comparison (A against C) only the ledger differs: the old build reads through the new policy, which
+# hides nothing from a member.
+allow:
+  - path: /ledgers/goose_db_version/**
+    reason: T9b's migration 20270204220000_tax_unit_facts_members (expand)

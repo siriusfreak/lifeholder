@@ -1,0 +1,122 @@
+/* MenuButton, MenuItem (Menu.tsx): ds.css .menu .menu-item .menu-sep .menu-label. */
+.kit-menu {
+  display: flex;
+  flex-direction: column;
+  min-width: var(--pop-w-min);
+  padding: var(--space-1);
+  outline: none;
+}
+
+.kit-menu-item {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--space-2) + var(--space-0));
+  min-height: var(--menu-item-h);
+  padding: 0 calc(var(--space-2) + var(--space-0));
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-size: var(--fs-base);
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  outline: none;
+}
+
+.kit-menu-item[data-focused],
+.kit-menu-item[data-hovered] {
+  background: var(--hover);
+}
+
+.kit-menu-item[data-focus-visible] {
+  box-shadow: inset 0 0 0 1px var(--accent-solid);
+}
+
+.kit-menu-item[data-disabled] {
+  color: var(--text-4);
+  cursor: not-allowed;
+}
+
+.kit-menu-icon {
+  color: var(--danger);
+}
+
+.kit-menu-item[data-tone="danger"],
+.kit-menu-item[data-tone="danger"] .kit-menu-icon {
+  display: inline-flex;
+  color: var(--text-3);
+}
+
+.kit-menu-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.kit-menu-hint {
+  font-size: var(--fs-sm);
+  line-height: var(--lh-sm);
+  color: var(--text-3);
+  white-space: normal;
+}
+
+.kit-menu-end {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.kit-menu-kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--lh-sm);
+  height: var(--lh-sm);
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-xs);
+  background: var(--surface);
+  box-shadow:
+    inset 0 0 0 1px var(--line-strong),
+    0 1px 0 var(--line-strong);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  line-height: 1;
+  color: var(--text-2);
+}
+
+.kit-menu-check {
+  width: var(--space-2);
+  height: var(--space-1);
+  margin-left: auto;
+  border-left: var(--space-0) solid var(--accent);
+  border-bottom: var(--space-0) solid var(--accent);
+  transform: rotate(-45deg) translateY(calc(-1 * var(--space-0)));
+}
+
+.kit-menu-separator {
+  height: 1px;
+  margin: var(--space-1) calc(var(--space-1) + var(--space-0));
+  border: 0;
+  background: var(--line);
+}
+
+.kit-menu-section-title {
+  padding: calc(var(--space-1) + var(--space-0)) calc(var(--space-2) + var(--space-0))
+    var(--space-0);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+  color: var(--text-3);
+}
+
+/* A menu button's text and caret. A bar that runs short of room (the shell header beside a docked
+   panel) sets --kit-menu-text: none on an ancestor and the trigger keeps only its icon, still named
+   by its label. */
+.kit-menu-text {
+  display: var(--kit-menu-text, inline);
+}
+
+.kit-menu-caret {
+  display: var(--kit-menu-text, inline-flex);
+  color: var(--text-3);
+}

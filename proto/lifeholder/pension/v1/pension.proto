@@ -1,0 +1,459 @@
+syntax = "proto3";
+
+package lifeholder.pension.v1;
+
+import "buf/validate/validate.proto";
+import "lifeholder/common/v1/money.proto";
+import "lifeholder/common/v1/rules.proto";
+
+// PensionService is «Пенсия» (ARCHITECTURE.md §9.43, Этап 5): the person's DRV statements (read
+// from their documents or entered by hand), the Versicherungsverlauf's gaps against payroll, the
+// Renteninformation's due date, the Regelaltersrente in today's money with the private and
+// occupational products and the Rentenlücke. Everything is the caller's own; the spouse sees none
+// of it. The 9 operations of api/pension.yaml, which stays until the web app has moved over
+// (ARCH-V2 §7.2). Field names are the REST API's JSON names, enum values its strings; a pension, a
+// contribution or a capital is Money in euros, Entgeltpunkte, shares and rates decimal strings with
+// REST's decimals, and an amount a person sends a decimal string as REST takes it ("" in an update
+// clears the value, a field left out keeps it).
+service PensionService {
+  // The caller's profile, statements, gaps, Renteninformation state, projection and products.
+  rpc GetPensionOverview(GetPensionOverviewRequest) returns (GetPensionOverviewResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Saves the profile (birth date, planned start, target, future points, foreign periods).
+  rpc SavePensionProfile(SavePensionProfileRequest) returns (SavePensionProfileResponse);
+  // Records a statement by hand.
+  rpc AddPensionStatement(AddPensionStatementRequest) returns (AddPensionStatementResponse);
+  // Corrects a statement (kept by later reads of the document) or dismisses or restores it.
+  rpc UpdatePensionStatement(UpdatePensionStatementRequest) returns (UpdatePensionStatementResponse);
+  // Deletes a statement entered by hand; one read from a document is dismissed.
+  rpc DeletePensionStatement(DeletePensionStatementRequest) returns (DeletePensionStatementResponse);
+  // Records a private or occupational product by hand.
+  rpc AddPensionProduct(AddPensionProductRequest) returns (AddPensionProductResponse);
+  // Edits a product, or dismisses or restores a detected one.
+  rpc UpdatePensionProduct(UpdatePensionProductRequest) returns (UpdatePensionProductResponse);
+  // Deletes a product entered by hand; a detected one is dismissed.
+  rpc DeletePensionProduct(DeletePensionProductRequest) returns (DeletePensionProductResponse);
+  // Queues the caller's check now (statements, products, to-dos).
+  rpc CheckPension(CheckPensionRequest) returns (CheckPensionResponse);
+}
+
+enum StatementKind {
+  STATEMENT_KIND_UNSPECIFIED = 0;
+  STATEMENT_KIND_RENTENINFORMATION = 1;
+  STATEMENT_KIND_RENTENAUSKUNFT = 2;
+  STATEMENT_KIND_VERSICHERUNGSVERLAUF = 3;
+}
+
+enum StatementStatus {
+  STATEMENT_STATUS_UNSPECIFIED = 0;
+  STATEMENT_STATUS_PARSED = 1;
+  STATEMENT_STATUS_REVIEW = 2;
+  STATEMENT_STATUS_MANUAL = 3;
+  STATEMENT_STATUS_DISMISSED = 4;
+}
+
+enum ProductKind {
+  PRODUCT_KIND_UNSPECIFIED = 0;
+  PRODUCT_KIND_BAV = 1;
+  PRODUCT_KIND_RIESTER = 2;
+  PRODUCT_KIND_RUERUP = 3;
+  PRODUCT_KIND_PRIVATE = 4;
+  PRODUCT_KIND_OTHER = 5;
+}
+
+enum ProductSource {
+  PRODUCT_SOURCE_UNSPECIFIED = 0;
+  PRODUCT_SOURCE_REGISTER = 1;
+  PRODUCT_SOURCE_PAYROLL = 2;
+  PRODUCT_SOURCE_MANUAL = 3;
+}
+
+enum ProductStatus {
+  PRODUCT_STATUS_UNSPECIFIED = 0;
+  PRODUCT_STATUS_ACTIVE = 1;
+  PRODUCT_STATUS_DISMISSED = 2;
+}
+
+// Regime is the social security agreement with a country of foreign periods.
+enum Regime {
+  REGIME_UNSPECIFIED = 0;
+  REGIME_EU = 1;
+  REGIME_UK = 2;
+  REGIME_AGREEMENT = 3;
+  REGIME_POSTING = 4;
+  REGIME_NONE = 5;
+}
+
+// TargetMode: the target pension as a share of the net pay or as an amount.
+enum TargetMode {
+  TARGET_MODE_UNSPECIFIED = 0;
+  TARGET_MODE_SHARE = 1;
+  TARGET_MODE_AMOUNT = 2;
+}
+
+// FutureMode: where the Entgeltpunkte of the years left come from.
+enum FutureMode {
+  FUTURE_MODE_UNSPECIFIED = 0;
+  FUTURE_MODE_AUTO = 1;
+  FUTURE_MODE_STATEMENT = 2;
+  FUTURE_MODE_PAYROLL = 3;
+  FUTURE_MODE_MANUAL = 4;
+  FUTURE_MODE_NONE = 5;
+}
+
+enum PeriodKind {
+  PERIOD_KIND_UNSPECIFIED = 0;
+  PERIOD_KIND_CONTRIBUTION = 1;
+  PERIOD_KIND_CREDIT = 2;
+  PERIOD_KIND_CHILD = 3;
+  PERIOD_KIND_UNEMPLOYMENT = 4;
+  PERIOD_KIND_SCHOOL = 5;
+  PERIOD_KIND_ILLNESS = 6;
+  PERIOD_KIND_FOREIGN = 7;
+  PERIOD_KIND_GAP = 8;
+  PERIOD_KIND_OTHER = 9;
+}
+
+enum FindingKind {
+  FINDING_KIND_UNSPECIFIED = 0;
+  FINDING_KIND_VERLAUF_GAP = 1;
+  FINDING_KIND_PAYROLL_MISSING = 2;
+  FINDING_KIND_CONTRIBUTION_MISMATCH = 3;
+  FINDING_KIND_FOREIGN_UNREPORTED = 4;
+}
+
+enum InfoStatus {
+  INFO_STATUS_UNSPECIFIED = 0;
+  INFO_STATUS_NOT_YET = 1;
+  INFO_STATUS_OK = 2;
+  INFO_STATUS_DUE = 3;
+  INFO_STATUS_UNKNOWN = 4;
+  INFO_STATUS_ENDED = 5;
+}
+
+enum RetirementFrom {
+  RETIREMENT_FROM_UNSPECIFIED = 0;
+  RETIREMENT_FROM_PROFILE = 1;
+  RETIREMENT_FROM_STATEMENT = 2;
+  RETIREMENT_FROM_BIRTH = 3;
+}
+
+enum EpNowFrom {
+  EP_NOW_FROM_UNSPECIFIED = 0;
+  EP_NOW_FROM_STATEMENT = 1;
+  EP_NOW_FROM_ENTITLEMENT = 2;
+}
+
+enum EpPerYearFrom {
+  EP_PER_YEAR_FROM_UNSPECIFIED = 0;
+  EP_PER_YEAR_FROM_STATEMENT = 1;
+  EP_PER_YEAR_FROM_PAYROLL = 2;
+  EP_PER_YEAR_FROM_MANUAL = 3;
+  EP_PER_YEAR_FROM_NONE = 4;
+}
+
+message Profile {
+  // YYYY-MM-DD.
+  optional string birth_date = 1;
+  optional string retirement_on = 2;
+  TargetMode target_mode = 3;
+  // A share of the net pay, three decimals (0.800).
+  string target_share = 4;
+  lifeholder.common.v1.Money target_amount = 5;
+  FutureMode future_mode = 6;
+  // Entgeltpunkte a year, four decimals.
+  optional string future_ep = 7;
+  // ISO 3166 alpha-2 codes.
+  repeated string foreign_countries = 8;
+  bool foreign_reported = 9;
+  bool info_reminder = 10;
+  bool saved = 11;
+}
+
+message Contribution {
+  int32 year = 1;
+  lifeholder.common.v1.Money employee = 2;
+  lifeholder.common.v1.Money employer = 3;
+}
+
+message Statement {
+  string id = 1;
+  StatementKind kind = 2;
+  // YYYY-MM-DD.
+  string issued_on = 3;
+  lifeholder.common.v1.Money entitlement = 4;
+  lifeholder.common.v1.Money projected = 5;
+  lifeholder.common.v1.Money disability = 6;
+  // Four decimals.
+  optional string entgeltpunkte = 7;
+  // Entgeltpunkte gained since the previous statement, four decimals.
+  optional string ep_delta = 8;
+  optional string retirement_on = 9;
+  repeated Contribution contributions = 10;
+  StatementStatus status = 11;
+  bool edited = 12;
+  // Set (true) when the Versicherungsnummer's birth date differs from the person's (likely the
+  // spouse's letter): left out of the computations until confirmed or dismissed.
+  optional bool other_person = 13;
+  bool from_document = 14;
+  optional string document_id = 15;
+  int32 periods_count = 16;
+}
+
+message Period {
+  // YYYY-MM-DD.
+  string from = 1;
+  string to = 2;
+  PeriodKind kind = 3;
+  string label = 4;
+  lifeholder.common.v1.Money earnings = 5;
+  string country = 6;
+}
+
+message Finding {
+  FindingKind kind = 1;
+  // YYYY-MM-DD, the first of the months of a gap.
+  optional string from = 2;
+  optional string to = 3;
+  int32 months = 4;
+  optional int32 year = 5;
+  lifeholder.common.v1.Money drv = 6;
+  lifeholder.common.v1.Money payroll = 7;
+  optional string country = 8;
+  optional Regime regime = 9;
+}
+
+message Gaps {
+  repeated Finding findings = 1;
+  bool has_verlauf = 2;
+  // YYYY-MM-DD.
+  optional string cutoff = 3;
+  int32 waiting_months = 4;
+  int32 waiting_needed = 5;
+  int32 contribution_months = 6;
+}
+
+message Info {
+  InfoStatus status = 1;
+  optional StatementKind kind = 2;
+  // YYYY-MM-DD.
+  optional string latest_on = 3;
+  optional string next_due = 4;
+  optional string eligible_on = 5;
+  optional int32 age = 6;
+  int32 interval_months = 7;
+}
+
+message ProductProjection {
+  string product_id = 1;
+  lifeholder.common.v1.Money monthly = 2;
+  bool estimated = 3;
+}
+
+// Projection is the Regelaltersrente in today's money and the Rentenlücke. Entgeltpunkte are four
+// decimals, years two.
+message Projection {
+  optional string retirement_on = 1;
+  optional RetirementFrom retirement_from = 2;
+  string years_left = 3;
+  optional string ep_now = 4;
+  optional EpNowFrom ep_now_from = 5;
+  // The points earned so far are not known while future points or products are: ep_at_retirement,
+  // gross, net, total and gap are then left out.
+  bool ep_now_unknown = 6;
+  string ep_per_year = 7;
+  EpPerYearFrom ep_per_year_from = 8;
+  optional string ep_at_retirement = 9;
+  lifeholder.common.v1.Money rentenwert = 10;
+  lifeholder.common.v1.Money gross = 11;
+  lifeholder.common.v1.Money net = 12;
+  repeated ProductProjection products = 13;
+  lifeholder.common.v1.Money products_total = 14;
+  lifeholder.common.v1.Money target = 15;
+  optional TargetMode target_from = 16;
+  lifeholder.common.v1.Money net_pay_median = 17;
+  lifeholder.common.v1.Money total = 18;
+  lifeholder.common.v1.Money gap = 19;
+  // The DRV's own projection (the statement's figure, not in today's money).
+  lifeholder.common.v1.Money statement_projected = 20;
+}
+
+message Product {
+  string id = 1;
+  ProductKind kind = 2;
+  string name = 3;
+  string provider = 4;
+  ProductSource source = 5;
+  lifeholder.common.v1.Money monthly_contribution = 6;
+  lifeholder.common.v1.Money expected_monthly = 7;
+  lifeholder.common.v1.Money capital = 8;
+  // YYYY-MM-DD.
+  optional string as_of = 9;
+  ProductStatus status = 10;
+}
+
+message Country {
+  string code = 1;
+  Regime regime = 2;
+}
+
+// Params are the legal values the page quotes. The average wage and the Beitragsbemessungsgrenze
+// are whole euros, the rates REST's decimals.
+message Params {
+  lifeholder.common.v1.Money rentenwert = 1;
+  // YYYY-MM-DD.
+  string rentenwert_from = 2;
+  string rentenwert_source = 3;
+  string average_wage = 4;
+  int32 average_wage_year = 5;
+  bool average_wage_provisional = 6;
+  optional string average_wage_source = 7;
+  string bbg_year = 8;
+  string employee_rate = 9;
+  string deductions = 10;
+  string real_return = 11;
+  string payout_rate = 12;
+}
+
+message GetPensionOverviewRequest {}
+
+message GetPensionOverviewResponse {
+  Profile profile = 1;
+  // Newest first.
+  repeated Statement statements = 2;
+  // The Versicherungsverlauf of the newest statement that has one.
+  repeated Period periods = 3;
+  Gaps gaps = 4;
+  Info info = 5;
+  Projection projection = 6;
+  repeated Product products = 7;
+  repeated Country countries = 8;
+  Params params = 9;
+}
+
+message SavePensionProfileRequest {
+  // YYYY-MM-DD.
+  optional string birth_date = 1 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  optional string retirement_on = 2 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  TargetMode target_mode = 3 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // A decimal string.
+  string target_share = 4 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional string target_amount = 5 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  FutureMode future_mode = 6 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  optional string future_ep = 7 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  repeated string foreign_countries = 8 [(buf.validate.field).repeated = {
+    max_items: 20
+    items: {
+      string: {pattern: "^[A-Z]{2}$"}
+    }
+  }];
+  bool foreign_reported = 9;
+  bool info_reminder = 10;
+}
+
+message SavePensionProfileResponse {
+  Profile profile = 1;
+}
+
+message AddPensionStatementRequest {
+  StatementKind kind = 1 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // YYYY-MM-DD.
+  string issued_on = 2 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(lifeholder.common.v1.iso_date) = true
+  ];
+  // Decimal strings.
+  optional string entitlement = 3 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional string projected = 4 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional string disability = 5 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional string entgeltpunkte = 6 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional string retirement_on = 7 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+}
+
+message AddPensionStatementResponse {
+  Statement statement = 1;
+}
+
+// A field left out stays; an amount "" clears it.
+message UpdatePensionStatementRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  optional string issued_on = 2 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  optional string entitlement = 3 [(buf.validate.field).string.pattern = "^([0-9]+(\\.[0-9]+)?)?$"];
+  optional string projected = 4 [(buf.validate.field).string.pattern = "^([0-9]+(\\.[0-9]+)?)?$"];
+  optional string disability = 5 [(buf.validate.field).string.pattern = "^([0-9]+(\\.[0-9]+)?)?$"];
+  optional string entgeltpunkte = 6 [(buf.validate.field).string.pattern = "^([0-9]+(\\.[0-9]+)?)?$"];
+  optional string retirement_on = 7 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  optional bool dismissed = 8;
+}
+
+message UpdatePensionStatementResponse {
+  Statement statement = 1;
+}
+
+message DeletePensionStatementRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message DeletePensionStatementResponse {}
+
+message AddPensionProductRequest {
+  ProductKind kind = 1 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  string name = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 120
+  }];
+  optional string provider = 3 [(buf.validate.field).string.max_len = 120];
+  // Decimal strings.
+  optional string monthly_contribution = 4 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional string expected_monthly = 5 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional string capital = 6 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  // YYYY-MM-DD.
+  optional string as_of = 7 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+}
+
+message AddPensionProductResponse {
+  Product product = 1;
+}
+
+// A field left out stays; an amount "" clears it.
+message UpdatePensionProductRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  optional ProductKind kind = 2 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  optional string name = 3 [(buf.validate.field).string.max_len = 120];
+  optional string provider = 4 [(buf.validate.field).string.max_len = 120];
+  optional string monthly_contribution = 5 [(buf.validate.field).string.pattern = "^([0-9]+(\\.[0-9]+)?)?$"];
+  optional string expected_monthly = 6 [(buf.validate.field).string.pattern = "^([0-9]+(\\.[0-9]+)?)?$"];
+  optional string capital = 7 [(buf.validate.field).string.pattern = "^([0-9]+(\\.[0-9]+)?)?$"];
+  optional string as_of = 8 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  optional bool dismissed = 9;
+}
+
+message UpdatePensionProductResponse {
+  Product product = 1;
+}
+
+message DeletePensionProductRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message DeletePensionProductResponse {}
+
+message CheckPensionRequest {}
+
+message CheckPensionResponse {}

@@ -1,0 +1,148 @@
+openapi: 3.0.3
+info:
+  title: lifeholder drive
+  version: 0.1.0
+  description: |
+    A scanner's Google Drive upload folder (by default "From_BrotherDevice", the folder Brother scanners use) watched for new PDFs and JPEGs, which
+    become documents (ARCHITECTURE.md §5.2). Settings and the import log are private to the person whose
+    Google account has Drive access; the documents get the visibility chosen as default for new scans.
+servers:
+  - url: /api
+paths:
+  /drive/settings:
+    get:
+      operationId: getDriveSettings
+      summary: The caller's watched folder, its sync state and whether Google grants Drive access.
+      responses:
+        '200':
+          description: Settings (defaults when never saved).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DriveSettings'
+        default:
+          $ref: '#/components/responses/Problem'
+    put:
+      operationId: saveDriveSettings
+      summary: Save the watched folder; a new folder name starts over with a full listing.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DriveSettingsInput'
+      responses:
+        '200':
+          description: Saved; a sync is queued when the watch is on and Google is connected.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DriveSettings'
+        default:
+          $ref: '#/components/responses/Problem'
+  /drive/sync:
+    post:
+      operationId: syncDrive
+      summary: Look for new files now.
+      responses:
+        '202':
+          description: Queued.
+        default:
+          $ref: '#/components/responses/Problem'
+  /drive/imports:
+    get:
+      operationId: listDriveImports
+      summary: Files the watcher handled, newest first.
+      parameters:
+        - $ref: 'common.yaml#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Import log.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DriveImport'
+        default:
+          $ref: '#/components/responses/Problem'
+components:
+  responses:
+    Problem:
+      description: Error.
+      content:
+        application/problem+json:
+          schema:
+            $ref: 'common.yaml#/components/schemas/Problem'
+  schemas:
+    SyncStatus:
+      description: |
+        pending = not synced yet; ok = last sync worked; not_connected = no Google account with Drive access;
+        needs_reauth = Google access was revoked; folder_not_found = no folder with that name; error = last sync failed.
+      type: string
+      enum: [pending, ok, not_connected, needs_reauth, folder_not_found, error]
+    Connection:
+      type: string
+      enum: [connected, not_connected, needs_reauth]
+    DriveSettings:
+      type: object
+      required: [configured, enabled, folder_name, default_visibility, status, imported_count, connection]
+      properties:
+        configured:
+          type: boolean
+          description: False until the settings were saved once.
+        enabled:
+          type: boolean
+        folder_name:
+          type: string
+        folder_id:
+          type: string
+          description: Drive id of the folder once a sync found it.
+        default_visibility:
+          $ref: 'common.yaml#/components/schemas/Visibility'
+        status:
+          $ref: '#/components/schemas/SyncStatus'
+        last_sync_at:
+          type: string
+          format: date-time
+        last_error:
+          type: string
+        imported_count:
+          type: integer
+        connection:
+          $ref: '#/components/schemas/Connection'
+    DriveSettingsInput:
+      type: object
+      required: [enabled, folder_name, default_visibility]
+      properties:
+        enabled:
+          type: boolean
+        folder_name:
+          type: string
+          maxLength: 200
+        default_visibility:
+          $ref: 'common.yaml#/components/schemas/Visibility'
+    DriveImport:
+      type: object
+      required: [id, name, mime_type, status, imported_at]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        name:
+          type: string
+        mime_type:
+          type: string
+        size_bytes:
+          type: integer
+          format: int64
+        status:
+          type: string
+          enum: [imported, skipped]
+        skip_reason:
+          type: string
+          enum: [too_large, unsupported_type, rejected]
+        document_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        imported_at:
+          type: string
+          format: date-time

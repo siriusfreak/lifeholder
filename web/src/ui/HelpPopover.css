@@ -1,0 +1,41 @@
+/* HelpPopover (HelpPopover.tsx): what the page does and its shortcuts (ds.css .popover--help). */
+.ui-help-popover-panel {
+  width: var(--pop-w-help);
+  padding: var(--space-3) var(--space-4);
+  color: var(--text-2);
+}
+
+.ui-help-popover-title {
+  margin: 0 0 var(--space-1);
+  font-size: var(--fs-base);
+  line-height: var(--lh-base);
+  font-weight: var(--fw-semi);
+  color: var(--text);
+}
+
+.ui-help-popover-text {
+  font-size: var(--fs-base);
+  line-height: var(--lh-base);
+}
+
+.ui-help-popover-sub {
+  margin: var(--space-3) 0 var(--space-1);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-sm);
+  font-weight: var(--fw-semi);
+  color: var(--text-3);
+}
+
+.ui-help-popover-keys {
+  margin: 0;
+}
+
+.ui-help-popover-key {
+  font-size: var(--fs-base);
+}
+
+@media (max-width: 619px) {
+  .ui-help-popover-panel {
+    width: auto;
+  }
+}

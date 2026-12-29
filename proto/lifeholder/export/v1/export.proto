@@ -1,0 +1,119 @@
+syntax = "proto3";
+
+package lifeholder.export.v1;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+
+// ExportService is the data export («Экспорт и хранение», ARCHITECTURE.md §9.61): the caller's export runs. The
+// archive itself stays a plain HTTP download (GET /api/export/runs/{id}/download, ARCH-V2 §2.5).
+// The 3 operations of api/export.yaml, which stays until the web app has moved over (ARCH-V2 §7.2).
+// Field names are the REST API's JSON names and enum values its strings; every RPC runs the REST
+// operation's handler, so both APIs answer with the same data.
+service ExportService {
+  // GET /api/export: The caller's runs (newest first) and the choices.
+  rpc GetExportOverview(GetExportOverviewRequest) returns (GetExportOverviewResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // POST /api/export/runs: Ask for an archive; it is built in the background (409 already_running
+  // while another is made).
+  rpc CreateExportRun(CreateExportRunRequest) returns (CreateExportRunResponse);
+  // DELETE /api/export/runs/{id}: Remove a run and its archive (409 already_running while it is
+  // built).
+  rpc DeleteExportRun(DeleteExportRunRequest) returns (DeleteExportRunResponse);
+}
+
+message GetExportOverviewRequest {}
+
+enum Preset {
+  PRESET_UNSPECIFIED = 0;
+  PRESET_FULL = 1;
+  PRESET_TAX_ADVISOR = 2;
+}
+
+// Lang is the archive's language (CSV headers, labels, the README order). Deprecated: lang_tag, a
+// BCP 47 string (ADR 0009 §3); the enum stays for de, en and ru.
+enum Lang {
+  LANG_UNSPECIFIED = 0;
+  LANG_DE = 1;
+  LANG_EN = 2;
+  LANG_RU = 3;
+}
+
+enum Status {
+  STATUS_UNSPECIFIED = 0;
+  STATUS_QUEUED = 1;
+  STATUS_RUNNING = 2;
+  STATUS_DONE = 3;
+  STATUS_FAILED = 4;
+  STATUS_EXPIRED = 5;
+}
+
+message Run {
+  string id = 1;
+  Preset preset = 2;
+  optional int32 tax_year = 3;
+  Lang lang = 4;
+  bool include_household = 5;
+  bool include_files = 6;
+  bool include_mail = 7;
+  Status status = 8;
+  // A content-free cause (timeout, interrupted, storage, archive, temp_files, internal).
+  optional string error_class = 9;
+  int64 size_bytes = 10;
+  int32 table_count = 11;
+  int32 row_count = 12;
+  int32 file_count = 13;
+  int32 skipped_count = 14;
+  int32 downloads = 15;
+  google.protobuf.Timestamp created_at = 16;
+  google.protobuf.Timestamp started_at = 17;
+  google.protobuf.Timestamp finished_at = 18;
+  google.protobuf.Timestamp expires_at = 19;
+  google.protobuf.Timestamp last_download_at = 20;
+  // The archive's language as a BCP 47 tag ("de", "en", "ru"); lang is the same for those three.
+  string lang_tag = 21;
+}
+
+message GetExportOverviewResponse {
+  repeated Run runs = 1;
+  // The tax years the caller sees, for the tax_advisor preset.
+  repeated int32 tax_years = 2;
+  // The caller has a linked mailbox (the mail tick is offered).
+  bool has_mail = 3;
+  int32 expiry_days = 4;
+  int32 schema_version = 5;
+}
+
+message CreateExportRunRequest {
+  Preset preset = 1 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // Required for tax_advisor, refused for full.
+  optional int32 tax_year = 2;
+  // Deprecated: lang_tag. Without lang and lang_tag the archive is in de; given together, both must
+  // name the same language.
+  Lang lang = 3 [(buf.validate.field).enum = {defined_only: true}];
+  // Also the household's shared rows and documents of the spouse.
+  optional bool include_household = 4;
+  // The document files (else only their list).
+  optional bool include_files = 5;
+  // The caller's own mail and documents made from it (§9.11). Needs confirm_mail.
+  optional bool include_mail = 6;
+  // The explicit confirmation that the caller's mail goes into this archive (422
+  // mail_confirm_required without it).
+  optional bool confirm_mail = 7;
+  // The archive's language, a BCP 47 tag the export has texts in ("de", "en", "ru").
+  optional string lang_tag = 8 [(buf.validate.field).string.pattern = "^[a-z]{2,3}(-[A-Z]{2})?$"];
+}
+
+message CreateExportRunResponse {
+  Run run = 1;
+}
+
+message DeleteExportRunRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message DeleteExportRunResponse {}

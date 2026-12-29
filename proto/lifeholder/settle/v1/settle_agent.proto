@@ -1,0 +1,148 @@
+syntax = "proto3";
+
+package lifeholder.settle.v1;
+
+import "buf/validate/validate.proto";
+import "lifeholder/agent/v1/options.proto";
+import "lifeholder/common/v1/money.proto";
+import "lifeholder/settle/v1/settle.proto";
+
+// SettleAgentService is «План и капитал → Расчёты между нами»'s agent tool (AGENT-FIRST §3.2
+// money_plan_*, Этап 5): who owes whom and why, as the page shows it. Served in-process only, never
+// on the public mux.
+service SettleAgentService {
+  // Reads the settle-up between the household's two adults as «Settling up» («Расчёты между нами») shows it: the
+  // balance seen from the caller (owed by me or to me), the transfer the page proposes once it
+  // passes the threshold, the split (equal, fixed or by income, with each member's share) and the
+  // latest months with each member's household costs, deposits, share and difference, and the
+  // latest transfers and adjustments. Amounts are the household's; nobody's salary is in it. Notes
+  // are a person's or a bank's text. Only for a household of exactly two adults (any other gets
+  // settle_needs_two_adults).
+  rpc SettleBalance(SettleAgentServiceSettleBalanceRequest) returns (SettleAgentServiceSettleBalanceResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+    option (lifeholder.agent.v1.tool) = {
+      name: "settle_balance"
+      title: "Settle-up between the two adults"
+      kind: TOOL_KIND_READ
+      risk: RISK_R
+      read_only: true
+      surfaces: [
+        SURFACE_MCP,
+        SURFACE_CHAT,
+        SURFACE_SCHEDULE
+      ]
+      scopes: ["records:read"]
+      // A transfer's note comes from the bank or the member who recorded it.
+      untrusted_sources: [
+        SOURCE_STATEMENT,
+        SOURCE_USER
+      ]
+    };
+  }
+}
+
+message SettleAgentServiceSettleBalanceRequest {
+  // at most this many months, newest first (default 6, max 24)
+  int32 months = 1 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 24
+  }];
+  // at most this many transfers and adjustments, newest first (default 10, max 50)
+  int32 entries = 2 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 50
+  }];
+}
+
+message SettleAgentServiceSettleBalanceResponse {
+  // nothing is owed (below a cent)
+  bool settled = 1;
+  // me owes the partner (the other adult), partner owes me, or empty when settled
+  string debtor = 2;
+  lifeholder.common.v1.Money balance = 3;
+  // the transfer the page proposes (the balance passed the threshold); unset otherwise
+  AgentSettleProposal proposal = 4;
+  AgentSettleSplit split = 5;
+  repeated AgentSettleMonth months = 6;
+  repeated AgentSettleEntry entries = 7;
+  // the page
+  string url = 8;
+}
+
+// AgentSettleProposal is the transfer that settles the balance.
+message AgentSettleProposal {
+  // me or partner pays
+  string payer = 1;
+  lifeholder.common.v1.Money amount = 2;
+  // the joint account the payment can go to instead, and how much
+  AgentSettleAccount joint_account = 3;
+  lifeholder.common.v1.Money joint_amount = 4;
+}
+
+// AgentSettleAccount is an account by its name.
+message AgentSettleAccount {
+  // the account's name: a bank's or a person's text
+  string name = 1;
+}
+
+// AgentSettleSplit is how the household splits its costs.
+message AgentSettleSplit {
+  SplitMode mode = 1;
+  // how the shares came about (income_missing: equal until both incomes are known)
+  ShareReason reason = 2;
+  repeated AgentSettleMember members = 3;
+  // the page proposes a transfer from this balance on
+  lifeholder.common.v1.Money threshold = 4;
+  // the month the ledger counts from, YYYY-MM
+  string start_month = 5;
+  // the categories every member counts
+  repeated string categories = 6;
+  // a member saved the split
+  bool configured = 7;
+}
+
+// AgentSettleMember is one member's share.
+message AgentSettleMember {
+  // the member's display name
+  string name = 1;
+  bool me = 2;
+  // per cent, two decimals
+  string share_pct = 3;
+  bool income_known = 4;
+}
+
+// AgentSettleMonth is one month of the ledger.
+message AgentSettleMonth {
+  // YYYY-MM
+  string month = 1;
+  lifeholder.common.v1.Money total = 2;
+  AgentSettleMemberMonth me = 3;
+  AgentSettleMemberMonth partner = 4;
+}
+
+// AgentSettleMemberMonth is a member's figures of a month.
+message AgentSettleMemberMonth {
+  lifeholder.common.v1.Money costs = 1;
+  lifeholder.common.v1.Money deposits = 2;
+  lifeholder.common.v1.Money paid = 3;
+  lifeholder.common.v1.Money share = 4;
+  // paid minus share: positive is paid more than the share
+  lifeholder.common.v1.Money delta = 5;
+}
+
+// AgentSettleEntry is a transfer between the members or an adjustment.
+message AgentSettleEntry {
+  // settle_entry:<id>
+  string ref = 1;
+  EntryKind kind = 2;
+  EntrySource source = 3;
+  // YYYY-MM-DD
+  string day = 4;
+  lifeholder.common.v1.Money amount = 5;
+  // me or partner
+  string payer = 6;
+  // the note: a person's or a bank's text
+  string note_text = 7;
+  // false: a duplicate of the other member's record of the same transfer, or voided
+  bool counted = 8;
+}

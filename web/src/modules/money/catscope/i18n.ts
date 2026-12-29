@@ -1,0 +1,86 @@
+import { defineMessages } from '../../../i18n/messages.ts'
+
+// Category correction scope, «never guess automatically» and the import preview (§9.66).
+export const catMessages = defineMessages({
+  en: {
+    'scope.open': 'Apply to…',
+    'scope.close': 'As usual',
+    'scope.legend': 'Apply the category to',
+    'scope.loading': 'Counting…',
+    'scope.one': 'This booking only',
+    'scope.oneHint': 'Nothing is remembered for the merchant',
+    'scope.merchant': 'All from “{who}” — from now on',
+    'scope.merchantHint': 'A rule; in review now: {n}',
+    'scope.retro': 'All from “{who}” — retroactively too',
+    'scope.retroHint': 'Bookings that change: {n}',
+    'scope.locked': 'locked by a reconciliation: {n}',
+    'scope.protected': 'set by hand: {n} (left alone)',
+    'scope.shadowed': 'another rule wins: {n}',
+    'scope.existing': 'Your rule for “{who}” ({category}) will be updated.',
+    'scope.intermediary':
+      '“{who}” is a payment intermediary: many shops book under its name, so this booking only.',
+    'scope.noKey': 'The booking names no merchant — this booking only.',
+    'scope.never': 'Never guess automatically for “{who}”',
+    'scope.neverHint':
+      'Such bookings go to review without a suggestion; your rules still apply. Guessed automatically now: {n}.',
+    'scope.done.one': 'Saved for this booking only.',
+    'scope.done.merchant': 'Saved, the rule for “{who}” is on; also changed: {n}.',
+    'scope.done.locked': 'Left alone because of a reconciliation: {n}.',
+    'scope.sample': 'What changes',
+
+    'noauto.title': 'Never guess automatically',
+    'noauto.hint':
+      'For these merchants only you decide the category: a rule or by hand. Only you see this list.',
+    'noauto.empty': 'The list is empty. Mark a merchant in a booking: “Apply to…”.',
+    'noauto.remove': 'Remove',
+    'noauto.field.merchant': 'merchant',
+    'noauto.field.counterparty': 'payee',
+
+    'pv.toggle': 'Show what will be added first',
+    'pv.loading': 'Reading “{file}”…',
+    'pv.title': 'Preview of “{file}”',
+    'pv.account': 'Account: {name}',
+    'pv.accountNew': 'A new account “{name}” will be created',
+    'pv.cards': 'Cards in the file: {cards}',
+    'pv.period': 'Period: {from} — {to}',
+    'pv.again': 'This file was imported on {date}.',
+    'pv.excluded':
+      'Rows left out at the earlier import: {n}. They stay out unless you tick them again.',
+    'pv.excludedRow': 'left out last time',
+    'pv.counts':
+      'New: {new} · known: {dup} · from another source: {other} · before the start date: {old}',
+    'pv.possible':
+      'Possible duplicates: {n} — check them and untick the ones that are the same booking.',
+    'pv.pairs':
+      'Other side of a transfer between own accounts: {n} — linked, counted once in spending.',
+    'pv.overlap':
+      'This looks like the same account as “{name}” ({source}): {n} bookings match by day and amount.',
+    'pv.overlapUse': 'Import into “{name}”',
+    'pv.commit': 'Import {n}',
+    'pv.cancel': 'Cancel',
+    'pv.more': 'Showing the first {shown} of {total}.',
+    'pv.include': 'Import row {n}',
+    'pv.status.new': 'new',
+    'pv.status.duplicate': 'known',
+    'pv.status.other_source': 'from another source',
+    'pv.status.too_old': 'before the start date',
+    'pv.reason.same_reference': 'same booking reference',
+    'pv.reason.same_booking': 'same day, amount and purpose',
+    'pv.reason.repeated_reference': 'reference repeated in the file',
+    'pv.reason.same_day_amount': 'same day and amount',
+    'pv.reason.near_day_amount': 'same amount within 3 days',
+    'pv.reason.own_account_pair': 'other side on an own account',
+    'pv.matched': '{reason}: {name}, {date}, {account}',
+    'pv.source.enablebanking': 'online banking',
+    'pv.source.camt053': 'CAMT',
+    'pv.source.mt940': 'MT940',
+    'pv.source.csv': 'CSV',
+    'pv.source.cash': 'cash',
+    'pv.source.file': 'file',
+    'pv.col.date': 'Date',
+    'pv.col.name': 'Who / purpose',
+    'pv.col.amount': 'Amount',
+    'pv.col.status': 'What happens',
+  },
+  lazy: import.meta.glob('./i18n.[a-z][a-z].ts', { import: 'default' }),
+})

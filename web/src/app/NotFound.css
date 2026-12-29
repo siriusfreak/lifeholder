@@ -1,0 +1,5 @@
+/* Static layout of NotFound.tsx (moved out of inline styles). */
+.nf-title {
+  font-size: 24px;
+  margin-bottom: var(--space-2);
+}

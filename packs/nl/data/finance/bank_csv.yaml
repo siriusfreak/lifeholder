@@ -1,0 +1,95 @@
+# Statement exports of Dutch banks as CSV, read by internal/finance (ADR 0004 §3: bank formats are data). The field
+# meanings are those of packs/de/data/finance/bank_csv.yaml. Sources and open items: docs/research/nl/banking-formats.md
+# and the NL-R draft packs/nl/drafts/finance/csv_profiles.yaml.
+#
+#   - Rabobank: a header row, signed amounts with a decimal comma, YYYY-MM-DD days.
+#   - ING: a header row, comma or semicolon; unsigned amounts whose direction is the «Af Bij» column (sign), YYYYMMDD
+#     days; «Mededelingen» in labelled form («Naam: … Omschrijving: … IBAN: … Kenmerk: …», details.labels).
+#   - ABN AMRO TAB (TXT…TAB): no header row, eight tab-separated columns by position, signed amounts, YYYYMMDD days;
+#     the account a bare number (account: NL + ABNA + ten digits); the description in the slash-coded SEPA form
+#     (/TRTP/…/NAME/…/REMI/…, details.slash) or the labelled one of iDEAL payments.
+#   - bunq: not researched.
+# Every Dutch bank also exports CAMT.053, which the core reads for every country; ABN AMRO's MT940 is
+# finance/mt940.yaml.
+#
+# Every layout is [V]: no bank publishes its retail export as a specification, and no real export was used; the
+# test fixtures (packs/nl/testdata) are synthetic.
+catalog: bank_csv
+schema: 1
+version: 2026-12-28
+source:
+  label: "NL-R research (docs/research/nl/banking-formats.md §2): Snelstart import (ING), abn-amro-statement-parser (ABN AMRO TAB); Rabobank column names from background knowledge"
+  url: "https://forum.manager.io/t/import-bank-trxs/18089"
+  verified: false
+  checked: 2026-12-25
+entries:
+  - key: rabobank
+    bank: Rabobank
+    separators: [","]
+    decimal: comma
+    dates: [YYYY-MM-DD]
+    signatures: [[IBAN/BBAN, Munt, Volgnr, Datum, Bedrag, Naam tegenpartij]]
+    columns:
+      own_iban: [IBAN/BBAN]
+      currency: [Munt]
+      booking: [Datum]
+      value: [Rentedatum]
+      amount: [Bedrag]
+      iban: [Tegenrekening IBAN/BBAN]
+      counterparty: [Naam tegenpartij]
+      booking_text: [Code]
+      end_to_end: [Transactiereferentie]
+      mandate: [Machtigingskenmerk]
+      creditor_id: [Incassant ID]
+      purpose: [Omschrijving-1]
+  - key: ing
+    bank: ING
+    separators: [",", ";"]
+    decimal: comma
+    dates: [YYYYMMDD]
+    signatures: [[Datum, Naam / Omschrijving, Rekening, Tegenrekening, Af Bij, Bedrag (EUR)]]
+    columns:
+      booking: [Datum]
+      counterparty: [Naam / Omschrijving]
+      own_iban: [Rekening]
+      iban: [Tegenrekening]
+      booking_text: [Mutatiesoort, MutatieSoort]
+      amount: [Bedrag (EUR)]
+      sign: [Af Bij]
+      purpose: [Mededelingen]
+    sign: {debit: [Af], credit: [Bij]}
+    details:
+      labels:
+        keys: ["Naam:", "Omschrijving:", "IBAN:", "BIC:", "Kenmerk:", "Machtiging ID:", "Incassant ID:", "Valutadatum:",
+          "Datum/Tijd:", "Pasvolgnr:", "Transactie:", "Term:"]
+        fields: {counterparty: "Naam:", purpose: "Omschrijving:", iban: "IBAN:", end_to_end: "Kenmerk:",
+          mandate: "Machtiging ID:", creditor_id: "Incassant ID:"}
+      no_value: [NOTPROVIDED]
+    source:
+      label: "Snelstart import, ING module (header and Af/Bij mapping); the labels of «Mededelingen» from background knowledge"
+      url: https://hackage-content.haskell.org/package/snelstart-import-1.1.0/docs/src/SnelstartImport.ING.html
+      verified: false
+      checked: 2026-12-25
+  - key: abnamro_tab
+    bank: ABN AMRO
+    separators: ["\t"]
+    decimal: comma
+    dates: [YYYYMMDD]
+    positions: {own_iban: 0, currency: 1, booking: 2, value: 5, amount: 6, purpose: 7}
+    fields: 8
+    filename_hints: [".tab"]
+    account: {country: NL, bank: ABNA, digits: 10}
+    details:
+      slash:
+        keys: [TRTP, CSID, NAME, MARF, REMI, IBAN, BIC, EREF]
+        fields: {booking_text: TRTP, creditor_id: CSID, counterparty: NAME, mandate: MARF, purpose: REMI, iban: IBAN,
+          end_to_end: EREF}
+      labels:
+        keys: ["IBAN:", "BIC:", "Naam:", "Omschrijving:", "Kenmerk:"]
+        fields: {iban: "IBAN:", counterparty: "Naam:", purpose: "Omschrijving:", end_to_end: "Kenmerk:"}
+      no_value: [NOTPROVIDED]
+    source:
+      label: "abn-amro-statement-parser, tsvparser.py (columns, description styles)"
+      url: https://github.com/denilsonsa/abn-amro-statement-parser
+      verified: false
+      checked: 2026-12-25

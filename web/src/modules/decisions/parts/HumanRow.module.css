@@ -1,0 +1,76 @@
+/* shell/shell-home.html: the queue's rows of people's items (deadlines, comments, alerts). */
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--row-h-2);
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--line);
+}
+
+.row:last-child {
+  border-bottom: 0;
+}
+
+.row[data-focused] {
+  outline: var(--ring-w) solid var(--accent);
+  outline-offset: calc(var(--ring-w) * -1);
+}
+
+.icon {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--avatar);
+  height: var(--avatar);
+  border-radius: var(--radius-sm);
+  background: var(--neutral-bg);
+  color: var(--text-2);
+}
+
+.icon[data-tone="danger"] {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.icon[data-tone="warn"] {
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+
+.icon[data-tone="info"] {
+  background: var(--info-bg);
+  color: var(--info);
+}
+
+.main {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.title {
+  overflow: hidden;
+  font-weight: var(--fw-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.meta {
+  overflow: hidden;
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dot {
+  width: var(--space-1);
+  height: var(--space-1);
+  border-radius: var(--radius-pill);
+  background: currentcolor;
+}
+
+.action {
+  flex: none;
+}

@@ -1,0 +1,14 @@
+# docs/operations/allowlists/i2.yaml: I2, full-text search configuration (docs/roadmap.md §3, ADR 0009 §5).
+#
+# Expected differences of `lifeholder verify` (ADR 0011 §3) between the build before I2 and I2's.
+# - migrations/20270204070000_search_fts_config.sql, core ledger: expand only (lh_fts_config, the
+#   documents_lang_config wrapper with the same answers, documents_query over configurations).
+# - migrations/20270204070100_search_chunks_tsv.sql, core ledger: chunks.tsv over the language table,
+#   chunks_lang_check widened. Catalogue only on the default path (trigger, chosen by the wave-1
+#   rehearsal), a table rewrite on the rewrite path; on both every stored vector stays the same.
+# verify computes nothing from chunks or the documents search, so only the ledger moves. On the rewrite
+# path the rehearsal report's tables section shows `chunks` rewritten (a new file node) and its
+# migration duration is the number to read.
+allow:
+  - path: /ledgers/goose_db_version/**
+    reason: I2's migrations 20270204070000_search_fts_config and 20270204070100_search_chunks_tsv (expand)

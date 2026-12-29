@@ -1,0 +1,47 @@
+# Go
+/bin/
+# `go build ./cmd/lifeholder` leaves the binary in the repo root or next to main.go.
+/lifeholder
+/cmd/*/lifeholder
+/dist/
+*.test
+*.out
+coverage.*
+
+# Web (no trailing slash: a worktree's node_modules is often a symlink to another checkout's)
+web/node_modules
+web/dist/
+web/playwright-report/
+web/test-results/
+web/blob-report/
+web/.vite/
+# `npm run build-storybook` (the kit showcase as a static site).
+web/storybook-static/
+# Class-name types of the CSS Modules: vite-css-modules writes them (`npm run css-types`, dev, build).
+web/src/**/*.module.css.d.ts
+
+# The embedded SPA: only the placeholder is committed; real bundles come from web/dist.
+internal/web/dist/*
+!internal/web/dist/.gitkeep
+!internal/web/dist/index.html
+
+# Local make settings of a checkout (Makefile: -include local.mk)
+/local.mk
+
+# Local config and secrets
+configs/env/*.env
+!configs/env/*.env.example
+*.pem
+*.key
+.env
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/
+
+# TypeScript incremental build info
+*.tsbuildinfo
+
+# pdf.js decoders copied from node_modules by web/scripts/pdfjs-assets.mjs
+web/public/pdfjs/

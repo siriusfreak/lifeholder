@@ -1,0 +1,353 @@
+syntax = "proto3";
+
+package lifeholder.agent.v1;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+import "lifeholder/common/v1/page.proto";
+import "lifeholder/common/v1/rules.proto";
+import "lifeholder/common/v1/scope.proto";
+
+// AgentScheduleService is the caller's scheduled runs of the assistant («Система → Агенты →
+// Расписания», AGENT-FIRST §4): a prompt that runs without a person on a schedule, under the
+// caller's policies on surface schedule. A run only reads and plans (its plans wait for the person
+// in the app, a later run of the same schedule replaces the open ones), within its budget; its
+// history links to the conversation and the plans. Private to the caller.
+service AgentScheduleService {
+  // The caller's schedules, oldest first, each with its latest run.
+  rpc ListSchedules(ListSchedulesRequest) returns (ListSchedulesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Create a schedule.
+  rpc CreateSchedule(CreateScheduleRequest) returns (CreateScheduleResponse);
+  // Change a schedule (only the fields set); pausing keeps its history.
+  rpc UpdateSchedule(UpdateScheduleRequest) returns (UpdateScheduleResponse);
+  // Delete a schedule and its history (its plans stay in the queue).
+  rpc DeleteSchedule(DeleteScheduleRequest) returns (DeleteScheduleResponse);
+  // Run a schedule once at the next minute, whatever its next time; a paused one stays paused.
+  rpc RunScheduleNow(RunScheduleNowRequest) returns (RunScheduleNowResponse);
+  // One schedule's runs, newest first.
+  rpc ListScheduleRuns(ListScheduleRunsRequest) returns (ListScheduleRunsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+// How a scheduled run ended.
+enum ScheduleRunStatus {
+  SCHEDULE_RUN_STATUS_UNSPECIFIED = 0;
+  SCHEDULE_RUN_STATUS_RUNNING = 1;
+  // Finished; nothing waits.
+  SCHEDULE_RUN_STATUS_DONE = 2;
+  // Finished; its plans wait for the person in the app.
+  SCHEDULE_RUN_STATUS_WAITING = 3;
+  // Stopped over its budget (tokens, steps or plans).
+  SCHEDULE_RUN_STATUS_BUDGET = 4;
+  SCHEDULE_RUN_STATUS_FAILED = 5;
+  // Its open plans were replaced by a later run of the schedule.
+  SCHEDULE_RUN_STATUS_SUPERSEDED = 6;
+}
+
+message ScheduleRun {
+  string id = 1;
+  string schedule_id = 2;
+  ScheduleRunStatus status = 3;
+  // Why it failed or stopped (budget_exceeded, step_limit, llm_error, ...).
+  string error_code = 4;
+  // The conversation (Помощник) that holds the run's transcript.
+  optional string conversation_id = 5;
+  // The plans it made (ActionsService.GetDecision, /decide/<id>).
+  repeated string plan_ids = 6;
+  int32 plans = 7;
+  int32 calls = 8;
+  int32 steps = 9;
+  int32 tokens = 10;
+  google.protobuf.Timestamp started_at = 11;
+  google.protobuf.Timestamp finished_at = 12;
+}
+
+message AgentSchedule {
+  string id = 1;
+  string name = 2;
+  // What the assistant is asked each run (the person's text).
+  string prompt = 3;
+  // When: an RRULE subset (FREQ=DAILY|WEEKLY|MONTHLY;BYDAY=MO,TU;BYMONTHDAY=1;BYHOUR=7;BYMINUTE=0).
+  string rrule = 4;
+  // The time zone of rrule (Europe/Berlin).
+  string tz = 5;
+  bool paused = 6;
+  // The run may read the owner's own mail (shown on the card; mail rules still apply).
+  bool allow_mail = 7;
+  // Budget of one run.
+  int32 token_budget = 8;
+  int32 max_steps = 9;
+  int32 max_plans = 10;
+  // Unset while paused.
+  google.protobuf.Timestamp next_run_at = 11;
+  google.protobuf.Timestamp last_run_at = 12;
+  ScheduleRun last_run = 13;
+  google.protobuf.Timestamp created_at = 14;
+}
+
+message ListSchedulesRequest {}
+
+message ListSchedulesResponse {
+  repeated AgentSchedule items = 1;
+}
+
+message ScheduleInput {
+  string name = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 80
+  }];
+  string prompt = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 2000
+  }];
+  string rrule = 3 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 200
+  }];
+  // Default Europe/Berlin.
+  string tz = 4 [(buf.validate.field).string.max_len = 64];
+  bool paused = 5;
+  bool allow_mail = 6;
+  // 0: the default (40 000 tokens, 25 steps, 20 plans).
+  int32 token_budget = 7 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 500000
+  }];
+  int32 max_steps = 8 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 30
+  }];
+  int32 max_plans = 9 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 50
+  }];
+}
+
+message CreateScheduleRequest {
+  ScheduleInput schedule = 1 [(buf.validate.field).required = true];
+}
+
+message CreateScheduleResponse {
+  AgentSchedule schedule = 1;
+}
+
+message UpdateScheduleRequest {
+  string id = 1 [
+    (buf.validate.field).string.uuid = true,
+    (buf.validate.field).required = true
+  ];
+  // The whole schedule as it should be.
+  ScheduleInput schedule = 2 [(buf.validate.field).required = true];
+}
+
+message UpdateScheduleResponse {
+  AgentSchedule schedule = 1;
+}
+
+message DeleteScheduleRequest {
+  string id = 1 [
+    (buf.validate.field).string.uuid = true,
+    (buf.validate.field).required = true
+  ];
+}
+
+message DeleteScheduleResponse {}
+
+message RunScheduleNowRequest {
+  string id = 1 [
+    (buf.validate.field).string.uuid = true,
+    (buf.validate.field).required = true
+  ];
+}
+
+message RunScheduleNowResponse {
+  AgentSchedule schedule = 1;
+}
+
+message ListScheduleRunsRequest {
+  string schedule_id = 1 [
+    (buf.validate.field).string.uuid = true,
+    (buf.validate.field).required = true
+  ];
+  int32 page_size = 2 [(buf.validate.field).int32.(lifeholder.common.v1.page_size) = true];
+  string page_token = 3 [(buf.validate.field).string.(lifeholder.common.v1.page_token) = true];
+}
+
+message ListScheduleRunsResponse {
+  repeated ScheduleRun items = 1;
+  lifeholder.common.v1.PageInfo page = 2;
+}
+
+// AgentInstructionService is the household's standing instructions for agents («Система →
+// Агенты → Постоянные инструкции»): short rules only a person writes («Кофе в Bäckerei —
+// Lebensmittel»), private or shared. The assistant and scheduled runs get the active ones as the
+// person's own rules and quote them as «№3 v2»; every save is a version; either member edits,
+// switches off or reverts a shared one, only its owner deletes it. A member's agents follow a
+// shared one in the version that member accepted: their own saves are accepted by the save, a
+// version the spouse saved waits («Изменено супругом(ой)») until they accept or reject it.
+service AgentInstructionService {
+  // The caller's own and the household's shared instructions, by number.
+  rpc ListInstructions(ListInstructionsRequest) returns (ListInstructionsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // One instruction with its versions and where it was quoted.
+  rpc GetInstruction(GetInstructionRequest) returns (GetInstructionResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  rpc CreateInstruction(CreateInstructionRequest) returns (CreateInstructionResponse);
+  // Save a new version (text and active).
+  rpc UpdateInstruction(UpdateInstructionRequest) returns (UpdateInstructionResponse);
+  // Save an earlier version's text as the newest version.
+  rpc RevertInstruction(RevertInstructionRequest) returns (RevertInstructionResponse);
+  // Only the owner deletes.
+  rpc DeleteInstruction(DeleteInstructionRequest) returns (DeleteInstructionResponse);
+  // Follow the spouse's newest version of a shared instruction (version must still be the newest).
+  rpc AcceptInstruction(AcceptInstructionRequest) returns (AcceptInstructionResponse);
+  // Keep following the accepted version; the spouse's newest stops waiting.
+  rpc RejectInstruction(RejectInstructionRequest) returns (RejectInstructionResponse);
+}
+
+message AgentInstruction {
+  string id = 1;
+  // The household's number («№3»).
+  int32 no = 2;
+  string text = 3;
+  lifeholder.common.v1.Visibility visibility = 4;
+  bool active = 5;
+  int32 version = 6;
+  // The caller owns it (may delete it).
+  bool mine = 7;
+  string owner_name = 8;
+  // Who saved the current version.
+  string edited_by_name = 9;
+  bool edited_by_me = 10;
+  google.protobuf.Timestamp updated_at = 11;
+  // How often the caller's agents quoted it.
+  int32 uses = 12;
+  // The version the caller's agents follow (0: none yet), with its text and state. A private
+  // instruction is followed as it stands.
+  int32 accepted_version = 13;
+  string accepted_text = 14;
+  bool accepted_active = 15;
+  // The spouse saved a version the caller has neither accepted nor rejected.
+  bool pending = 16;
+}
+
+message InstructionVersion {
+  int32 version = 1;
+  string text = 2;
+  bool active = 3;
+  string by_name = 4;
+  bool by_me = 5;
+  google.protobuf.Timestamp at = 6;
+}
+
+// Where the caller's agent quoted an instruction.
+message InstructionUse {
+  int32 version = 1;
+  // The conversation, or the scheduled run (with its schedule's name).
+  optional string conversation_id = 2;
+  optional string run_id = 3;
+  string schedule_name = 4;
+  string conversation_title = 5;
+  google.protobuf.Timestamp at = 6;
+}
+
+message ListInstructionsRequest {}
+
+message ListInstructionsResponse {
+  repeated AgentInstruction items = 1;
+}
+
+message GetInstructionRequest {
+  string id = 1 [
+    (buf.validate.field).string.uuid = true,
+    (buf.validate.field).required = true
+  ];
+}
+
+message GetInstructionResponse {
+  AgentInstruction instruction = 1;
+  repeated InstructionVersion versions = 2;
+  repeated InstructionUse uses = 3;
+}
+
+message CreateInstructionRequest {
+  string text = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 500
+  }];
+  // Private or household; unspecified is private.
+  lifeholder.common.v1.Visibility visibility = 2 [(buf.validate.field).enum.defined_only = true];
+  // Default true.
+  optional bool active = 3;
+}
+
+message CreateInstructionResponse {
+  AgentInstruction instruction = 1;
+}
+
+message UpdateInstructionRequest {
+  string id = 1 [
+    (buf.validate.field).string.uuid = true,
+    (buf.validate.field).required = true
+  ];
+  optional string text = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 500
+  }];
+  optional bool active = 3;
+}
+
+message UpdateInstructionResponse {
+  AgentInstruction instruction = 1;
+}
+
+message RevertInstructionRequest {
+  string id = 1 [
+    (buf.validate.field).string.uuid = true,
+    (buf.validate.field).required = true
+  ];
+  int32 version = 2 [(buf.validate.field).int32.gt = 0];
+}
+
+message RevertInstructionResponse {
+  AgentInstruction instruction = 1;
+}
+
+message DeleteInstructionRequest {
+  string id = 1 [
+    (buf.validate.field).string.uuid = true,
+    (buf.validate.field).required = true
+  ];
+}
+
+message DeleteInstructionResponse {}
+
+message AcceptInstructionRequest {
+  string id = 1 [
+    (buf.validate.field).string.uuid = true,
+    (buf.validate.field).required = true
+  ];
+  // The version the person read; a newer save makes the call fail with a conflict.
+  int32 version = 2 [(buf.validate.field).int32.gt = 0];
+}
+
+message AcceptInstructionResponse {
+  AgentInstruction instruction = 1;
+}
+
+message RejectInstructionRequest {
+  string id = 1 [
+    (buf.validate.field).string.uuid = true,
+    (buf.validate.field).required = true
+  ];
+  int32 version = 2 [(buf.validate.field).int32.gt = 0];
+}
+
+message RejectInstructionResponse {
+  AgentInstruction instruction = 1;
+}

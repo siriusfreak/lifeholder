@@ -1,0 +1,568 @@
+/* Reusable component classes: card, chip, btn, seg, table, kpi, notice, row, drop zone, doc tile. */
+
+/* ---- card ---- */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  padding: 18px 20px;
+  min-width: 0;
+}
+.card > h2,
+.card-title {
+  margin: 0 0 12px;
+  font-size: 14px;
+  font-weight: 600;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.grid3 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+}
+.grid2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr));
+  gap: 16px;
+}
+.cols {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  align-items: flex-start;
+}
+/* Two columns from about 820px of content (a 1200px window with the sidebar); below that the
+   detail column follows the list, and the pages scroll to it when a row is picked. */
+.cols > .a {
+  flex: 3 1 480px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.cols > .b {
+  flex: 2 1 300px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* ---- kpi tile ---- */
+.kpi .label {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.kpi .v {
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  margin: 4px 0 2px;
+}
+.kpi .sub {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* ---- chip ---- */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  font-weight: 500;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-2);
+  white-space: nowrap;
+}
+.chip.teal {
+  background: var(--accent-soft);
+  border-color: var(--accent-soft-border);
+  color: var(--accent);
+}
+.chip.amber {
+  background: var(--amber-bg);
+  border-color: var(--amber-border);
+  color: var(--amber-text);
+}
+.chip.red {
+  background: var(--red-bg);
+  border-color: var(--red-border);
+  color: var(--red-text);
+}
+.chip.blue {
+  background: var(--blue-bg);
+  border-color: var(--blue-border);
+  color: var(--blue-text);
+}
+.chip.gray {
+  background: var(--surface-muted);
+  color: var(--text-2);
+}
+.chip.priv {
+  background: var(--surface);
+  color: var(--text-2);
+}
+
+/* ---- button ---- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text);
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.btn:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+.btn.pri {
+  background: var(--accent-solid);
+  border-color: var(--accent-solid);
+  color: var(--text-on-accent);
+}
+.btn.pri:hover {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+.btn.ghost {
+  border-color: transparent;
+  background: transparent;
+}
+.btn.icon {
+  padding: 0;
+  width: 36px;
+}
+/* A destructive action (delete, revoke, cancel a contract). */
+.btn.danger {
+  color: var(--red-text);
+  border-color: var(--red-border);
+}
+/* A compact button for rows and dense cards. */
+.btn.sm {
+  min-height: 30px;
+  padding: 0 10px;
+  gap: 6px;
+  font-size: var(--fs-sm);
+}
+/* An action that reads as a text link inside a sentence or a table cell. */
+.btn.link {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: var(--accent);
+  text-decoration: underline;
+  font-size: var(--fs-sm);
+}
+.btn:disabled,
+.btn[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+/* 44px touch target on coarse pointers without changing the dense desktop look. */
+@media (pointer: coarse) {
+  .btn,
+  .btn.sm,
+  .seg button,
+  .seg a,
+  .lang button {
+    min-height: var(--target-min);
+  }
+
+  .btn.icon {
+    width: var(--target-min);
+  }
+}
+
+/* ---- segmented control ---- */
+.seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  background: var(--seg-bg);
+  border-radius: var(--radius);
+  padding: 3px;
+  gap: 2px;
+}
+.seg button,
+.seg a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  background: transparent;
+  font-size: 13px;
+  padding: 0 12px;
+  min-height: 32px;
+  border-radius: var(--radius-sm);
+  color: var(--text-2);
+  cursor: pointer;
+  text-decoration: none;
+}
+.seg button:hover,
+.seg a:hover {
+  color: var(--text);
+}
+.seg .on,
+.seg button[aria-pressed="true"],
+.seg button[aria-selected="true"],
+.seg a[aria-current="page"] {
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 600;
+  box-shadow: var(--shadow-seg);
+}
+
+/* ---- list row ---- */
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--divider);
+  font-size: 14px;
+  min-width: 0;
+}
+.row:first-of-type {
+  border-top: 0;
+}
+/* Zero specificity on purpose: a module's own class on the same element (a title that takes the
+   full width on phones, a minimum width on desktop) has to win over this default. */
+:where(.row .grow) {
+  flex: 1;
+  min-width: 0;
+}
+
+.kv {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+  padding: 6px 0;
+  border-top: 1px solid var(--divider);
+}
+.kv:first-of-type {
+  border-top: 0;
+}
+.kv dt {
+  color: var(--text-muted);
+}
+.kv dd {
+  margin: 0;
+  text-align: right;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+  background: var(--text-faint);
+}
+.dot.ok {
+  background: var(--ok-dot);
+}
+.dot.warn {
+  background: var(--warn-dot);
+}
+
+/* ---- notice ---- */
+.notice {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  background: var(--surface-sunken);
+  border: 1px dashed var(--border-strong);
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+.notice.warn {
+  border-style: solid;
+  background: var(--amber-bg);
+  border-color: var(--amber-border);
+  color: var(--amber-text);
+}
+.notice.error {
+  border-style: solid;
+  background: var(--red-bg);
+  border-color: var(--red-border);
+  color: var(--red-text);
+}
+.error-text {
+  color: var(--red-text);
+}
+
+/* ---- table ---- */
+.tblwrap {
+  overflow-x: auto;
+}
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.table th {
+  text-align: left;
+  font-weight: 500;
+  font-size: 12px;
+  color: var(--text-muted);
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+.table td {
+  padding: 11px 10px;
+  border-bottom: 1px solid var(--divider);
+  vertical-align: middle;
+}
+.table tr.sel td {
+  background: var(--row-selected);
+}
+.table .amt,
+.table .r {
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* ---- form fields ---- */
+.fld {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-size: 13px;
+  color: var(--text-2);
+}
+select.fld {
+  cursor: pointer;
+}
+.field {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text-2);
+  max-width: 100%;
+  min-width: 0;
+}
+/* A select is as wide as its longest option (category and tax-class names are long); never let
+   it grow past its container, in a .field or anywhere else. */
+select.fld,
+.field > select,
+.field > .fld {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* ---- progress steps / bars ---- */
+.bar {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--divider);
+  overflow: hidden;
+  display: flex;
+}
+.steps {
+  display: flex;
+  gap: 4px;
+}
+.steps span {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--divider);
+}
+.steps span.d {
+  background: var(--accent);
+}
+
+/* ---- documents: drop zone + tiles ---- */
+.drop {
+  border: 1.5px dashed var(--border-dashed);
+  border-radius: var(--radius-card);
+  padding: 18px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: var(--surface-sunken);
+  font-size: 14px;
+  flex-wrap: wrap;
+}
+.drop.over {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.drop .text {
+  flex: 1;
+  min-width: 220px;
+}
+
+.doc {
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+  color: var(--text);
+}
+.doc[aria-pressed="true"] {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+.doc .thumb {
+  height: 120px;
+  background: var(--surface-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-faint);
+  font-size: 13px;
+}
+.doc .b {
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  min-width: 0;
+}
+.doc .b .title {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.chips {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+/* A chip row grouped as a fieldset (filters) keeps the row's look, not the browser's frame. */
+fieldset.chips {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.uploads {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.empty {
+  padding: 28px 12px;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--border-strong);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  display: inline-block;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+  }
+}
+
+/* ---- simple forms ---- */
+.form-grid {
+  display: grid;
+  /* Wide enough for a select's longest default option («Определить автоматически»). */
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 12px;
+}
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--text-2);
+  min-width: 0;
+}
+.form-grid .fld {
+  width: 100%;
+}
+.form-actions {
+  display: flex;
+  align-items: flex-end;
+}
+
+/* The bank connect form (modules/money/bank.tsx) is rendered on /money and inside the bank card
+   of /settings, which does not load money.css: its row of controls and the credentials box live
+   here so they look the same on both pages. */
+.money-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  /* As a flex item (a row of .money-rows) it would be as wide as its widest control, a native
+     select as long as its longest category path: never wider than its row. */
+  min-width: 0;
+  max-width: 100%;
+}
+.bank-creds {
+  border: 1px solid var(--divider);
+  border-radius: 8px;
+  margin: 10px 0 0;
+  padding: 8px 12px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.bank-creds .field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* Keyboard keys in hints and help (FilterSearch «/», HelpPopover shortcuts). */
+kbd {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 1px 5px;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  background: var(--surface-sunken);
+  color: var(--text-2);
+}

@@ -1,0 +1,289 @@
+openapi: 3.0.3
+info:
+  title: lifeholder history
+  version: 0.1.0
+  description: |
+    Change history «История» (ARCHITECTURE.md §9.55): who changed a booking, a split, a document, a tax item or a
+    subscription/contract, when and from what to what — a person, the agent, an MCP client, a pipeline, the
+    categoriser or an import — and "revert this run": the old values of every row one request, job or approved
+    proposal changed come back where the current value is still the run's new value; rows changed since are listed
+    and left alone. History rows carry the record's owner and visibility (private unless the record was shared both
+    before and after the change), so the spouse never sees a private value through history.
+servers:
+  - url: /api
+paths:
+  /history/runs:
+    get:
+      operationId: listHistoryRuns
+      summary: Recent runs that changed records the caller sees, newest first.
+      parameters:
+        - name: days
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 730
+            default: 30
+        - name: actor
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/ActorKind'
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+      responses:
+        '200':
+          description: Runs.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RunList'
+        default:
+          $ref: '#/components/responses/Problem'
+  /history/runs/{run_id}:
+    parameters:
+      - $ref: '#/components/parameters/RunId'
+    get:
+      operationId: getHistoryRun
+      summary: What a run changed (the rows the caller sees) and what a revert would do now.
+      responses:
+        '200':
+          description: The run.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RunDetail'
+        default:
+          $ref: '#/components/responses/Problem'
+  /history/runs/{run_id}/revert:
+    parameters:
+      - $ref: '#/components/parameters/RunId'
+    post:
+      operationId: revertHistoryRun
+      summary: |
+        Restore the old values of the run's changed rows where the current value still equals the run's new value.
+        Rows changed since, rows the caller may not change and created or deleted rows are listed, not touched. The
+        revert is itself a run (revertable again).
+      responses:
+        '200':
+          description: What was reverted and what was left.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RevertResult'
+        default:
+          $ref: '#/components/responses/Problem'
+  /history/{table}/{id}:
+    parameters:
+      - name: table
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Table'
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+    get:
+      operationId: getRecordHistory
+      summary: The changes of one record the caller sees, newest first.
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 500
+            default: 100
+      responses:
+        '200':
+          description: Changes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChangeList'
+        default:
+          $ref: '#/components/responses/Problem'
+components:
+  parameters:
+    RunId:
+      name: run_id
+      in: path
+      required: true
+      schema:
+        $ref: 'common.yaml#/components/schemas/Uuid'
+  responses:
+    Problem:
+      description: Error.
+      content:
+        application/problem+json:
+          schema:
+            $ref: 'common.yaml#/components/schemas/Problem'
+  schemas:
+    Table:
+      description: A record type with history.
+      type: string
+      enum: [transactions, finance_tx_splits, finance_tx_split_parts, documents, tax_items, subscriptions]
+    ActorKind:
+      type: string
+      enum: [user, agent, mcp, pipeline, categorizer, import, system]
+    Op:
+      type: string
+      enum: [insert, update, delete]
+    FieldChange:
+      type: object
+      required: [column, old, new]
+      properties:
+        column:
+          type: string
+        old:
+          description: The value before (any JSON value).
+          nullable: true
+        new:
+          description: The value after (any JSON value).
+          nullable: true
+    Change:
+      type: object
+      required: [id, table, row_id, op, fields, actor_kind, at]
+      properties:
+        id:
+          type: integer
+          format: int64
+        table:
+          $ref: '#/components/schemas/Table'
+        row_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        op:
+          $ref: '#/components/schemas/Op'
+        fields:
+          description: Changed columns (updates only), by name.
+          type: array
+          items:
+            $ref: '#/components/schemas/FieldChange'
+        actor_kind:
+          $ref: '#/components/schemas/ActorKind'
+        actor_id:
+          description: The member in whose scope the change ran (the person, or the owner of the job).
+          allOf:
+            - $ref: 'common.yaml#/components/schemas/Uuid'
+          nullable: true
+        run_id:
+          allOf:
+            - $ref: 'common.yaml#/components/schemas/Uuid'
+          nullable: true
+        run_label:
+          description: Route pattern or job kind of the run.
+          type: string
+        at:
+          type: string
+          format: date-time
+    ChangeList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Change'
+    RunSummary:
+      type: object
+      required: [run_id, actor_kind, label, started_at, ended_at, rows, updates, inserts, deletes, tables]
+      properties:
+        run_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        actor_kind:
+          $ref: '#/components/schemas/ActorKind'
+        actor_id:
+          allOf:
+            - $ref: 'common.yaml#/components/schemas/Uuid'
+          nullable: true
+        label:
+          type: string
+        started_at:
+          type: string
+          format: date-time
+        ended_at:
+          type: string
+          format: date-time
+        rows:
+          description: Distinct records the run touched that the caller sees.
+          type: integer
+        updates:
+          type: integer
+        inserts:
+          type: integer
+        deletes:
+          type: integer
+        tables:
+          type: array
+          items:
+            $ref: '#/components/schemas/Table'
+    RunList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/RunSummary'
+    ConflictReason:
+      type: string
+      enum: [changed_since, not_allowed, gone, not_revertable]
+    Conflict:
+      type: object
+      required: [table, row_id, reason, columns]
+      properties:
+        table:
+          $ref: '#/components/schemas/Table'
+        row_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        reason:
+          $ref: '#/components/schemas/ConflictReason'
+        columns:
+          description: For changed_since, the columns whose value moved on since the run.
+          type: array
+          items:
+            type: string
+    RevertResult:
+      type: object
+      required: [reverted, conflicts, skipped]
+      properties:
+        reverted:
+          description: Records whose old values were (or, in a preview, would be) restored.
+          type: integer
+        conflicts:
+          type: array
+          items:
+            $ref: '#/components/schemas/Conflict'
+        skipped:
+          description: Records the run created or deleted (not reverted).
+          type: integer
+    RunDetail:
+      type: object
+      required: [run, items, truncated, preview, too_large]
+      properties:
+        run:
+          $ref: '#/components/schemas/RunSummary'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Change'
+        truncated:
+          description: The run has more changes than listed.
+          type: boolean
+        preview:
+          $ref: '#/components/schemas/RevertResult'
+        too_large:
+          description: >-
+            The run updated more records than one revert handles; it is listed but cannot be reverted
+            (the preview is empty).
+          type: boolean

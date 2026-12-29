@@ -1,0 +1,401 @@
+syntax = "proto3";
+
+package lifeholder.permits.v1;
+
+import "buf/validate/validate.proto";
+import "lifeholder/common/v1/rules.proto";
+import "lifeholder/common/v1/scope.proto";
+
+// PermitsService is «Бумаги и дела → Личные документы» (ARCHITECTURE.md §9.40, Этап 6): passports,
+// residence titles, ID cards, driving licences, the eAT PIN letter and the Gesundheitskarte per
+// person, with expiry to-dos, Niederlassungserlaubnis and Einbürgerung readiness and a days-abroad
+// counter. Everything is the caller's own and private; a document item is shown to the spouse only
+// when its owner shares that item, and then without the owner's bookkeeping (holder, notes, the
+// source document). The 13 operations of api/permits.yaml, which stays until the web app has moved
+// over (ARCH-V2 §7.2). Field names are the REST API's JSON names, enum values its strings; the
+// German level is REST's string ("" for none).
+service PermitsService {
+  // The caller's people, documents, trips and readiness, plus items the spouse shared.
+  rpc GetPermitsOverview(GetPermitsOverviewRequest) returns (GetPermitsOverviewResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Adds a person whose documents the caller keeps.
+  rpc AddPermitHolder(AddPermitHolderRequest) returns (AddPermitHolderResponse);
+  // Replaces a person's details (residence start, German level, test, pension months).
+  rpc SavePermitHolder(SavePermitHolderRequest) returns (SavePermitHolderResponse);
+  // Deletes a person with their documents and trips (not the caller's own entry).
+  rpc DeletePermitHolder(DeletePermitHolderRequest) returns (DeletePermitHolderResponse);
+  // Records a document by hand.
+  rpc AddPermitDocument(AddPermitDocumentRequest) returns (AddPermitDocumentResponse);
+  // Replaces a document's details; saving a proposal confirms it.
+  rpc SavePermitDocument(SavePermitDocumentRequest) returns (SavePermitDocumentResponse);
+  // Deletes a manual document; one read from a document is dismissed (it would be proposed again).
+  rpc DeletePermitDocument(DeletePermitDocumentRequest) returns (DeletePermitDocumentResponse);
+  // Confirms a proposal (for a person, or a new person by name) or dismisses it.
+  rpc SetPermitDocumentStatus(SetPermitDocumentStatusRequest) returns (SetPermitDocumentStatusResponse);
+  // Shares one confirmed item with the spouse (household) or takes it back (private). Owner only.
+  rpc SetPermitDocumentVisibility(SetPermitDocumentVisibilityRequest) returns (SetPermitDocumentVisibilityResponse);
+  // Records a stay abroad by hand.
+  rpc AddPermitTrip(AddPermitTripRequest) returns (AddPermitTripResponse);
+  // Replaces a trip; saving a calendar proposal confirms it.
+  rpc SavePermitTrip(SavePermitTripRequest) returns (SavePermitTripResponse);
+  // Deletes a manual trip; a calendar one is dismissed (it would be proposed again).
+  rpc DeletePermitTrip(DeletePermitTripRequest) returns (DeletePermitTripResponse);
+  // Queues the caller's check now (proposals from documents and the calendar, to-dos).
+  rpc CheckPermits(CheckPermitsRequest) returns (CheckPermitsResponse);
+}
+
+enum DocKind {
+  DOC_KIND_UNSPECIFIED = 0;
+  DOC_KIND_PASSPORT = 1;
+  DOC_KIND_ID_CARD = 2;
+  DOC_KIND_RESIDENCE_PERMIT = 3;
+  DOC_KIND_BLUE_CARD = 4;
+  DOC_KIND_SETTLEMENT_PERMIT = 5;
+  DOC_KIND_EU_PERMANENT = 6;
+  DOC_KIND_FIKTION = 7;
+  DOC_KIND_DRIVING_LICENCE = 8;
+  DOC_KIND_EAT_PIN_LETTER = 9;
+  DOC_KIND_HEALTH_CARD = 10;
+  DOC_KIND_OTHER = 11;
+}
+
+enum ItemStatus {
+  ITEM_STATUS_UNSPECIFIED = 0;
+  ITEM_STATUS_PROPOSED = 1;
+  ITEM_STATUS_CONFIRMED = 2;
+  ITEM_STATUS_DISMISSED = 3;
+}
+
+// DocState: valid, expiring (its renewal to-do is due), expired, superseded (a newer document of
+// the same kind replaces it), unlimited (a title without end), undated (no expiry), proposed /
+// dismissed.
+enum DocState {
+  DOC_STATE_UNSPECIFIED = 0;
+  DOC_STATE_VALID = 1;
+  DOC_STATE_EXPIRING = 2;
+  DOC_STATE_EXPIRED = 3;
+  DOC_STATE_SUPERSEDED = 4;
+  DOC_STATE_UNLIMITED = 5;
+  DOC_STATE_UNDATED = 6;
+  DOC_STATE_PROPOSED = 7;
+  DOC_STATE_DISMISSED = 8;
+}
+
+enum DocumentSource {
+  DOCUMENT_SOURCE_UNSPECIFIED = 0;
+  DOCUMENT_SOURCE_MANUAL = 1;
+  DOCUMENT_SOURCE_DOCUMENT = 2;
+}
+
+enum TripSource {
+  TRIP_SOURCE_UNSPECIFIED = 0;
+  TRIP_SOURCE_MANUAL = 1;
+  TRIP_SOURCE_CALENDAR = 2;
+}
+
+enum SettlementTrack {
+  SETTLEMENT_TRACK_UNSPECIFIED = 0;
+  SETTLEMENT_TRACK_BLUE_CARD = 1;
+  SETTLEMENT_TRACK_SKILLED = 2;
+  SETTLEMENT_TRACK_GENERAL = 3;
+}
+
+// A decision on a proposal.
+enum Decision {
+  DECISION_UNSPECIFIED = 0;
+  DECISION_CONFIRMED = 1;
+  DECISION_DISMISSED = 2;
+}
+
+message Source {
+  string key = 1;
+  string label = 2;
+  string url = 3;
+}
+
+message Check {
+  // months, contributions, language, test, livelihood, title, residence.
+  string key = 1;
+  bool ok = 2;
+  optional int32 have = 3;
+  optional int32 need = 4;
+  optional string level = 5;
+}
+
+message SettlementReadiness {
+  SettlementTrack track = 1;
+  // The legal basis, e.g. «§ 18c Abs. 2 AufenthG».
+  string basis = 2;
+  optional string since = 3;
+  int32 required_months = 4;
+  int32 title_months = 5;
+  int32 rv_months = 6;
+  int32 rv_from_payslips = 7;
+  // When the months are reached (title and contributions); the other checks are separate.
+  optional string ready_on = 8;
+  repeated Check checks = 9;
+  bool ready = 10;
+}
+
+message NaturalisationReadiness {
+  optional string residence_start = 1;
+  optional string interrupted_by = 2;
+  int32 residence_months = 3;
+  int32 required_months = 4;
+  optional string ready_on = 5;
+  repeated Check checks = 6;
+  bool ready = 7;
+}
+
+message Abroad {
+  // Re-entry period of the current title (§51 Abs. 1 Nr. 7 / Abs. 9 / Abs. 10 AufenthG).
+  int32 limit_months = 1;
+  string limit_basis = 2;
+  int32 days_last_12_months = 3;
+  int32 days_since_start = 4;
+  int32 longest_days = 5;
+  int32 trips_counted = 6;
+  int32 proposed = 7;
+  optional string current_trip_id = 8;
+  optional string return_by = 9;
+}
+
+message Readiness {
+  optional DocKind current_kind = 1;
+  optional string current_document_id = 2;
+  optional string current_valid_until = 3;
+  // Holds a Niederlassungserlaubnis or Daueraufenthalt-EU.
+  bool settled = 4;
+  SettlementReadiness ne = 5;
+  NaturalisationReadiness naturalisation = 6;
+  Abroad abroad = 7;
+}
+
+message Holder {
+  string id = 1;
+  string name = 2;
+  bool is_self = 3;
+  repeated string aliases = 4;
+  optional string resident_since = 5;
+  optional string blue_card_since = 6;
+  // "", a1 … c2.
+  string german_level = 7;
+  optional string test_passed_on = 8;
+  bool livelihood_ok = 9;
+  int32 rv_months_manual = 10;
+  optional string rv_manual_through = 11;
+  Readiness readiness = 12;
+}
+
+// Document is a document item; for the spouse's shared one holder_id, holder_hint, document_id and
+// notes stay empty.
+message Document {
+  string id = 1;
+  optional string holder_id = 2;
+  string holder_name = 3;
+  string holder_hint = 4;
+  DocKind kind = 5;
+  string title = 6;
+  string country = 7;
+  string number_tail = 8;
+  optional string issued_on = 9;
+  optional string expires_on = 10;
+  optional string title_valid_until = 11;
+  bool unlimited = 12;
+  string legal_basis = 13;
+  optional string document_id = 14;
+  DocumentSource source = 15;
+  ItemStatus status = 16;
+  string notes = 17;
+  lifeholder.common.v1.Visibility visibility = 18;
+  bool is_mine = 19;
+  DocState state = 20;
+  // The day the renewal to-do is due (passport 6 months, title 8 weeks before the end).
+  optional string due_on = 21;
+}
+
+message Trip {
+  string id = 1;
+  string holder_id = 2;
+  string left_on = 3;
+  optional string returned_on = 4;
+  string destination = 5;
+  TripSource source = 6;
+  ItemStatus status = 7;
+  // Calendar days away, the day of leaving and of return included (an open trip up to today).
+  int32 days = 8;
+}
+
+message Overview {
+  string today = 1;
+  repeated Holder holders = 2;
+  // The caller's own items, proposals included.
+  repeated Document documents = 3;
+  // Items the spouse shared (read-only).
+  repeated Document shared = 4;
+  repeated Trip trips = 5;
+  repeated Source sources = 6;
+}
+
+message HolderInput {
+  string name = 1 [(buf.validate.field).string.max_len = 120];
+  string resident_since = 2 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  string blue_card_since = 3 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  string german_level = 4 [(buf.validate.field).string = {
+    in: [
+      "",
+      "a1",
+      "a2",
+      "b1",
+      "b2",
+      "c1",
+      "c2"
+    ]
+  }];
+  string test_passed_on = 5 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  bool livelihood_ok = 6;
+  int32 rv_months_manual = 7 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 600
+  }];
+  string rv_manual_through = 8 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+}
+
+message DocumentInput {
+  string holder_id = 1 [(buf.validate.field).string.uuid = true];
+  DocKind kind = 2 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).enum.defined_only = true
+  ];
+  string title = 3 [(buf.validate.field).string.max_len = 200];
+  string country = 4 [(buf.validate.field).string.max_len = 3];
+  string number_tail = 5 [(buf.validate.field).string.max_len = 4];
+  string issued_on = 6 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  string expires_on = 7 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  string title_valid_until = 8 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  bool unlimited = 9;
+  string legal_basis = 10 [(buf.validate.field).string.max_len = 80];
+  optional string document_id = 11 [(buf.validate.field).string.uuid = true];
+  string notes = 12 [(buf.validate.field).string.max_len = 1000];
+}
+
+message TripInput {
+  string holder_id = 1 [(buf.validate.field).string.uuid = true];
+  string left_on = 2 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(lifeholder.common.v1.iso_date) = true
+  ];
+  string returned_on = 3 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  // The person is still away. Required (true) for a trip without a return date that started more
+  // than 14 days ago, so a calendar trip whose return was not found is not counted as an open stay
+  // by mistake.
+  bool still_abroad = 4;
+  string destination = 5 [(buf.validate.field).string.max_len = 120];
+}
+
+message GetPermitsOverviewRequest {}
+
+message GetPermitsOverviewResponse {
+  Overview overview = 1;
+}
+
+message AddPermitHolderRequest {
+  HolderInput holder = 1 [(buf.validate.field).required = true];
+}
+
+message AddPermitHolderResponse {
+  Holder holder = 1;
+}
+
+message SavePermitHolderRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  HolderInput holder = 2 [(buf.validate.field).required = true];
+}
+
+message SavePermitHolderResponse {
+  Holder holder = 1;
+}
+
+message DeletePermitHolderRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message DeletePermitHolderResponse {}
+
+message AddPermitDocumentRequest {
+  DocumentInput document = 1 [(buf.validate.field).required = true];
+}
+
+message AddPermitDocumentResponse {
+  Document document = 1;
+}
+
+message SavePermitDocumentRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  DocumentInput document = 2 [(buf.validate.field).required = true];
+}
+
+message SavePermitDocumentResponse {
+  Document document = 1;
+}
+
+message DeletePermitDocumentRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message DeletePermitDocumentResponse {}
+
+message SetPermitDocumentStatusRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  Decision status = 2 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).enum.defined_only = true
+  ];
+  optional string holder_id = 3 [(buf.validate.field).string.uuid = true];
+  // Confirm for a new person of this name (the name read from the document is kept as an alias).
+  string new_holder_name = 4 [(buf.validate.field).string.max_len = 120];
+}
+
+message SetPermitDocumentStatusResponse {
+  Document document = 1;
+}
+
+message SetPermitDocumentVisibilityRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  lifeholder.common.v1.Visibility visibility = 2 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).enum.defined_only = true
+  ];
+}
+
+message SetPermitDocumentVisibilityResponse {
+  Document document = 1;
+}
+
+message AddPermitTripRequest {
+  TripInput trip = 1 [(buf.validate.field).required = true];
+}
+
+message AddPermitTripResponse {
+  Trip trip = 1;
+}
+
+message SavePermitTripRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  TripInput trip = 2 [(buf.validate.field).required = true];
+}
+
+message SavePermitTripResponse {
+  Trip trip = 1;
+}
+
+message DeletePermitTripRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message DeletePermitTripResponse {}
+
+message CheckPermitsRequest {}
+
+message CheckPermitsResponse {}

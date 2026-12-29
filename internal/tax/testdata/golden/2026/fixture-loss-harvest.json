@@ -1,0 +1,1292 @@
+{
+  "chosen": "joint",
+  "drafts": [
+    {
+      "Cites": [
+        {
+          "Kind": "law",
+          "Label": "§46 Abs. 2 Nr. 8 EStG, §169 Abs. 2 AO",
+          "URL": "https://www.gesetze-im-internet.de/ao_1977/__169.html"
+        }
+      ],
+      "Deadline": "2030-12-31",
+      "Effect": "776",
+      "Form": "main",
+      "Key": "filing",
+      "Params": {
+        "deadline": "2030-12-31"
+      },
+      "RuleID": "R001",
+      "Severity": "info",
+      "Variant": "voluntary"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "param",
+          "Label": "Arbeitnehmer-Pauschbetrag = 1230 EUR (steuertipps – Pauschbeträge 2025/2026)",
+          "URL": "https://www.steuertipps.de/steuererklaerung-finanzamt/themen/pauschbetraege-freibetraege-und-hoechstbetraege-fuer-die-steuererklaerung",
+          "Verified": true
+        },
+        {
+          "Kind": "law",
+          "Label": "Steueränderungsgesetz 2025 (BGBl. I 2025 Nr. 363)",
+          "URL": "https://www.bundestag.de/dokumente/textarchiv/2025/kw49-de-steueraenderungsgesetz-1128142"
+        }
+      ],
+      "Form": "N",
+      "Key": "loss-harvest/owner",
+      "Params": {
+        "actual_eur": "0.00",
+        "lump_eur": "1230.00",
+        "person": "Vera"
+      },
+      "Person": "loss-harvest/owner",
+      "RuleID": "R012",
+      "Severity": "info",
+      "Variant": "lump_sum"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "param",
+          "Label": "Arbeitnehmer-Pauschbetrag = 1230 EUR (steuertipps – Pauschbeträge 2025/2026)",
+          "URL": "https://www.steuertipps.de/steuererklaerung-finanzamt/themen/pauschbetraege-freibetraege-und-hoechstbetraege-fuer-die-steuererklaerung",
+          "Verified": true
+        },
+        {
+          "Kind": "law",
+          "Label": "Steueränderungsgesetz 2025 (BGBl. I 2025 Nr. 363)",
+          "URL": "https://www.bundestag.de/dokumente/textarchiv/2025/kw49-de-steueraenderungsgesetz-1128142"
+        }
+      ],
+      "Form": "N",
+      "Key": "loss-harvest/spouse",
+      "Params": {
+        "actual_eur": "0.00",
+        "lump_eur": "1230.00",
+        "person": "Oleg"
+      },
+      "Person": "loss-harvest/spouse",
+      "RuleID": "R012",
+      "Severity": "info",
+      "Variant": "lump_sum"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "param",
+          "Label": "bAV steuerfrei = 8112 EUR (§3 Nr. 63 EStG (8 % der BBG West))",
+          "URL": "https://www.gesetze-im-internet.de/estg/__3.html",
+          "Verified": false
+        }
+      ],
+      "Effect": "314",
+      "Form": "N",
+      "Key": "loss-harvest/owner",
+      "Params": {
+        "cap_eur": "8112.00",
+        "person": "Vera"
+      },
+      "Person": "loss-harvest/owner",
+      "RuleID": "R035",
+      "Severity": "info"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "param",
+          "Label": "bAV steuerfrei = 8112 EUR (§3 Nr. 63 EStG (8 % der BBG West))",
+          "URL": "https://www.gesetze-im-internet.de/estg/__3.html",
+          "Verified": false
+        }
+      ],
+      "Effect": "314",
+      "Form": "N",
+      "Key": "loss-harvest/spouse",
+      "Params": {
+        "cap_eur": "8112.00",
+        "person": "Oleg"
+      },
+      "Person": "loss-harvest/spouse",
+      "RuleID": "R035",
+      "Severity": "info"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "param",
+          "Label": "Arbeitnehmer-Pauschbetrag = 1230 EUR (steuertipps – Pauschbeträge 2025/2026)",
+          "URL": "https://www.steuertipps.de/steuererklaerung-finanzamt/themen/pauschbetraege-freibetraege-und-hoechstbetraege-fuer-die-steuererklaerung",
+          "Verified": true
+        },
+        {
+          "Kind": "law",
+          "Label": "§9a Satz 1 Nr. 1 Buchst. a EStG",
+          "URL": "https://www.gesetze-im-internet.de/estg/__9a.html"
+        }
+      ],
+      "Form": "N",
+      "Key": "loss-harvest/owner",
+      "Params": {
+        "actual_eur": "0.00",
+        "employer_eur": "0.00",
+        "entfernung_eur": "0.00",
+        "homeoffice_eur": "0.00",
+        "left_eur": "1230.00",
+        "lump_eur": "1230.00",
+        "other_eur": "0.00",
+        "person": "Vera",
+        "union_eur": "0.00"
+      },
+      "Person": "loss-harvest/owner",
+      "RuleID": "R060",
+      "Severity": "info",
+      "Variant": "gap"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "param",
+          "Label": "Arbeitnehmer-Pauschbetrag = 1230 EUR (steuertipps – Pauschbeträge 2025/2026)",
+          "URL": "https://www.steuertipps.de/steuererklaerung-finanzamt/themen/pauschbetraege-freibetraege-und-hoechstbetraege-fuer-die-steuererklaerung",
+          "Verified": true
+        },
+        {
+          "Kind": "law",
+          "Label": "§9a Satz 1 Nr. 1 Buchst. a EStG",
+          "URL": "https://www.gesetze-im-internet.de/estg/__9a.html"
+        }
+      ],
+      "Form": "N",
+      "Key": "loss-harvest/spouse",
+      "Params": {
+        "actual_eur": "0.00",
+        "employer_eur": "0.00",
+        "entfernung_eur": "0.00",
+        "homeoffice_eur": "0.00",
+        "left_eur": "1230.00",
+        "lump_eur": "1230.00",
+        "other_eur": "0.00",
+        "person": "Oleg",
+        "union_eur": "0.00"
+      },
+      "Person": "loss-harvest/spouse",
+      "RuleID": "R060",
+      "Severity": "info",
+      "Variant": "gap"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "law",
+          "Label": "§26, §26a, §26b EStG",
+          "URL": "https://www.gesetze-im-internet.de/estg/__26.html"
+        }
+      ],
+      "Form": "main",
+      "Key": "assessment",
+      "Params": {
+        "diff_eur": "489.75",
+        "joint_eur": "14223.75",
+        "separate_eur": "14713.50"
+      },
+      "RuleID": "R070",
+      "Severity": "info",
+      "Variant": "joint"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "law",
+          "Label": "§20 Abs. 9 EStG (Sparer-Pauschbetrag 1.000 €, Ehegatten 2.000 €)",
+          "URL": "https://www.gesetze-im-internet.de/estg/__20.html"
+        },
+        {
+          "Kind": "law",
+          "Label": "§44a Abs. 2 Satz 1 Nr. 1 EStG (Freistellungsauftrag; Ehegatten gemeinsam)",
+          "URL": "https://www.gesetze-im-internet.de/estg/__44a.html"
+        },
+        {
+          "Kind": "param",
+          "Label": "Sparer-Pauschbetrag = 1000 EUR (§20 Abs. 9 EStG)",
+          "URL": "https://www.gesetze-im-internet.de/estg/__20.html",
+          "Verified": true
+        }
+      ],
+      "Form": "KAP",
+      "Key": "fsa",
+      "Params": {
+        "kind": "gemeinsam",
+        "limit_eur": "2000.00",
+        "next": "2027",
+        "split": "Beispielbank 2000 €",
+        "used_eur": "0.00"
+      },
+      "RuleID": "R112",
+      "Severity": "info",
+      "Variant": "plan"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "param",
+          "Label": "Höchstbetrag Altersvorsorge = 30826 EUR (DRV – Vorsorgen und Steuern sparen 2026)",
+          "URL": "https://www.deutsche-rentenversicherung.de/DRV/DE/Ueber-uns-und-Presse/Presse/Meldungen/2026/260420-vorsorgen-und-steuern-sparen.html",
+          "Verified": true
+        },
+        {
+          "Kind": "law",
+          "Label": "§10 Abs. 3 EStG (Höchstbetrag Altersvorsorge, bei Zusammenveranlagung verdoppelt; abzüglich steuerfreier Arbeitgeberanteil)",
+          "URL": "https://www.gesetze-im-internet.de/estg/__10.html"
+        }
+      ],
+      "Effect": "314",
+      "Form": "Vorsorgeaufwand",
+      "Key": "joint",
+      "Params": {
+        "cap_eur": "61652.00",
+        "full_effect_eur": "11916.00",
+        "grv_a_eur": "11160.00",
+        "grv_b_eur": "7440.00",
+        "grv_eur": "18600.00",
+        "person_a": "Vera",
+        "person_b": "Oleg",
+        "room_eur": "43052.00",
+        "ruerup_eur": "0.00",
+        "split_a_eur": "19666.00",
+        "split_b_eur": "23386.00"
+      },
+      "RuleID": "R130",
+      "Severity": "info"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "law",
+          "Label": "§20 Abs. 6 Satz 4 EStG (Verluste aus Aktienveräußerungen nur mit Gewinnen aus Aktienveräußerungen)",
+          "URL": "https://www.gesetze-im-internet.de/estg/__20.html"
+        },
+        {
+          "Kind": "law",
+          "Label": "§43a Abs. 3 Satz 4 EStG (Verlustbescheinigung bis 15.12.)",
+          "URL": "https://www.gesetze-im-internet.de/estg/__43a.html"
+        },
+        {
+          "Kind": "law",
+          "Label": "§32d Abs. 1 EStG",
+          "URL": "https://www.gesetze-im-internet.de/estg/__32d.html"
+        },
+        {
+          "Kind": "param",
+          "Label": "Abgeltungsteuer = 0.25 rate (§32d Abs. 1 EStG)",
+          "URL": "https://www.gesetze-im-internet.de/estg/__32d.html",
+          "Verified": true
+        },
+        {
+          "Kind": "law",
+          "Label": "BVerfG 2 BvL 3/21 (Vorlage BFH VIII R 11/18: Verlustverrechnungsbeschränkung für Aktien)",
+          "URL": "https://www.bundesverfassungsgericht.de/SiteGlobals/Forms/Suche/Entscheidungensuche_Formular.html?searchtype=aktenzeichen&input_=2+BvL+3%2F21"
+        },
+        {
+          "Kind": "law",
+          "Label": "§363 Abs. 2 Satz 2 AO (Ruhen des Einspruchsverfahrens bei anhängigem Verfahren)",
+          "URL": "https://www.gesetze-im-internet.de/ao_1977/__363.html"
+        },
+        {
+          "Kind": "law",
+          "Label": "§26, §26a, §26b EStG",
+          "URL": "https://www.gesetze-im-internet.de/estg/__26.html"
+        },
+        {
+          "Kind": "law",
+          "Label": "§43a Abs. 3 Satz 2 Halbsatz 2 EStG (ehegattenübergreifende Verlustverrechnung bei gemeinsamem Freistellungsauftrag)",
+          "URL": "https://www.gesetze-im-internet.de/estg/__43a.html"
+        },
+        {
+          "Kind": "law",
+          "Label": "§20 Abs. 9 EStG (Sparer-Pauschbetrag 1.000 €, Ehegatten 2.000 €)",
+          "URL": "https://www.gesetze-im-internet.de/estg/__20.html"
+        }
+      ],
+      "Deadline": "2026-12-29",
+      "Effect": "264",
+      "Form": "KAP",
+      "Key": "household",
+      "Params": {
+        "church": "0",
+        "deadline": "2026-12-29",
+        "effect_eur": "264.00",
+        "gains_eur": "3000.00",
+        "harvest_eur": "1200.00",
+        "losses_eur": "1200.00",
+        "positions": "Synthetik AG -1200 €",
+        "year": "2026"
+      },
+      "RuleID": "R136",
+      "Severity": "info",
+      "Variant": "joint"
+    }
+  ],
+  "estimate": {
+    "current": {
+      "Best": "joint",
+      "Note": "Self-help estimate for the own household (§6 Nr. 2 StBerG), not tax advice. Children, Progressionsvorbehalt and außergewöhnliche Belastungen are not modelled.",
+      "RuerupRoom": {
+        "Assessment": "joint",
+        "Cap": "61652.00",
+        "GRV": "18600.00",
+        "Persons": [
+          {
+            "GRV": "11160.00",
+            "OwnRoom": "19666.00",
+            "Person": "Vera",
+            "Suggested": "19666.00"
+          },
+          {
+            "GRV": "7440.00",
+            "OwnRoom": "23386.00",
+            "Person": "Oleg",
+            "Suggested": "23386.00"
+          }
+        ],
+        "Room": "43052.00",
+        "Ruerup": "0.00",
+        "Scheduled": "0.00"
+      },
+      "Variants": [
+        {
+          "AltersvorsorgeCap": "61652.00",
+          "AltersvorsorgeDeductible": "9300.00",
+          "AltersvorsorgeGRV": "18600.00",
+          "Assessment": "joint",
+          "CapitalTax": "263.75",
+          "ChurchTax": "0.00",
+          "IncomeTax": "13960.00",
+          "MarginalRate": "0.3000",
+          "Refund": "776.25",
+          "RuerupRoom": "43052.00",
+          "Soli": "0.00",
+          "Total": "14223.75",
+          "Withheld": "15000.00",
+          "ZvE": "78544.00"
+        },
+        {
+          "AltersvorsorgeCap": "61652.00",
+          "AltersvorsorgeDeductible": "9300.00",
+          "AltersvorsorgeGRV": "18600.00",
+          "Assessment": "separate",
+          "CapitalTax": "527.50",
+          "ChurchTax": "0.00",
+          "IncomeTax": "14186.00",
+          "MarginalRate": "0.3500",
+          "Refund": "286.50",
+          "RuerupRoom": "43052.00",
+          "Soli": "0.00",
+          "Total": "14713.50",
+          "Withheld": "15000.00",
+          "ZvE": "78543.00"
+        }
+      ],
+      "Year": 2026
+    },
+    "what_if": {
+      "Best": "joint",
+      "Note": "Self-help estimate for the own household (§6 Nr. 2 StBerG), not tax advice. Children, Progressionsvorbehalt and außergewöhnliche Belastungen are not modelled.",
+      "RuerupRoom": {
+        "Assessment": "joint",
+        "Cap": "61652.00",
+        "GRV": "18600.00",
+        "Persons": [
+          {
+            "GRV": "11160.00",
+            "OwnRoom": "17666.00",
+            "Person": "Vera",
+            "Suggested": "17666.00"
+          },
+          {
+            "GRV": "7440.00",
+            "OwnRoom": "23386.00",
+            "Person": "Oleg",
+            "Suggested": "23386.00"
+          }
+        ],
+        "Room": "41052.00",
+        "Ruerup": "2000.00",
+        "Scheduled": "0.00"
+      },
+      "Variants": [
+        {
+          "AltersvorsorgeCap": "61652.00",
+          "AltersvorsorgeDeductible": "11300.00",
+          "AltersvorsorgeGRV": "18600.00",
+          "Assessment": "joint",
+          "CapitalTax": "263.75",
+          "ChurchTax": "0.00",
+          "IncomeTax": "13226.00",
+          "MarginalRate": "0.3000",
+          "Refund": "1510.25",
+          "RuerupRoom": "41052.00",
+          "Soli": "0.00",
+          "Total": "13489.75",
+          "Withheld": "15000.00",
+          "ZvE": "76516.00"
+        },
+        {
+          "AltersvorsorgeCap": "61652.00",
+          "AltersvorsorgeDeductible": "11300.00",
+          "AltersvorsorgeGRV": "18600.00",
+          "Assessment": "separate",
+          "CapitalTax": "527.50",
+          "ChurchTax": "0.00",
+          "IncomeTax": "13400.00",
+          "MarginalRate": "0.3400",
+          "Refund": "1072.50",
+          "RuerupRoom": "41052.00",
+          "Soli": "0.00",
+          "Total": "13927.50",
+          "Withheld": "15000.00",
+          "ZvE": "76515.00"
+        }
+      ],
+      "Year": 2026
+    }
+  },
+  "persons": [
+    {
+      "Church": "none",
+      "DisplayName": "Vera",
+      "Employed": true,
+      "Role": "owner",
+      "UserID": "loss-harvest/owner"
+    },
+    {
+      "Church": "none",
+      "DisplayName": "Oleg",
+      "Employed": true,
+      "Role": "spouse",
+      "UserID": "loss-harvest/spouse"
+    }
+  ],
+  "result": {
+    "Joint": {
+      "AGB": {
+        "Gap": "5187.7",
+        "GdE": "97540",
+        "Zumutbar": "5187.7"
+      },
+      "Altersvorsorge": {
+        "Cap": "61652",
+        "Deductible": "9300",
+        "Employer": "9300",
+        "Room": "43052",
+        "Statutory": "18600"
+      },
+      "CapitalTax": "263.75",
+      "ESt": "13960",
+      "Kind": "joint",
+      "MarginalRate": "0.3",
+      "PerPerson": [
+        {
+          "CapitalTax": "263.75",
+          "ESt": "9482.86",
+          "MarginalRate": "0.3",
+          "UserID": "loss-harvest/owner"
+        },
+        {
+          "ESt": "4477.14",
+          "MarginalRate": "0.3",
+          "UserID": "loss-harvest/spouse"
+        }
+      ],
+      "Refund": "776.25",
+      "Total": "14223.75",
+      "Vorsorge": {
+        "Absorbed": true,
+        "Basis": "9624",
+        "Cap": "3800",
+        "Deductible": "9624",
+        "Other": "1300"
+      },
+      "Withheld": "15000",
+      "ZvE": "78544"
+    },
+    "Persons": [
+      {
+        "Altersvorsorge": "5580",
+        "CapitalTaxable": "1000",
+        "EinkuenfteN": "58770",
+        "LumpSum": true,
+        "SonstigeVors": "5774.4",
+        "UserID": "loss-harvest/owner",
+        "VorsBasis": "5774.4",
+        "VorsCap": "1900",
+        "VorsOther": "780",
+        "WK": "1230"
+      },
+      {
+        "Altersvorsorge": "3720",
+        "EinkuenfteN": "38770",
+        "LumpSum": true,
+        "SonstigeVors": "3849.6",
+        "UserID": "loss-harvest/spouse",
+        "VorsBasis": "3849.6",
+        "VorsCap": "1900",
+        "VorsOther": "520",
+        "WK": "1230"
+      }
+    ],
+    "Separate": {
+      "AGB": {
+        "Gap": "2172.8",
+        "GdE": "38770",
+        "Zumutbar": "2172.8"
+      },
+      "Altersvorsorge": {
+        "Cap": "61652",
+        "Deductible": "9300",
+        "Employer": "9300",
+        "Room": "43052",
+        "Statutory": "18600"
+      },
+      "CapitalTax": "527.5",
+      "ESt": "14186",
+      "Kind": "separate",
+      "MarginalRate": "0.35",
+      "PerPerson": [
+        {
+          "CapitalTax": "527.5",
+          "ESt": "9639",
+          "MarginalRate": "0.35",
+          "UserID": "loss-harvest/owner",
+          "ZvE": "47379"
+        },
+        {
+          "ESt": "4547",
+          "MarginalRate": "0.29",
+          "UserID": "loss-harvest/spouse",
+          "ZvE": "31164"
+        }
+      ],
+      "Refund": "286.5",
+      "Total": "14713.5",
+      "Vorsorge": {
+        "Absorbed": true,
+        "Basis": "9624",
+        "Cap": "3800",
+        "Deductible": "9624",
+        "Other": "1300"
+      },
+      "Withheld": "15000",
+      "ZvE": "78543"
+    }
+  },
+  "sheet": {
+    "Assessment": "joint",
+    "Forms": [
+      {
+        "Filled": 3,
+        "Form": "main",
+        "Total": 3
+      },
+      {
+        "Filled": 2,
+        "Form": "N",
+        "Person": "loss-harvest/owner",
+        "Total": 3
+      },
+      {
+        "Filled": 4,
+        "Form": "Vorsorgeaufwand",
+        "Person": "loss-harvest/owner",
+        "Total": 4
+      },
+      {
+        "Filled": 1,
+        "Form": "KAP",
+        "Person": "loss-harvest/owner",
+        "Total": 1
+      },
+      {
+        "Filled": 2,
+        "Form": "N",
+        "Person": "loss-harvest/spouse",
+        "Total": 3
+      },
+      {
+        "Filled": 4,
+        "Form": "Vorsorgeaufwand",
+        "Person": "loss-harvest/spouse",
+        "Total": 4
+      },
+      {
+        "Form": "Sonderausgaben"
+      }
+    ],
+    "Lines": [
+      {
+        "Field": "veranlagungsart",
+        "Form": "main",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "law",
+            "Label": "§26, §26a, §26b EStG",
+            "URL": "https://www.gesetze-im-internet.de/estg/__26.html"
+          }
+        ],
+        "Unit": "text",
+        "Value": "Zusammenveranlagung"
+      },
+      {
+        "Field": "religion",
+        "Form": "main",
+        "Person": "loss-harvest/owner",
+        "Required": true,
+        "Unit": "text",
+        "Value": "VD (keine)"
+      },
+      {
+        "Field": "religion",
+        "Form": "main",
+        "Person": "loss-harvest/spouse",
+        "Required": true,
+        "Unit": "text",
+        "Value": "VD (keine)"
+      },
+      {
+        "Field": "brutto",
+        "Form": "N",
+        "Kz": "110",
+        "Person": "loss-harvest/owner",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:loss-harvest/id-2"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "60000.00"
+      },
+      {
+        "Field": "lohnsteuer",
+        "Form": "N",
+        "Kz": "140",
+        "Person": "loss-harvest/owner",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:loss-harvest/id-2"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "9000.00"
+      },
+      {
+        "Field": "soli",
+        "Form": "N",
+        "Kz": "150",
+        "Person": "loss-harvest/owner",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:loss-harvest/id-2"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "kist",
+        "Form": "N",
+        "Kz": "142",
+        "Person": "loss-harvest/owner",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:loss-harvest/id-2"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "arbeitstage",
+        "Form": "N",
+        "Kz": "110",
+        "Person": "loss-harvest/owner",
+        "Unit": "days",
+        "Value": "0"
+      },
+      {
+        "Field": "entfernung_km",
+        "Form": "N",
+        "Kz": "111",
+        "Person": "loss-harvest/owner",
+        "Sources": [
+          {
+            "Kind": "param",
+            "Label": "Entfernungspauschale km 1–20 = 0.38 EUR/km (Steueränderungsgesetz 2025 (BGBl. I 2025 Nr. 363))",
+            "URL": "https://www.bundestag.de/dokumente/textarchiv/2025/kw49-de-steueraenderungsgesetz-1128142",
+            "Verified": true
+          }
+        ],
+        "Unit": "km",
+        "Value": "0"
+      },
+      {
+        "Field": "ag_fahrtkosten",
+        "Form": "N",
+        "Kz": "290",
+        "Person": "loss-harvest/owner",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:loss-harvest/id-2"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "ag_fahrtkosten_pauschal",
+        "Form": "N",
+        "Kz": "295",
+        "Person": "loss-harvest/owner",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:loss-harvest/id-2"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "homeoffice_tage",
+        "Form": "N",
+        "Kz": "335",
+        "Person": "loss-harvest/owner",
+        "Sources": [
+          {
+            "Kind": "param",
+            "Label": "Homeoffice-Pauschale = 6 EUR/day (§4 Abs. 5 Satz 1 Nr. 6c EStG)",
+            "URL": "https://www.gesetze-im-internet.de/estg/__4.html",
+            "Verified": false
+          }
+        ],
+        "Unit": "days",
+        "Value": "0"
+      },
+      {
+        "Field": "gewerkschaft",
+        "Form": "N",
+        "Kz": "310",
+        "Person": "loss-harvest/owner",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "arbeitsmittel",
+        "Form": "N",
+        "Kz": "320",
+        "Person": "loss-harvest/owner",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "fortbildung",
+        "Form": "N",
+        "Kz": "330",
+        "Person": "loss-harvest/owner",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "weitere_wk",
+        "Form": "N",
+        "Kz": "380",
+        "Person": "loss-harvest/owner",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "rv_an",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "300",
+        "Person": "loss-harvest/owner",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:loss-harvest/id-2"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "5580.00"
+      },
+      {
+        "Field": "rv_ag",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "304",
+        "Person": "loss-harvest/owner",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:loss-harvest/id-2"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "5580.00"
+      },
+      {
+        "Field": "kv_an",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "320",
+        "Person": "loss-harvest/owner",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:loss-harvest/id-2"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "4890.00"
+      },
+      {
+        "Field": "pv_an",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "323",
+        "Person": "loss-harvest/owner",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:loss-harvest/id-2"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "1080.00"
+      },
+      {
+        "Field": "av_an",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "370",
+        "Person": "loss-harvest/owner",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:loss-harvest/id-2"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "780.00"
+      },
+      {
+        "Field": "ruerup",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "303",
+        "Person": "loss-harvest/owner",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "guenstiger",
+        "Form": "KAP",
+        "Kz": "201",
+        "Person": "loss-harvest/owner",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "law",
+            "Label": "§32d Abs. 6 EStG (Günstigerprüfung)",
+            "URL": "https://www.gesetze-im-internet.de/estg/__32d.html"
+          }
+        ],
+        "Unit": "text",
+        "Value": "nein"
+      },
+      {
+        "Field": "ertraege_inland",
+        "Form": "KAP",
+        "Kz": "210",
+        "Person": "loss-harvest/owner",
+        "Unit": "EUR",
+        "Value": "3000.00"
+      },
+      {
+        "Field": "aktiengewinne_inland",
+        "Form": "KAP",
+        "Kz": "212",
+        "Person": "loss-harvest/owner",
+        "Unit": "EUR",
+        "Value": "3000.00"
+      },
+      {
+        "Field": "aktienverluste",
+        "Form": "KAP",
+        "Kz": "216",
+        "Person": "loss-harvest/owner",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "ertraege_ausland",
+        "Form": "KAP",
+        "Kz": "234",
+        "Person": "loss-harvest/owner",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "sparer_genutzt",
+        "Form": "KAP",
+        "Kz": "217",
+        "Person": "loss-harvest/owner",
+        "Sources": [
+          {
+            "Kind": "param",
+            "Label": "Sparer-Pauschbetrag = 1000 EUR (§20 Abs. 9 EStG)",
+            "URL": "https://www.gesetze-im-internet.de/estg/__20.html",
+            "Verified": true
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "kapest",
+        "Form": "KAP",
+        "Kz": "280",
+        "Person": "loss-harvest/owner",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "soli_kap",
+        "Form": "KAP",
+        "Kz": "281",
+        "Person": "loss-harvest/owner",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "kist_kap",
+        "Form": "KAP",
+        "Kz": "282",
+        "Person": "loss-harvest/owner",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "auslaendische_steuer",
+        "Form": "KAP",
+        "Kz": "284",
+        "Person": "loss-harvest/owner",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "brutto",
+        "Form": "N",
+        "Kz": "110",
+        "Person": "loss-harvest/spouse",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:loss-harvest/id-3"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "40000.00"
+      },
+      {
+        "Field": "lohnsteuer",
+        "Form": "N",
+        "Kz": "140",
+        "Person": "loss-harvest/spouse",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:loss-harvest/id-3"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "6000.00"
+      },
+      {
+        "Field": "soli",
+        "Form": "N",
+        "Kz": "150",
+        "Person": "loss-harvest/spouse",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:loss-harvest/id-3"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "kist",
+        "Form": "N",
+        "Kz": "142",
+        "Person": "loss-harvest/spouse",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:loss-harvest/id-3"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "arbeitstage",
+        "Form": "N",
+        "Kz": "110",
+        "Person": "loss-harvest/spouse",
+        "Unit": "days",
+        "Value": "0"
+      },
+      {
+        "Field": "entfernung_km",
+        "Form": "N",
+        "Kz": "111",
+        "Person": "loss-harvest/spouse",
+        "Sources": [
+          {
+            "Kind": "param",
+            "Label": "Entfernungspauschale km 1–20 = 0.38 EUR/km (Steueränderungsgesetz 2025 (BGBl. I 2025 Nr. 363))",
+            "URL": "https://www.bundestag.de/dokumente/textarchiv/2025/kw49-de-steueraenderungsgesetz-1128142",
+            "Verified": true
+          }
+        ],
+        "Unit": "km",
+        "Value": "0"
+      },
+      {
+        "Field": "ag_fahrtkosten",
+        "Form": "N",
+        "Kz": "290",
+        "Person": "loss-harvest/spouse",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:loss-harvest/id-3"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "ag_fahrtkosten_pauschal",
+        "Form": "N",
+        "Kz": "295",
+        "Person": "loss-harvest/spouse",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:loss-harvest/id-3"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "homeoffice_tage",
+        "Form": "N",
+        "Kz": "335",
+        "Person": "loss-harvest/spouse",
+        "Sources": [
+          {
+            "Kind": "param",
+            "Label": "Homeoffice-Pauschale = 6 EUR/day (§4 Abs. 5 Satz 1 Nr. 6c EStG)",
+            "URL": "https://www.gesetze-im-internet.de/estg/__4.html",
+            "Verified": false
+          }
+        ],
+        "Unit": "days",
+        "Value": "0"
+      },
+      {
+        "Field": "gewerkschaft",
+        "Form": "N",
+        "Kz": "310",
+        "Person": "loss-harvest/spouse",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "arbeitsmittel",
+        "Form": "N",
+        "Kz": "320",
+        "Person": "loss-harvest/spouse",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "fortbildung",
+        "Form": "N",
+        "Kz": "330",
+        "Person": "loss-harvest/spouse",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "weitere_wk",
+        "Form": "N",
+        "Kz": "380",
+        "Person": "loss-harvest/spouse",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "rv_an",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "300",
+        "Person": "loss-harvest/spouse",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:loss-harvest/id-3"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "3720.00"
+      },
+      {
+        "Field": "rv_ag",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "304",
+        "Person": "loss-harvest/spouse",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:loss-harvest/id-3"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "3720.00"
+      },
+      {
+        "Field": "kv_an",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "320",
+        "Person": "loss-harvest/spouse",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:loss-harvest/id-3"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "3260.00"
+      },
+      {
+        "Field": "pv_an",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "323",
+        "Person": "loss-harvest/spouse",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:loss-harvest/id-3"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "720.00"
+      },
+      {
+        "Field": "av_an",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "370",
+        "Person": "loss-harvest/spouse",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:loss-harvest/id-3"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "520.00"
+      },
+      {
+        "Field": "ruerup",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "303",
+        "Person": "loss-harvest/spouse",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "kirchensteuer",
+        "Form": "Sonderausgaben",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:loss-harvest/id-2"
+          },
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:loss-harvest/id-3"
+          },
+          {
+            "Kind": "law",
+            "Label": "§10 Abs. 1 Nr. 4 EStG (Kirchensteuer als Sonderausgabe)",
+            "URL": "https://www.gesetze-im-internet.de/estg/__10.html"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "spenden",
+        "Form": "Sonderausgaben",
+        "Unit": "EUR",
+        "Value": "0.00"
+      }
+    ],
+    "Year": 2026
+  },
+  "today": "2026-11-20T10:00:00Z",
+  "viewer": "nil",
+  "year": 2026
+}

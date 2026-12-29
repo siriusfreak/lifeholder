@@ -1,0 +1,3 @@
+# German of the actions catalogue (texts_i18n.go): key: text. An instruction to the model, in
+# English, naming the German UI's path.
+do_not_plan_it_the_person: "do not plan it; the person can change it in lifeholder, System → Agenten → Autonomie (System → Agents → Autonomy in the English UI)"

@@ -1,0 +1,102 @@
+# DRAFT (NL-R, 2026-12-25): not compiled until NL-0/NL-2. Data for the NL dunning.Law (ADR 0004 §5: the 14-day
+# letter, the statutory collection-cost scale, statutory interest, limitation). Notes:
+# docs/research/nl/process-and-deadlines.md §6; the research map §9.2 for the entries checked 2026-12-24.
+catalog: legal.dunning
+schema: 1
+version: 2026-12-25
+entries:
+  # ---------------------------------------------------------------- statutory interest, half-yearly table
+  - key: interest.consumer
+    applies_to: "non-commercial transactions (wettelijke rente, art. 6:119 BW)"
+    periods:
+      - {from: 2026-01-01, rate: 0.04}
+      - {from: 2027-01-01, rate: 0.05}
+    status: final
+    source:
+      label: "Rijksoverheid, Hoe hoog is de wettelijke rente?"
+      url: https://www.rijksoverheid.nl/vraag-en-antwoord/schulden/hoogte-wettelijke-rente
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+    note: >-
+      "Sinds 1 januari 2026 4 %. Per 1 januari 2027 wordt dit 5 %." Earlier periods are not on the page; the table
+      must be extended backwards from the Staatsblad decrees before claims older than 2026 are checked [V]. The
+      article number comes from the research map (the page cites none).
+  - key: interest.commercial
+    applies_to: "commercial transactions (wettelijke handelsrente, art. 6:119a BW)"
+    periods:
+      - {from: 2026-07-01, rate: 0.104}
+      - {from: 2027-01-01, rate: 0.109}
+    status: final
+    source:
+      label: "Rijksoverheid, Hoe hoog is de wettelijke rente?"
+      url: https://www.rijksoverheid.nl/vraag-en-antwoord/schulden/hoogte-wettelijke-rente
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+    note: ECB reference rate plus 8 points (research map); for households mostly irrelevant, kept for completeness.
+
+  # ---------------------------------------------------------------- collection costs (WIK)
+  - key: collection.letter
+    applies_to: "extrajudicial collection costs charged to a consumer (art. 6:96 (6) BW)"
+    pay_within: {days: 14, from: day_after_receipt}
+    letter_must_state_costs: true
+    status: final
+    source:
+      label: "Juridisch Loket, Incassokosten"
+      url: https://www.juridischloket.nl/consument-en-geldzaken/schulden-en-incasso/incassokosten
+      verified: false
+      checked: 2026-12-24
+      evidence: secondary
+    note: >-
+      Costs only after a written reminder ("14-dagenbrief") giving 14 days from the day after receipt and naming the
+      cost amount. The article number is background knowledge [V].
+  - key: collection.scale
+    applies_to: "Besluit vergoeding voor buitengerechtelijke incassokosten (Stb. 2012, 141)"
+    valid_from: 2012-07-01
+    bands:
+      - {upto: 2500, rate: 0.15}
+      - {upto: 5000, rate: 0.10}
+      - {upto: 10000, rate: 0.05}
+      - {upto: 200000, rate: 0.01}
+      - {upto: null, rate: 0.005}
+    minimum: 40
+    maximum: 6775
+    vat_only_if_not_reclaimable: true
+    status: final
+    source:
+      label: "Rijksoverheid, Hoe hoog mogen de incassokosten zijn?; Stb. 2012, 141"
+      url: https://www.rijksoverheid.nl/vraag-en-antwoord/schulden/hoogte-incassokosten
+      verified: false
+      checked: 2026-12-24
+      evidence: official
+    note: >-
+      15 % of the first 2,500 (at least 40), 10 % of the next 2,500, 5 % of the next 5,000, 1 % of the next
+      190,000, 0.5 % above, at most 6,775. Several small invoices within six months may not be stacked. valid_from
+      is the decree's commencement as background knowledge [V]. A 2026 evaluation of the WIK exists; no change
+      found.
+
+  # ---------------------------------------------------------------- limitation
+  - key: limitation.consumer_sale
+    applies_to: "a seller's claim for the price of a consumer sale, including energy supply (art. 7:28 BW)"
+    term: {years: 2}
+    interrupted_by: written_reminder
+    status: final
+    source:
+      label: "art. 7:28 BW (research map, via wetboekplus.nl and Dirkzwager on energy)"
+      url: https://wetten.overheid.nl/BWBR0005290/
+      verified: false
+      checked: 2026-12-24
+      evidence: secondary
+    note: Telecom and other services fall under the general five years unless case law says otherwise [V].
+  - key: limitation.general
+    applies_to: "claims to performance of an obligation from contract (art. 3:307 BW)"
+    term: {years: 5}
+    interrupted_by: written_reminder
+    status: final
+    source:
+      label: "art. 3:307 BW (research map)"
+      url: https://wetten.overheid.nl/BWBR0005291/
+      verified: false
+      checked: 2026-12-24
+      evidence: secondary

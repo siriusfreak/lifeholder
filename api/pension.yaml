@@ -1,0 +1,629 @@
+openapi: 3.0.3
+info:
+  title: lifeholder pension
+  version: 0.1.0
+  description: |
+    «Пенсия» (ARCHITECTURE.md §9.43): DRV Renteninformation / Rentenauskunft / Versicherungsverlauf per person,
+    the yearly track of Entgeltpunkte, the Versicherungsverlauf gap check against payroll, bAV / Riester / Rürup
+    products, a projection in today's money and the Rentenlücke against a target. Everything is private to the
+    caller; the spouse never sees any of it.
+servers:
+  - url: /api
+paths:
+  /pension/overview:
+    get:
+      operationId: getPensionOverview
+      summary: The caller's pension state.
+      responses:
+        '200':
+          description: Overview.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Overview'
+        default:
+          $ref: '#/components/responses/Problem'
+  /pension/profile:
+    put:
+      operationId: savePensionProfile
+      summary: Save the caller's settings (birth date, target, assumptions, foreign countries).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProfileInput'
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+        default:
+          $ref: '#/components/responses/Problem'
+  /pension/statements:
+    post:
+      operationId: addPensionStatement
+      summary: Enter a statement by hand (e.g. from the DRV online service).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StatementInput'
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Statement'
+        default:
+          $ref: '#/components/responses/Problem'
+  /pension/statements/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+    patch:
+      operationId: updatePensionStatement
+      summary: Correct a statement's values (kept on re-parse), or dismiss / restore it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StatementPatch'
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Statement'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: deletePensionStatement
+      summary: Delete a manual statement; one read from a document is dismissed (it would be read again).
+      responses:
+        '204':
+          description: Deleted.
+        default:
+          $ref: '#/components/responses/Problem'
+  /pension/products:
+    post:
+      operationId: addPensionProduct
+      summary: Add a pension product by hand.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductInput'
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+        default:
+          $ref: '#/components/responses/Problem'
+  /pension/products/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+    patch:
+      operationId: updatePensionProduct
+      summary: Enter the Standmitteilung's values, rename, dismiss or restore a product.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductPatch'
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: deletePensionProduct
+      summary: Delete a manual product; a detected one is dismissed.
+      responses:
+        '204':
+          description: Deleted.
+        default:
+          $ref: '#/components/responses/Problem'
+  /pension/check:
+    post:
+      operationId: checkPension
+      summary: Queue the caller's run now (read statements, products, gap check, to-dos).
+      responses:
+        '202':
+          description: Queued.
+        default:
+          $ref: '#/components/responses/Problem'
+components:
+  responses:
+    Problem:
+      description: Error.
+      content:
+        application/problem+json:
+          schema:
+            $ref: 'common.yaml#/components/schemas/Problem'
+  schemas:
+    Amount:
+      description: Decimal string.
+      type: string
+      pattern: '^-?[0-9]+(\.[0-9]+)?$'
+    PatchAmount:
+      description: Decimal string; empty clears the value.
+      type: string
+      pattern: '^([0-9]+(\.[0-9]+)?)?$'
+    StatementKind:
+      type: string
+      enum: [renteninformation, rentenauskunft, versicherungsverlauf]
+    ProductKind:
+      type: string
+      enum: [bav, riester, ruerup, private, other]
+    Regime:
+      type: string
+      enum: [eu, uk, agreement, posting, none]
+    Profile:
+      type: object
+      required: [target_mode, target_share, future_mode, foreign_countries, foreign_reported, info_reminder, saved]
+      properties:
+        birth_date:
+          type: string
+          format: date
+        retirement_on:
+          type: string
+          format: date
+        target_mode:
+          type: string
+          enum: [share, amount]
+        target_share:
+          $ref: '#/components/schemas/Amount'
+        target_amount:
+          $ref: '#/components/schemas/Amount'
+        future_mode:
+          type: string
+          enum: [auto, statement, payroll, manual, none]
+        future_ep:
+          $ref: '#/components/schemas/Amount'
+        foreign_countries:
+          type: array
+          items:
+            type: string
+        foreign_reported:
+          type: boolean
+        info_reminder:
+          type: boolean
+        saved:
+          type: boolean
+    ProfileInput:
+      type: object
+      required: [target_mode, target_share, future_mode, foreign_countries, foreign_reported, info_reminder]
+      properties:
+        birth_date:
+          type: string
+          format: date
+        retirement_on:
+          type: string
+          format: date
+        target_mode:
+          type: string
+          enum: [share, amount]
+        target_share:
+          $ref: '#/components/schemas/Amount'
+        target_amount:
+          $ref: '#/components/schemas/Amount'
+        future_mode:
+          type: string
+          enum: [auto, statement, payroll, manual, none]
+        future_ep:
+          $ref: '#/components/schemas/Amount'
+        foreign_countries:
+          type: array
+          maxItems: 20
+          items:
+            type: string
+            pattern: '^[A-Z]{2}$'
+        foreign_reported:
+          type: boolean
+        info_reminder:
+          type: boolean
+    Contribution:
+      type: object
+      required: [year, employee, employer]
+      properties:
+        year:
+          type: integer
+        employee:
+          $ref: '#/components/schemas/Amount'
+        employer:
+          $ref: '#/components/schemas/Amount'
+    Statement:
+      type: object
+      required: [id, kind, issued_on, contributions, status, edited, periods_count, from_document]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        kind:
+          $ref: '#/components/schemas/StatementKind'
+        issued_on:
+          type: string
+          format: date
+        entitlement:
+          $ref: '#/components/schemas/Amount'
+        projected:
+          $ref: '#/components/schemas/Amount'
+        disability:
+          $ref: '#/components/schemas/Amount'
+        entgeltpunkte:
+          $ref: '#/components/schemas/Amount'
+        ep_delta:
+          description: Entgeltpunkte gained since the previous statement.
+          allOf:
+            - $ref: '#/components/schemas/Amount'
+        retirement_on:
+          type: string
+          format: date
+        contributions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Contribution'
+        status:
+          type: string
+          enum: [parsed, review, manual, dismissed]
+        edited:
+          type: boolean
+        other_person:
+          type: boolean
+          description: The Versicherungsnummer's birth date differs from the person's (likely the spouse's letter); left out of the computations until confirmed or dismissed.
+        from_document:
+          type: boolean
+        document_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        periods_count:
+          type: integer
+    StatementInput:
+      type: object
+      required: [kind, issued_on]
+      properties:
+        kind:
+          $ref: '#/components/schemas/StatementKind'
+        issued_on:
+          type: string
+          format: date
+        entitlement:
+          $ref: '#/components/schemas/Amount'
+        projected:
+          $ref: '#/components/schemas/Amount'
+        disability:
+          $ref: '#/components/schemas/Amount'
+        entgeltpunkte:
+          $ref: '#/components/schemas/Amount'
+        retirement_on:
+          type: string
+          format: date
+    StatementPatch:
+      type: object
+      properties:
+        issued_on:
+          type: string
+          format: date
+        entitlement:
+          $ref: '#/components/schemas/PatchAmount'
+        projected:
+          $ref: '#/components/schemas/PatchAmount'
+        disability:
+          $ref: '#/components/schemas/PatchAmount'
+        entgeltpunkte:
+          $ref: '#/components/schemas/PatchAmount'
+        retirement_on:
+          type: string
+          format: date
+        dismissed:
+          type: boolean
+    Period:
+      type: object
+      required: [from, to, kind, label, country]
+      properties:
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        kind:
+          type: string
+          enum: [contribution, credit, child, unemployment, school, illness, foreign, gap, other]
+        label:
+          type: string
+        earnings:
+          $ref: '#/components/schemas/Amount'
+        country:
+          type: string
+    Finding:
+      type: object
+      required: [kind, months]
+      properties:
+        kind:
+          type: string
+          enum: [verlauf_gap, payroll_missing, contribution_mismatch, foreign_unreported]
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        months:
+          type: integer
+        year:
+          type: integer
+        drv:
+          $ref: '#/components/schemas/Amount'
+        payroll:
+          $ref: '#/components/schemas/Amount'
+        country:
+          type: string
+        regime:
+          $ref: '#/components/schemas/Regime'
+    Gaps:
+      type: object
+      required: [findings, has_verlauf, waiting_months, waiting_needed, contribution_months]
+      properties:
+        findings:
+          type: array
+          items:
+            $ref: '#/components/schemas/Finding'
+        has_verlauf:
+          type: boolean
+        cutoff:
+          type: string
+          format: date
+        waiting_months:
+          type: integer
+        waiting_needed:
+          type: integer
+        contribution_months:
+          type: integer
+    Info:
+      type: object
+      required: [status, interval_months]
+      properties:
+        status:
+          type: string
+          enum: [not_yet, ok, due, unknown, ended]
+        kind:
+          $ref: '#/components/schemas/StatementKind'
+        latest_on:
+          type: string
+          format: date
+        next_due:
+          type: string
+          format: date
+        eligible_on:
+          type: string
+          format: date
+        age:
+          type: integer
+        interval_months:
+          type: integer
+    ProductProjection:
+      type: object
+      required: [product_id, estimated]
+      properties:
+        product_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        monthly:
+          $ref: '#/components/schemas/Amount'
+        estimated:
+          type: boolean
+    Projection:
+      type: object
+      required: [years_left, ep_per_year, ep_per_year_from, rentenwert, products, products_total, ep_now_unknown]
+      properties:
+        retirement_on:
+          type: string
+          format: date
+        retirement_from:
+          type: string
+          enum: [profile, statement, birth]
+        years_left:
+          $ref: '#/components/schemas/Amount'
+        ep_now:
+          $ref: '#/components/schemas/Amount'
+        ep_now_from:
+          type: string
+          enum: [statement, entitlement]
+        ep_now_unknown:
+          type: boolean
+          description: >-
+            The points earned so far are not known (no statement with Entgeltpunkte or an
+            entitlement) while future Entgeltpunkte or products are. ep_at_retirement, gross, net,
+            total and gap are then absent instead of counting the statutory pension as zero.
+        ep_per_year:
+          $ref: '#/components/schemas/Amount'
+        ep_per_year_from:
+          type: string
+          enum: [statement, payroll, manual, none]
+        ep_at_retirement:
+          $ref: '#/components/schemas/Amount'
+        rentenwert:
+          $ref: '#/components/schemas/Amount'
+        gross:
+          $ref: '#/components/schemas/Amount'
+        net:
+          $ref: '#/components/schemas/Amount'
+        products:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductProjection'
+        products_total:
+          $ref: '#/components/schemas/Amount'
+        target:
+          $ref: '#/components/schemas/Amount'
+        target_from:
+          type: string
+          enum: [amount, share]
+        net_pay_median:
+          $ref: '#/components/schemas/Amount'
+        total:
+          $ref: '#/components/schemas/Amount'
+        gap:
+          $ref: '#/components/schemas/Amount'
+        statement_projected:
+          $ref: '#/components/schemas/Amount'
+    Product:
+      type: object
+      required: [id, kind, name, provider, source, status]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        kind:
+          $ref: '#/components/schemas/ProductKind'
+        name:
+          type: string
+        provider:
+          type: string
+        source:
+          type: string
+          enum: [register, payroll, manual]
+        monthly_contribution:
+          $ref: '#/components/schemas/Amount'
+        expected_monthly:
+          $ref: '#/components/schemas/Amount'
+        capital:
+          $ref: '#/components/schemas/Amount'
+        as_of:
+          type: string
+          format: date
+        status:
+          type: string
+          enum: [active, dismissed]
+    ProductInput:
+      type: object
+      required: [kind, name]
+      properties:
+        kind:
+          $ref: '#/components/schemas/ProductKind'
+        name:
+          type: string
+          maxLength: 120
+        provider:
+          type: string
+          maxLength: 120
+        monthly_contribution:
+          $ref: '#/components/schemas/Amount'
+        expected_monthly:
+          $ref: '#/components/schemas/Amount'
+        capital:
+          $ref: '#/components/schemas/Amount'
+        as_of:
+          type: string
+          format: date
+    ProductPatch:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/ProductKind'
+        name:
+          type: string
+          maxLength: 120
+        provider:
+          type: string
+          maxLength: 120
+        monthly_contribution:
+          $ref: '#/components/schemas/PatchAmount'
+        expected_monthly:
+          $ref: '#/components/schemas/PatchAmount'
+        capital:
+          $ref: '#/components/schemas/PatchAmount'
+        as_of:
+          type: string
+          format: date
+        dismissed:
+          type: boolean
+    Country:
+      type: object
+      required: [code, regime]
+      properties:
+        code:
+          type: string
+        regime:
+          $ref: '#/components/schemas/Regime'
+    Params:
+      type: object
+      required: [rentenwert, rentenwert_from, rentenwert_source, average_wage, average_wage_year, average_wage_provisional,
+        bbg_year, employee_rate, deductions, real_return, payout_rate]
+      properties:
+        rentenwert:
+          $ref: '#/components/schemas/Amount'
+        rentenwert_from:
+          type: string
+          format: date
+        rentenwert_source:
+          type: string
+        average_wage:
+          $ref: '#/components/schemas/Amount'
+        average_wage_year:
+          type: integer
+        average_wage_provisional:
+          type: boolean
+        average_wage_source:
+          type: string
+        bbg_year:
+          $ref: '#/components/schemas/Amount'
+        employee_rate:
+          $ref: '#/components/schemas/Amount'
+        deductions:
+          $ref: '#/components/schemas/Amount'
+        real_return:
+          $ref: '#/components/schemas/Amount'
+        payout_rate:
+          $ref: '#/components/schemas/Amount'
+    Overview:
+      type: object
+      required: [profile, statements, periods, gaps, info, projection, products, countries, params]
+      properties:
+        profile:
+          $ref: '#/components/schemas/Profile'
+        statements:
+          type: array
+          items:
+            $ref: '#/components/schemas/Statement'
+        periods:
+          description: The Versicherungsverlauf of the newest statement that has one.
+          type: array
+          items:
+            $ref: '#/components/schemas/Period'
+        gaps:
+          $ref: '#/components/schemas/Gaps'
+        info:
+          $ref: '#/components/schemas/Info'
+        projection:
+          $ref: '#/components/schemas/Projection'
+        products:
+          type: array
+          items:
+            $ref: '#/components/schemas/Product'
+        countries:
+          type: array
+          items:
+            $ref: '#/components/schemas/Country'
+        params:
+          $ref: '#/components/schemas/Params'

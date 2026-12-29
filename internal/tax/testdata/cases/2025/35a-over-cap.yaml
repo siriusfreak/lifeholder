@@ -1,0 +1,43 @@
+description: >
+  Household services and craftsmen's labour where the craftsmen's labour exceeds the §35a Abs. 3
+  cap: 20 % of at most 6 000 EUR labour (1 200 EUR credit), plus 20 % of the household services.
+source:
+  kind: own
+  title: Edge case of the German tax golden (G2); the figures are the engine's own as of rules 2026.12.6
+  date: 2026-12-25
+settings: {assessment: joint}
+unit:
+  kind: de:couple
+  members:
+    - {id: anna, role: de:taxpayer, attrs: {tax_class: IV}}
+    - {id: boris, role: de:spouse, attrs: {tax_class: IV}}
+items:
+  - {category: 35a.handwerker, description: Badsanierung, amount: 12000, qualifying: 7500, evidence: [document, transaction]}
+  - {category: 35a.haushaltsnah, description: Treppenhausreinigung, amount: 500, qualifying: 500, evidence: [document, transaction]}
+facts:
+  wages:
+    - {person: anna, employer: Beispiel Software GmbH, gross: 60000, lohnsteuer: 9000, rv_employee: 5580, rv_employer: 5580, kv_employee: 4890, pv_employee: 1080, av_employee: 780}
+    - {person: boris, employer: Muster Logistik AG, gross: 30000, lohnsteuer: 4500, rv_employee: 2790, rv_employer: 2790, kv_employee: 2445, pv_employee: 540, av_employee: 390}
+expect:
+  chosen: de:joint
+  variants:
+    - key: de:joint
+      total: 10366.00
+      withheld: 13500.00
+      refund: 3134.00
+      lines:
+        de:zve: 70436.00
+        de:est: 10366.00
+        de:credit_35a: 1300.00
+    - key: de:separate
+      total: 10889.00
+      withheld: 13500.00
+      refund: 2611.00
+      lines:
+        de:zve: 70435.00
+        de:est: 10889.00
+        de:credit_35a: 1300.00
+  findings:
+    - {rule: R043, key: 35a.handwerker, severity: info}
+    - {rule: R001, key: filing, variant: voluntary, effect: 3134.00}
+  absent: [R005]

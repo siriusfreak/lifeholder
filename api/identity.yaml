@@ -1,0 +1,452 @@
+openapi: 3.0.3
+info:
+  title: lifeholder identity
+  version: 0.1.0
+  description: |
+    The signed-in household member and their household. Mounted under /api; the user is the one
+    the verified access token binds to (ARCHITECTURE.md §9.4), there is no user id in the path.
+servers:
+  - url: /api
+paths:
+  /identity/me:
+    get:
+      operationId: getMe
+      summary: Current user, their household and its members.
+      responses:
+        '200':
+          description: The current user.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+        default:
+          description: Error.
+          content:
+            application/problem+json:
+              schema:
+                $ref: 'common.yaml#/components/schemas/Problem'
+    patch:
+      operationId: updateMe
+      summary: Change the current user's own display name or UI language.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MePatch'
+      responses:
+        '200':
+          description: The updated user.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+        default:
+          description: Error.
+          content:
+            application/problem+json:
+              schema:
+                $ref: 'common.yaml#/components/schemas/Problem'
+  /identity/household:
+    patch:
+      operationId: updateHousehold
+      summary: Change a setting of the current user's household.
+      description: |
+        history_start ("load data since") bounds what mail and bank imports read; either member may
+        move it, and either member sets content_languages. Moving it earlier queues a catch-up of the gap (mail backfill of every linked Google
+        account of the household, bank re-sync of linked accounts); moving it later only affects
+        future imports — data already imported is never deleted.
+
+        country, region, timezone, currency, locale_default and address say where the household
+        lives (ADR 0004 §4); only a member with the owner role changes them (403 forbidden for
+        anyone else who tries). Publishes identity.household_updated.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HouseholdPatch'
+      responses:
+        '200':
+          description: The current user with the updated household.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+        default:
+          description: Error.
+          content:
+            application/problem+json:
+              schema:
+                $ref: 'common.yaml#/components/schemas/Problem'
+  /identity/prefs:
+    get:
+      operationId: getShellPrefs
+      summary: The caller's own web shell preferences (pinned and hidden modules).
+      responses:
+        '200':
+          description: The preferences (defaults until the caller saves them).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShellPrefs'
+        default:
+          description: Error.
+          content:
+            application/problem+json:
+              schema:
+                $ref: 'common.yaml#/components/schemas/Problem'
+    put:
+      operationId: saveShellPrefs
+      summary: Replace the caller's web shell preferences. Private to the caller; the spouse never sees them.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ShellPrefsInput'
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShellPrefs'
+        default:
+          description: Error.
+          content:
+            application/problem+json:
+              schema:
+                $ref: 'common.yaml#/components/schemas/Problem'
+components:
+  schemas:
+    Role:
+      type: string
+      enum: [owner, member]
+    Member:
+      type: object
+      required: [id, email, display_name, role, is_me]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        email:
+          type: string
+        display_name:
+          type: string
+        role:
+          $ref: '#/components/schemas/Role'
+        is_me:
+          type: boolean
+    Household:
+      description: |
+        The household and where it lives (ADR 0004 §4). The settings are never empty: a household
+        whose settings were not filled yet answers the installation's defaults.
+      type: object
+      required: [id, name, members, history_start, country, region, timezone, currency, locale_default, address,
+        content_languages, persons]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        name:
+          type: string
+        members:
+          type: array
+          items:
+            $ref: '#/components/schemas/Member'
+        history_start:
+          type: string
+          format: date
+          description: Load data since this date; mail and bank imports skip anything older.
+        country:
+          type: string
+          description: ISO 3166-1 alpha-2 code of the country the household lives in ("DE").
+        region:
+          type: string
+          description: ISO 3166-2 code of its region ("DE-BE"), or the country code for a country without regions.
+        timezone:
+          type: string
+          description: IANA time zone of the household ("Europe/Berlin").
+        currency:
+          type: string
+          description: ISO 4217 code of the household's currency ("EUR").
+        locale_default:
+          type: string
+          description: Language of a member who has not chosen one (a BCP 47 tag, "en").
+        address:
+          $ref: '#/components/schemas/Address'
+        content_languages:
+          description: |
+            The languages the household's records are written in (language codes, "de", "en", "ru"):
+            full-text search, query expansion and the language enums of extraction schemas follow
+            them. Until a member sets them: the country pack's languages, the members' languages and en.
+          type: array
+          items:
+            type: string
+        persons:
+          description: |
+            Everybody the household's records talk about (ADR 0008 §1): every member's person first, in
+            member order, then the persons without a login (children, a supported parent).
+          type: array
+          items:
+            $ref: '#/components/schemas/Person'
+    Person:
+      description: A person of the household, with a login (a member) or without one.
+      type: object
+      required: [id, kind, display_name, relationships]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        user_id:
+          description: The person's login (a member's id); absent for a person without one.
+          allOf:
+            - $ref: 'common.yaml#/components/schemas/Uuid'
+        kind:
+          type: string
+          description: adult or child.
+        display_name:
+          type: string
+          description: The member's display name for a login, else the person's name.
+        birth_date:
+          type: string
+          format: date
+          nullable: true
+        relationships:
+          description: |
+            The relationships this person is the first party of (each relationship is listed once, under
+            its person_id).
+          type: array
+          items:
+            $ref: '#/components/schemas/Relationship'
+    Relationship:
+      description: A dated fact between two persons of the household.
+      type: object
+      required: [id, kind, person_id, other_person_id, source, needs_confirmation]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        kind:
+          type: string
+          description: married, registered_partner, cohabiting, or parent_of (person_id is a parent of other_person_id).
+        person_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        other_person_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        valid_from:
+          type: string
+          format: date
+          nullable: true
+        valid_to:
+          type: string
+          format: date
+          nullable: true
+        source:
+          type: string
+          description: |
+            user (entered by a member) or migrated (assumed from the household as it was before persons
+            existed: a household of two with tax years is a married couple to the German tax code).
+        needs_confirmation:
+          type: boolean
+          description: A migrated relationship no member confirmed yet; the app asks once.
+        confirmed_at:
+          type: string
+          format: date-time
+          nullable: true
+        confirmed_by:
+          description: The member who confirmed it.
+          allOf:
+            - $ref: 'common.yaml#/components/schemas/Uuid'
+    RelationshipConfirmation:
+      description: Confirms a relationship of the household, optionally correcting it.
+      type: object
+      additionalProperties: false
+      required: [id]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        kind:
+          type: string
+          enum: [married, registered_partner, cohabiting]
+          description: Corrects a couple's relationship; absent keeps it.
+        valid_from:
+          type: string
+          format: date
+          description: The day it began; absent keeps the stored one.
+    Address:
+      description: A postal address in the household's country; empty fields are unknown.
+      type: object
+      required: [street, postal_code, locality]
+      properties:
+        street:
+          type: string
+          description: Street and house number.
+        postal_code:
+          type: string
+        locality:
+          type: string
+          description: 'City or town: the place line of the household''s letters.'
+    AddressInput:
+      description: A whole postal address; a field left out is cleared.
+      type: object
+      additionalProperties: false
+      properties:
+        street:
+          type: string
+          maxLength: 200
+        postal_code:
+          type: string
+          maxLength: 16
+          pattern: '^([A-Za-z0-9][A-Za-z0-9 -]{0,15})?$'
+        locality:
+          type: string
+          maxLength: 100
+    HouseholdPatch:
+      description: |
+        Household settings to change; absent fields stay as they are. Either member may change
+        history_start and content_languages and confirm relationships; the other fields are the owner role's.
+      type: object
+      additionalProperties: false
+      properties:
+        history_start:
+          type: string
+          format: date
+          description: From 2000-01-01 to today.
+        country:
+          type: string
+          pattern: '^[A-Z]{2}$'
+          description: An ISO 3166-1 alpha-2 country code ("NL").
+        region:
+          type: string
+          pattern: '^[A-Z]{2}(-[A-Z0-9]{1,3})?$'
+          description: An ISO 3166-2 code within the household's country ("DE-BY"), or the country code itself.
+        timezone:
+          type: string
+          minLength: 1
+          maxLength: 64
+          description: An IANA time zone ("Europe/Amsterdam").
+        currency:
+          type: string
+          pattern: '^[A-Z]{3}$'
+          description: An ISO 4217 currency code.
+        locale_default:
+          type: string
+          pattern: '^[a-z]{2,3}(-[A-Z]{2})?$'
+          description: A UI language the installation offers ("en", "ru").
+        address:
+          $ref: '#/components/schemas/AddressInput'
+        content_languages:
+          description: |
+            Either member: the languages the household's records are written in, language codes
+            without a country ("de", "en", "ru"), in order of importance.
+          type: array
+          minItems: 1
+          maxItems: 16
+          items:
+            type: string
+            pattern: '^[a-z]{2,3}$'
+        confirm_relationships:
+          description: |
+            Either member: confirms relationships of the household (the migrated marriage of a household of
+            two above all), optionally correcting their kind or start.
+          type: array
+          maxItems: 20
+          items:
+            $ref: '#/components/schemas/RelationshipConfirmation'
+    Me:
+      type: object
+      required: [id, email, display_name, locale, locale_tag, role, household, llm_fallback_private, enabled_modules,
+        packs]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        email:
+          type: string
+        display_name:
+          type: string
+        locale:
+          $ref: 'common.yaml#/components/schemas/Locale'
+        locale_tag:
+          type: string
+          description: |
+            The user's UI language, a BCP 47 tag ("en", "ru"): their own choice when the installation
+            offers it, else the first offered one of its language, the household's locale_default and
+            en. locale is the same as en or ru (deprecated).
+        role:
+          $ref: '#/components/schemas/Role'
+        household:
+          $ref: '#/components/schemas/Household'
+        llm_fallback_private:
+          type: boolean
+          description: |
+            The user allows the secondary LLM provider (the other configured one) to process their private
+            data when the primary fails, and their mail first (ARCHITECTURE.md §9.3). Off by default.
+        enabled_modules:
+          description: |
+            Server modules enabled for the household (sorted). Until optional modules exist, every
+            module the server was built with.
+          type: array
+          items:
+            type: string
+        packs:
+          description: Country packs enabled for the household ("de"). Until the pack registry exists, ["de"].
+          type: array
+          items:
+            type: string
+    MePatch:
+      description: Fields to change; absent fields stay as they are.
+      type: object
+      additionalProperties: false
+      properties:
+        locale:
+          $ref: 'common.yaml#/components/schemas/Locale'
+        locale_tag:
+          type: string
+          pattern: '^[a-z]{2,3}(-[A-Z]{2})?$'
+          description: |
+            A UI language the installation offers, as a BCP 47 tag ("en", "ru"). Given with locale
+            (deprecated), both must name the same language.
+        display_name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        llm_fallback_private:
+          type: boolean
+    ModuleId:
+      type: string
+      pattern: '^[a-z][a-z0-9_-]{0,39}$'
+    ShellPrefsInput:
+      type: object
+      additionalProperties: false
+      required: [pinned, hidden]
+      properties:
+        landing:
+          description: Ignored. «/» is the home page for everyone (the decision queue); clients of before it still send it.
+          deprecated: true
+          type: string
+          maxLength: 20
+        pinned:
+          description: Modules pinned to «Избранное», in order.
+          type: array
+          maxItems: 64
+          items:
+            $ref: '#/components/schemas/ModuleId'
+        hidden:
+          description: Modules hidden from the sidebar and the phone sheet (still reachable by link and ⌘K).
+          type: array
+          maxItems: 64
+          items:
+            $ref: '#/components/schemas/ModuleId'
+    ShellPrefs:
+      type: object
+      required: [pinned, hidden, saved]
+      properties:
+        pinned:
+          type: array
+          items:
+            type: string
+        hidden:
+          type: array
+          items:
+            type: string
+        saved:
+          description: false until the caller saved preferences once (the shell may then adopt what this browser remembered).
+          type: boolean

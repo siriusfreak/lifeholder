@@ -1,0 +1,98 @@
+/* The cash wallets on Счета: one row per wallet, its actions under it on a phone (48 px). */
+.wrap {
+  min-width: 0;
+}
+
+.head {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.link {
+  color: var(--accent);
+  font-size: var(--fs-sm);
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3) var(--cell-px);
+  border-top: 1px solid var(--line);
+}
+
+.list .row:first-child {
+  border-top: 0;
+}
+
+.name {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+
+.sub {
+  flex-basis: 100%;
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+  overflow-wrap: anywhere;
+}
+
+.balance {
+  white-space: nowrap;
+}
+
+.actions {
+  display: flex;
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.empty {
+  margin: 0;
+  padding: var(--space-4) var(--cell-px);
+  color: var(--text-3);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.error {
+  margin: 0;
+  color: var(--danger);
+  font-size: var(--fs-sm);
+}
+
+@container money (max-width: 619px) {
+  .actions > * {
+    min-height: var(--space-8);
+    flex: 1 1 0;
+    justify-content: center;
+  }
+}
+
+/* The offline queue's notices over the wallets; nothing when the queue is empty. */
+.queue:not(:empty) {
+  padding: var(--space-3) var(--cell-px) 0;
+}
+
+/* A wallet's latest entries, under its row. */
+.entries {
+  grid-column: 1 / -1;
+  min-width: 0;
+}

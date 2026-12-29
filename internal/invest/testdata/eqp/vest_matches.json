@@ -1,0 +1,483 @@
+{
+ "rates": {
+  "USD": [
+   {
+    "Day": "2026-01-20T00:00:00Z",
+    "PerEUR": "1.1"
+   },
+   {
+    "Day": "2026-02-20T00:00:00Z",
+    "PerEUR": "1.1"
+   },
+   {
+    "Day": "2026-03-20T00:00:00Z",
+    "PerEUR": "1.1"
+   },
+   {
+    "Day": "2026-04-20T00:00:00Z",
+    "PerEUR": "1.1"
+   },
+   {
+    "Day": "2026-05-15T00:00:00Z",
+    "PerEUR": "1.2"
+   },
+   {
+    "Day": "2026-06-15T00:00:00Z",
+    "PerEUR": "1.2"
+   },
+   {
+    "Day": "2026-07-15T00:00:00Z",
+    "PerEUR": "1.2"
+   },
+   {
+    "Day": "2026-08-15T00:00:00Z",
+    "PerEUR": "1.2"
+   },
+   {
+    "Day": "2026-09-15T00:00:00Z",
+    "PerEUR": "1.2"
+   },
+   {
+    "Day": "2026-10-10T00:00:00Z",
+    "PerEUR": "1.2"
+   }
+  ]
+ },
+ "cases": [
+  {
+   "name": "february",
+   "alloc": {
+    "Layout": "vest_allocations",
+    "Plan": "Restricted Stock",
+    "Instrument": "Restricted Stock",
+    "Shares": "225",
+    "Price": "66",
+    "Currency": "USD",
+    "Tax": "6600",
+    "Grants": 1,
+    "Key": "27666045ad2599248ba7a848"
+   },
+   "vests": [
+    {
+     "From": "2026-02-09T00:00:00Z",
+     "To": "2026-04-10T00:00:00Z",
+     "Value": "13770",
+     "SoldToCover": "6000",
+     "Purchase": false
+    },
+    {
+     "From": "2026-05-12T00:00:00Z",
+     "To": "2026-07-10T00:00:00Z",
+     "Value": "18000",
+     "SoldToCover": "8000",
+     "Purchase": false
+    },
+    {
+     "From": "2026-08-12T00:00:00Z",
+     "To": "2026-10-10T00:00:00Z",
+     "Value": "15000",
+     "SoldToCover": null,
+     "Purchase": false
+    }
+   ],
+   "ranked": [
+    {
+     "Index": 0,
+     "ValueOff": "0.0196078431372549",
+     "Score": "0",
+     "TaxOff": "0"
+    },
+    {
+     "Index": 2,
+     "ValueOff": "0.175",
+     "Score": "0.175",
+     "TaxOff": null
+    },
+    {
+     "Index": 1,
+     "ValueOff": "0.25",
+     "Score": "0.25",
+     "TaxOff": "0.25"
+    }
+   ],
+   "best": 0,
+   "ambiguous": false
+  },
+  {
+   "name": "may",
+   "alloc": {
+    "Layout": "vest_allocations",
+    "Plan": "Restricted Stock",
+    "Instrument": "Restricted Stock",
+    "Shares": "180",
+    "Price": "120",
+    "Currency": "USD",
+    "Tax": "9600",
+    "Grants": 1,
+    "Key": "df623d407531af5740db688b"
+   },
+   "vests": [
+    {
+     "From": "2026-02-09T00:00:00Z",
+     "To": "2026-04-10T00:00:00Z",
+     "Value": "13770",
+     "SoldToCover": "6000",
+     "Purchase": false
+    },
+    {
+     "From": "2026-05-12T00:00:00Z",
+     "To": "2026-07-10T00:00:00Z",
+     "Value": "18000",
+     "SoldToCover": "8000",
+     "Purchase": false
+    },
+    {
+     "From": "2026-08-12T00:00:00Z",
+     "To": "2026-10-10T00:00:00Z",
+     "Value": "15000",
+     "SoldToCover": null,
+     "Purchase": false
+    }
+   ],
+   "ranked": [
+    {
+     "Index": 1,
+     "ValueOff": "0",
+     "Score": "0",
+     "TaxOff": "0"
+    },
+    {
+     "Index": 2,
+     "ValueOff": "0.2",
+     "Score": "0.2",
+     "TaxOff": null
+    },
+    {
+     "Index": 0,
+     "ValueOff": "0.4260249554367201",
+     "Score": "0.4545454545454545",
+     "TaxOff": "0.4545454545454545"
+    }
+   ],
+   "best": 1,
+   "ambiguous": false
+  },
+  {
+   "name": "august",
+   "alloc": {
+    "Layout": "vest_allocations",
+    "Plan": "Restricted Stock",
+    "Instrument": "Restricted Stock",
+    "Shares": "150",
+    "Price": "120",
+    "Currency": "USD",
+    "Tax": "7200",
+    "Grants": 1,
+    "Key": "273525294902002fdd1778a6"
+   },
+   "vests": [
+    {
+     "From": "2026-02-09T00:00:00Z",
+     "To": "2026-04-10T00:00:00Z",
+     "Value": "13770",
+     "SoldToCover": "6000",
+     "Purchase": false
+    },
+    {
+     "From": "2026-05-12T00:00:00Z",
+     "To": "2026-07-10T00:00:00Z",
+     "Value": "18000",
+     "SoldToCover": "8000",
+     "Purchase": false
+    },
+    {
+     "From": "2026-08-12T00:00:00Z",
+     "To": "2026-10-10T00:00:00Z",
+     "Value": "15000",
+     "SoldToCover": null,
+     "Purchase": false
+    }
+   ],
+   "ranked": [
+    {
+     "Index": 2,
+     "ValueOff": "0",
+     "Score": "0",
+     "TaxOff": null
+    },
+    {
+     "Index": 0,
+     "ValueOff": "0.1883541295306001",
+     "Score": "0.0909090909090909",
+     "TaxOff": "0.0909090909090909"
+    },
+    {
+     "Index": 1,
+     "ValueOff": "0.0909090909090909",
+     "Score": "0.1818181818181818",
+     "TaxOff": "0.1818181818181818"
+    }
+   ],
+   "best": 2,
+   "ambiguous": false
+  },
+  {
+   "name": "tax decides",
+   "alloc": {
+    "Layout": "vest_allocations",
+    "Plan": "Restricted Stock",
+    "Instrument": "Restricted Stock",
+    "Shares": "180",
+    "Price": "120",
+    "Currency": "USD",
+    "Tax": "9600",
+    "Grants": 1,
+    "Key": "df623d407531af5740db688b"
+   },
+   "vests": [
+    {
+     "From": "2026-05-12T00:00:00Z",
+     "To": "2026-07-10T00:00:00Z",
+     "Value": "18540",
+     "SoldToCover": "8000",
+     "Purchase": false
+    },
+    {
+     "From": "2026-08-12T00:00:00Z",
+     "To": "2026-10-10T00:00:00Z",
+     "Value": "18360",
+     "SoldToCover": null,
+     "Purchase": false
+    }
+   ],
+   "ranked": [
+    {
+     "Index": 0,
+     "ValueOff": "0.029126213592233",
+     "Score": "0",
+     "TaxOff": "0"
+    },
+    {
+     "Index": 1,
+     "ValueOff": "0.0196078431372549",
+     "Score": "0.0196078431372549",
+     "TaxOff": null
+    }
+   ],
+   "best": 0,
+   "ambiguous": false
+  },
+  {
+   "name": "twin",
+   "alloc": {
+    "Layout": "vest_allocations",
+    "Plan": "Restricted Stock",
+    "Instrument": "Restricted Stock",
+    "Shares": "150",
+    "Price": "120",
+    "Currency": "USD",
+    "Tax": "7200",
+    "Grants": 1,
+    "Key": "273525294902002fdd1778a6"
+   },
+   "vests": [
+    {
+     "From": "2026-02-09T00:00:00Z",
+     "To": "2026-04-10T00:00:00Z",
+     "Value": "13770",
+     "SoldToCover": "6000",
+     "Purchase": false
+    },
+    {
+     "From": "2026-05-12T00:00:00Z",
+     "To": "2026-07-10T00:00:00Z",
+     "Value": "18000",
+     "SoldToCover": "8000",
+     "Purchase": false
+    },
+    {
+     "From": "2026-08-12T00:00:00Z",
+     "To": "2026-10-10T00:00:00Z",
+     "Value": "15000",
+     "SoldToCover": null,
+     "Purchase": false
+    },
+    {
+     "From": "2026-07-12T00:00:00Z",
+     "To": "2026-09-10T00:00:00Z",
+     "Value": "15000",
+     "SoldToCover": null,
+     "Purchase": false
+    }
+   ],
+   "ranked": [
+    {
+     "Index": 2,
+     "ValueOff": "0",
+     "Score": "0",
+     "TaxOff": null
+    },
+    {
+     "Index": 3,
+     "ValueOff": "0",
+     "Score": "0",
+     "TaxOff": null
+    },
+    {
+     "Index": 0,
+     "ValueOff": "0.1883541295306001",
+     "Score": "0.0909090909090909",
+     "TaxOff": "0.0909090909090909"
+    },
+    {
+     "Index": 1,
+     "ValueOff": "0.0909090909090909",
+     "Score": "0.1818181818181818",
+     "TaxOff": "0.1818181818181818"
+    }
+   ],
+   "best": -1,
+   "ambiguous": true
+  },
+  {
+   "name": "twin with the day",
+   "alloc": {
+    "Layout": "vest_allocations",
+    "Plan": "Restricted Stock",
+    "Instrument": "Restricted Stock",
+    "Shares": "150",
+    "Price": "120",
+    "Currency": "USD",
+    "Tax": "7200",
+    "Grants": 1,
+    "Key": "273525294902002fdd1778a6"
+   },
+   "vests": [
+    {
+     "From": "2026-02-09T00:00:00Z",
+     "To": "2026-04-10T00:00:00Z",
+     "Value": "13770",
+     "SoldToCover": "6000",
+     "Purchase": false
+    },
+    {
+     "From": "2026-05-12T00:00:00Z",
+     "To": "2026-07-10T00:00:00Z",
+     "Value": "18000",
+     "SoldToCover": "8000",
+     "Purchase": false
+    },
+    {
+     "From": "2026-08-12T00:00:00Z",
+     "To": "2026-10-10T00:00:00Z",
+     "Value": "15000",
+     "SoldToCover": null,
+     "Purchase": false
+    },
+    {
+     "From": "2026-07-12T00:00:00Z",
+     "To": "2026-09-10T00:00:00Z",
+     "Value": "15000",
+     "SoldToCover": null,
+     "Purchase": false
+    }
+   ],
+   "day": "2026-09-15T00:00:00Z",
+   "ranked": [
+    {
+     "Index": 2,
+     "ValueOff": "0",
+     "Score": "0",
+     "TaxOff": null
+    }
+   ],
+   "best": 2,
+   "ambiguous": false
+  },
+  {
+   "name": "far",
+   "alloc": {
+    "Layout": "vest_allocations",
+    "Plan": "Restricted Stock",
+    "Instrument": "Restricted Stock",
+    "Shares": "10",
+    "Price": "10",
+    "Currency": "USD",
+    "Tax": "100",
+    "Grants": 1,
+    "Key": "39c955c548a0460d9f2e981b"
+   },
+   "vests": [
+    {
+     "From": "2026-02-09T00:00:00Z",
+     "To": "2026-04-10T00:00:00Z",
+     "Value": "13770",
+     "SoldToCover": "6000",
+     "Purchase": false
+    },
+    {
+     "From": "2026-05-12T00:00:00Z",
+     "To": "2026-07-10T00:00:00Z",
+     "Value": "18000",
+     "SoldToCover": "8000",
+     "Purchase": false
+    },
+    {
+     "From": "2026-08-12T00:00:00Z",
+     "To": "2026-10-10T00:00:00Z",
+     "Value": "15000",
+     "SoldToCover": null,
+     "Purchase": false
+    }
+   ],
+   "ranked": [
+    {
+     "Index": 0,
+     "ValueOff": "0.9933980326137189",
+     "Score": "0.9848484848484848",
+     "TaxOff": "0.9848484848484848"
+    },
+    {
+     "Index": 1,
+     "ValueOff": "0.9949494949494949",
+     "Score": "0.9886363636363636",
+     "TaxOff": "0.9886363636363636"
+    },
+    {
+     "Index": 2,
+     "ValueOff": "0.9944444444444444",
+     "Score": "0.9944444444444444",
+     "TaxOff": null
+    }
+   ],
+   "best": -1,
+   "ambiguous": false
+  },
+  {
+   "name": "espp",
+   "alloc": {
+    "Layout": "vest_allocations",
+    "Plan": "Restricted Stock",
+    "Instrument": "Restricted Stock",
+    "Shares": "180",
+    "Price": "120",
+    "Currency": "USD",
+    "Tax": "9600",
+    "Grants": 1,
+    "Key": "df623d407531af5740db688b"
+   },
+   "vests": [
+    {
+     "From": "2026-05-12T00:00:00Z",
+     "To": "2026-07-10T00:00:00Z",
+     "Value": "18000",
+     "SoldToCover": null,
+     "Purchase": true
+    }
+   ],
+   "ranked": null,
+   "best": -1,
+   "ambiguous": false
+  }
+ ]
+}

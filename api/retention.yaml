@@ -1,0 +1,161 @@
+openapi: 3.0.3
+info:
+  title: lifeholder retention
+  version: 0.1.0
+  description: |
+    Retention and shredding schedule «Хранить до» (ARCHITECTURE.md §9.52): which paper originals may be shredded
+    now (a rule allows it, a digital copy exists, the paper location is recorded), which must never be, and until
+    when the rest is kept. Rules are computed on read over the documents the caller sees; each has a cited source.
+servers:
+  - url: /api
+paths:
+  /retention:
+    get:
+      operationId: getRetention
+      summary: The caller's view of the schedule.
+      responses:
+        '200':
+          description: Overview.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Overview'
+        default:
+          $ref: '#/components/responses/Problem'
+  /retention/documents/{id}/shredded:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    put:
+      operationId: markShredded
+      summary: Record that the paper original was shredded (409 when it may not be shredded now). The owner's paper location is cleared; the digital copy stays.
+      responses:
+        '204':
+          description: Recorded.
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: undoShredded
+      summary: Remove the mark (a shared document's, by either member).
+      responses:
+        '204':
+          description: Removed.
+        default:
+          $ref: '#/components/responses/Problem'
+components:
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema:
+        $ref: 'common.yaml#/components/schemas/Uuid'
+  responses:
+    Problem:
+      description: Error.
+      content:
+        application/problem+json:
+          schema:
+            $ref: 'common.yaml#/components/schemas/Problem'
+  schemas:
+    RuleCode:
+      type: string
+      enum: [never_permit, never_civil, payslip, lease, handwerker, tax_evidence, invoice, receipt]
+    Condition:
+      type: string
+      enum: [kontenklaerung, owner_pension, kaution_open, kaution_untracked, bescheid_missing, vorbehalt]
+    Rule:
+      type: object
+      required: [code, never, source]
+      properties:
+        code:
+          $ref: '#/components/schemas/RuleCode'
+        never:
+          type: boolean
+        source:
+          type: string
+          description: The legal source (German law, cited).
+    Shred:
+      type: object
+      required: [on, by_me, by_name]
+      properties:
+        'on':
+          type: string
+          format: date
+        by_me:
+          type: boolean
+        by_name:
+          type: string
+    Item:
+      type: object
+      required: [document_id, title, issuer, doc_type, location, has_copy, mine, shared]
+      properties:
+        document_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        title:
+          type: string
+        issuer:
+          type: string
+        doc_type:
+          type: string
+        doc_date:
+          type: string
+          format: date
+        rule:
+          $ref: '#/components/schemas/RuleCode'
+        keep_until:
+          type: string
+          format: date
+          description: The last day the paper must be kept (absent for never, or while a condition has no date).
+        condition:
+          $ref: '#/components/schemas/Condition'
+        year:
+          type: integer
+        location:
+          type: string
+          description: Where the paper original is kept ('' = none recorded).
+        has_copy:
+          type: boolean
+        mine:
+          type: boolean
+        shared:
+          type: boolean
+        shredded:
+          $ref: '#/components/schemas/Shred'
+    Overview:
+      type: object
+      required: [today, rules, may_shred, never, keep, shredded, no_rule, no_copy, no_paper]
+      properties:
+        today:
+          type: string
+          format: date
+        rules:
+          type: array
+          items:
+            $ref: '#/components/schemas/Rule'
+        may_shred:
+          type: array
+          items:
+            $ref: '#/components/schemas/Item'
+        never:
+          type: array
+          items:
+            $ref: '#/components/schemas/Item'
+        keep:
+          type: array
+          items:
+            $ref: '#/components/schemas/Item'
+        shredded:
+          type: array
+          items:
+            $ref: '#/components/schemas/Item'
+        no_rule:
+          type: integer
+          description: Paper originals no rule covers.
+        no_copy:
+          type: integer
+          description: Paper originals without a digital copy (never offered for shredding).
+        no_paper:
+          type: integer
+          description: >-
+            Documents a retention rule covers but with no paper location recorded; they are in
+            neither may_shred nor keep until the location is noted.

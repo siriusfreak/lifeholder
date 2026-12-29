@@ -1,0 +1,17 @@
+# Gmail (ADR 0001 §4, roadmap X6): the mailbox API mail reads linked Google accounts' mail with.
+# The plugin is the Gmail API client (read messages and history, list and create labels, change a
+# message's labels; never send, draft, trash, delete or filter); it contributes mail.MailboxLink,
+# and mail keeps the sync, the emails (emails.provider = gmail), the classification and the inbox
+# actions. It uses the tokens of the account linked through the google plugin, so it runs only
+# with that plugin.
+id: gmail
+kind: plugin
+version: 1.0.0
+sdk: ">=0.1 <0.2"
+title: {en: Gmail, de: Gmail, ru: Gmail}
+licence: MIT
+requires: [{unit: mail}, {unit: google}]
+provides: [mail.MailboxLink]
+config:
+  - {key: MAIL_GMAIL_BASE_URL, type: url, default: "https://gmail.googleapis.com/", doc: "Test override of the Gmail API; its host must be in the egress"}
+egress: [gmail.googleapis.com]

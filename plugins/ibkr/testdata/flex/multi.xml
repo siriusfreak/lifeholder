@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic Flex response (not real account data): one login with two linked accounts in one
+     query, one FlexStatement per account and business day. U1000001 holds 10 SAP from before the
+     range (no trade) and buys 2 AAPL on 03-03. On 03-04 6 SAP move to U2000002 (an internal transfer:
+     IBKR shows it only in the open positions). U2000002 sells 1 SAP on 03-05, and 5 MSFT arrive there
+     on 03-05 from another broker (an external transfer in). Both accounts mark SAP on the same days. -->
+<FlexQueryResponse queryName="lifeholder-daily" type="AF">
+<FlexStatements count="8">
+<FlexStatement accountId="U1000001" fromDate="20260302" toDate="20260302" period="" whenGenerated="20261120;060512">
+<AccountInformation accountId="U1000001" currency="EUR" name="Test Person" />
+<Trades />
+<CashTransactions />
+<CorporateActions />
+<OpenPositions>
+<OpenPosition accountId="U1000001" currency="EUR" fxRateToBase="1" assetCategory="STK" subCategory="COMMON" symbol="SAP" description="SAP SE" isin="DE0007164600" reportDate="20260302" position="10" markPrice="100" costBasisMoney="900" openDateTime="20240201;093000" levelOfDetail="SUMMARY" side="Long" />
+</OpenPositions>
+</FlexStatement>
+<FlexStatement accountId="U2000002" fromDate="20260302" toDate="20260302" period="" whenGenerated="20261120;060512">
+<AccountInformation accountId="U2000002" currency="EUR" name="Test Person" />
+<Trades />
+<CashTransactions />
+<CorporateActions />
+<OpenPositions />
+</FlexStatement>
+<FlexStatement accountId="U1000001" fromDate="20260303" toDate="20260303" period="" whenGenerated="20261120;060512">
+<AccountInformation accountId="U1000001" currency="EUR" name="Test Person" />
+<Trades>
+<Trade accountId="U1000001" currency="USD" fxRateToBase="0.9" assetCategory="STK" subCategory="COMMON" symbol="AAPL" description="APPLE INC" isin="US0378331005" tradeID="7101" transactionID="8101" tradeDate="20260303" dateTime="20260303;153000" quantity="2" tradePrice="200" proceeds="-400" ibCommission="-1" ibCommissionCurrency="USD" buySell="BUY" levelOfDetail="EXECUTION" />
+</Trades>
+<CashTransactions />
+<CorporateActions />
+<OpenPositions>
+<OpenPosition accountId="U1000001" currency="EUR" fxRateToBase="1" assetCategory="STK" subCategory="COMMON" symbol="SAP" description="SAP SE" isin="DE0007164600" reportDate="20260303" position="10" markPrice="100" costBasisMoney="900" openDateTime="20240201;093000" levelOfDetail="SUMMARY" side="Long" />
+<OpenPosition accountId="U1000001" currency="USD" fxRateToBase="0.9" assetCategory="STK" subCategory="COMMON" symbol="AAPL" description="APPLE INC" isin="US0378331005" reportDate="20260303" position="2" markPrice="210" costBasisMoney="401" openDateTime="20260303;153000" levelOfDetail="SUMMARY" side="Long" />
+</OpenPositions>
+</FlexStatement>
+<FlexStatement accountId="U2000002" fromDate="20260303" toDate="20260303" period="" whenGenerated="20261120;060512">
+<AccountInformation accountId="U2000002" currency="EUR" name="Test Person" />
+<Trades />
+<CashTransactions />
+<CorporateActions />
+<OpenPositions />
+</FlexStatement>
+<FlexStatement accountId="U1000001" fromDate="20260304" toDate="20260304" period="" whenGenerated="20261120;060512">
+<AccountInformation accountId="U1000001" currency="EUR" name="Test Person" />
+<Trades />
+<CashTransactions />
+<CorporateActions />
+<OpenPositions>
+<OpenPosition accountId="U1000001" currency="EUR" fxRateToBase="1" assetCategory="STK" subCategory="COMMON" symbol="SAP" description="SAP SE" isin="DE0007164600" reportDate="20260304" position="4" markPrice="101" costBasisMoney="360" openDateTime="20240201;093000" levelOfDetail="SUMMARY" side="Long" />
+<OpenPosition accountId="U1000001" currency="USD" fxRateToBase="0.9" assetCategory="STK" subCategory="COMMON" symbol="AAPL" description="APPLE INC" isin="US0378331005" reportDate="20260304" position="2" markPrice="210" costBasisMoney="401" openDateTime="20260303;153000" levelOfDetail="SUMMARY" side="Long" />
+</OpenPositions>
+</FlexStatement>
+<FlexStatement accountId="U2000002" fromDate="20260304" toDate="20260304" period="" whenGenerated="20261120;060512">
+<AccountInformation accountId="U2000002" currency="EUR" name="Test Person" />
+<Trades />
+<CashTransactions />
+<CorporateActions />
+<OpenPositions>
+<OpenPosition accountId="U2000002" currency="EUR" fxRateToBase="1" assetCategory="STK" subCategory="COMMON" symbol="SAP" description="SAP SE" isin="DE0007164600" reportDate="20260304" position="6" markPrice="101" costBasisMoney="540" openDateTime="20240201;093000" levelOfDetail="SUMMARY" side="Long" />
+</OpenPositions>
+</FlexStatement>
+<FlexStatement accountId="U1000001" fromDate="20260305" toDate="20260305" period="" whenGenerated="20261120;060512">
+<AccountInformation accountId="U1000001" currency="EUR" name="Test Person" />
+<Trades />
+<CashTransactions />
+<CorporateActions />
+<OpenPositions>
+<OpenPosition accountId="U1000001" currency="EUR" fxRateToBase="1" assetCategory="STK" subCategory="COMMON" symbol="SAP" description="SAP SE" isin="DE0007164600" reportDate="20260305" position="4" markPrice="102" costBasisMoney="360" openDateTime="20240201;093000" levelOfDetail="SUMMARY" side="Long" />
+<OpenPosition accountId="U1000001" currency="USD" fxRateToBase="0.9" assetCategory="STK" subCategory="COMMON" symbol="AAPL" description="APPLE INC" isin="US0378331005" reportDate="20260305" position="2" markPrice="210" costBasisMoney="401" openDateTime="20260303;153000" levelOfDetail="SUMMARY" side="Long" />
+</OpenPositions>
+</FlexStatement>
+<FlexStatement accountId="U2000002" fromDate="20260305" toDate="20260305" period="" whenGenerated="20261120;060512">
+<AccountInformation accountId="U2000002" currency="EUR" name="Test Person" />
+<Trades>
+<Trade accountId="U2000002" currency="EUR" fxRateToBase="1" assetCategory="STK" subCategory="COMMON" symbol="SAP" description="SAP SE" isin="DE0007164600" tradeID="7201" transactionID="8201" tradeDate="20260305" dateTime="20260305;110000" quantity="-1" tradePrice="110" proceeds="110" ibCommission="-1" ibCommissionCurrency="EUR" buySell="SELL" levelOfDetail="EXECUTION" />
+</Trades>
+<CashTransactions />
+<CorporateActions />
+<OpenPositions>
+<OpenPosition accountId="U2000002" currency="EUR" fxRateToBase="1" assetCategory="STK" subCategory="COMMON" symbol="SAP" description="SAP SE" isin="DE0007164600" reportDate="20260305" position="5" markPrice="102" costBasisMoney="450" openDateTime="20240201;093000" levelOfDetail="SUMMARY" side="Long" />
+<OpenPosition accountId="U2000002" currency="USD" fxRateToBase="0.9" assetCategory="STK" subCategory="COMMON" symbol="MSFT" description="MICROSOFT CORP" isin="US5949181045" reportDate="20260305" position="5" markPrice="400" costBasisMoney="1500" openDateTime="20220701;100000" levelOfDetail="SUMMARY" side="Long" />
+</OpenPositions>
+</FlexStatement>
+</FlexStatements>
+</FlexQueryResponse>

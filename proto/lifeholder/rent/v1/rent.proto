@@ -1,0 +1,734 @@
+syntax = "proto3";
+
+package lifeholder.rent.v1;
+
+import "buf/validate/validate.proto";
+import "lifeholder/common/v1/money.proto";
+import "lifeholder/common/v1/rules.proto";
+
+// RentService is «Аренда» (ARCHITECTURE.md §9.41, Этап 4): the tenancy, its rent history (from the
+// bank and by hand), the landlord's Mieterhöhungsverlangen checked against §§ 557a, 557b, 558, 558b
+// BGB, the §556d hint at the start, Nebenkosten statements against the Betriebskostenspiegel and
+// §12 HeizkostenV, and German letters (built on request; nothing is stored or sent). Household by
+// default; either member edits a shared tenancy. The 18 operations of api/rent.yaml, which stays
+// until the web app has moved over (ARCH-V2 §7.2). Field names are the REST API's JSON names, enum
+// values its strings (the paragraph kinds "558", "557b" and the values that may be "" stay strings);
+// a rent or a cost is Money in euros, a rate (per m², per cent, an index) a decimal string with two
+// decimals, and an amount a person sends a decimal string as REST takes it.
+service RentService {
+  // Every tenancy and statement the caller sees, with the checks and the rent series from the bank.
+  rpc GetRent(GetRentRequest) returns (GetRentResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Queues the caller's run now (proposals, statements, to-dos).
+  rpc CheckRent(CheckRentRequest) returns (CheckRentResponse);
+  // Records a tenancy.
+  rpc CreateLease(CreateLeaseRequest) returns (CreateLeaseResponse);
+  // Edits a tenancy (either member on a shared one; only the owner shares or unshares it).
+  rpc UpdateLease(UpdateLeaseRequest) returns (UpdateLeaseResponse);
+  // Deletes the owner's tenancy; a proposal is dismissed and never proposed again.
+  rpc DeleteLease(DeleteLeaseRequest) returns (DeleteLeaseResponse);
+  // Confirms or dismisses a proposal, ends or reopens a tenancy.
+  rpc SetLeaseStatus(SetLeaseStatusRequest) returns (SetLeaseStatusResponse);
+  // Adds a step to the rent history.
+  rpc AddStep(AddStepRequest) returns (AddStepResponse);
+  // Edits a step or confirms a proposed one (with its kind and net rent).
+  rpc UpdateStep(UpdateStepRequest) returns (UpdateStepResponse);
+  // Deletes a step; a proposed bank step is dismissed.
+  rpc DeleteStep(DeleteStepRequest) returns (DeleteStepResponse);
+  // Records a landlord's Mieterhöhungsverlangen (§558) or index declaration (§557b).
+  rpc AddIncreaseRequest(AddIncreaseRequestRequest) returns (AddIncreaseRequestResponse);
+  // Edits a request or records the decision (agreed and partial ones become a step of the
+  // history).
+  rpc UpdateIncreaseRequest(UpdateIncreaseRequestRequest) returns (UpdateIncreaseRequestResponse);
+  // Deletes a request.
+  rpc DeleteIncreaseRequest(DeleteIncreaseRequestRequest) returns (DeleteIncreaseRequestResponse);
+  // The German answer to a request (nothing is stored or sent).
+  rpc BuildIncreaseRequestLetter(BuildIncreaseRequestLetterRequest) returns (BuildIncreaseRequestLetterResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // The §556g Abs. 2 BGB Rüge when the start rent exceeds the §556d cap (nothing is stored or
+  // sent).
+  rpc BuildRuegeLetter(BuildRuegeLetterRequest) returns (BuildRuegeLetterResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Records a Betriebs-/Heizkostenabrechnung by hand.
+  rpc CreateStatement(CreateStatementRequest) returns (CreateStatementResponse);
+  // Corrects a statement (lines and heating facts sent here are kept by later reads of the
+  // document).
+  rpc UpdateStatement(UpdateStatementRequest) returns (UpdateStatementResponse);
+  // Deletes the owner's manual statement; one read from a document is dismissed.
+  rpc DeleteStatement(DeleteStatementRequest) returns (DeleteStatementResponse);
+  // Einwendungen gegen die Betriebskostenabrechnung (§556 Abs. 3 Satz 5 BGB, §12 HeizkostenV).
+  rpc BuildStatementLetter(BuildStatementLetterRequest) returns (BuildStatementLetterResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+enum City {
+  CITY_UNSPECIFIED = 0;
+  CITY_BERLIN = 1;
+  CITY_OTHER = 2;
+}
+
+enum RentKind {
+  RENT_KIND_UNSPECIFIED = 0;
+  RENT_KIND_STANDARD = 1;
+  RENT_KIND_INDEX = 2;
+  RENT_KIND_STAFFEL = 3;
+}
+
+enum LeaseStatus {
+  LEASE_STATUS_UNSPECIFIED = 0;
+  LEASE_STATUS_PROPOSED = 1;
+  LEASE_STATUS_ACTIVE = 2;
+  LEASE_STATUS_ENDED = 3;
+  LEASE_STATUS_DISMISSED = 4;
+}
+
+enum LeaseSource {
+  LEASE_SOURCE_UNSPECIFIED = 0;
+  LEASE_SOURCE_MANUAL = 1;
+  LEASE_SOURCE_CONTRACT = 2;
+  LEASE_SOURCE_BOOKINGS = 3;
+}
+
+enum LeaseAction {
+  LEASE_ACTION_UNSPECIFIED = 0;
+  LEASE_ACTION_CONFIRM = 1;
+  LEASE_ACTION_DISMISS = 2;
+  LEASE_ACTION_END = 3;
+  LEASE_ACTION_REOPEN = 4;
+}
+
+enum StepStatus {
+  STEP_STATUS_UNSPECIFIED = 0;
+  STEP_STATUS_PROPOSED = 1;
+  STEP_STATUS_CONFIRMED = 2;
+  STEP_STATUS_DISMISSED = 3;
+}
+
+enum StepSource {
+  STEP_SOURCE_UNSPECIFIED = 0;
+  STEP_SOURCE_MANUAL = 1;
+  STEP_SOURCE_BANK = 2;
+  STEP_SOURCE_REQUEST = 3;
+}
+
+enum Decision {
+  DECISION_UNSPECIFIED = 0;
+  DECISION_OPEN = 1;
+  DECISION_AGREED = 2;
+  DECISION_PARTIAL = 3;
+  DECISION_REJECTED = 4;
+}
+
+enum Basis {
+  BASIS_UNSPECIFIED = 0;
+  BASIS_MIETSPIEGEL = 1;
+  BASIS_GUTACHTEN = 2;
+  BASIS_VERGLEICH = 3;
+  BASIS_INDEX = 4;
+  BASIS_OTHER = 5;
+}
+
+enum HeatingMode {
+  HEATING_MODE_UNSPECIFIED = 0;
+  HEATING_MODE_UNKNOWN = 1;
+  HEATING_MODE_CONSUMPTION = 2;
+  HEATING_MODE_FLAT = 3;
+}
+
+enum TriState {
+  TRI_STATE_UNSPECIFIED = 0;
+  TRI_STATE_UNKNOWN = 1;
+  TRI_STATE_YES = 2;
+  TRI_STATE_NO = 3;
+}
+
+// Category is a Betriebskosten line's kind (BetrKV §2, HeizkostenV) or a cost that may not be
+// passed on (verwaltung, instandhaltung).
+enum Category {
+  CATEGORY_UNSPECIFIED = 0;
+  CATEGORY_GRUNDSTEUER = 1;
+  CATEGORY_WASSER = 2;
+  CATEGORY_ENTWAESSERUNG = 3;
+  CATEGORY_AUFZUG = 4;
+  CATEGORY_STRASSENREINIGUNG = 5;
+  CATEGORY_MUELL = 6;
+  CATEGORY_HAUSWART = 7;
+  CATEGORY_REINIGUNG = 8;
+  CATEGORY_WINTERDIENST = 9;
+  CATEGORY_GARTEN = 10;
+  CATEGORY_BELEUCHTUNG = 11;
+  CATEGORY_SCHORNSTEIN = 12;
+  CATEGORY_VERSICHERUNG = 13;
+  CATEGORY_ANTENNE = 14;
+  CATEGORY_WAESCHE = 15;
+  CATEGORY_SONSTIGE = 16;
+  CATEGORY_HEIZUNG = 17;
+  CATEGORY_WARMWASSER = 18;
+  CATEGORY_HEIZ_SONSTIGE = 19;
+  CATEGORY_VERWALTUNG = 20;
+  CATEGORY_INSTANDHALTUNG = 21;
+  CATEGORY_UNKNOWN = 22;
+}
+
+enum StatementSource {
+  STATEMENT_SOURCE_UNSPECIFIED = 0;
+  STATEMENT_SOURCE_MANUAL = 1;
+  STATEMENT_SOURCE_DOCUMENT = 2;
+}
+
+// LetterKind is the answer to a request.
+enum LetterKind {
+  LETTER_KIND_UNSPECIFIED = 0;
+  LETTER_KIND_REJECT = 1;
+  LETTER_KIND_PARTIAL = 2;
+  LETTER_KIND_AGREE = 3;
+  LETTER_KIND_INDEX = 4;
+}
+
+// Mietspiegel is the person's reading of the Mietspiegel for the flat, in euros per m².
+message Mietspiegel {
+  string edition = 1 [(buf.validate.field).string.max_len = 80];
+  string field = 2 [(buf.validate.field).string.max_len = 40];
+  optional string lower = 3 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional string mid = 4 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional string upper = 5 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional string own = 6 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+}
+
+// Step is one rent of the history from its first day.
+message Step {
+  string id = 1;
+  string lease_id = 2;
+  // YYYY-MM-DD.
+  string from = 3;
+  lifeholder.common.v1.Money net = 4;
+  lifeholder.common.v1.Money gross = 5;
+  // start, 558, 557a, 557b, 559, 560, agreement, other, unknown.
+  string kind = 6;
+  StepStatus status = 7;
+  StepSource source = 8;
+  string note = 9;
+  bool is_shared = 10;
+  bool is_mine = 11;
+}
+
+// RequestCheck is a request checked against the law (Sperrfrist, Kappungsgrenze, Mietspiegel,
+// index).
+message RequestCheck {
+  // 558 or 557b.
+  string kind = 1;
+  lifeholder.common.v1.Money current = 2;
+  lifeholder.common.v1.Money requested = 3;
+  lifeholder.common.v1.Money increase = 4;
+  optional string increase_pct = 5;
+  // YYYY-MM-DD.
+  optional string reply_by = 6;
+  optional string sue_by = 7;
+  string owed_from = 8;
+  optional string last_change = 9;
+  string cap_pct = 10;
+  bool cap_reduced = 11;
+  lifeholder.common.v1.Money cap_base = 12;
+  string cap_base_date = 13;
+  lifeholder.common.v1.Money cap_limit = 14;
+  optional string requested_per_m2 = 15;
+  optional string ref_per_m2 = 16;
+  // "", own or mid.
+  string ref_source = 17;
+  lifeholder.common.v1.Money ref_limit = 18;
+  lifeholder.common.v1.Money upper_limit = 19;
+  lifeholder.common.v1.Money index_limit = 20;
+  lifeholder.common.v1.Money allowed = 21;
+  bool void = 22;
+  repeated string issues = 23;
+}
+
+// IncreaseRequest is a landlord's Mieterhöhungsverlangen or index declaration.
+message IncreaseRequest {
+  string id = 1;
+  string lease_id = 2;
+  // 558 or 557b.
+  string kind = 3;
+  // YYYY-MM-DD.
+  string received_on = 4;
+  optional string letter_date = 5;
+  lifeholder.common.v1.Money requested_rent = 6;
+  optional string requested_from = 7;
+  Basis basis = 8;
+  optional string landlord_ref = 9;
+  optional string index_old = 10;
+  optional string index_new = 11;
+  Decision decision = 12;
+  optional string decided_on = 13;
+  lifeholder.common.v1.Money agreed_rent = 14;
+  string note = 15;
+  bool is_mine = 16;
+  RequestCheck check = 17;
+}
+
+// Outlook is when and how far the rent may rise next.
+message Outlook {
+  lifeholder.common.v1.Money current = 1;
+  optional string per_m2 = 2;
+  // YYYY-MM-DD.
+  optional string earliest_request = 3;
+  optional string earliest_effective = 4;
+  lifeholder.common.v1.Money cap_limit = 5;
+  string cap_pct = 6;
+  lifeholder.common.v1.Money ref_limit = 7;
+  optional string next_staffel_from = 8;
+  lifeholder.common.v1.Money next_staffel_net = 9;
+  repeated string issues = 10;
+}
+
+// Mpb is the Mietpreisbremse (§556d BGB) check of the start rent.
+message Mpb {
+  bool applies = 1;
+  // "", no_start, not_berlin, outside, new_build, modernised.
+  string reason = 2;
+  lifeholder.common.v1.Money start_rent = 3;
+  lifeholder.common.v1.Money limit = 4;
+  lifeholder.common.v1.Money ref_limit = 5;
+  bool over = 6;
+  lifeholder.common.v1.Money excess = 7;
+  // YYYY-MM-DD.
+  optional string ruege_by = 8;
+  repeated string issues = 9;
+}
+
+message SeriesPoint {
+  // YYYY-MM-DD (the month's first day).
+  string month = 1;
+  lifeholder.common.v1.Money amount = 2;
+  int32 count = 3;
+}
+
+message SeriesStep {
+  // YYYY-MM-DD.
+  string from = 1;
+  lifeholder.common.v1.Money old = 2;
+  lifeholder.common.v1.Money new = 3;
+}
+
+// Series is the monthly rent paid to one IBAN, from the bank.
+message Series {
+  string iban = 1;
+  string name = 2;
+  bool shared = 3;
+  // YYYY-MM-DD.
+  string first = 4;
+  string last = 5;
+  repeated SeriesPoint points = 6;
+  repeated SeriesStep steps = 7;
+}
+
+message ContractRef {
+  string id = 1;
+  string name = 2;
+  lifeholder.common.v1.Money amount = 3;
+}
+
+message Lease {
+  string id = 1;
+  LeaseStatus status = 2;
+  string title = 3;
+  string landlord = 4;
+  string landlord_address = 5;
+  string landlord_iban = 6;
+  string tenant_names = 7;
+  string property_address = 8;
+  optional string contract_id = 9;
+  optional string document_id = 10;
+  City city = 11;
+  // YYYY-MM-DD.
+  optional string start_on = 12;
+  optional string end_on = 13;
+  optional string area_m2 = 14;
+  RentKind rent_kind = 15;
+  lifeholder.common.v1.Money prepay_operating = 16;
+  lifeholder.common.v1.Money prepay_heating = 17;
+  Mietspiegel mietspiegel = 18;
+  // The ortsübliche Vergleichsmiete per m² at the start (§556d).
+  optional string start_ref = 19;
+  lifeholder.common.v1.Money prev_rent = 20;
+  bool new_build = 21;
+  bool modernised = 22;
+  optional string index_base_month = 23;
+  optional string index_base_value = 24;
+  LeaseSource source = 25;
+  string note = 26;
+  bool is_shared = 27;
+  bool is_mine = 28;
+  // Dismissed proposals left out.
+  repeated Step steps = 29;
+  // Newest first.
+  repeated IncreaseRequest requests = 30;
+  Outlook outlook = 31;
+  Mpb mpb = 32;
+  Series series = 33;
+  ContractRef contract = 34;
+}
+
+message CostLine {
+  Category cat = 1 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  string label = 2 [(buf.validate.field).string.max_len = 120];
+  // Money in an answer; a decimal string the person sends is in LineInput.
+  lifeholder.common.v1.Money amount = 3;
+}
+
+// LineInput is a cost line a person sends.
+message LineInput {
+  Category cat = 1 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  string label = 2 [(buf.validate.field).string.max_len = 120];
+  string amount = 3 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+}
+
+message CatCheck {
+  Category cat = 1;
+  lifeholder.common.v1.Money amount = 2;
+  optional string per_m2_month = 3;
+  optional string mean = 4;
+  optional string upper = 5;
+  // "", high, above_avg, not_allowed, cable_after.
+  string flag = 6;
+}
+
+message StatementCheck {
+  int32 months = 1;
+  optional string area = 2;
+  string benchmark = 3;
+  repeated CatCheck cats = 4;
+  lifeholder.common.v1.Money total = 5;
+  optional string cold_per_m2 = 6;
+  optional string warm_per_m2 = 7;
+  lifeholder.common.v1.Money heating_total = 8;
+  string heat_cut_pct = 9;
+  lifeholder.common.v1.Money heat_cut = 10;
+  bool heat_cut_maybe = 11;
+  lifeholder.common.v1.Money not_allowed = 12;
+  // YYYY-MM-DD.
+  optional string objection_by = 13;
+  repeated string flags = 14;
+}
+
+message Statement {
+  string id = 1;
+  optional string lease_id = 2;
+  optional string document_id = 3;
+  StatementSource source = 4;
+  string title = 5;
+  // YYYY-MM-DD.
+  optional string period_from = 6;
+  optional string period_to = 7;
+  optional string received_on = 8;
+  optional string area_m2 = 9;
+  repeated CostLine lines = 10;
+  bool lines_manual = 11;
+  HeatingMode heating_mode = 12;
+  bool heating_manual = 13;
+  TriState remote_readable = 14;
+  TriState monthly_info = 15;
+  lifeholder.common.v1.Money balance = 16;
+  lifeholder.common.v1.Money advances = 17;
+  bool is_shared = 18;
+  bool is_mine = 19;
+  StatementCheck check = 20;
+}
+
+// Letter is the text to copy.
+message Letter {
+  string kind = 1;
+  string subject = 2;
+  string body = 3;
+  string explanation = 4;
+}
+
+message GetRentRequest {}
+
+message GetRentResponse {
+  repeated Lease leases = 1;
+  repeated Statement statements = 2;
+  // Rent series from the bank no tenancy took.
+  repeated Series unmatched = 3;
+}
+
+message CheckRentRequest {}
+
+message CheckRentResponse {}
+
+// LeaseFields is what a person enters for a tenancy (CreateLeaseRequest, UpdateLeaseRequest).
+message LeaseFields {
+  optional string title = 1 [(buf.validate.field).string.max_len = 200];
+  optional string landlord = 2 [(buf.validate.field).string.max_len = 200];
+  optional string landlord_address = 3 [(buf.validate.field).string.max_len = 400];
+  optional string landlord_iban = 4 [(buf.validate.field).string.max_len = 42];
+  optional string tenant_names = 5 [(buf.validate.field).string.max_len = 300];
+  optional string property_address = 6 [(buf.validate.field).string.max_len = 400];
+  optional string contract_id = 7 [(buf.validate.field).string.uuid = true];
+  optional string document_id = 8 [(buf.validate.field).string.uuid = true];
+  optional City city = 9 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // YYYY-MM-DD.
+  optional string start_on = 10 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  optional string end_on = 11 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  // Decimal strings.
+  optional string area_m2 = 12 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional RentKind rent_kind = 13 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  optional string prepay_operating = 14 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional string prepay_heating = 15 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  Mietspiegel mietspiegel = 16;
+  optional string start_ref = 17 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional string prev_rent = 18 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  bool new_build = 19;
+  bool modernised = 20;
+  optional string index_base_month = 21 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  optional string index_base_value = 22 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional string note = 23 [(buf.validate.field).string.max_len = 2000];
+  // Create only: the net rent at the start, recorded as the history's first step.
+  optional string start_rent = 24 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  // Unset: household on create, unchanged on update.
+  optional bool is_shared = 25;
+}
+
+message CreateLeaseRequest {
+  LeaseFields lease = 1 [(buf.validate.field).required = true];
+}
+
+message CreateLeaseResponse {
+  Lease lease = 1;
+}
+
+message UpdateLeaseRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  LeaseFields lease = 2 [(buf.validate.field).required = true];
+}
+
+message UpdateLeaseResponse {
+  Lease lease = 1;
+}
+
+message DeleteLeaseRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message DeleteLeaseResponse {}
+
+message SetLeaseStatusRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  LeaseAction action = 2 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+}
+
+message SetLeaseStatusResponse {
+  Lease lease = 1;
+}
+
+// StepFields is what a person enters for a step.
+message StepFields {
+  // YYYY-MM-DD.
+  string from = 1 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(lifeholder.common.v1.iso_date) = true
+  ];
+  // Decimal strings.
+  optional string net = 2 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional string gross = 3 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  string kind = 4 [(buf.validate.field).string = {
+    in: [
+      "start",
+      "558",
+      "557a",
+      "557b",
+      "559",
+      "560",
+      "agreement",
+      "other",
+      "unknown"
+    ]
+  }];
+  optional string note = 5 [(buf.validate.field).string.max_len = 1000];
+}
+
+message AddStepRequest {
+  // The tenancy.
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  StepFields step = 2 [(buf.validate.field).required = true];
+}
+
+message AddStepResponse {
+  Step step = 1;
+}
+
+message UpdateStepRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  StepFields step = 2 [(buf.validate.field).required = true];
+}
+
+message UpdateStepResponse {
+  Step step = 1;
+}
+
+message DeleteStepRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message DeleteStepResponse {}
+
+// RequestFields is what a person enters for a request.
+message RequestFields {
+  string kind = 1 [(buf.validate.field).string = {
+    in: [
+      "558",
+      "557b"
+    ]
+  }];
+  // YYYY-MM-DD.
+  string received_on = 2 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(lifeholder.common.v1.iso_date) = true
+  ];
+  optional string letter_date = 3 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  // Decimal strings.
+  string requested_rent = 4 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional string requested_from = 5 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  optional Basis basis = 6 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  optional string landlord_ref = 7 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional string index_old = 8 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional string index_new = 9 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional Decision decision = 10 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  optional string decided_on = 11 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  optional string agreed_rent = 12 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional string note = 13 [(buf.validate.field).string.max_len = 1000];
+}
+
+message AddIncreaseRequestRequest {
+  // The tenancy.
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  RequestFields request = 2 [(buf.validate.field).required = true];
+}
+
+message AddIncreaseRequestResponse {
+  IncreaseRequest request = 1;
+}
+
+message UpdateIncreaseRequestRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  RequestFields request = 2 [(buf.validate.field).required = true];
+}
+
+message UpdateIncreaseRequestResponse {
+  IncreaseRequest request = 1;
+}
+
+message DeleteIncreaseRequestRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message DeleteIncreaseRequestResponse {}
+
+message BuildIncreaseRequestLetterRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  LetterKind kind = 2 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+}
+
+message BuildIncreaseRequestLetterResponse {
+  Letter letter = 1;
+}
+
+message BuildRuegeLetterRequest {
+  // The tenancy.
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message BuildRuegeLetterResponse {
+  Letter letter = 1;
+}
+
+// StatementFields is what a person enters for a statement.
+message StatementFields {
+  optional string lease_id = 1 [(buf.validate.field).string.uuid = true];
+  optional string title = 2 [(buf.validate.field).string.max_len = 200];
+  // YYYY-MM-DD.
+  optional string period_from = 3 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  optional string period_to = 4 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  optional string received_on = 5 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  optional string area_m2 = 6 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  // The cost lines, kept by later reads of the document. No lines and lines_set false: the
+  // statement's lines stay as they are (REST: no lines key).
+  repeated LineInput lines = 7 [(buf.validate.field).repeated.max_items = 60];
+  // The request sets the lines, so an empty list is no lines (REST: "lines": []).
+  bool lines_set = 8;
+  optional HeatingMode heating_mode = 9 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  optional TriState remote_readable = 10 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  optional TriState monthly_info = 11 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // Decimal strings.
+  optional string balance = 12 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional string advances = 13 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional bool is_shared = 14;
+}
+
+message CreateStatementRequest {
+  StatementFields statement = 1 [(buf.validate.field).required = true];
+}
+
+message CreateStatementResponse {
+  Statement statement = 1;
+}
+
+message UpdateStatementRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  StatementFields statement = 2 [(buf.validate.field).required = true];
+}
+
+message UpdateStatementResponse {
+  Statement statement = 1;
+}
+
+message DeleteStatementRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message DeleteStatementResponse {}
+
+message BuildStatementLetterRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message BuildStatementLetterResponse {
+  Letter letter = 1;
+}

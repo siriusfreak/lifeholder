@@ -1,0 +1,134 @@
+# Statement exports of German banks as CSV, read by internal/finance (ADR 0004 §3: bank formats are
+# data, MT940 dialects small Go parsers over data/finance/mt940.yaml). The downloads of a card issuer
+# or a wallet that are no country's (American Express, PayPal) are plugins' statement formats in the
+# same schema (plugins/amex, plugins/paypal; roadmap X7). A file matches a profile by its header row: all names of
+# one of its signatures. Columns are found by name, so a reordered export still parses; a column
+# lists every header it goes by, and the last occurrence of a header in a row wins (ING has
+# «Saldo;Währung;Betrag;Währung», the amount's currency is the second one).
+#
+#   separators     the field separator; a profile with two reads both («,» first)
+#   decimal        comma («1.234,56»), dot («1,234.56») or auto (whichever each amount is)
+#   dates          day layouts DD, MM, YY, YYYY with their separators, tried in order; slash dates
+#                  are MM/DD unless a day above 12 proves DD/MM, or a header of day_first_headers is
+#                  in the row (the German layout), which makes DD/MM the default
+#   booked         a row whose status column is set and is none of these is not booked yet
+#   pending        a row whose status column contains one of these (any case) is not booked yet
+#   skip_rows      rows that are no booking of the account: the column's value is one of these
+#   invert         the issuer lists purchases as positive amounts
+#   kind           the kind of the account the file creates; account_prefix and the card_account
+#                  column (the card number's last digits) identify it
+#   weak_signatures headers too common to tell the bank by: they match only when the file name has
+#                  one of filename_hints
+#   finish         a step in Go of finance that completes the statement from all its rows (none
+#                  today: a plugin's format brings its own, as PayPal's does)
+#
+# preamble.balance: the lines above the header that state the account's balance: a first cell that
+# starts with one of starts_with or is one of equals, the amount in the second cell, the day (dates)
+# anywhere in the first.
+catalog: bank_csv
+schema: 1
+version: 2026-12-27
+source: {label: "lifeholder maintainers: the banks' current export layouts (research banks.md)"}
+preamble:
+  balance: {starts_with: [Kontostand], equals: [Saldo], decimal: comma, date: DD.MM.YYYY}
+entries:
+  - key: dkb
+    bank: DKB
+    separators: [";"]
+    decimal: comma
+    dates: [DD.MM.YY, DD.MM.YYYY]
+    signatures: [[Buchungsdatum, "Zahlungspflichtige*r", "Zahlungsempfänger*in", "Betrag (€)"]]
+    columns:
+      booking: [Buchungsdatum]
+      value: [Wertstellung]
+      payer: ["Zahlungspflichtige*r"]
+      payee: ["Zahlungsempfänger*in"]
+      purpose: [Verwendungszweck]
+      booking_text: [Umsatztyp]
+      iban: [IBAN]
+      amount: ["Betrag (€)"]
+      creditor_id: [Gläubiger-ID]
+      mandate: [Mandatsreferenz]
+      end_to_end: [Kundenreferenz]
+      status: [Status]
+    booked: [Gebucht]
+  - key: dkb_legacy
+    bank: DKB
+    separators: [";"]
+    decimal: comma
+    dates: [DD.MM.YYYY, DD.MM.YY]
+    signatures: [[Buchungstag, Auftraggeber / Begünstigter, Betrag (EUR)]]
+    columns:
+      booking: [Buchungstag]
+      value: [Wertstellung]
+      counterparty: [Auftraggeber / Begünstigter]
+      purpose: [Verwendungszweck]
+      booking_text: [Buchungstext]
+      iban: [Kontonummer]
+      amount: [Betrag (EUR)]
+      creditor_id: [Gläubiger-ID]
+      mandate: [Mandatsreferenz]
+      end_to_end: [Kundenreferenz]
+  - key: ing
+    bank: ING
+    separators: [";"]
+    decimal: comma
+    dates: [DD.MM.YYYY]
+    signatures: [[Buchung, Auftraggeber/Empfänger, Verwendungszweck, Betrag]]
+    columns:
+      booking: [Buchung]
+      value: [Wertstellungsdatum, Valuta]
+      counterparty: [Auftraggeber/Empfänger]
+      booking_text: [Buchungstext]
+      purpose: [Verwendungszweck]
+      amount: [Betrag]
+      currency: [Währung]
+  - key: n26
+    bank: N26
+    separators: [","]
+    decimal: dot
+    dates: [YYYY-MM-DD]
+    signatures: [[Booking Date, Partner Name, Amount (EUR)], [Date, Payee, Amount (EUR)], [Datum, Empfänger, Betrag (EUR)]]
+    columns:
+      booking: [Booking Date, Date, Datum]
+      value: [Value Date]
+      counterparty: [Partner Name, Payee, Empfänger]
+      iban: [Partner Iban, Account number, Kontonummer]
+      purpose: [Payment Reference, Payment reference, Verwendungszweck]
+      booking_text: [Type, Transaction type, Transaktionstyp]
+      amount: [Amount (EUR), Betrag (EUR)]
+  - key: sparkasse
+    bank: Sparkasse
+    separators: [";"]
+    decimal: comma
+    dates: [DD.MM.YY, DD.MM.YYYY]
+    signatures: [[Auftragskonto, Buchungstag, Beguenstigter/Zahlungspflichtiger, Betrag]]
+    columns:
+      own_iban: [Auftragskonto]
+      booking: [Buchungstag]
+      value: [Valutadatum]
+      booking_text: [Buchungstext]
+      purpose: [Verwendungszweck]
+      creditor_id: [Glaeubiger ID]
+      mandate: [Mandatsreferenz]
+      end_to_end: [Kundenreferenz (End-to-End)]
+      counterparty: [Beguenstigter/Zahlungspflichtiger]
+      iban: [Kontonummer/IBAN, Kontonummer]
+      amount: [Betrag]
+      currency: [Waehrung]
+      status: [Info]
+    pending: [vorgemerkt]
+  - key: commerzbank
+    bank: Commerzbank
+    separators: [";"]
+    decimal: comma
+    dates: [DD.MM.YYYY]
+    signatures: [[Buchungstag, Umsatzart, Buchungstext, Betrag, IBAN Auftraggeberkonto]]
+    columns:
+      booking: [Buchungstag]
+      value: [Wertstellung]
+      booking_text: [Umsatzart]
+      purpose: [Buchungstext]
+      amount: [Betrag]
+      currency: [Währung]
+      own_iban: [IBAN Auftraggeberkonto]

@@ -1,0 +1,13 @@
+# The Tavily plugin (ADR 0001 §4, X3): the agent's web search. It registers its searcher with the
+# agent's web search port from its init (register/); the composition root builds it for the agent
+# only while this unit is enabled, on a client that dials only the egress declared here.
+id: tavily
+kind: plugin
+version: 0.1.0
+sdk: ">=0.1 <0.2"
+title: {en: Tavily web search, de: Tavily-Websuche, ru: Веб-поиск Tavily}
+licence: MIT
+activation: when_configured
+config:
+  - {key: TAVILY_API_KEY, type: string, secret: true, required: true, doc: "Tavily API key; unset, the agent has no web search tool"}
+egress: [api.tavily.com]

@@ -1,0 +1,486 @@
+# Netherlands income tax parameters 2027: source table for packs/nl/tax (NL-1).
+# DRAFT of NL-R (2026-12-25), not read by code; conventions as in tax-2026.yaml and README.md.
+# The Belastingplan 2027 is adopted (Stb. 2026, 484 per ondernemersplein.overheid.nl); the Belastingdienst
+# publishes the 2027 figures in its Fiscale informatie 2027 and on the provisional-assessment page.
+kind: nl.tax_params
+schema: 1
+version: 2026-12-25
+year: 2027
+entries:
+  # ---------------------------------------------------------------- box 1
+  - key: box1.brackets.below_aow
+    unit: EUR/rate
+    value:
+      - {upto: 39337, rate: 0.3584}
+      - {upto: 80819, rate: 0.3802}
+      - {upto: null, rate: 0.4950}
+    status: final
+    source:
+      label: "Belastingdienst, Fiscale informatie 2027, Belastingberekening (box 1)"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/fisin/fisin2027/belastingberekening
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+    also:
+      - label: "Belastingdienst, Voorlopige aanslag: tarieven en heffingskortingen (2027)"
+        url: https://www.belastingdienst.nl/wps/wcm/connect/nl/voorlopige-aanslag/content/voorlopige-aanslag-tarieven-en-heffingskortingen
+        verified: false
+        checked: 2026-12-25
+        evidence: official
+    note: The Prinsjesdag proposal 36.23 % / 38.16 % still shown by older sites is not the law.
+  - key: box1.brackets.aow_born_before_1946
+    unit: EUR/rate
+    value:
+      - {upto: 41763, rate: 0.1794}
+      - {upto: 80819, rate: 0.3802}
+      - {upto: null, rate: 0.4950}
+    status: final
+    source:
+      label: "Belastingdienst, Fiscale informatie 2027, Belastingberekening (AOW-leeftijd, geboren voor 1946)"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/fisin/fisin2027/belastingberekening
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+  - key: box1.brackets.aow_born_1946_or_later
+    unit: EUR/rate
+    value:
+      - {upto: 39337, rate: 0.1794}
+      - {upto: 80819, rate: 0.3802}
+      - {upto: null, rate: 0.4950}
+    status: final
+    source:
+      label: "Belastingdienst, Fiscale informatie 2027, Belastingberekening (AOW-leeftijd, geboren op of na 1 januari 1946)"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/fisin/fisin2027/belastingberekening
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+  - key: box1.bracket1.aow_reached_in_year
+    unit: rate
+    value: {jan: 0.1794, feb: 0.1943, mar: 0.2092, apr: 0.2241, may: 0.2390, jun: 0.2578,
+            jul: 0.2689, aug: 0.2877, sep: 0.2987, oct: 0.3136, nov: 0.3285, dec: 0.3434}
+    status: final
+    source:
+      label: "Belastingdienst, Fiscale informatie 2027, Belastingberekening (AOW-leeftijd bereikt in 2027)"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/fisin/fisin2027/belastingberekening
+      verified: false
+      checked: 2026-12-25
+      evidence: conflict
+    note: >-
+      As read. The steps should be about 1.49 points a month (2025 and 2026 tables are); June 25.78 % and
+      August 28.77 % break the pattern (expected about 25.39 % and 28.38 %). [V] re-read before use.
+  - key: box1.bracket1.components
+    unit: rate
+    value: {tax: 0.0819, aow: 0.1790, anw: 0.0010, wlz: 0.0965, total: 0.3584}
+    status: final
+    source:
+      label: "Belastingdienst, Fiscale informatie 2027, Heffingskortingen (belastingdeel en premiedelen)"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/fisin/fisin2027/heffingskortingen
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+    note: Credits split 8.19 / 35.84 (tax) and 27.65 / 35.84 (premiums).
+  - key: box1.deduction_rate_cap
+    unit: rate
+    value: 0.3802
+    status: final
+    source:
+      label: "Belastingdienst, Tariefsaanpassing eigen woning"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/nl/koopwoning/content/tariefsaanpassing-eigen-woning
+      verified: false
+      checked: 2026-12-24
+      evidence: official
+    note: Research-map value (equals the bracket-2 rate), not re-read in NL-R.
+
+  # ---------------------------------------------------------------- credits
+  - key: credit.ahk.below_aow
+    unit: EUR
+    income: verzamelinkomen
+    value: {max: 3164, from: 30910, rate: -0.06340, zero_at: 80819}
+    status: final
+    source:
+      label: "Belastingdienst, Fiscale informatie 2027, Heffingskortingen (algemene heffingskorting)"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/fisin/fisin2027/heffingskortingen
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+    also:
+      - label: "Belastingdienst, Voorlopige aanslag: tarieven en heffingskortingen (2027)"
+        url: https://www.belastingdienst.nl/wps/wcm/connect/nl/voorlopige-aanslag/content/voorlopige-aanslag-tarieven-en-heffingskortingen
+        verified: false
+        checked: 2026-12-25
+        evidence: official
+  - key: credit.ahk.full_year_aow
+    unit: EUR
+    income: verzamelinkomen
+    value: {max: 1585, from: 30910, rate: -0.03174, zero_at: 80819}
+    status: final
+    source:
+      label: "Belastingdienst, Fiscale informatie 2027, Heffingskortingen (algemene heffingskorting, AOW-leeftijd)"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/fisin/fisin2027/heffingskortingen
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+  - key: credit.ahk.payout_non_earning_partner
+    unit: EUR
+    value: {born_before: 1963-01-01, max: 3164}
+    status: final
+    source:
+      label: "Belastingdienst, Heffingskortingen laten uitbetalen"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/nl/aftrek-en-kortingen/content/heffingskortingen-laten-uitbetalen
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+    note: >-
+      Unchanged rule in 2027. A partial payout to a lower-earning partner born in 1963 or later is intended from
+      2028 by royal decree (see ../fiscal-partners.md), not in 2027.
+  - key: credit.ak.below_aow
+    unit: EUR
+    income: arbeidsinkomen
+    value:
+      - {upto: 12438, base: 0, rate: 0.08273, from: 0}
+      - {upto: 26865, base: 1029, rate: 0.30297, from: 12438}
+      - {upto: 47784, base: 5400, rate: 0.01869, from: 26865}
+      - {upto: 136740, base: 5791, rate: -0.06510, from: 47784}
+      - {upto: null, base: 0, rate: 0, from: 136740}
+    status: final
+    source:
+      label: "Belastingdienst, Voorlopige aanslag: tarieven en heffingskortingen (2027)"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/nl/voorlopige-aanslag/content/voorlopige-aanslag-tarieven-en-heffingskortingen
+      verified: false
+      checked: 2026-12-25
+      evidence: conflict
+    also:
+      - label: "Belastingdienst, Fiscale informatie 2027, Heffingskortingen (arbeidskorting)"
+        url: https://www.belastingdienst.nl/wps/wcm/connect/fisin/fisin2027/heffingskortingen
+        verified: false
+        checked: 2026-12-25
+        evidence: official
+      - label: "Belastingdienst, Tabel arbeidskorting 2027"
+        url: https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/prive/inkomstenbelasting/heffingskortingen_boxen_tarieven/heffingskortingen/arbeidskorting/tabel-arbeidskorting-2027
+        verified: false
+        checked: 2026-12-24
+        evidence: official
+    note: >-
+      The fisin2027 page read as base 5,500 for the third band; the provisional-assessment page reads 5,400. The
+      bands are continuous only with 5,400 (1,029 + 30.297 % x 14,427 = 5,399.95; 5,400 + 1.869 % x 20,919 =
+      5,790.98). [V] the fisin cell.
+  - key: credit.ak.full_year_aow
+    unit: EUR
+    income: arbeidsinkomen
+    value:
+      - {upto: 12438, base: 0, rate: 0.04142, from: 0}
+      - {upto: 26865, base: 516, rate: 0.15165, from: 12438}
+      - {upto: 47784, base: 2705, rate: 0.00935, from: 26865}
+      - {upto: 136740, base: 2900, rate: -0.03259, from: 47784}
+      - {upto: null, base: 0, rate: 0, from: 136740}
+    status: final
+    source:
+      label: "Belastingdienst, Fiscale informatie 2027, Heffingskortingen (arbeidskorting, AOW-leeftijd)"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/fisin/fisin2027/heffingskortingen
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+  - key: credit.iack.below_aow
+    unit: EUR
+    income: arbeidsinkomen
+    value: {min_income: 6336, rate: 0.1145, max: 2927, max_from: 31899}
+    conditions:
+      child_born_after: 2014-12-31
+      child_under_12_on: 2027-01-01
+      child_in_household_months: 6
+      co_parenting_days: 156
+      partner: "no fiscal partner (or one for less than 6 months), or the lower arbeidsinkomen of the two; equal: the older one"
+    status: final
+    source:
+      label: "Belastingdienst, Voorlopige aanslag: tarieven en heffingskortingen (2027)"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/nl/voorlopige-aanslag/content/voorlopige-aanslag-tarieven-en-heffingskortingen
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+    also:
+      - label: "Belastingdienst, Fiscale informatie 2027, Heffingskortingen (IACK)"
+        url: https://www.belastingdienst.nl/wps/wcm/connect/fisin/fisin2027/heffingskortingen
+        verified: false
+        checked: 2026-12-25
+        evidence: conflict
+      - label: "Belastingdienst, Inkomensafhankelijke combinatiekorting (voorwaarden 2026 en 2027)"
+        url: https://www.belastingdienst.nl/iack
+        verified: false
+        checked: 2026-12-25
+        evidence: official
+    note: >-
+      Maximum 2,927 on both official pages (closes the 2,918 / 2,927 question). The fisin page reads 31,891 as the
+      start of the maximum, the provisional-assessment page 31,899; 6,336 + 2,927 / 0.1145 = 31,899.3, so 31,899.
+      The official IACK page names no phase-out; the claim of a secondary source that only children born before
+      2027 qualify is not confirmed. [V] both.
+  - key: credit.iack.full_year_aow
+    unit: EUR
+    income: arbeidsinkomen
+    value: {min_income: 6336, rate: 0.05732, max: 1465, max_from: 31899}
+    status: final
+    source:
+      label: "Belastingdienst, Fiscale informatie 2027, Heffingskortingen (IACK, AOW-leeftijd)"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/fisin/fisin2027/heffingskortingen
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+    note: max_from taken over from the below-AOW table; the fisin page reads 31,891. [V]
+  - key: credit.ouderenkorting
+    unit: EUR
+    income: verzamelinkomen
+    value: {max: 2100, from: 46718, rate: -0.15, zero_at: 60718}
+    status: final
+    source:
+      label: "Belastingdienst, Fiscale informatie 2027, Heffingskortingen (ouderenkorting)"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/fisin/fisin2027/heffingskortingen
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+  - key: credit.alleenstaande_ouderenkorting
+    unit: EUR
+    value: 549
+    status: final
+    source:
+      label: "Belastingdienst, Fiscale informatie 2027, Heffingskortingen"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/fisin/fisin2027/heffingskortingen
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+  - key: credit.jonggehandicaptenkorting
+    unit: EUR
+    value: 938
+    status: final
+    source:
+      label: "Belastingdienst, Fiscale informatie 2027, Heffingskortingen"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/fisin/fisin2027/heffingskortingen
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+
+  # ---------------------------------------------------------------- box 2
+  - key: box2.brackets
+    unit: EUR/rate
+    value:
+      - {upto: 68843, rate: 0.235}
+      - {upto: null, rate: 0.29}
+    status: final
+    source:
+      label: "Ondernemersplein (RVO), Inkomstenbelasting box 2 verandert in 2027"
+      url: https://ondernemersplein.overheid.nl/wetswijzigingen/inkomstenbelasting-box2-verandert-2027/
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+    also:
+      - label: "Belastingdienst, Fiscale informatie 2027, Belastingberekening (box 2)"
+        url: https://www.belastingdienst.nl/wps/wcm/connect/fisin/fisin2027/belastingberekening
+        verified: false
+        checked: 2026-12-25
+        evidence: official
+    note: >-
+      23.5 % up to 68,843 and 29 % above for 2027 through 2030, the bound fixed for that period; adopted
+      ("Deze wet is aangenomen", Belastingplan 2027, Stb. 2026, 484). The September 2026 proposals (low rate kept at
+      24.5 %, high rate 29.2 %, bound 69,607) are superseded.
+
+  # ---------------------------------------------------------------- box 3
+  - key: box3.return.bank
+    unit: rate
+    value: 0.0127
+    status: provisional
+    source:
+      label: "Belastingdienst, Hoe wordt het box 3-inkomen over 2027 berekend?"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/nl/box-3/content/berekening-box-3-inkomen-2027
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+    note: Provisional; set early in 2028 for the final 2027 assessments.
+  - key: box3.return.other_assets
+    unit: rate
+    value: 0.0638
+    status: final
+    source:
+      label: "Belastingdienst, Hoe wordt het box 3-inkomen over 2027 berekend?"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/nl/box-3/content/berekening-box-3-inkomen-2027
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+    also:
+      - label: "Belastingdienst, Fiscale informatie 2027, Belastingberekening (box 3)"
+        url: https://www.belastingdienst.nl/wps/wcm/connect/fisin/fisin2027/belastingberekening
+        verified: false
+        checked: 2026-12-25
+        evidence: official
+    note: Three official pages print 6.38 % (closes 6.37 / 6.38; 6.37 was a secondary source).
+  - key: box3.return.debts
+    unit: rate
+    value: 0.0285
+    status: provisional
+    source:
+      label: "Belastingdienst, Hoe wordt het box 3-inkomen over 2027 berekend?"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/nl/box-3/content/berekening-box-3-inkomen-2027
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+  - key: box3.allowance
+    unit: EUR
+    value: {per_person: 60280, fiscal_partners: 120560}
+    status: final
+    source:
+      label: "Belastingdienst, Voorlopige aanslag: tarieven en heffingskortingen (2027)"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/nl/voorlopige-aanslag/content/voorlopige-aanslag-tarieven-en-heffingskortingen
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+    also:
+      - label: "Belastingdienst, Hoe wordt het box 3-inkomen over 2027 berekend?"
+        url: https://www.belastingdienst.nl/wps/wcm/connect/nl/box-3/content/berekening-box-3-inkomen-2027
+        verified: false
+        checked: 2026-12-25
+        evidence: official
+    note: Three official pages print 60,280 (closes 60,098 / 60,280; 60,098 was the bill's estimate).
+  - key: box3.debt_threshold
+    unit: EUR
+    value: {per_person: 3900, fiscal_partners: 7800}
+    status: final
+    source:
+      label: "Belastingdienst, Hoe wordt het box 3-inkomen over 2027 berekend? (rekenvoorbeelden 3 en 4)"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/nl/box-3/content/berekening-box-3-inkomen-2027
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+  - key: box3.rate
+    unit: rate
+    value: 0.36
+    status: final
+    source:
+      label: "Belastingdienst, Voorlopige aanslag: tarieven en heffingskortingen (2027)"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/nl/voorlopige-aanslag/content/voorlopige-aanslag-tarieven-en-heffingskortingen
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+  - key: box3.green_investments_exemption
+    unit: EUR
+    value: null
+    status: final
+    source:
+      label: "Belastingdienst, Hoe wordt het box 3-inkomen over 2027 berekend? (rekenvoorbeeld groene beleggingen)"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/nl/box-3/content/berekening-box-3-inkomen-2027
+      verified: false
+      checked: 2026-12-25
+      evidence: conflict
+    note: >-
+      The 2027 example reads as an exemption of 400 for both partners and prints the bank rate as "1,278 %". Not
+      transcribed. [V] the 2027 exemption (and the "korting groene beleggingen" of art. 2.17 (2)) in the law.
+  - key: box3.rounding
+    unit: text
+    value: Share rounded to two decimals ("Rond af op 2 decimalen achter de komma"); see tax-2026.yaml for the examples.
+    status: final
+    source:
+      label: "Belastingdienst, Hoe wordt het box 3-inkomen over 2027 berekend?"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/nl/box-3/content/berekening-box-3-inkomen-2027
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+
+  # ---------------------------------------------------------------- own home
+  - key: home.ewf
+    unit: EUR/rate
+    value:
+      - {upto: 12500, rate: 0}
+      - {upto: 25000, rate: 0.0010}
+      - {upto: 50000, rate: 0.0020}
+      - {upto: 75000, rate: 0.0025}
+      - {upto: 1370000, rate: 0.0035}
+      - {upto: null, base: 4795, rate: 0.0235, from: 1370000}
+    status: final
+    source:
+      label: "Belastingdienst, Hoe werkt het eigenwoningforfait?"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/nl/koopwoning/content/hoe-werkt-eigenwoningforfait
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+    note: The research map's ~1,360,000 [V] is superseded by 1,370,000.
+  - key: home.hillen_share
+    unit: rate
+    value: 0.67067
+    status: final
+    source:
+      label: "Belastingdienst, Hoe werkt het eigenwoningforfait?"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/nl/koopwoning/content/hoe-werkt-eigenwoningforfait
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+
+  # ---------------------------------------------------------------- deductions
+  - key: deduction.public_transport
+    unit: EUR
+    value:
+      - {over: 10, upto: 15, amounts: [583, 438, 292, 146]}
+      - {over: 15, upto: 20, amounts: [774, 581, 387, 194]}
+      - {over: 20, upto: 30, amounts: [1288, 966, 644, 322]}
+      - {over: 30, upto: 40, amounts: [1597, 1198, 799, 400]}
+      - {over: 40, upto: 50, amounts: [2079, 1560, 1040, 520]}
+      - {over: 50, upto: 60, amounts: [2315, 1737, 1158, 579]}
+      - {over: 60, upto: 70, amounts: [2567, 1922, 1284, 642]}
+      - {over: 70, upto: 80, amounts: [2655, 1992, 1328, 664]}
+      - {over: 80, upto: 90, amounts: [2691, 2019, 1346, 673]}
+    over_90: {per_km_per_day: 0.30, max: 2691}
+    status: final
+    source:
+      label: "Belastingdienst, Fiscale informatie 2027, Reisaftrek openbaar vervoer"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/fisin/fisin2027/reisaftrek_openbaar_vervoer
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+    note: >-
+      Amounts by days a week [4+, 3, 2, 1]. The 60-70 km cell for 3 days reads 1,922 where the pattern gives
+      1,926. [V]
+
+  # ---------------------------------------------------------------- expat ruling
+  - key: ruling.expat
+    unit: mixed
+    value:
+      max_allowance_rate: 0.27
+      max_allowance_rate_grandfathered: 0.30
+      salary_norm: 53887
+      salary_norm_transitional: 49262
+      salary_norm_young_master: 40961
+      salary_norm_young_master_transitional: 37446
+      max_term_months: 60
+    status: final
+    source:
+      label: "Ondernemersplein (RVO), Vergoeding 30%-regeling expats wordt 27%"
+      url: https://ondernemersplein.overheid.nl/vergoeding-30-procent-regeling-expats-wordt-27-procent
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+    note: >-
+      From 1 January 2027 the maximum is 27 %. Used before 1 January 2024: 30 % and norm 49,262. Used since 2024:
+      27 % and 49,262. Used from 1 January 2025: 27 % and 53,887. Young masters under 30: 37,446 under the
+      transitional rules (ruling used before 2025), 40,961 otherwise. Adopted law. The WNT cap 2027 (273,000, so a
+      maximum allowance of 73,710 at 27 %) comes only from secondary sources [V].
+  - key: ruling.partial_non_resident
+    unit: text
+    value: Not available from 2027 for anyone.
+    status: final
+    source:
+      label: "Belastingdienst, Kan ik de expatregeling (30%-regeling) aanvragen als ik in Nederland kom werken?"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/nl/buitenland/content/ik-kom-in-nederland-werken-30-procent-regeling-aanvragen
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+
+  # ---------------------------------------------------------------- process
+  - key: process.interest_rate
+    unit: rate
+    value: 0.055
+    status: provisional
+    source:
+      label: "SRA, Hogere belastingrente in 2027 (November 2026)"
+      url: https://www.sra.nl/nieuws/007901/2026/11/hogere-belastingrente-in-2027
+      verified: false
+      checked: 2026-12-25
+      evidence: secondary
+    note: >-
+      Expected 5.5 % from 1 January 2027 (ECB main refinancing rate of 16 September 2026, 2.65 %, plus 3 points,
+      rounded to half points); not yet announced by the Belastingdienst when read. "provisional" here means
+      announced by others, not set.

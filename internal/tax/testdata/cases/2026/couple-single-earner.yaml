@@ -1,0 +1,38 @@
+description: >
+  One earner in tax class III and a spouse without income (not employed): the splitting tariff makes
+  the joint variant far cheaper than the separate one, and class III obliges the couple to file.
+source:
+  kind: own
+  title: Edge case of the German tax golden (G2); the figures are the engine's own as of rules 2026.12.6
+  date: 2026-12-25
+settings: {assessment: auto}
+unit:
+  kind: de:couple
+  members:
+    - {id: anna, role: de:taxpayer, attrs: {tax_class: III, state: HH}}
+    - {id: boris, role: de:spouse, attrs: {tax_class: V, employed: false}}
+facts:
+  wages:
+    - {person: anna, employer: Beispiel Software GmbH, tax_class: III, gross: 90000, lohnsteuer: 13500, rv_employee: 8370, rv_employer: 8370, kv_employee: 7335, pv_employee: 1620, av_employee: 1170}
+expect:
+  chosen: de:joint
+  variants:
+    - key: de:joint
+      total: 11840.00
+      withheld: 13500.00
+      refund: 1660.00
+      lines:
+        de:zve: 71666.00
+        de:est: 11840.00
+    - key: de:separate
+      total: 18979.00
+      withheld: 13500.00
+      refund: -5479.00
+      lines:
+        de:zve: 71702.00
+        de:est: 18979.00
+  findings:
+    - {rule: R001, key: filing, variant: obliged, severity: action}
+    - {rule: R071, key: classes, variant: iii_v, severity: info}
+    - {rule: R070, key: assessment, variant: joint}
+  absent: [R002]

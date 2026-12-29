@@ -1,0 +1,6 @@
+{"kind": "supply_start_confirmation", "commodity": "electricity", "supplier": {"name": "Neustrom AG", "is_basic_supplier": null},
+ "tariff_type": null, "customer_number": null, "contract_number": null, "meter_number": "ZN-0000123456", "malo_id": null,
+ "supply_start": "2027-05-05", "supply_end": null, "prices": null, "previous_prices": null, "abschlag": null,
+ "min_term_months": null, "price_guarantee_until": null, "price_guarantee_months": null, "price_guarantee_scope": null,
+ "notice": null, "bonus": null, "price_change": null, "bill": null, "meter_readings": [], "reading_requested_for": "2027-05-05",
+ "sepa_mandate_present": null, "delivery_address_present": false, "letter_date": "2027-04-28", "quote": "Lieferbeginn ist der 05.05.2027."}

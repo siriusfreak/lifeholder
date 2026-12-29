@@ -1,0 +1,1200 @@
+{
+  "chosen": "joint",
+  "drafts": [
+    {
+      "Cites": [
+        {
+          "Kind": "law",
+          "Label": "§46 Abs. 2 Nr. 8 EStG, §169 Abs. 2 AO",
+          "URL": "https://www.gesetze-im-internet.de/ao_1977/__169.html"
+        }
+      ],
+      "Deadline": "2030-12-31",
+      "Effect": "504",
+      "Form": "main",
+      "Key": "filing",
+      "Params": {
+        "deadline": "2030-12-31"
+      },
+      "RuleID": "R001",
+      "Severity": "info",
+      "Variant": "voluntary"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "param",
+          "Label": "Arbeitnehmer-Pauschbetrag = 1230 EUR (steuertipps – Pauschbeträge 2025/2026)",
+          "URL": "https://www.steuertipps.de/steuererklaerung-finanzamt/themen/pauschbetraege-freibetraege-und-hoechstbetraege-fuer-die-steuererklaerung",
+          "Verified": true
+        },
+        {
+          "Kind": "law",
+          "Label": "Steueränderungsgesetz 2025 (BGBl. I 2025 Nr. 363)",
+          "URL": "https://www.bundestag.de/dokumente/textarchiv/2025/kw49-de-steueraenderungsgesetz-1128142"
+        }
+      ],
+      "Form": "N",
+      "Key": "nebenkosten/owner",
+      "Params": {
+        "actual_eur": "0.00",
+        "lump_eur": "1230.00",
+        "person": "Vera"
+      },
+      "Person": "nebenkosten/owner",
+      "RuleID": "R012",
+      "Severity": "info",
+      "Variant": "lump_sum"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "param",
+          "Label": "Arbeitnehmer-Pauschbetrag = 1230 EUR (steuertipps – Pauschbeträge 2025/2026)",
+          "URL": "https://www.steuertipps.de/steuererklaerung-finanzamt/themen/pauschbetraege-freibetraege-und-hoechstbetraege-fuer-die-steuererklaerung",
+          "Verified": true
+        },
+        {
+          "Kind": "law",
+          "Label": "Steueränderungsgesetz 2025 (BGBl. I 2025 Nr. 363)",
+          "URL": "https://www.bundestag.de/dokumente/textarchiv/2025/kw49-de-steueraenderungsgesetz-1128142"
+        }
+      ],
+      "Form": "N",
+      "Key": "nebenkosten/spouse",
+      "Params": {
+        "actual_eur": "0.00",
+        "lump_eur": "1230.00",
+        "person": "Oleg"
+      },
+      "Person": "nebenkosten/spouse",
+      "RuleID": "R012",
+      "Severity": "info",
+      "Variant": "lump_sum"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "param",
+          "Label": "bAV steuerfrei = 8112 EUR (§3 Nr. 63 EStG (8 % der BBG West))",
+          "URL": "https://www.gesetze-im-internet.de/estg/__3.html",
+          "Verified": false
+        }
+      ],
+      "Effect": "320",
+      "Form": "N",
+      "Key": "nebenkosten/owner",
+      "Params": {
+        "cap_eur": "8112.00",
+        "person": "Vera"
+      },
+      "Person": "nebenkosten/owner",
+      "RuleID": "R035",
+      "Severity": "info"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "param",
+          "Label": "bAV steuerfrei = 8112 EUR (§3 Nr. 63 EStG (8 % der BBG West))",
+          "URL": "https://www.gesetze-im-internet.de/estg/__3.html",
+          "Verified": false
+        }
+      ],
+      "Effect": "320",
+      "Form": "N",
+      "Key": "nebenkosten/spouse",
+      "Params": {
+        "cap_eur": "8112.00",
+        "person": "Oleg"
+      },
+      "Person": "nebenkosten/spouse",
+      "RuleID": "R035",
+      "Severity": "info"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "param",
+          "Label": "Arbeitnehmer-Pauschbetrag = 1230 EUR (steuertipps – Pauschbeträge 2025/2026)",
+          "URL": "https://www.steuertipps.de/steuererklaerung-finanzamt/themen/pauschbetraege-freibetraege-und-hoechstbetraege-fuer-die-steuererklaerung",
+          "Verified": true
+        },
+        {
+          "Kind": "law",
+          "Label": "§9a Satz 1 Nr. 1 Buchst. a EStG",
+          "URL": "https://www.gesetze-im-internet.de/estg/__9a.html"
+        }
+      ],
+      "Form": "N",
+      "Key": "nebenkosten/owner",
+      "Params": {
+        "actual_eur": "0.00",
+        "employer_eur": "0.00",
+        "entfernung_eur": "0.00",
+        "homeoffice_eur": "0.00",
+        "left_eur": "1230.00",
+        "lump_eur": "1230.00",
+        "other_eur": "0.00",
+        "person": "Vera",
+        "union_eur": "0.00"
+      },
+      "Person": "nebenkosten/owner",
+      "RuleID": "R060",
+      "Severity": "info",
+      "Variant": "gap"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "param",
+          "Label": "Arbeitnehmer-Pauschbetrag = 1230 EUR (steuertipps – Pauschbeträge 2025/2026)",
+          "URL": "https://www.steuertipps.de/steuererklaerung-finanzamt/themen/pauschbetraege-freibetraege-und-hoechstbetraege-fuer-die-steuererklaerung",
+          "Verified": true
+        },
+        {
+          "Kind": "law",
+          "Label": "§9a Satz 1 Nr. 1 Buchst. a EStG",
+          "URL": "https://www.gesetze-im-internet.de/estg/__9a.html"
+        }
+      ],
+      "Form": "N",
+      "Key": "nebenkosten/spouse",
+      "Params": {
+        "actual_eur": "0.00",
+        "employer_eur": "0.00",
+        "entfernung_eur": "0.00",
+        "homeoffice_eur": "0.00",
+        "left_eur": "1230.00",
+        "lump_eur": "1230.00",
+        "other_eur": "0.00",
+        "person": "Oleg",
+        "union_eur": "0.00"
+      },
+      "Person": "nebenkosten/spouse",
+      "RuleID": "R060",
+      "Severity": "info",
+      "Variant": "gap"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "law",
+          "Label": "§26, §26a, §26b EStG",
+          "URL": "https://www.gesetze-im-internet.de/estg/__26.html"
+        }
+      ],
+      "Form": "main",
+      "Key": "assessment",
+      "Params": {
+        "diff_eur": "128.00",
+        "joint_eur": "15246.00",
+        "separate_eur": "15374.00"
+      },
+      "RuleID": "R070",
+      "Severity": "info",
+      "Variant": "joint"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "evidence",
+          "Label": "Betriebskostenabrechnung 2025",
+          "Ref": "document:nebenkosten/id-5"
+        },
+        {
+          "Kind": "law",
+          "Label": "§35a EStG",
+          "URL": "https://www.gesetze-im-internet.de/estg/__35a.html"
+        },
+        {
+          "Kind": "law",
+          "Label": "BFH 20.04.2023, VI R 24/20 (Mieter, Nebenkostenabrechnung als Nachweis)",
+          "URL": "https://www.bundesfinanzhof.de/de/entscheidung/entscheidungen-online/detail/STRE202310138/"
+        },
+        {
+          "Kind": "law",
+          "Label": "BMF 09.11.2016, BStBl I S. 1213 (§35a; Rn. 27, 40, 47, 48, 50, Anlage 1 und 2)",
+          "URL": "https://esth.bundesfinanzministerium.de/esth/2016/C-Anhaenge/Anhang-17a/anhang-17a.html"
+        },
+        {
+          "Kind": "law",
+          "Label": "BMF 01.09.2021, IV C 8 - S 2296-b/21/10002 :001 (Anlage 1: Gehweg begünstigt, Fahrbahn nicht; BFH VI R 4/18)",
+          "URL": "https://www.iww.de/ssp/alle-steuerzahler/haushaltsnahe-dienstleistungen-bmf-aendert-anwendungsschreiben-zu-35a-estg-f140232"
+        },
+        {
+          "Kind": "param",
+          "Label": "§35a Satz = 0.2 rate (§35a EStG)",
+          "URL": "https://www.gesetze-im-internet.de/estg/__35a.html",
+          "Verified": true
+        }
+      ],
+      "Effect": "118",
+      "Form": "Haushaltsnahe",
+      "Key": "nk:nebenkosten/id-5",
+      "Params": {
+        "credit_eur": "118.00",
+        "handwerker_eur": "12.69",
+        "haushaltsnah_eur": "577.58",
+        "period": "01.01.2025–31.12.2025",
+        "title": "Betriebskostenabrechnung 2025"
+      },
+      "RuleID": "R080",
+      "Severity": "hint",
+      "Suggest": [
+        {
+          "Amount": "577.58",
+          "Category": "35a.haushaltsnah",
+          "Description": "Nebenkostenabrechnung 01.01.2025–31.12.2025: haushaltsnahe Dienstleistungen (§35a Abs. 2 EStG)",
+          "Evidence": [
+            {
+              "ID": "nebenkosten/id-5",
+              "Kind": "document",
+              "Role": "certificate"
+            }
+          ],
+          "Labour": "577.58",
+          "OriginKey": "nk:nebenkosten/id-5:haushaltsnah",
+          "PaidOn": "2026-03-15",
+          "Sync": true
+        },
+        {
+          "Amount": "12.69",
+          "Category": "35a.handwerker",
+          "Description": "Nebenkostenabrechnung 01.01.2025–31.12.2025: Handwerkerleistungen (§35a Abs. 3 EStG)",
+          "Evidence": [
+            {
+              "ID": "nebenkosten/id-5",
+              "Kind": "document",
+              "Role": "certificate"
+            }
+          ],
+          "Labour": "12.69",
+          "OriginKey": "nk:nebenkosten/id-5:handwerker",
+          "PaidOn": "2026-03-15",
+          "Sync": true
+        }
+      ]
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "evidence",
+          "Label": "Betriebskostenabrechnung 2025",
+          "Ref": "document:nebenkosten/id-5"
+        },
+        {
+          "Kind": "law",
+          "Label": "§556 Abs. 3 BGB (Abrechnungs- und Einwendungsfrist)",
+          "URL": "https://www.gesetze-im-internet.de/bgb/__556.html"
+        },
+        {
+          "Kind": "param",
+          "Label": "Einwendungsfrist = 12 months (§556 Abs. 3 BGB (Abrechnungs- und Einwendungsfrist))",
+          "URL": "https://www.gesetze-im-internet.de/bgb/__556.html",
+          "Verified": true
+        }
+      ],
+      "Deadline": "2027-03-15",
+      "Form": "Haushaltsnahe",
+      "Key": "nk:nebenkosten/id-5",
+      "Params": {
+        "amount_eur": "150.48",
+        "deadline": "2027-03-15",
+        "period": "01.01.2025–31.12.2025"
+      },
+      "RuleID": "R083",
+      "Severity": "hint",
+      "Variant": "nachzahlung"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "param",
+          "Label": "Höchstbetrag Altersvorsorge = 30826 EUR (DRV – Vorsorgen und Steuern sparen 2026)",
+          "URL": "https://www.deutsche-rentenversicherung.de/DRV/DE/Ueber-uns-und-Presse/Presse/Meldungen/2026/260420-vorsorgen-und-steuern-sparen.html",
+          "Verified": true
+        },
+        {
+          "Kind": "law",
+          "Label": "§10 Abs. 3 EStG (Höchstbetrag Altersvorsorge, bei Zusammenveranlagung verdoppelt; abzüglich steuerfreier Arbeitgeberanteil)",
+          "URL": "https://www.gesetze-im-internet.de/estg/__10.html"
+        }
+      ],
+      "Effect": "320",
+      "Form": "Vorsorgeaufwand",
+      "Key": "joint",
+      "Params": {
+        "cap_eur": "61652.00",
+        "full_effect_eur": "11988.00",
+        "grv_a_eur": "11160.00",
+        "grv_b_eur": "8370.00",
+        "grv_eur": "19530.00",
+        "person_a": "Vera",
+        "person_b": "Oleg",
+        "room_eur": "42122.00",
+        "ruerup_eur": "0.00",
+        "split_a_eur": "19666.00",
+        "split_b_eur": "22456.00"
+      },
+      "RuleID": "R130",
+      "Severity": "info"
+    }
+  ],
+  "estimate": {
+    "current": {
+      "Best": "joint",
+      "Note": "Self-help estimate for the own household (§6 Nr. 2 StBerG), not tax advice. Children, Progressionsvorbehalt and außergewöhnliche Belastungen are not modelled.",
+      "RuerupRoom": {
+        "Assessment": "joint",
+        "Cap": "61652.00",
+        "GRV": "19530.00",
+        "Persons": [
+          {
+            "GRV": "11160.00",
+            "OwnRoom": "19666.00",
+            "Person": "Vera",
+            "Suggested": "19666.00"
+          },
+          {
+            "GRV": "8370.00",
+            "OwnRoom": "22456.00",
+            "Person": "Oleg",
+            "Suggested": "22456.00"
+          }
+        ],
+        "Room": "42122.00",
+        "Ruerup": "0.00",
+        "Scheduled": "0.00"
+      },
+      "Variants": [
+        {
+          "AltersvorsorgeCap": "61652.00",
+          "AltersvorsorgeDeductible": "9765.00",
+          "AltersvorsorgeGRV": "19530.00",
+          "Assessment": "joint",
+          "CapitalTax": "0.00",
+          "ChurchTax": "0.00",
+          "IncomeTax": "15246.00",
+          "MarginalRate": "0.3200",
+          "Refund": "504.00",
+          "RuerupRoom": "42122.00",
+          "Soli": "0.00",
+          "Total": "15246.00",
+          "Withheld": "15750.00",
+          "ZvE": "82597.00"
+        },
+        {
+          "AltersvorsorgeCap": "61652.00",
+          "AltersvorsorgeDeductible": "9765.00",
+          "AltersvorsorgeGRV": "19530.00",
+          "Assessment": "separate",
+          "CapitalTax": "0.00",
+          "ChurchTax": "0.00",
+          "IncomeTax": "15374.00",
+          "MarginalRate": "0.3500",
+          "Refund": "376.00",
+          "RuerupRoom": "42122.00",
+          "Soli": "0.00",
+          "Total": "15374.00",
+          "Withheld": "15750.00",
+          "ZvE": "82597.00"
+        }
+      ],
+      "Year": 2026
+    },
+    "what_if": {
+      "Best": "joint",
+      "Note": "Self-help estimate for the own household (§6 Nr. 2 StBerG), not tax advice. Children, Progressionsvorbehalt and außergewöhnliche Belastungen are not modelled.",
+      "RuerupRoom": {
+        "Assessment": "joint",
+        "Cap": "61652.00",
+        "GRV": "19530.00",
+        "Persons": [
+          {
+            "GRV": "11160.00",
+            "OwnRoom": "17666.00",
+            "Person": "Vera",
+            "Suggested": "17666.00"
+          },
+          {
+            "GRV": "8370.00",
+            "OwnRoom": "22456.00",
+            "Person": "Oleg",
+            "Suggested": "22456.00"
+          }
+        ],
+        "Room": "40122.00",
+        "Ruerup": "2000.00",
+        "Scheduled": "0.00"
+      },
+      "Variants": [
+        {
+          "AltersvorsorgeCap": "61652.00",
+          "AltersvorsorgeDeductible": "11765.00",
+          "AltersvorsorgeGRV": "19530.00",
+          "Assessment": "joint",
+          "CapitalTax": "0.00",
+          "ChurchTax": "0.00",
+          "IncomeTax": "14498.00",
+          "MarginalRate": "0.3200",
+          "Refund": "1252.00",
+          "RuerupRoom": "40122.00",
+          "Soli": "0.00",
+          "Total": "14498.00",
+          "Withheld": "15750.00",
+          "ZvE": "80569.00"
+        },
+        {
+          "AltersvorsorgeCap": "61652.00",
+          "AltersvorsorgeDeductible": "11765.00",
+          "AltersvorsorgeGRV": "19530.00",
+          "Assessment": "separate",
+          "CapitalTax": "0.00",
+          "ChurchTax": "0.00",
+          "IncomeTax": "14588.00",
+          "MarginalRate": "0.3400",
+          "Refund": "1162.00",
+          "RuerupRoom": "40122.00",
+          "Soli": "0.00",
+          "Total": "14588.00",
+          "Withheld": "15750.00",
+          "ZvE": "80569.00"
+        }
+      ],
+      "Year": 2026
+    }
+  },
+  "persons": [
+    {
+      "Church": "none",
+      "DisplayName": "Vera",
+      "Employed": true,
+      "Role": "owner",
+      "UserID": "nebenkosten/owner"
+    },
+    {
+      "Church": "none",
+      "DisplayName": "Oleg",
+      "Employed": true,
+      "Role": "spouse",
+      "UserID": "nebenkosten/spouse"
+    }
+  ],
+  "result": {
+    "Joint": {
+      "AGB": {
+        "Gap": "5487.7",
+        "GdE": "102540",
+        "Zumutbar": "5487.7"
+      },
+      "Altersvorsorge": {
+        "Cap": "61652",
+        "Deductible": "9765",
+        "Employer": "9765",
+        "Room": "42122",
+        "Statutory": "19530"
+      },
+      "ESt": "15246",
+      "Kind": "joint",
+      "MarginalRate": "0.32",
+      "PerPerson": [
+        {
+          "ESt": "9556.72",
+          "MarginalRate": "0.32",
+          "UserID": "nebenkosten/owner"
+        },
+        {
+          "ESt": "5689.28",
+          "MarginalRate": "0.32",
+          "UserID": "nebenkosten/spouse"
+        }
+      ],
+      "Refund": "504",
+      "Total": "15246",
+      "Vorsorge": {
+        "Absorbed": true,
+        "Basis": "10105.2",
+        "Cap": "3800",
+        "Deductible": "10105.2",
+        "Other": "1365"
+      },
+      "Withheld": "15750",
+      "ZvE": "82597"
+    },
+    "Persons": [
+      {
+        "AllowanceLeft": "1000",
+        "Altersvorsorge": "5580",
+        "EinkuenfteN": "58770",
+        "LumpSum": true,
+        "SonstigeVors": "5774.4",
+        "UserID": "nebenkosten/owner",
+        "VorsBasis": "5774.4",
+        "VorsCap": "1900",
+        "VorsOther": "780",
+        "WK": "1230"
+      },
+      {
+        "AllowanceLeft": "1000",
+        "Altersvorsorge": "4185",
+        "EinkuenfteN": "43770",
+        "LumpSum": true,
+        "SonstigeVors": "4330.8",
+        "UserID": "nebenkosten/spouse",
+        "VorsBasis": "4330.8",
+        "VorsCap": "1900",
+        "VorsOther": "585",
+        "WK": "1230"
+      }
+    ],
+    "Separate": {
+      "AGB": {
+        "Gap": "2472.8",
+        "GdE": "43770",
+        "Zumutbar": "2472.8"
+      },
+      "Altersvorsorge": {
+        "Cap": "61652",
+        "Deductible": "9765",
+        "Employer": "9765",
+        "Room": "42122",
+        "Statutory": "19530"
+      },
+      "ESt": "15374",
+      "Kind": "separate",
+      "MarginalRate": "0.35",
+      "PerPerson": [
+        {
+          "ESt": "9639",
+          "MarginalRate": "0.35",
+          "UserID": "nebenkosten/owner",
+          "ZvE": "47379"
+        },
+        {
+          "ESt": "5735",
+          "MarginalRate": "0.3",
+          "UserID": "nebenkosten/spouse",
+          "ZvE": "35218"
+        }
+      ],
+      "Refund": "376",
+      "Total": "15374",
+      "Vorsorge": {
+        "Absorbed": true,
+        "Basis": "10105.2",
+        "Cap": "3800",
+        "Deductible": "10105.2",
+        "Other": "1365"
+      },
+      "Withheld": "15750",
+      "ZvE": "82597"
+    }
+  },
+  "sheet": {
+    "Assessment": "joint",
+    "Forms": [
+      {
+        "Filled": 3,
+        "Form": "main",
+        "Total": 3
+      },
+      {
+        "Filled": 2,
+        "Form": "N",
+        "Person": "nebenkosten/owner",
+        "Total": 3
+      },
+      {
+        "Filled": 4,
+        "Form": "Vorsorgeaufwand",
+        "Person": "nebenkosten/owner",
+        "Total": 4
+      },
+      {
+        "Filled": 2,
+        "Form": "N",
+        "Person": "nebenkosten/spouse",
+        "Total": 3
+      },
+      {
+        "Filled": 4,
+        "Form": "Vorsorgeaufwand",
+        "Person": "nebenkosten/spouse",
+        "Total": 4
+      },
+      {
+        "Form": "Sonderausgaben"
+      }
+    ],
+    "Lines": [
+      {
+        "Field": "veranlagungsart",
+        "Form": "main",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "law",
+            "Label": "§26, §26a, §26b EStG",
+            "URL": "https://www.gesetze-im-internet.de/estg/__26.html"
+          }
+        ],
+        "Unit": "text",
+        "Value": "Zusammenveranlagung"
+      },
+      {
+        "Field": "religion",
+        "Form": "main",
+        "Person": "nebenkosten/owner",
+        "Required": true,
+        "Unit": "text",
+        "Value": "VD (keine)"
+      },
+      {
+        "Field": "religion",
+        "Form": "main",
+        "Person": "nebenkosten/spouse",
+        "Required": true,
+        "Unit": "text",
+        "Value": "VD (keine)"
+      },
+      {
+        "Field": "brutto",
+        "Form": "N",
+        "Kz": "110",
+        "Person": "nebenkosten/owner",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:nebenkosten/id-2"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "60000.00"
+      },
+      {
+        "Field": "lohnsteuer",
+        "Form": "N",
+        "Kz": "140",
+        "Person": "nebenkosten/owner",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:nebenkosten/id-2"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "9000.00"
+      },
+      {
+        "Field": "soli",
+        "Form": "N",
+        "Kz": "150",
+        "Person": "nebenkosten/owner",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:nebenkosten/id-2"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "kist",
+        "Form": "N",
+        "Kz": "142",
+        "Person": "nebenkosten/owner",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:nebenkosten/id-2"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "arbeitstage",
+        "Form": "N",
+        "Kz": "110",
+        "Person": "nebenkosten/owner",
+        "Unit": "days",
+        "Value": "0"
+      },
+      {
+        "Field": "entfernung_km",
+        "Form": "N",
+        "Kz": "111",
+        "Person": "nebenkosten/owner",
+        "Sources": [
+          {
+            "Kind": "param",
+            "Label": "Entfernungspauschale km 1–20 = 0.38 EUR/km (Steueränderungsgesetz 2025 (BGBl. I 2025 Nr. 363))",
+            "URL": "https://www.bundestag.de/dokumente/textarchiv/2025/kw49-de-steueraenderungsgesetz-1128142",
+            "Verified": true
+          }
+        ],
+        "Unit": "km",
+        "Value": "0"
+      },
+      {
+        "Field": "ag_fahrtkosten",
+        "Form": "N",
+        "Kz": "290",
+        "Person": "nebenkosten/owner",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:nebenkosten/id-2"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "ag_fahrtkosten_pauschal",
+        "Form": "N",
+        "Kz": "295",
+        "Person": "nebenkosten/owner",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:nebenkosten/id-2"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "homeoffice_tage",
+        "Form": "N",
+        "Kz": "335",
+        "Person": "nebenkosten/owner",
+        "Sources": [
+          {
+            "Kind": "param",
+            "Label": "Homeoffice-Pauschale = 6 EUR/day (§4 Abs. 5 Satz 1 Nr. 6c EStG)",
+            "URL": "https://www.gesetze-im-internet.de/estg/__4.html",
+            "Verified": false
+          }
+        ],
+        "Unit": "days",
+        "Value": "0"
+      },
+      {
+        "Field": "gewerkschaft",
+        "Form": "N",
+        "Kz": "310",
+        "Person": "nebenkosten/owner",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "arbeitsmittel",
+        "Form": "N",
+        "Kz": "320",
+        "Person": "nebenkosten/owner",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "fortbildung",
+        "Form": "N",
+        "Kz": "330",
+        "Person": "nebenkosten/owner",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "weitere_wk",
+        "Form": "N",
+        "Kz": "380",
+        "Person": "nebenkosten/owner",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "rv_an",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "300",
+        "Person": "nebenkosten/owner",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:nebenkosten/id-2"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "5580.00"
+      },
+      {
+        "Field": "rv_ag",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "304",
+        "Person": "nebenkosten/owner",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:nebenkosten/id-2"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "5580.00"
+      },
+      {
+        "Field": "kv_an",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "320",
+        "Person": "nebenkosten/owner",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:nebenkosten/id-2"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "4890.00"
+      },
+      {
+        "Field": "pv_an",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "323",
+        "Person": "nebenkosten/owner",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:nebenkosten/id-2"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "1080.00"
+      },
+      {
+        "Field": "av_an",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "370",
+        "Person": "nebenkosten/owner",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:nebenkosten/id-2"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "780.00"
+      },
+      {
+        "Field": "ruerup",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "303",
+        "Person": "nebenkosten/owner",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "brutto",
+        "Form": "N",
+        "Kz": "110",
+        "Person": "nebenkosten/spouse",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:nebenkosten/id-3"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "45000.00"
+      },
+      {
+        "Field": "lohnsteuer",
+        "Form": "N",
+        "Kz": "140",
+        "Person": "nebenkosten/spouse",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:nebenkosten/id-3"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "6750.00"
+      },
+      {
+        "Field": "soli",
+        "Form": "N",
+        "Kz": "150",
+        "Person": "nebenkosten/spouse",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:nebenkosten/id-3"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "kist",
+        "Form": "N",
+        "Kz": "142",
+        "Person": "nebenkosten/spouse",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:nebenkosten/id-3"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "arbeitstage",
+        "Form": "N",
+        "Kz": "110",
+        "Person": "nebenkosten/spouse",
+        "Unit": "days",
+        "Value": "0"
+      },
+      {
+        "Field": "entfernung_km",
+        "Form": "N",
+        "Kz": "111",
+        "Person": "nebenkosten/spouse",
+        "Sources": [
+          {
+            "Kind": "param",
+            "Label": "Entfernungspauschale km 1–20 = 0.38 EUR/km (Steueränderungsgesetz 2025 (BGBl. I 2025 Nr. 363))",
+            "URL": "https://www.bundestag.de/dokumente/textarchiv/2025/kw49-de-steueraenderungsgesetz-1128142",
+            "Verified": true
+          }
+        ],
+        "Unit": "km",
+        "Value": "0"
+      },
+      {
+        "Field": "ag_fahrtkosten",
+        "Form": "N",
+        "Kz": "290",
+        "Person": "nebenkosten/spouse",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:nebenkosten/id-3"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "ag_fahrtkosten_pauschal",
+        "Form": "N",
+        "Kz": "295",
+        "Person": "nebenkosten/spouse",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:nebenkosten/id-3"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "homeoffice_tage",
+        "Form": "N",
+        "Kz": "335",
+        "Person": "nebenkosten/spouse",
+        "Sources": [
+          {
+            "Kind": "param",
+            "Label": "Homeoffice-Pauschale = 6 EUR/day (§4 Abs. 5 Satz 1 Nr. 6c EStG)",
+            "URL": "https://www.gesetze-im-internet.de/estg/__4.html",
+            "Verified": false
+          }
+        ],
+        "Unit": "days",
+        "Value": "0"
+      },
+      {
+        "Field": "gewerkschaft",
+        "Form": "N",
+        "Kz": "310",
+        "Person": "nebenkosten/spouse",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "arbeitsmittel",
+        "Form": "N",
+        "Kz": "320",
+        "Person": "nebenkosten/spouse",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "fortbildung",
+        "Form": "N",
+        "Kz": "330",
+        "Person": "nebenkosten/spouse",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "weitere_wk",
+        "Form": "N",
+        "Kz": "380",
+        "Person": "nebenkosten/spouse",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "rv_an",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "300",
+        "Person": "nebenkosten/spouse",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:nebenkosten/id-3"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "4185.00"
+      },
+      {
+        "Field": "rv_ag",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "304",
+        "Person": "nebenkosten/spouse",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:nebenkosten/id-3"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "4185.00"
+      },
+      {
+        "Field": "kv_an",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "320",
+        "Person": "nebenkosten/spouse",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:nebenkosten/id-3"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "3667.50"
+      },
+      {
+        "Field": "pv_an",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "323",
+        "Person": "nebenkosten/spouse",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:nebenkosten/id-3"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "810.00"
+      },
+      {
+        "Field": "av_an",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "370",
+        "Person": "nebenkosten/spouse",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:nebenkosten/id-3"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "585.00"
+      },
+      {
+        "Field": "ruerup",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "303",
+        "Person": "nebenkosten/spouse",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "kirchensteuer",
+        "Form": "Sonderausgaben",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:nebenkosten/id-2"
+          },
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:nebenkosten/id-3"
+          },
+          {
+            "Kind": "law",
+            "Label": "§10 Abs. 1 Nr. 4 EStG (Kirchensteuer als Sonderausgabe)",
+            "URL": "https://www.gesetze-im-internet.de/estg/__10.html"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "spenden",
+        "Form": "Sonderausgaben",
+        "Unit": "EUR",
+        "Value": "0.00"
+      }
+    ],
+    "Year": 2026
+  },
+  "today": "2026-11-20T10:00:00Z",
+  "viewer": "nebenkosten/owner",
+  "year": 2026
+}

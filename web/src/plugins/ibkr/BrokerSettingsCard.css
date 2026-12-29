@@ -1,0 +1,49 @@
+/* Static layout of BrokerSettingsCard.tsx (moved out of inline styles). */
+.bsc-broker {
+  flex-wrap: wrap;
+}
+.bsc-broker-text {
+  min-width: 220px;
+}
+.bsc-detail {
+  display: block;
+}
+.bsc-broker-actions {
+  border-top: 0;
+  flex-wrap: wrap;
+}
+.bsc-hint {
+  padding: var(--space-1) 0 var(--space-2);
+}
+.bsc-hint-text {
+  margin: 6px 0 0;
+  line-height: 1.5;
+}
+.bsc-form {
+  padding: var(--space-2) 0;
+}
+.bsc-howto {
+  margin: 0;
+}
+.bsc-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.bsc-actions-flush {
+  border-top: 0;
+  padding-top: 0;
+}
+.bsc-logo {
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  background: var(--surface-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 13px;
+  color: var(--text-2);
+  flex: none;
+}

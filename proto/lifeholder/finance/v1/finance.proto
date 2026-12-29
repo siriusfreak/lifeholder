@@ -1,0 +1,417 @@
+syntax = "proto3";
+
+package lifeholder.finance.v1;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+import "lifeholder/common/v1/money.proto";
+import "lifeholder/common/v1/rules.proto";
+import "lifeholder/common/v1/scope.proto";
+
+// The records the finance services share: accounts, bookings, rules and the booking filter of the
+// saved views (ARCH-V2 §2, roadmap Этап 3). The services are AccountService (accounts.proto),
+// TransactionService (transactions.proto), CategoryService (categories.proto) and
+// SavedViewService (views.proto): the operations of api/finance.yaml, which stays until the web app
+// has moved over. Field names are the REST API's JSON names, enum values its strings (the short
+// names); an amount is Money in the booking's or account's currency.
+
+// TaxTag is the orthogonal tax relevance of a booking (which part of the return it may feed).
+enum TaxTag {
+  TAX_TAG_UNSPECIFIED = 0;
+  TAX_TAG_WERBUNGSKOSTEN = 1;
+  TAX_TAG_VORSORGE = 2;
+  TAX_TAG_SPENDE = 3;
+  TAX_TAG_KIRCHENSTEUER = 4;
+  TAX_TAG_KINDERBETREUUNG = 5;
+  TAX_TAG_HAUSHALTSNAH_35A = 6;
+  TAX_TAG_HANDWERKER_35A = 7;
+  TAX_TAG_KRANKHEITSKOSTEN = 8;
+  TAX_TAG_KAPITAL = 9;
+}
+
+// CategorySource is the pipeline step that set a category: rule = hard rule (transfer, salary
+// code, ...), merchant = known merchant, user_rule = one of the user's rules, knn = similar
+// labelled bookings, llm = language model, user = set by hand, pair = one side of money moving
+// between own accounts, story = a reimbursement or a transfer to a person and back, split = split
+// into parts by hand (the category is the largest part's).
+enum CategorySource {
+  CATEGORY_SOURCE_UNSPECIFIED = 0;
+  CATEGORY_SOURCE_RULE = 1;
+  CATEGORY_SOURCE_MERCHANT = 2;
+  CATEGORY_SOURCE_USER_RULE = 3;
+  CATEGORY_SOURCE_KNN = 4;
+  CATEGORY_SOURCE_LLM = 5;
+  CATEGORY_SOURCE_USER = 6;
+  CATEGORY_SOURCE_PAIR = 7;
+  CATEGORY_SOURCE_STORY = 8;
+  CATEGORY_SOURCE_SPLIT = 9;
+}
+
+// AccountSource: cash = a cash wallet, its bookings entered by hand.
+enum AccountSource {
+  ACCOUNT_SOURCE_UNSPECIFIED = 0;
+  ACCOUNT_SOURCE_ENABLEBANKING = 1;
+  ACCOUNT_SOURCE_FILE = 2;
+  ACCOUNT_SOURCE_CASH = 3;
+}
+
+// ConnectionStatus of a bank link; replaced = a later login at the same bank took over all its
+// accounts (never listed).
+enum ConnectionStatus {
+  CONNECTION_STATUS_UNSPECIFIED = 0;
+  CONNECTION_STATUS_ACTIVE = 1;
+  CONNECTION_STATUS_EXPIRED = 2;
+  CONNECTION_STATUS_REVOKED = 3;
+  CONNECTION_STATUS_ERROR = 4;
+  CONNECTION_STATUS_REPLACED = 5;
+}
+
+// AccountKind: checking = current account; savings; card = credit card (its purchases are the
+// spending, the settlement from the checking account is a transfer); wallet = PayPal; bnpl =
+// Klarna; other; cash = a cash wallet (kept by the cash module, never set by hand).
+enum AccountKind {
+  ACCOUNT_KIND_UNSPECIFIED = 0;
+  ACCOUNT_KIND_CHECKING = 1;
+  ACCOUNT_KIND_SAVINGS = 2;
+  ACCOUNT_KIND_CARD = 3;
+  ACCOUNT_KIND_WALLET = 4;
+  ACCOUNT_KIND_BNPL = 5;
+  ACCOUNT_KIND_OTHER = 6;
+  ACCOUNT_KIND_CASH = 7;
+}
+
+// PairKind: transfer = between own accounts; card_settlement = a card's settlement debit and its
+// payment; wallet_funding = a bank debit funding PayPal/Klarna and the wallet's credit;
+// wallet_purchase = the bank booking of a purchase paid through a wallet and the wallet's booking
+// of it (it counts once, on the wallet side); duplicate = the same booking imported twice.
+enum PairKind {
+  PAIR_KIND_UNSPECIFIED = 0;
+  PAIR_KIND_TRANSFER = 1;
+  PAIR_KIND_CARD_SETTLEMENT = 2;
+  PAIR_KIND_WALLET_FUNDING = 3;
+  PAIR_KIND_WALLET_PURCHASE = 4;
+  PAIR_KIND_DUPLICATE = 5;
+}
+
+// PairRole: a = this booking leaves (the bank debit), b = the other side.
+enum PairRole {
+  PAIR_ROLE_UNSPECIFIED = 0;
+  PAIR_ROLE_A = 1;
+  PAIR_ROLE_B = 2;
+}
+
+enum Broker {
+  BROKER_UNSPECIFIED = 0;
+  BROKER_IBKR = 1;
+  BROKER_TRADE_REPUBLIC = 2;
+  BROKER_OTHER = 3;
+}
+
+// PairOverride is the owner's decision on a booking (SetTransactionTransfer): internal = always a
+// transfer, spending = never paired with another account's booking.
+enum PairOverride {
+  PAIR_OVERRIDE_UNSPECIFIED = 0;
+  PAIR_OVERRIDE_INTERNAL = 1;
+  PAIR_OVERRIDE_SPENDING = 2;
+}
+
+// PairHint says why a card settlement or a PayPal/Klarna payment has no counterpart.
+enum PairHint {
+  PAIR_HINT_UNSPECIFIED = 0;
+  PAIR_HINT_CARD_NOT_CONNECTED = 1;
+  PAIR_HINT_WALLET_NOT_CONNECTED = 2;
+  PAIR_HINT_NO_COUNTERPART = 3;
+}
+
+enum TransactionSource {
+  TRANSACTION_SOURCE_UNSPECIFIED = 0;
+  TRANSACTION_SOURCE_ENABLEBANKING = 1;
+  TRANSACTION_SOURCE_CAMT053 = 2;
+  TRANSACTION_SOURCE_MT940 = 3;
+  TRANSACTION_SOURCE_CSV = 4;
+  TRANSACTION_SOURCE_CASH = 5;
+}
+
+// NameSource is where a booking's display name comes from.
+enum NameSource {
+  NAME_SOURCE_UNSPECIFIED = 0;
+  NAME_SOURCE_COUNTERPARTY = 1;
+  NAME_SOURCE_IBAN = 2;
+  NAME_SOURCE_PARTY = 3;
+  NAME_SOURCE_CODE = 4;
+}
+
+enum RuleField {
+  RULE_FIELD_UNSPECIFIED = 0;
+  RULE_FIELD_MERCHANT = 1;
+  RULE_FIELD_COUNTERPARTY = 2;
+  RULE_FIELD_PURPOSE = 3;
+  RULE_FIELD_IBAN = 4;
+  RULE_FIELD_CREDITOR_ID = 5;
+  RULE_FIELD_ANY = 6;
+}
+
+enum RuleOp {
+  RULE_OP_UNSPECIFIED = 0;
+  RULE_OP_EQUALS = 1;
+  RULE_OP_CONTAINS = 2;
+  RULE_OP_REGEX = 3;
+}
+
+enum RuleStatus {
+  RULE_STATUS_UNSPECIFIED = 0;
+  RULE_STATUS_ACTIVE = 1;
+  RULE_STATUS_SUGGESTED = 2;
+  RULE_STATUS_DISMISSED = 3;
+  RULE_STATUS_DISABLED = 4;
+}
+
+enum RuleDirection {
+  RULE_DIRECTION_UNSPECIFIED = 0;
+  RULE_DIRECTION_ANY = 1;
+  RULE_DIRECTION_DEBIT = 2;
+  RULE_DIRECTION_CREDIT = 3;
+}
+
+// RuleMatchOutcome: change = would get the rule's category; same = has it; protected = set by
+// hand or by the pairing; shadowed = an earlier rule wins; other_owner = the other member's
+// booking, which a rule never makes a transfer.
+enum RuleMatchOutcome {
+  RULE_MATCH_OUTCOME_UNSPECIFIED = 0;
+  RULE_MATCH_OUTCOME_CHANGE = 1;
+  RULE_MATCH_OUTCOME_SAME = 2;
+  RULE_MATCH_OUTCOME_PROTECTED = 3;
+  RULE_MATCH_OUTCOME_SHADOWED = 4;
+  RULE_MATCH_OUTCOME_OTHER_OWNER = 5;
+}
+
+// Direction of the bookings a filter takes: out = payments, in = money coming in.
+enum Direction {
+  DIRECTION_UNSPECIFIED = 0;
+  DIRECTION_OUT = 1;
+  DIRECTION_IN = 2;
+}
+
+// Account is a bank account, card, wallet or cash wallet the caller sees.
+message Account {
+  string id = 1;
+  string owner_id = 2;
+  bool is_mine = 3;
+  lifeholder.common.v1.Visibility visibility = 4;
+  string name = 5;
+  optional string bank_name = 6;
+  optional string iban = 7;
+  string currency = 8;
+  AccountSource source = 9;
+  // The bank's last balance; unset: none reported.
+  lifeholder.common.v1.Money balance = 10;
+  // YYYY-MM-DD.
+  optional string balance_at = 11;
+  optional string connection_id = 12;
+  optional ConnectionStatus connection_status = 13;
+  google.protobuf.Timestamp consent_valid_until = 14;
+  google.protobuf.Timestamp last_synced_at = 15;
+  // Error code of the last failed sync (rate_limited, consent_expired, bank_error).
+  optional string last_sync_error = 16;
+  int32 transaction_count = 17;
+  AccountKind kind = 18;
+  // A person set the kind (the guess from the bank's data leaves it alone).
+  bool kind_manual = 19;
+  // Bookings of the account paired with another own account's booking (visible to the caller).
+  int32 linked_count = 20;
+  google.protobuf.Timestamp created_at = 21;
+  google.protobuf.Timestamp updated_at = 22;
+  // The source's vocabulary key (ADR 0002 §4): always set; source is *_UNSPECIFIED for a
+  // plugin's source, which only the key names.
+  string source_key = 23;
+}
+
+// TxPair is the other side of money moving between own accounts.
+message TxPair {
+  string id = 1;
+  PairKind kind = 2;
+  PairRole role = 3;
+  string transaction_id = 4;
+  string account_id = 5;
+  string account_name = 6;
+  AccountKind account_kind = 7;
+  optional string bank_name = 8;
+  // YYYY-MM-DD.
+  string booking_date = 9;
+  lifeholder.common.v1.Money amount = 10;
+  // Merchant or counterparty of the other booking.
+  string name = 11;
+  // Confirmed by hand in the review queue.
+  optional bool manual = 12;
+}
+
+// TxBrokerLink is the broker's record of this bank transfer (an invest deposit or withdrawal).
+message TxBrokerLink {
+  string id = 1;
+  string event_id = 2;
+  bool manual = 3;
+  optional Broker broker = 4;
+  optional string account_label = 5;
+  // YYYY-MM-DD.
+  optional string date = 6;
+  lifeholder.common.v1.Money amount = 7;
+  // The broker's vocabulary key (broker_accounts.broker, ADR 0002 §4), when known.
+  optional string broker_key = 8;
+}
+
+// Transaction is one booking the caller sees.
+message Transaction {
+  string id = 1;
+  string owner_id = 2;
+  bool is_mine = 3;
+  lifeholder.common.v1.Visibility visibility = 4;
+  string account_id = 5;
+  string account_name = 6;
+  // YYYY-MM-DD.
+  string booking_date = 7;
+  optional string value_date = 8;
+  lifeholder.common.v1.Money amount = 9;
+  // The bank's own text ("" for a nameless booking).
+  string counterparty = 10;
+  // The counterparty, or for a nameless booking a derived name: the name other bookings to the
+  // same IBAN carry, the bank payload's creditor/debtor name, or the transaction code text plus
+  // the masked IBAN ("Kartenzahlung …1234"). "" when nothing is known.
+  string display_name = 11;
+  optional NameSource name_source = 12;
+  // Mail receipts, invoices, orders and receipt documents the caller sees linked to it.
+  int32 receipt_count = 13;
+  optional string counterparty_iban = 14;
+  string purpose = 15;
+  // Normalised merchant name ("" when none could be derived).
+  string merchant = 16;
+  optional string category = 17;
+  optional CategorySource category_source = 18;
+  optional double category_confidence = 19;
+  // The pipeline's low-confidence guess for a booking in review.
+  optional string suggested_category = 20;
+  optional TaxTag tax_tag = 21;
+  bool needs_review = 22;
+  bool is_transfer = 23;
+  TxPair pair = 24;
+  TxBrokerLink broker_link = 25;
+  // The owner's decision (SetTransactionTransfer); unset = automatic.
+  optional PairOverride pair_override = 26;
+  // One booking only: why a card settlement or PayPal/Klarna payment has no counterpart.
+  optional PairHint pair_hint = 27;
+  TransactionSource source = 28;
+  google.protobuf.Timestamp created_at = 29;
+  // Set when the owner hid this booking of a shared account from other members (by hand or by one
+  // of their hiding rules). Only the owner receives the mark: a member it is not hidden from (ADR 0008
+  // §3, hidden_from) receives the booking as a private one without it.
+  optional HiddenBy hidden_by = 30;
+  // The tax tag's vocabulary key (transactions.tax_tag, ADR 0002 §4), when tagged: tax_tag is
+  // TAX_TAG_UNSPECIFIED for a pack's tag ("nl:zorgkosten"), which only the key names.
+  optional string tax_tag_key = 31;
+  // The source's vocabulary key (ADR 0002 §4): always set; source is *_UNSPECIFIED for a
+  // plugin's source, which only the key names.
+  string source_key = 32;
+  // The members (identity Member ids) the owner hid this booking from when not from every other
+  // member; empty when hidden from everyone else or not hidden. Only the owner receives it.
+  repeated string hidden_from = 33;
+}
+
+// HiddenBy is why a booking of a shared account is hidden from the other member.
+enum HiddenBy {
+  HIDDEN_BY_UNSPECIFIED = 0;
+  HIDDEN_BY_USER = 1;
+  HIDDEN_BY_RULE = 2;
+}
+
+// HideRuleField is what a hiding rule compares: the normalised merchant, the counterparty's name
+// (the bank's text, the display name or the merchant name) or the counterparty IBAN.
+enum HideRuleField {
+  HIDE_RULE_FIELD_UNSPECIFIED = 0;
+  HIDE_RULE_FIELD_MERCHANT = 1;
+  HIDE_RULE_FIELD_COUNTERPARTY = 2;
+  HIDE_RULE_FIELD_IBAN = 3;
+}
+
+enum HideRuleOp {
+  HIDE_RULE_OP_UNSPECIFIED = 0;
+  HIDE_RULE_OP_EQUALS = 1;
+  HIDE_RULE_OP_CONTAINS = 2;
+}
+
+// HideRule is one of the caller's own rules hiding bookings of shared accounts from other members.
+// Always private: the other members never learn that it exists.
+message HideRule {
+  string id = 1;
+  HideRuleField field = 2;
+  HideRuleOp op = 3;
+  string value = 4;
+  // What the list shows (the booking's name when the rule was made from one).
+  string label = 5;
+  // Bookings the rule hides now.
+  int32 hidden = 6;
+  google.protobuf.Timestamp created_at = 7;
+  // The members (identity Member ids) it hides from; empty: everyone else.
+  repeated string hidden_from = 8;
+}
+
+// Rule is a categorisation rule: the caller's own, a pending suggestion, or a shared household
+// rule. The other member's rule shows no hits and no account the caller no longer sees.
+message Rule {
+  string id = 1;
+  string owner_id = 2;
+  bool is_mine = 3;
+  lifeholder.common.v1.Visibility visibility = 4;
+  string name = 5;
+  RuleField field = 6;
+  RuleOp op = 7;
+  string value = 8;
+  string category = 9;
+  optional TaxTag tax_tag = 10;
+  RuleStatus status = 11;
+  RuleDirection direction = 12;
+  // Absolute amount bounds in euros (decimal strings with two places).
+  optional string amount_min = 13;
+  optional string amount_max = 14;
+  optional string account_id = 15;
+  optional string account_name = 16;
+  // Lower runs first.
+  int32 priority = 17;
+  int32 hits = 18;
+  google.protobuf.Timestamp applied_at = 19;
+  google.protobuf.Timestamp created_at = 20;
+  // The tax tag's vocabulary key (transactions.tax_tag, ADR 0002 §4), when tagged: tax_tag is
+  // TAX_TAG_UNSPECIFIED for a pack's tag ("nl:zorgkosten"), which only the key names.
+  optional string tax_tag_key = 21;
+}
+
+// RuleMatch is one booking in a rule's or a scoped correction's preview.
+message RuleMatch {
+  string id = 1;
+  // YYYY-MM-DD.
+  string booking_date = 2;
+  lifeholder.common.v1.Money amount = 3;
+  string name = 4;
+  string account_name = 5;
+  optional string category = 6;
+  optional CategorySource category_source = 7;
+  bool needs_review = 8;
+  RuleMatchOutcome outcome = 9;
+}
+
+// BookingFilter is an exact filter over bookings (a saved view). Amounts are absolute euro values
+// (decimal strings, «12,50» accepted); tax_tag "none" means without a tax tag; counterparty matches
+// the name, merchant or display name (contains), iban exactly.
+message BookingFilter {
+  optional lifeholder.common.v1.ListScope scope = 1 [(buf.validate.field).enum.defined_only = true];
+  optional string from = 2 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  optional string to = 3 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  optional string account_id = 4 [(buf.validate.field).string.uuid = true];
+  optional string category = 5 [(buf.validate.field).string.max_len = 64];
+  optional string tax_tag = 6 [(buf.validate.field).string.max_len = 32];
+  optional Direction direction = 7 [(buf.validate.field).enum.defined_only = true];
+  optional string amount_min = 8 [(buf.validate.field).string.max_len = 20];
+  optional string amount_max = 9 [(buf.validate.field).string.max_len = 20];
+  optional string counterparty = 10 [(buf.validate.field).string.max_len = 100];
+  optional string iban = 11 [(buf.validate.field).string.max_len = 40];
+  optional bool has_receipt = 12;
+  optional string q = 13 [(buf.validate.field).string.max_len = 100];
+}

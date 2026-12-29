@@ -1,0 +1,16 @@
+{
+  "_comment": "Synthetic fixture shaped like GLS Track & Trace V1 (references); no real parcel.",
+  "parcels": [
+    {
+      "requested": "99999999990",
+      "unitno": "99999999990",
+      "status": "DELIVERED",
+      "events": [
+        {"code": "PREADVICE", "description": "The parcel data was entered into the GLS IT system.", "location": "", "timestamp": "2026-11-17T18:02:11+0100"},
+        {"code": "INTRANSIT", "description": "The parcel has left the parcel center.", "location": "Musterstadt", "timestamp": "2026-11-18T03:15:00+0100"},
+        {"code": "INDELIVERY", "description": "The parcel is expected to be delivered during the day.", "location": "Musterstadt", "timestamp": "2026-11-18T07:40:00+0100"},
+        {"code": "DELIVERED", "description": "The parcel has been delivered.", "location": "Musterstadt", "timestamp": "2026-11-18T12:05:00+0100"}
+      ]
+    }
+  ]
+}

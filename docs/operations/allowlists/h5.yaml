@@ -1,0 +1,16 @@
+# docs/operations/allowlists/h5.yaml: H5, invites, household administration, emergency recipients
+# (docs/roadmap.md §5, ADR 0008 §1, §6a, §8; owner decisions 17, 21, 22).
+#
+# Expected differences of `lifeholder verify` (ADR 0011 §3) between the build before H5 and H5's.
+# - migrations/20270204140000_identity_household_invites.sql, core ledger: expand only. A new table
+#   household_invites (lh_enable_rls, a co-owned UPDATE policy for revocations, an insert guard that writes an
+#   invite only with the owner role and either an approved identity.invite plan or no other login, the system
+#   role's column grants for the first sign-in's acceptance) and a trigger on household_persons that keeps a
+#   person's login as written (never changed by a member, never private). No row is written; every row the
+#   previous release writes (the fill's household persons) passes the trigger.
+# - No backfill. GetMe, the persons and relationships, tax, wages, ledgers, retention, due dates, settle and net
+#   worth are unchanged: invites, person editing and relationship plans only act on a member's request.
+# In the rollback comparison (A against C) only the ledger differs: the old build does not know the table.
+allow:
+  - path: /ledgers/goose_db_version/**
+    reason: H5's migration 20270204140000_identity_household_invites (expand, a new empty table and a trigger)

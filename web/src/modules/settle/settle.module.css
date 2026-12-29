@@ -1,0 +1,226 @@
+/* «Расчёты между нами» (PLAN §3 stage 5, in the language of money/budget.html): the months with
+   their categories, the caller's own bookings, the split and the shared accounts beside the list,
+   the split's category chips. The tracker, the list, the drawer and the forms are the kit's. */
+.page {
+  min-width: 0;
+}
+
+.muted {
+  margin: 0;
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-sm);
+}
+
+.mutedCell {
+  color: var(--text-3);
+}
+
+.text {
+  margin: 0;
+}
+
+.error {
+  margin: 0;
+  color: var(--danger);
+  font-size: var(--fs-sm);
+}
+
+.h {
+  margin: 0;
+  font-size: var(--fs-md);
+  line-height: var(--lh-md);
+  font-weight: var(--fw-semi);
+}
+
+summary.h {
+  cursor: pointer;
+}
+
+.title {
+  display: inline-flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+
+.col {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.colTight {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.shares {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-size: var(--fs-base);
+}
+
+.card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+}
+
+.cardHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.aside {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.rows {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  flex-direction: column;
+  gap: var(--space-2);
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--line);
+}
+
+/* ---- the months ---- */
+.month {
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--line);
+}
+
+.monthHead {
+  display: flex;
+  min-height: var(--target-min);
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+  cursor: pointer;
+}
+
+.monthName {
+  font-weight: var(--fw-medium);
+}
+
+.table {
+  width: 100%;
+  margin-top: var(--space-2);
+  border-collapse: collapse;
+  font-size: var(--fs-sm);
+}
+
+.table td {
+  padding: var(--space-1) var(--space-2);
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.table .r {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.caption {
+  color: var(--text-3);
+  text-align: left;
+}
+
+/* ---- the caller's bookings ---- */
+.picker {
+  max-width: calc(var(--space-9) * 4);
+}
+
+.booking {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  gap: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--line);
+}
+
+.override {
+  grid-column: 1 / -1;
+}
+
+.ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@container (min-width: 560px) {
+  .booking {
+    grid-template-columns: minmax(0, 1fr) max-content minmax(calc(var(--space-9) * 3), max-content);
+  }
+
+  .override {
+    grid-column: auto;
+  }
+}
+
+/* ---- the split's form ---- */
+.cats {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  flex-direction: column;
+  gap: var(--space-2);
+  border: 0;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.chip {
+  min-height: var(--space-7);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--text-2);
+  font: inherit;
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+
+.chip[data-on] {
+  border-color: var(--accent-solid);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+@media (pointer: coarse) {
+  .chip {
+    min-height: var(--target-min);
+  }
+}

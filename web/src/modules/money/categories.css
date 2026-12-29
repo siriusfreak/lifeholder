@@ -1,0 +1,62 @@
+/* ---- category check, rule editor, «why this category» (roadmap #13) ---- */
+.cat-groups {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.cat-group {
+  padding: 14px 0;
+  border-top: 1px solid var(--divider);
+}
+.cat-group:first-child {
+  border-top: 0;
+}
+.cat-group-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 12px;
+}
+.cat-group-head .grow {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.cat-items > li {
+  padding: 6px 0 6px 12px;
+}
+.cat-group-actions {
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+.rule-preview {
+  grid-column: 1 / -1;
+  padding: 8px 10px;
+  border: 1px solid var(--divider);
+  border-radius: 8px;
+  background: var(--surface);
+}
+.rule-preview-list {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+}
+.rule-preview-list li {
+  padding: 2px 0;
+  overflow-wrap: anywhere;
+}
+.cat-why {
+  margin-top: 6px;
+}
+.cat-why summary {
+  cursor: pointer;
+}
+.cat-why-body {
+  padding: 4px 0 0 12px;
+  overflow-wrap: anywhere;
+}
+.cat-flush {
+  margin: 0;
+}
+.cat-why-line {
+  margin: var(--space-1) 0;
+}

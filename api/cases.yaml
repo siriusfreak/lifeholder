@@ -1,0 +1,560 @@
+openapi: 3.0.3
+info:
+  title: lifeholder cases
+  version: 0.1.0
+  description: |
+    Cases («Дела», Vorgänge; ARCHITECTURE.md §9.44): documents, transactions, tasks, mail extractions, emails and
+    notes about one matter, with a status and a timeline. Made by hand or from suggestions (documents naming the
+    same Aktenzeichen, Schadennummer, Kassenzeichen or Steuernummer). An item keeps the visibility of its record:
+    in a household case a private document or an email is shown to its owner only (§9.11).
+servers:
+  - url: /api
+paths:
+  /cases:
+    get:
+      operationId: listCases
+      summary: The cases the caller sees (own and household), open first.
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/Status'
+      responses:
+        '200':
+          description: Cases.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Case'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: createCase
+      summary: Make a case.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CaseInput'
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CaseDetail'
+        default:
+          $ref: '#/components/responses/Problem'
+  /cases/for-subject:
+    get:
+      operationId: casesForSubject
+      summary: The visible cases holding a record.
+      parameters:
+        - name: kind
+          in: query
+          required: true
+          schema:
+            $ref: '#/components/schemas/ItemKind'
+        - name: id
+          in: query
+          required: true
+          schema:
+            $ref: 'common.yaml#/components/schemas/Uuid'
+      responses:
+        '200':
+          description: Cases.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Case'
+        default:
+          $ref: '#/components/responses/Problem'
+  /cases/suggestions:
+    get:
+      operationId: listCaseSuggestions
+      summary: Suggested cases (or records for an existing case) from shared references, in the caller's scope.
+      responses:
+        '200':
+          description: Suggestions.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Suggestion'
+        default:
+          $ref: '#/components/responses/Problem'
+  /cases/suggestions/accept:
+    post:
+      operationId: acceptCaseSuggestion
+      summary: Make the suggested case, or add the suggested records to the case it names.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [key]
+              properties:
+                key:
+                  type: string
+                  maxLength: 200
+                title:
+                  type: string
+                  maxLength: 200
+                kind:
+                  $ref: '#/components/schemas/Kind'
+                visibility:
+                  $ref: 'common.yaml#/components/schemas/Visibility'
+      responses:
+        '200':
+          description: The case.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CaseDetail'
+        default:
+          $ref: '#/components/responses/Problem'
+  /cases/suggestions/dismiss:
+    post:
+      operationId: dismissCaseSuggestion
+      summary: Hide a suggestion for the caller.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [key]
+              properties:
+                key:
+                  type: string
+                  maxLength: 200
+      responses:
+        '204':
+          description: Dismissed.
+        default:
+          $ref: '#/components/responses/Problem'
+  /cases/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      operationId: getCase
+      summary: A case with its timeline.
+      responses:
+        '200':
+          description: The case.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CaseDetail'
+        default:
+          $ref: '#/components/responses/Problem'
+    patch:
+      operationId: updateCase
+      summary: Edit a case (owner, or either member of a household case).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CasePatch'
+      responses:
+        '200':
+          description: The case.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CaseDetail'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: deleteCase
+      summary: Delete a case (owner only); its records stay.
+      responses:
+        '204':
+          description: Deleted.
+        default:
+          $ref: '#/components/responses/Problem'
+  /cases/{id}/visibility:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    put:
+      operationId: setCaseVisibility
+      summary: Share a case with the household or make it private (owner only).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [visibility]
+              properties:
+                visibility:
+                  $ref: 'common.yaml#/components/schemas/Visibility'
+      responses:
+        '200':
+          description: The case.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CaseDetail'
+        default:
+          $ref: '#/components/responses/Problem'
+  /cases/{id}/items:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      operationId: addCaseItem
+      summary: Add a visible record or a note to a case.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ItemInput'
+      responses:
+        '200':
+          description: The case.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CaseDetail'
+        default:
+          $ref: '#/components/responses/Problem'
+  /cases/{id}/items/{item_id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+      - name: item_id
+        in: path
+        required: true
+        schema:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+    delete:
+      operationId: removeCaseItem
+      summary: Remove an item (who added it, or either member for a household item). The record stays.
+      responses:
+        '204':
+          description: Removed.
+        default:
+          $ref: '#/components/responses/Problem'
+  /cases/{id}/tasks:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      operationId: addCaseTask
+      summary: Create a to-do about the case (Задачи, reminders, calendar feed) and put it on the timeline.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [title]
+              properties:
+                title:
+                  type: string
+                  minLength: 1
+                  maxLength: 300
+                notes:
+                  type: string
+                  maxLength: 2000
+                due_on:
+                  type: string
+                  format: date
+                  nullable: true
+      responses:
+        '200':
+          description: The case.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CaseDetail'
+        default:
+          $ref: '#/components/responses/Problem'
+  /cases/{id}/steps:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      operationId: caseSteps
+      summary: Suggested next steps for the case's kind with their legal basis and due day.
+      responses:
+        '200':
+          description: Steps.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Step'
+        default:
+          $ref: '#/components/responses/Problem'
+components:
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema:
+        $ref: 'common.yaml#/components/schemas/Uuid'
+  responses:
+    Problem:
+      description: Error.
+      content:
+        application/problem+json:
+          schema:
+            $ref: 'common.yaml#/components/schemas/Problem'
+  schemas:
+    Kind:
+      type: string
+      enum: [general, accident, insurance_claim, tax, residence, naturalisation, pension, dispute, move, health]
+    Status:
+      type: string
+      enum: [open, waiting, closed]
+    ItemKind:
+      type: string
+      enum: [document, transaction, task, mail_extraction, email, note, dunning_letter]
+    Case:
+      type: object
+      required: [id, is_mine, visibility, title, kind, status, reference, notes, opened_on, items, last_activity, created_at, updated_at]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        is_mine:
+          type: boolean
+        visibility:
+          $ref: 'common.yaml#/components/schemas/Visibility'
+        title:
+          type: string
+        kind:
+          $ref: '#/components/schemas/Kind'
+        status:
+          $ref: '#/components/schemas/Status'
+        reference:
+          type: string
+        notes:
+          type: string
+        opened_on:
+          type: string
+          format: date
+        closed_on:
+          type: string
+          format: date
+          nullable: true
+        items:
+          type: integer
+          description: Items the caller sees.
+        last_activity:
+          type: string
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    Item:
+      type: object
+      required: [id, kind, is_mine, visibility, title, url, note, origin, created_at, unavailable]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        kind:
+          $ref: '#/components/schemas/ItemKind'
+        subject_id:
+          allOf:
+            - $ref: 'common.yaml#/components/schemas/Uuid'
+          nullable: true
+        is_mine:
+          type: boolean
+        visibility:
+          $ref: 'common.yaml#/components/schemas/Visibility'
+        title:
+          type: string
+        url:
+          type: string
+        note:
+          type: string
+        occurred_on:
+          type: string
+          format: date
+          nullable: true
+        origin:
+          type: string
+          enum: [manual, suggestion, created]
+        created_at:
+          type: string
+          format: date-time
+        unavailable:
+          type: boolean
+          description: The record is gone or no longer visible (shown to whoever added it).
+    CaseDetail:
+      allOf:
+        - $ref: '#/components/schemas/Case'
+        - type: object
+          required: [timeline]
+          properties:
+            timeline:
+              type: array
+              description: Oldest first.
+              items:
+                $ref: '#/components/schemas/Item'
+    CaseInput:
+      type: object
+      additionalProperties: false
+      required: [title]
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        kind:
+          $ref: '#/components/schemas/Kind'
+        status:
+          $ref: '#/components/schemas/Status'
+        reference:
+          type: string
+          maxLength: 100
+        notes:
+          type: string
+          maxLength: 4000
+        opened_on:
+          type: string
+          format: date
+        visibility:
+          $ref: 'common.yaml#/components/schemas/Visibility'
+    CasePatch:
+      type: object
+      additionalProperties: false
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        kind:
+          $ref: '#/components/schemas/Kind'
+        status:
+          $ref: '#/components/schemas/Status'
+        reference:
+          type: string
+          maxLength: 100
+        notes:
+          type: string
+          maxLength: 4000
+        opened_on:
+          type: string
+          format: date
+    ItemInput:
+      type: object
+      additionalProperties: false
+      required: [kind]
+      properties:
+        kind:
+          $ref: '#/components/schemas/ItemKind'
+        subject_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        note:
+          type: string
+          maxLength: 2000
+        occurred_on:
+          type: string
+          format: date
+    SuggestedRecord:
+      type: object
+      required: [kind, id, title, visibility]
+      properties:
+        kind:
+          $ref: '#/components/schemas/ItemKind'
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        title:
+          type: string
+        url:
+          type: string
+          description: The record's page in the app; empty when it cannot be resolved for the viewer.
+        date:
+          type: string
+          format: date
+          nullable: true
+        visibility:
+          $ref: 'common.yaml#/components/schemas/Visibility'
+    Suggestion:
+      type: object
+      required: [key, title, kind, reference, ref_kind, records]
+      properties:
+        key:
+          type: string
+        title:
+          type: string
+          description: >-
+            Language-neutral name (issuer · reference · year, names and numbers only). Clients build
+            a localised title from issuer, reference, year and kind, and pass it on accept.
+        issuer:
+          type: string
+          description: The issuer named on the suggestion's documents; empty when none is known.
+        year:
+          type: integer
+          nullable: true
+          description: For a tax number, the year of the letters.
+        kind:
+          $ref: '#/components/schemas/Kind'
+        reference:
+          type: string
+        ref_kind:
+          type: string
+          enum: [aktenzeichen, claim, file, kassenzeichen, tax_number, pension_number]
+        case_id:
+          allOf:
+            - $ref: 'common.yaml#/components/schemas/Uuid'
+          nullable: true
+          description: Set when the records belong to an existing case.
+        case_title:
+          type: string
+          nullable: true
+        records:
+          type: array
+          items:
+            $ref: '#/components/schemas/SuggestedRecord'
+    Step:
+      type: object
+      required: [key, title, notes, law, url]
+      properties:
+        key:
+          type: string
+        title:
+          type: string
+        notes:
+          type: string
+        law:
+          type: string
+        url:
+          type: string
+        due_on:
+          type: string
+          format: date
+          nullable: true

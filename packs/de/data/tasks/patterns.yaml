@@ -1,0 +1,10 @@
+# German words of a recurring action and of «no action» in a document's requested action (internal/tasks/docplan.go);
+# the core knows the English and Russian ones. RE2 alternatives, matched case-insensitively as whole words.
+catalog: tasks.patterns
+schema: 1
+version: 2026-12-26
+entries:
+  - {key: recur.monthly, pattern: 'monatlich|jeden monat'}
+  - {key: recur.quarterly, pattern: 'vierteljährlich|quartalsweise|jedes quartal'}
+  - {key: recur.yearly, pattern: 'jährlich|alljährlich|jedes jahr'}
+  - {key: no_action, pattern: 'keine( aktion)?( erforderlich)?'}

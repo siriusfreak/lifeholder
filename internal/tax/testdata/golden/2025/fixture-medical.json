@@ -1,0 +1,1336 @@
+{
+  "chosen": "separate",
+  "drafts": [
+    {
+      "Cites": [
+        {
+          "Kind": "law",
+          "Label": "§46 Abs. 2 Nr. 8 EStG, §169 Abs. 2 AO",
+          "URL": "https://www.gesetze-im-internet.de/ao_1977/__169.html"
+        }
+      ],
+      "Deadline": "2029-12-31",
+      "Effect": "2281",
+      "Form": "main",
+      "Key": "filing",
+      "Params": {
+        "deadline": "2029-12-31"
+      },
+      "Private": true,
+      "RuleID": "R001",
+      "Severity": "info",
+      "Variant": "voluntary"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "evidence",
+          "Label": "Zahnarzt",
+          "Ref": "tax_item:medical/id-2"
+        }
+      ],
+      "Form": "AgB",
+      "Key": "medical/id-2",
+      "Params": {
+        "amount_eur": "8000.00",
+        "item": "Zahnarzt"
+      },
+      "Person": "medical/owner",
+      "Private": true,
+      "RuleID": "R005",
+      "Severity": "warn"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "evidence",
+          "Label": "Zahnarzt",
+          "Ref": "tax_item:medical/id-3"
+        }
+      ],
+      "Form": "AgB",
+      "Key": "medical/id-3",
+      "Params": {
+        "amount_eur": "-500.00",
+        "item": "Zahnarzt"
+      },
+      "Person": "medical/owner",
+      "Private": true,
+      "RuleID": "R005",
+      "Severity": "warn"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "param",
+          "Label": "Arbeitnehmer-Pauschbetrag = 1230 EUR (steuertipps – Pauschbeträge 2025/2026)",
+          "URL": "https://www.steuertipps.de/steuererklaerung-finanzamt/themen/pauschbetraege-freibetraege-und-hoechstbetraege-fuer-die-steuererklaerung",
+          "Verified": true
+        }
+      ],
+      "Form": "N",
+      "Key": "medical/owner",
+      "Params": {
+        "actual_eur": "0.00",
+        "lump_eur": "1230.00",
+        "person": "Vera"
+      },
+      "Person": "medical/owner",
+      "Private": true,
+      "RuleID": "R012",
+      "Severity": "info",
+      "Variant": "lump_sum"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "param",
+          "Label": "Arbeitnehmer-Pauschbetrag = 1230 EUR (steuertipps – Pauschbeträge 2025/2026)",
+          "URL": "https://www.steuertipps.de/steuererklaerung-finanzamt/themen/pauschbetraege-freibetraege-und-hoechstbetraege-fuer-die-steuererklaerung",
+          "Verified": true
+        }
+      ],
+      "Form": "N",
+      "Key": "medical/spouse",
+      "Params": {
+        "actual_eur": "0.00",
+        "lump_eur": "1230.00",
+        "person": "Oleg"
+      },
+      "Person": "medical/spouse",
+      "Private": true,
+      "RuleID": "R012",
+      "Severity": "info",
+      "Variant": "lump_sum"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "param",
+          "Label": "bAV steuerfrei = 7728 EUR (§3 Nr. 63 EStG (8 % der BBG West))",
+          "URL": "https://www.gesetze-im-internet.de/estg/__3.html",
+          "Verified": false
+        }
+      ],
+      "Effect": "316",
+      "Form": "N",
+      "Key": "medical/owner",
+      "Params": {
+        "cap_eur": "7728.00",
+        "person": "Vera"
+      },
+      "Person": "medical/owner",
+      "RuleID": "R035",
+      "Severity": "info"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "param",
+          "Label": "bAV steuerfrei = 7728 EUR (§3 Nr. 63 EStG (8 % der BBG West))",
+          "URL": "https://www.gesetze-im-internet.de/estg/__3.html",
+          "Verified": false
+        }
+      ],
+      "Effect": "315",
+      "Form": "N",
+      "Key": "medical/spouse",
+      "Params": {
+        "cap_eur": "7728.00",
+        "person": "Oleg"
+      },
+      "Person": "medical/spouse",
+      "RuleID": "R035",
+      "Severity": "info"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "param",
+          "Label": "Arbeitnehmer-Pauschbetrag = 1230 EUR (steuertipps – Pauschbeträge 2025/2026)",
+          "URL": "https://www.steuertipps.de/steuererklaerung-finanzamt/themen/pauschbetraege-freibetraege-und-hoechstbetraege-fuer-die-steuererklaerung",
+          "Verified": true
+        },
+        {
+          "Kind": "law",
+          "Label": "§9a Satz 1 Nr. 1 Buchst. a EStG",
+          "URL": "https://www.gesetze-im-internet.de/estg/__9a.html"
+        }
+      ],
+      "Form": "N",
+      "Key": "medical/owner",
+      "Params": {
+        "actual_eur": "0.00",
+        "employer_eur": "0.00",
+        "entfernung_eur": "0.00",
+        "homeoffice_eur": "0.00",
+        "left_eur": "1230.00",
+        "lump_eur": "1230.00",
+        "other_eur": "0.00",
+        "person": "Vera",
+        "union_eur": "0.00"
+      },
+      "Person": "medical/owner",
+      "Private": true,
+      "RuleID": "R060",
+      "Severity": "info",
+      "Variant": "gap"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "param",
+          "Label": "Arbeitnehmer-Pauschbetrag = 1230 EUR (steuertipps – Pauschbeträge 2025/2026)",
+          "URL": "https://www.steuertipps.de/steuererklaerung-finanzamt/themen/pauschbetraege-freibetraege-und-hoechstbetraege-fuer-die-steuererklaerung",
+          "Verified": true
+        },
+        {
+          "Kind": "law",
+          "Label": "§9a Satz 1 Nr. 1 Buchst. a EStG",
+          "URL": "https://www.gesetze-im-internet.de/estg/__9a.html"
+        }
+      ],
+      "Form": "N",
+      "Key": "medical/spouse",
+      "Params": {
+        "actual_eur": "0.00",
+        "employer_eur": "0.00",
+        "entfernung_eur": "0.00",
+        "homeoffice_eur": "0.00",
+        "left_eur": "1230.00",
+        "lump_eur": "1230.00",
+        "other_eur": "0.00",
+        "person": "Oleg",
+        "union_eur": "0.00"
+      },
+      "Person": "medical/spouse",
+      "Private": true,
+      "RuleID": "R060",
+      "Severity": "info",
+      "Variant": "gap"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "law",
+          "Label": "§26, §26a, §26b EStG",
+          "URL": "https://www.gesetze-im-internet.de/estg/__26.html"
+        }
+      ],
+      "Effect": "731",
+      "Form": "main",
+      "Key": "assessment",
+      "Params": {
+        "diff_eur": "731.00",
+        "joint_eur": "13450.00",
+        "separate_eur": "12719.00"
+      },
+      "Private": true,
+      "RuleID": "R070",
+      "Severity": "hint",
+      "Variant": "separate"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "law",
+          "Label": "§33 Abs. 1, 2 EStG (außergewöhnliche Belastungen)",
+          "URL": "https://www.gesetze-im-internet.de/estg/__33.html"
+        },
+        {
+          "Kind": "law",
+          "Label": "BFH 19.01.2017 VI R 75/14 (stufenweise Berechnung)",
+          "URL": "https://rewis.io/urteile/urteil/ynq-19-01-2017-vi-r-7514/"
+        },
+        {
+          "Kind": "param",
+          "Label": "Stufe 1 bis = 15340 EUR (§33 Abs. 3 EStG (zumutbare Belastung))",
+          "URL": "https://www.gesetze-im-internet.de/estg/__33.html",
+          "Verified": true
+        },
+        {
+          "Kind": "param",
+          "Label": "Stufe 2 bis = 51130 EUR (§33 Abs. 3 EStG (zumutbare Belastung))",
+          "URL": "https://www.gesetze-im-internet.de/estg/__33.html",
+          "Verified": true
+        },
+        {
+          "Kind": "param",
+          "Label": "Satz Stufe 1 = 0.05 rate (§33 Abs. 3 EStG (zumutbare Belastung); BFH 19.01.2017 VI R 75/14 (stufenweise Berechnung))",
+          "URL": "https://www.gesetze-im-internet.de/estg/__33.html",
+          "Verified": true
+        },
+        {
+          "Kind": "param",
+          "Label": "Satz Stufe 2 = 0.06 rate (§33 Abs. 3 EStG (zumutbare Belastung); BFH 19.01.2017 VI R 75/14 (stufenweise Berechnung))",
+          "URL": "https://www.gesetze-im-internet.de/estg/__33.html",
+          "Verified": true
+        },
+        {
+          "Kind": "param",
+          "Label": "Satz Stufe 3 = 0.07 rate (§33 Abs. 3 EStG (zumutbare Belastung); BFH 19.01.2017 VI R 75/14 (stufenweise Berechnung))",
+          "URL": "https://www.gesetze-im-internet.de/estg/__33.html",
+          "Verified": true
+        },
+        {
+          "Kind": "law",
+          "Label": "§2 Abs. 5b EStG (Kapitalerträge nach §32d Abs. 1 nicht im GdE)",
+          "URL": "https://www.gesetze-im-internet.de/estg/__2.html"
+        },
+        {
+          "Kind": "law",
+          "Label": "§26a Abs. 2 EStG (Zurechnung bei Einzelveranlagung)",
+          "URL": "https://www.gesetze-im-internet.de/estg/__26a.html"
+        },
+        {
+          "Kind": "law",
+          "Label": "§64 Abs. 1 EStDV (Nachweis von Krankheitskosten)",
+          "URL": "https://www.gesetze-im-internet.de/estdv_1955/__64.html"
+        }
+      ],
+      "Effect": "1459",
+      "Form": "AgB",
+      "Key": "summary",
+      "Params": {
+        "costs_eur": "7500.00",
+        "deductible_eur": "4727.20",
+        "gap_eur": "0.00",
+        "gde_eur": "48770.00",
+        "pending_eur": "0.00",
+        "rates": "5/6/7",
+        "year": "2025",
+        "zumutbar_eur": "2772.80"
+      },
+      "Private": true,
+      "RuleID": "R090",
+      "Severity": "hint",
+      "Variant": "above"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "law",
+          "Label": "§33 Abs. 1, 2 EStG (außergewöhnliche Belastungen)",
+          "URL": "https://www.gesetze-im-internet.de/estg/__33.html"
+        },
+        {
+          "Kind": "law",
+          "Label": "§26a Abs. 2 EStG (Zurechnung bei Einzelveranlagung)",
+          "URL": "https://www.gesetze-im-internet.de/estg/__26a.html"
+        }
+      ],
+      "Form": "AgB",
+      "Key": "medical/owner",
+      "Params": {
+        "amount_eur": "7500.00",
+        "person": "Vera"
+      },
+      "Person": "medical/owner",
+      "Private": true,
+      "RuleID": "R092",
+      "Severity": "hint",
+      "Variant": "not_shared"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "law",
+          "Label": "§39a Abs. 1 Satz 1 Nr. 1–5 EStG (Werbungskosten über dem Arbeitnehmer-Pauschbetrag, Sonderausgaben über 36 €, agB, 4 × §35a)",
+          "URL": "https://www.gesetze-im-internet.de/estg/__39a.html"
+        },
+        {
+          "Kind": "law",
+          "Label": "§39a Abs. 2 EStG (Antrag 1. November des Vorjahres bis 30. November; Verteilung auf die folgenden Monate; 600 €)",
+          "URL": "https://www.gesetze-im-internet.de/estg/__39a.html"
+        },
+        {
+          "Kind": "law",
+          "Label": "§39a Abs. 3 EStG (Ehegatten: Nr. 2–5 gemeinsam, je zur Hälfte)",
+          "URL": "https://www.gesetze-im-internet.de/estg/__39a.html"
+        },
+        {
+          "Kind": "law",
+          "Label": "§46 Abs. 2 Nr. 4 EStG (Pflichtveranlagung bei einem Freibetrag)",
+          "URL": "https://www.gesetze-im-internet.de/estg/__46.html"
+        }
+      ],
+      "Deadline": "2026-11-30",
+      "Form": "N",
+      "Key": "2026",
+      "Params": {
+        "amount_eur": "4727.20",
+        "base": "2025",
+        "date": "2025-11-01",
+        "deadline": "2026-11-30",
+        "limit_eur": "600.00",
+        "months": "1",
+        "net_eur": "1441.80",
+        "split": "Vera: 2364 €, Oleg: 2364 €",
+        "target": "2026",
+        "test_eur": "17124.00"
+      },
+      "Private": true,
+      "RuleID": "R111",
+      "Severity": "hint",
+      "Variant": "current"
+    }
+  ],
+  "estimate": {
+    "current": {
+      "Best": "separate",
+      "Note": "Self-help estimate for the own household (§6 Nr. 2 StBerG), not tax advice. Children, Progressionsvorbehalt and außergewöhnliche Belastungen are not modelled.",
+      "RuerupRoom": {
+        "Assessment": "separate",
+        "Cap": "58688.00",
+        "GRV": "18600.00",
+        "Persons": [
+          {
+            "GRV": "9300.00",
+            "OwnRoom": "20044.00",
+            "Person": "Vera",
+            "Suggested": "20044.00"
+          },
+          {
+            "GRV": "9300.00",
+            "OwnRoom": "20044.00",
+            "Person": "Oleg",
+            "Suggested": "20044.00"
+          }
+        ],
+        "Room": "40088.00",
+        "Ruerup": "0.00",
+        "Scheduled": "0.00"
+      },
+      "Variants": [
+        {
+          "AltersvorsorgeCap": "58688.00",
+          "AltersvorsorgeDeductible": "9300.00",
+          "AltersvorsorgeGRV": "18600.00",
+          "Assessment": "joint",
+          "CapitalTax": "0.00",
+          "ChurchTax": "0.00",
+          "IncomeTax": "13450.00",
+          "MarginalRate": "0.3000",
+          "Refund": "1550.00",
+          "RuerupRoom": "40088.00",
+          "Soli": "0.00",
+          "Total": "13450.00",
+          "Withheld": "15000.00",
+          "ZvE": "76231.00"
+        },
+        {
+          "AltersvorsorgeCap": "58688.00",
+          "AltersvorsorgeDeductible": "9300.00",
+          "AltersvorsorgeGRV": "18600.00",
+          "Assessment": "separate",
+          "CapitalTax": "0.00",
+          "ChurchTax": "0.00",
+          "IncomeTax": "12719.00",
+          "MarginalRate": "0.3100",
+          "Refund": "2281.00",
+          "RuerupRoom": "40088.00",
+          "Soli": "0.00",
+          "Total": "12719.00",
+          "Withheld": "15000.00",
+          "ZvE": "73816.00"
+        }
+      ],
+      "Year": 2025
+    },
+    "what_if": {
+      "Best": "separate",
+      "Note": "Self-help estimate for the own household (§6 Nr. 2 StBerG), not tax advice. Children, Progressionsvorbehalt and außergewöhnliche Belastungen are not modelled.",
+      "RuerupRoom": {
+        "Assessment": "separate",
+        "Cap": "58688.00",
+        "GRV": "18600.00",
+        "Persons": [
+          {
+            "GRV": "9300.00",
+            "OwnRoom": "18044.00",
+            "Person": "Vera",
+            "Suggested": "18044.00"
+          },
+          {
+            "GRV": "9300.00",
+            "OwnRoom": "20044.00",
+            "Person": "Oleg",
+            "Suggested": "20044.00"
+          }
+        ],
+        "Room": "38088.00",
+        "Ruerup": "2000.00",
+        "Scheduled": "0.00"
+      },
+      "Variants": [
+        {
+          "AltersvorsorgeCap": "58688.00",
+          "AltersvorsorgeDeductible": "11300.00",
+          "AltersvorsorgeGRV": "18600.00",
+          "Assessment": "joint",
+          "CapitalTax": "0.00",
+          "ChurchTax": "0.00",
+          "IncomeTax": "12718.00",
+          "MarginalRate": "0.3200",
+          "Refund": "2282.00",
+          "RuerupRoom": "38088.00",
+          "Soli": "0.00",
+          "Total": "12718.00",
+          "Withheld": "15000.00",
+          "ZvE": "74203.00"
+        },
+        {
+          "AltersvorsorgeCap": "58688.00",
+          "AltersvorsorgeDeductible": "11300.00",
+          "AltersvorsorgeGRV": "18600.00",
+          "Assessment": "separate",
+          "CapitalTax": "0.00",
+          "ChurchTax": "0.00",
+          "IncomeTax": "12017.00",
+          "MarginalRate": "0.3200",
+          "Refund": "2983.00",
+          "RuerupRoom": "38088.00",
+          "Soli": "0.00",
+          "Total": "12017.00",
+          "Withheld": "15000.00",
+          "ZvE": "71788.00"
+        }
+      ],
+      "Year": 2025
+    }
+  },
+  "persons": [
+    {
+      "Church": "none",
+      "DisplayName": "Vera",
+      "Employed": true,
+      "Role": "owner",
+      "UserID": "medical/owner"
+    },
+    {
+      "Church": "none",
+      "DisplayName": "Oleg",
+      "Employed": true,
+      "Role": "spouse",
+      "UserID": "medical/spouse"
+    }
+  ],
+  "result": {
+    "Joint": {
+      "AGB": {
+        "Costs": "7500",
+        "GdE": "97540",
+        "Krankheit": "2312.3",
+        "Total": "2312.3",
+        "Zumutbar": "5187.7"
+      },
+      "Altersvorsorge": {
+        "Cap": "58688",
+        "Deductible": "9300",
+        "Employer": "9300",
+        "Room": "40088",
+        "Statutory": "18600"
+      },
+      "ESt": "13450",
+      "Kind": "joint",
+      "MarginalRate": "0.3",
+      "PerPerson": [
+        {
+          "ESt": "6725",
+          "MarginalRate": "0.3",
+          "UserID": "medical/owner"
+        },
+        {
+          "ESt": "6725",
+          "MarginalRate": "0.3",
+          "UserID": "medical/spouse"
+        }
+      ],
+      "Refund": "1550",
+      "Total": "13450",
+      "Vorsorge": {
+        "Absorbed": true,
+        "Basis": "9624",
+        "Cap": "3800",
+        "Deductible": "9624",
+        "Other": "1300"
+      },
+      "Withheld": "15000",
+      "ZvE": "76231"
+    },
+    "Persons": [
+      {
+        "AllowanceLeft": "1000",
+        "Altersvorsorge": "4650",
+        "EinkuenfteN": "48770",
+        "LumpSum": true,
+        "SonstigeVors": "4812",
+        "UserID": "medical/owner",
+        "VorsBasis": "4812",
+        "VorsCap": "1900",
+        "VorsOther": "650",
+        "WK": "1230"
+      },
+      {
+        "AllowanceLeft": "1000",
+        "Altersvorsorge": "4650",
+        "EinkuenfteN": "48770",
+        "LumpSum": true,
+        "SonstigeVors": "4812",
+        "UserID": "medical/spouse",
+        "VorsBasis": "4812",
+        "VorsCap": "1900",
+        "VorsOther": "650",
+        "WK": "1230"
+      }
+    ],
+    "Separate": {
+      "AGB": {
+        "Costs": "7500",
+        "GdE": "48770",
+        "Krankheit": "4727.2",
+        "Total": "4727.2",
+        "Zumutbar": "2772.8"
+      },
+      "Altersvorsorge": {
+        "Cap": "58688",
+        "Deductible": "9300",
+        "Employer": "9300",
+        "Room": "40088",
+        "Statutory": "18600"
+      },
+      "ESt": "12719",
+      "Kind": "separate",
+      "MarginalRate": "0.31",
+      "PerPerson": [
+        {
+          "ESt": "5630",
+          "MarginalRate": "0.3",
+          "UserID": "medical/owner",
+          "ZvE": "34544"
+        },
+        {
+          "ESt": "7089",
+          "MarginalRate": "0.31",
+          "UserID": "medical/spouse",
+          "ZvE": "39272"
+        }
+      ],
+      "Refund": "2281",
+      "Total": "12719",
+      "Vorsorge": {
+        "Absorbed": true,
+        "Basis": "9624",
+        "Cap": "3800",
+        "Deductible": "9624",
+        "Other": "1300"
+      },
+      "Withheld": "15000",
+      "ZvE": "73816"
+    }
+  },
+  "sheet": {
+    "Assessment": "separate",
+    "Forms": [
+      {
+        "Filled": 3,
+        "Form": "main",
+        "Pending": 1,
+        "Total": 3
+      },
+      {
+        "Filled": 2,
+        "Form": "N",
+        "Pending": 1,
+        "Person": "medical/owner",
+        "Total": 3
+      },
+      {
+        "Filled": 4,
+        "Form": "Vorsorgeaufwand",
+        "Person": "medical/owner",
+        "Total": 4
+      },
+      {
+        "Filled": 2,
+        "Form": "N",
+        "Person": "medical/spouse",
+        "Total": 3
+      },
+      {
+        "Filled": 4,
+        "Form": "Vorsorgeaufwand",
+        "Person": "medical/spouse",
+        "Total": 4
+      },
+      {
+        "Form": "Sonderausgaben"
+      },
+      {
+        "Form": "AgB",
+        "Pending": 1
+      }
+    ],
+    "Lines": [
+      {
+        "Field": "veranlagungsart",
+        "Form": "main",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "law",
+            "Label": "§26, §26a, §26b EStG",
+            "URL": "https://www.gesetze-im-internet.de/estg/__26.html"
+          }
+        ],
+        "Unit": "text",
+        "Value": "Einzelveranlagung"
+      },
+      {
+        "Field": "religion",
+        "Form": "main",
+        "Person": "medical/owner",
+        "Required": true,
+        "Unit": "text",
+        "Value": "VD (keine)"
+      },
+      {
+        "Field": "religion",
+        "Form": "main",
+        "Person": "medical/spouse",
+        "Required": true,
+        "Unit": "text",
+        "Value": "VD (keine)"
+      },
+      {
+        "Field": "brutto",
+        "Form": "N",
+        "Kz": "110",
+        "KzVerified": true,
+        "Person": "medical/owner",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:medical/id-4"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "50000.00"
+      },
+      {
+        "Field": "lohnsteuer",
+        "Form": "N",
+        "Kz": "140",
+        "KzVerified": true,
+        "Person": "medical/owner",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:medical/id-4"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "7500.00"
+      },
+      {
+        "Field": "soli",
+        "Form": "N",
+        "Kz": "150",
+        "KzVerified": true,
+        "Person": "medical/owner",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:medical/id-4"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "kist",
+        "Form": "N",
+        "Kz": "142",
+        "KzVerified": true,
+        "Person": "medical/owner",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:medical/id-4"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "arbeitstage",
+        "Form": "N",
+        "Kz": "110",
+        "KzVerified": true,
+        "Person": "medical/owner",
+        "Unit": "days",
+        "Value": "0"
+      },
+      {
+        "Field": "entfernung_km",
+        "Form": "N",
+        "Kz": "111",
+        "KzVerified": true,
+        "Person": "medical/owner",
+        "Sources": [
+          {
+            "Kind": "param",
+            "Label": "Entfernungspauschale km 1–20 = 0.3 EUR/km (§9 Abs. 2 EStG)",
+            "URL": "https://www.gesetze-im-internet.de/estg/__9.html",
+            "Verified": true
+          }
+        ],
+        "Unit": "km",
+        "Value": "0"
+      },
+      {
+        "Field": "ag_fahrtkosten",
+        "Form": "N",
+        "Kz": "290",
+        "KzVerified": true,
+        "Person": "medical/owner",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:medical/id-4"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "ag_fahrtkosten_pauschal",
+        "Form": "N",
+        "Kz": "295",
+        "KzVerified": true,
+        "Person": "medical/owner",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:medical/id-4"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "homeoffice_tage",
+        "Form": "N",
+        "Kz": "335",
+        "KzVerified": true,
+        "Person": "medical/owner",
+        "Sources": [
+          {
+            "Kind": "param",
+            "Label": "Homeoffice-Pauschale = 6 EUR/day (§4 Abs. 5 Satz 1 Nr. 6c EStG)",
+            "URL": "https://www.gesetze-im-internet.de/estg/__4.html",
+            "Verified": false
+          }
+        ],
+        "Unit": "days",
+        "Value": "0"
+      },
+      {
+        "Field": "gewerkschaft",
+        "Form": "N",
+        "Kz": "310",
+        "KzVerified": true,
+        "Person": "medical/owner",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "arbeitsmittel",
+        "Form": "N",
+        "Kz": "320",
+        "KzVerified": true,
+        "Person": "medical/owner",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "fortbildung",
+        "Form": "N",
+        "Kz": "330",
+        "KzVerified": true,
+        "Person": "medical/owner",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "weitere_wk",
+        "Form": "N",
+        "Kz": "380",
+        "KzVerified": true,
+        "Person": "medical/owner",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "rv_an",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "300",
+        "KzVerified": true,
+        "Person": "medical/owner",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:medical/id-4"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "4650.00"
+      },
+      {
+        "Field": "rv_ag",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "304",
+        "KzVerified": true,
+        "Person": "medical/owner",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:medical/id-4"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "4650.00"
+      },
+      {
+        "Field": "kv_an",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "320",
+        "KzVerified": true,
+        "Person": "medical/owner",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:medical/id-4"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "4075.00"
+      },
+      {
+        "Field": "pv_an",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "323",
+        "KzVerified": true,
+        "Person": "medical/owner",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:medical/id-4"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "900.00"
+      },
+      {
+        "Field": "av_an",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "370",
+        "KzVerified": true,
+        "Person": "medical/owner",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:medical/id-4"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "650.00"
+      },
+      {
+        "Field": "ruerup",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "303",
+        "KzVerified": true,
+        "Person": "medical/owner",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "brutto",
+        "Form": "N",
+        "Kz": "110",
+        "KzVerified": true,
+        "Person": "medical/spouse",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:medical/id-5"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "50000.00"
+      },
+      {
+        "Field": "lohnsteuer",
+        "Form": "N",
+        "Kz": "140",
+        "KzVerified": true,
+        "Person": "medical/spouse",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:medical/id-5"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "7500.00"
+      },
+      {
+        "Field": "soli",
+        "Form": "N",
+        "Kz": "150",
+        "KzVerified": true,
+        "Person": "medical/spouse",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:medical/id-5"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "kist",
+        "Form": "N",
+        "Kz": "142",
+        "KzVerified": true,
+        "Person": "medical/spouse",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:medical/id-5"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "arbeitstage",
+        "Form": "N",
+        "Kz": "110",
+        "KzVerified": true,
+        "Person": "medical/spouse",
+        "Unit": "days",
+        "Value": "0"
+      },
+      {
+        "Field": "entfernung_km",
+        "Form": "N",
+        "Kz": "111",
+        "KzVerified": true,
+        "Person": "medical/spouse",
+        "Sources": [
+          {
+            "Kind": "param",
+            "Label": "Entfernungspauschale km 1–20 = 0.3 EUR/km (§9 Abs. 2 EStG)",
+            "URL": "https://www.gesetze-im-internet.de/estg/__9.html",
+            "Verified": true
+          }
+        ],
+        "Unit": "km",
+        "Value": "0"
+      },
+      {
+        "Field": "ag_fahrtkosten",
+        "Form": "N",
+        "Kz": "290",
+        "KzVerified": true,
+        "Person": "medical/spouse",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:medical/id-5"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "ag_fahrtkosten_pauschal",
+        "Form": "N",
+        "Kz": "295",
+        "KzVerified": true,
+        "Person": "medical/spouse",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:medical/id-5"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "homeoffice_tage",
+        "Form": "N",
+        "Kz": "335",
+        "KzVerified": true,
+        "Person": "medical/spouse",
+        "Sources": [
+          {
+            "Kind": "param",
+            "Label": "Homeoffice-Pauschale = 6 EUR/day (§4 Abs. 5 Satz 1 Nr. 6c EStG)",
+            "URL": "https://www.gesetze-im-internet.de/estg/__4.html",
+            "Verified": false
+          }
+        ],
+        "Unit": "days",
+        "Value": "0"
+      },
+      {
+        "Field": "gewerkschaft",
+        "Form": "N",
+        "Kz": "310",
+        "KzVerified": true,
+        "Person": "medical/spouse",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "arbeitsmittel",
+        "Form": "N",
+        "Kz": "320",
+        "KzVerified": true,
+        "Person": "medical/spouse",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "fortbildung",
+        "Form": "N",
+        "Kz": "330",
+        "KzVerified": true,
+        "Person": "medical/spouse",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "weitere_wk",
+        "Form": "N",
+        "Kz": "380",
+        "KzVerified": true,
+        "Person": "medical/spouse",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "rv_an",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "300",
+        "KzVerified": true,
+        "Person": "medical/spouse",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:medical/id-5"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "4650.00"
+      },
+      {
+        "Field": "rv_ag",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "304",
+        "KzVerified": true,
+        "Person": "medical/spouse",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:medical/id-5"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "4650.00"
+      },
+      {
+        "Field": "kv_an",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "320",
+        "KzVerified": true,
+        "Person": "medical/spouse",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:medical/id-5"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "4075.00"
+      },
+      {
+        "Field": "pv_an",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "323",
+        "KzVerified": true,
+        "Person": "medical/spouse",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:medical/id-5"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "900.00"
+      },
+      {
+        "Field": "av_an",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "370",
+        "KzVerified": true,
+        "Person": "medical/spouse",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:medical/id-5"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "650.00"
+      },
+      {
+        "Field": "ruerup",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "303",
+        "KzVerified": true,
+        "Person": "medical/spouse",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "kirchensteuer",
+        "Form": "Sonderausgaben",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:medical/id-4"
+          },
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:medical/id-5"
+          },
+          {
+            "Kind": "law",
+            "Label": "§10 Abs. 1 Nr. 4 EStG (Kirchensteuer als Sonderausgabe)",
+            "URL": "https://www.gesetze-im-internet.de/estg/__10.html"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "spenden",
+        "Form": "Sonderausgaben",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "krankheitskosten",
+        "Form": "AgB",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "Zahnarzt",
+            "Ref": "tax_item:medical/id-2"
+          },
+          {
+            "Kind": "evidence",
+            "Label": "Zahnarzt",
+            "Ref": "tax_item:medical/id-3"
+          },
+          {
+            "Kind": "law",
+            "Label": "§33 Abs. 1, 2 EStG (außergewöhnliche Belastungen)",
+            "URL": "https://www.gesetze-im-internet.de/estg/__33.html"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "8000.00"
+      },
+      {
+        "Field": "krankheit_erstattung",
+        "Form": "AgB",
+        "Sources": [
+          {
+            "Kind": "law",
+            "Label": "H 33.1–33.4 EStH «Ersatz von dritter Seite»",
+            "URL": "https://ao.bundesfinanzministerium.de/esth/2024/A-Einkommensteuergesetz/IV-Tarif-31-34b/Paragraf-33/h-33-1-33-4.html"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "500.00"
+      },
+      {
+        "Field": "zumutbare_belastung",
+        "Form": "AgB",
+        "Sources": [
+          {
+            "Kind": "law",
+            "Label": "§33 Abs. 3 EStG (zumutbare Belastung)",
+            "URL": "https://www.gesetze-im-internet.de/estg/__33.html"
+          },
+          {
+            "Kind": "law",
+            "Label": "BFH 19.01.2017 VI R 75/14 (stufenweise Berechnung)",
+            "URL": "https://rewis.io/urteile/urteil/ynq-19-01-2017-vi-r-7514/"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "2772.80"
+      }
+    ],
+    "Year": 2025
+  },
+  "today": "2026-11-20T10:00:00Z",
+  "viewer": "medical/owner",
+  "year": 2025
+}

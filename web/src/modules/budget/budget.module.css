@@ -1,0 +1,389 @@
+/* «Бюджет» (money/budget.html): the page's own parts — the usage bars, the sections under the
+   envelopes, the drawers' bodies and the aside. The tracker, the list, the drawers and the forms
+   are the kit's. */
+.page {
+  min-width: 0;
+}
+
+.muted {
+  margin: 0;
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-sm);
+}
+
+.error {
+  margin: 0;
+  color: var(--danger);
+  font-size: var(--fs-sm);
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.h {
+  margin: 0;
+  font-size: var(--fs-md);
+  line-height: var(--lh-md);
+  font-weight: var(--fw-semi);
+}
+
+.h3 {
+  margin: 0;
+  font-size: var(--fs-base);
+  font-weight: var(--fw-semi);
+}
+
+.col {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* ---- the usage bar (ds.css .progress) ---- */
+.bar {
+  display: block;
+  overflow: hidden;
+  min-width: calc(var(--space-9) / 2);
+  height: var(--space-1);
+  flex: 1;
+  border-radius: var(--radius-pill);
+  background: var(--surface-3);
+}
+
+.bar > i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--ok-dot);
+}
+
+.bar[data-tone="warn"] > i {
+  background: var(--warn-dot);
+}
+
+.bar[data-tone="danger"] > i {
+  background: var(--danger-dot);
+}
+
+.barCell {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.pct {
+  min-width: calc(var(--space-7) + var(--space-2));
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.pct[data-tone="danger"] {
+  color: var(--danger);
+  font-weight: var(--fw-semi);
+}
+
+.title {
+  display: inline-flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+
+.left[data-over] {
+  color: var(--danger);
+  font-weight: var(--fw-semi);
+}
+
+.foot {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* ---- the sections under the envelopes (allowance, pots) ---- */
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+}
+
+.sectionHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.sectionEnd {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-left: auto;
+}
+
+.allowRows {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--space-9) * 3)), 1fr));
+  gap: var(--space-3) var(--space-5);
+}
+
+.allowRow {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.allowHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+
+.pots {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(var(--space-9) * 3)), 1fr));
+  gap: var(--space-2);
+  list-style: none;
+}
+
+.pots > li[data-archived] {
+  opacity: 0.7;
+}
+
+.pot {
+  display: flex;
+  width: 100%;
+  min-height: var(--target-min);
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pot:hover {
+  border-color: var(--line-strong);
+}
+
+.pot:focus-visible {
+  outline: var(--ring-w) solid var(--accent-solid);
+  outline-offset: 1px;
+}
+
+.potHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+
+/* ---- drawers ---- */
+.drawerTitle {
+  margin: 0;
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-semi);
+}
+
+.drawerAmount {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.drawerFoot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.kv {
+  display: grid;
+  margin: 0;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--space-2) var(--space-4);
+}
+
+.kv dt {
+  color: var(--text-3);
+}
+
+.kv dd {
+  margin: 0;
+}
+
+.txList {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  flex-direction: column;
+  list-style: none;
+}
+
+.txRow {
+  border-top: 1px solid var(--line);
+}
+
+.txRow:first-child {
+  border-top: 0;
+}
+
+.txLink {
+  display: grid;
+  min-height: var(--target-min);
+  align-items: center;
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
+  gap: var(--space-3);
+  padding: var(--space-1) 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.moveRow {
+  display: grid;
+  min-height: var(--target-min);
+  align-items: center;
+  grid-template-columns: max-content minmax(0, 1fr) max-content max-content;
+  gap: var(--space-3);
+  padding: var(--space-1) 0;
+  border-top: 1px solid var(--line);
+}
+
+.moveRow:first-child {
+  border-top: 0;
+}
+
+.txDate {
+  color: var(--text-3);
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+}
+
+.txName {
+  display: inline-flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  overflow-wrap: anywhere;
+}
+
+.txLink:hover .txName {
+  color: var(--accent);
+}
+
+/* ---- forms ---- */
+.fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.fieldset legend {
+  margin-bottom: var(--space-1);
+  font-weight: var(--fw-medium);
+}
+
+.checks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.part {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.formActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* ---- the aside: the forecast and the net worth ---- */
+.aside {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+}
+
+.cardHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-2);
+}
+
+.sparkSpace {
+  height: calc(var(--space-9) + var(--space-5));
+}
+
+.three {
+  display: grid;
+  margin: 0;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.three dt {
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+}
+
+.three dd {
+  margin: 0;
+}
+
+.capList {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  flex-direction: column;
+  gap: var(--space-1);
+  list-style: none;
+}
+
+.capRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}

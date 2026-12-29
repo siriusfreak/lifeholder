@@ -1,0 +1,536 @@
+[
+ {
+  "AccountRef": "U1000001",
+  "From": "2026-03-02T00:00:00Z",
+  "To": "2026-03-02T00:00:00Z",
+  "Instruments": {
+   "DE0007164600": {
+    "ISIN": "DE0007164600",
+    "Symbol": "SAP",
+    "Name": "SAP SE",
+    "Currency": "EUR",
+    "Kind": "stock"
+   }
+  },
+  "Events": null,
+  "Prices": [
+   {
+    "ISIN": "DE0007164600",
+    "AsOf": "2026-03-02T00:00:00Z",
+    "PriceEUR": "100"
+   }
+  ],
+  "Holdings": {
+   "Day": "2026-03-02T00:00:00Z",
+   "Positions": {
+    "DE0007164600": {
+     "ISIN": "DE0007164600",
+     "Quantity": "10",
+     "Currency": "EUR",
+     "FX": "1",
+     "MarkPrice": "100",
+     "CostMoney": "900",
+     "CostPrice": "0",
+     "OpenDate": "2024-02-01T00:00:00Z",
+     "Description": "SAP SE"
+    }
+   },
+   "Unreadable": false
+  },
+  "Trades": {
+   "read": 0,
+   "skipped": 0
+  },
+  "Cash": {
+   "read": 0,
+   "skipped": 0
+  },
+  "Corporate": {
+   "read": 0,
+   "skipped": 0
+  },
+  "Positions": 1,
+  "UnreadablePositions": 0
+ },
+ {
+  "AccountRef": "U2000002",
+  "From": "2026-03-02T00:00:00Z",
+  "To": "2026-03-02T00:00:00Z",
+  "Instruments": null,
+  "Events": null,
+  "Prices": null,
+  "Holdings": {
+   "Day": "2026-03-02T00:00:00Z",
+   "Positions": {},
+   "Unreadable": false
+  },
+  "Trades": {
+   "read": 0,
+   "skipped": 0
+  },
+  "Cash": {
+   "read": 0,
+   "skipped": 0
+  },
+  "Corporate": {
+   "read": 0,
+   "skipped": 0
+  },
+  "Positions": 0,
+  "UnreadablePositions": 0
+ },
+ {
+  "AccountRef": "U1000001",
+  "From": "2026-03-03T00:00:00Z",
+  "To": "2026-03-03T00:00:00Z",
+  "Instruments": {
+   "DE0007164600": {
+    "ISIN": "DE0007164600",
+    "Symbol": "SAP",
+    "Name": "SAP SE",
+    "Currency": "EUR",
+    "Kind": "stock"
+   },
+   "US0378331005": {
+    "ISIN": "US0378331005",
+    "Symbol": "AAPL",
+    "Name": "APPLE INC",
+    "Currency": "USD",
+    "Kind": "stock"
+   }
+  },
+  "Events": [
+   {
+    "Event": {
+     "ISIN": "US0378331005",
+     "Kind": "buy",
+     "TradeDate": "2026-03-03T00:00:00Z",
+     "Quantity": "2",
+     "Price": "200",
+     "Currency": "USD",
+     "Amount": "-400",
+     "Fee": "1",
+     "FXRate": "0.9",
+     "AmountEUR": "-360",
+     "FeeEUR": "0.9",
+     "TaxEUR": "0",
+     "KapEStEUR": null,
+     "SoliEUR": null,
+     "KiStEUR": null,
+     "Description": "APPLE INC",
+     "SourceID": "trade:8101",
+     "Raw": {
+      "buySell": "BUY",
+      "currency": "USD",
+      "fxRateToBase": "0.9",
+      "ibCommission": "-1",
+      "proceeds": "-400",
+      "quantity": "2",
+      "tradeDate": "20260303",
+      "tradeID": "7101",
+      "tradePrice": "200",
+      "transactionID": "8101"
+     }
+    },
+    "At": "20260303;153000"
+   }
+  ],
+  "Prices": [
+   {
+    "ISIN": "DE0007164600",
+    "AsOf": "2026-03-03T00:00:00Z",
+    "PriceEUR": "100"
+   },
+   {
+    "ISIN": "US0378331005",
+    "AsOf": "2026-03-03T00:00:00Z",
+    "PriceEUR": "189"
+   }
+  ],
+  "Holdings": {
+   "Day": "2026-03-03T00:00:00Z",
+   "Positions": {
+    "DE0007164600": {
+     "ISIN": "DE0007164600",
+     "Quantity": "10",
+     "Currency": "EUR",
+     "FX": "1",
+     "MarkPrice": "100",
+     "CostMoney": "900",
+     "CostPrice": "0",
+     "OpenDate": "2024-02-01T00:00:00Z",
+     "Description": "SAP SE"
+    },
+    "US0378331005": {
+     "ISIN": "US0378331005",
+     "Quantity": "2",
+     "Currency": "USD",
+     "FX": "0.9",
+     "MarkPrice": "210",
+     "CostMoney": "401",
+     "CostPrice": "0",
+     "OpenDate": "2026-03-03T00:00:00Z",
+     "Description": "APPLE INC"
+    }
+   },
+   "Unreadable": false
+  },
+  "Trades": {
+   "read": 1,
+   "skipped": 0
+  },
+  "Cash": {
+   "read": 0,
+   "skipped": 0
+  },
+  "Corporate": {
+   "read": 0,
+   "skipped": 0
+  },
+  "Positions": 2,
+  "UnreadablePositions": 0
+ },
+ {
+  "AccountRef": "U2000002",
+  "From": "2026-03-03T00:00:00Z",
+  "To": "2026-03-03T00:00:00Z",
+  "Instruments": null,
+  "Events": null,
+  "Prices": null,
+  "Holdings": {
+   "Day": "2026-03-03T00:00:00Z",
+   "Positions": {},
+   "Unreadable": false
+  },
+  "Trades": {
+   "read": 0,
+   "skipped": 0
+  },
+  "Cash": {
+   "read": 0,
+   "skipped": 0
+  },
+  "Corporate": {
+   "read": 0,
+   "skipped": 0
+  },
+  "Positions": 0,
+  "UnreadablePositions": 0
+ },
+ {
+  "AccountRef": "U1000001",
+  "From": "2026-03-04T00:00:00Z",
+  "To": "2026-03-04T00:00:00Z",
+  "Instruments": {
+   "DE0007164600": {
+    "ISIN": "DE0007164600",
+    "Symbol": "SAP",
+    "Name": "SAP SE",
+    "Currency": "EUR",
+    "Kind": "stock"
+   },
+   "US0378331005": {
+    "ISIN": "US0378331005",
+    "Symbol": "AAPL",
+    "Name": "APPLE INC",
+    "Currency": "USD",
+    "Kind": "stock"
+   }
+  },
+  "Events": null,
+  "Prices": [
+   {
+    "ISIN": "DE0007164600",
+    "AsOf": "2026-03-04T00:00:00Z",
+    "PriceEUR": "101"
+   },
+   {
+    "ISIN": "US0378331005",
+    "AsOf": "2026-03-04T00:00:00Z",
+    "PriceEUR": "189"
+   }
+  ],
+  "Holdings": {
+   "Day": "2026-03-04T00:00:00Z",
+   "Positions": {
+    "DE0007164600": {
+     "ISIN": "DE0007164600",
+     "Quantity": "4",
+     "Currency": "EUR",
+     "FX": "1",
+     "MarkPrice": "101",
+     "CostMoney": "360",
+     "CostPrice": "0",
+     "OpenDate": "2024-02-01T00:00:00Z",
+     "Description": "SAP SE"
+    },
+    "US0378331005": {
+     "ISIN": "US0378331005",
+     "Quantity": "2",
+     "Currency": "USD",
+     "FX": "0.9",
+     "MarkPrice": "210",
+     "CostMoney": "401",
+     "CostPrice": "0",
+     "OpenDate": "2026-03-03T00:00:00Z",
+     "Description": "APPLE INC"
+    }
+   },
+   "Unreadable": false
+  },
+  "Trades": {
+   "read": 0,
+   "skipped": 0
+  },
+  "Cash": {
+   "read": 0,
+   "skipped": 0
+  },
+  "Corporate": {
+   "read": 0,
+   "skipped": 0
+  },
+  "Positions": 2,
+  "UnreadablePositions": 0
+ },
+ {
+  "AccountRef": "U2000002",
+  "From": "2026-03-04T00:00:00Z",
+  "To": "2026-03-04T00:00:00Z",
+  "Instruments": {
+   "DE0007164600": {
+    "ISIN": "DE0007164600",
+    "Symbol": "SAP",
+    "Name": "SAP SE",
+    "Currency": "EUR",
+    "Kind": "stock"
+   }
+  },
+  "Events": null,
+  "Prices": [
+   {
+    "ISIN": "DE0007164600",
+    "AsOf": "2026-03-04T00:00:00Z",
+    "PriceEUR": "101"
+   }
+  ],
+  "Holdings": {
+   "Day": "2026-03-04T00:00:00Z",
+   "Positions": {
+    "DE0007164600": {
+     "ISIN": "DE0007164600",
+     "Quantity": "6",
+     "Currency": "EUR",
+     "FX": "1",
+     "MarkPrice": "101",
+     "CostMoney": "540",
+     "CostPrice": "0",
+     "OpenDate": "2024-02-01T00:00:00Z",
+     "Description": "SAP SE"
+    }
+   },
+   "Unreadable": false
+  },
+  "Trades": {
+   "read": 0,
+   "skipped": 0
+  },
+  "Cash": {
+   "read": 0,
+   "skipped": 0
+  },
+  "Corporate": {
+   "read": 0,
+   "skipped": 0
+  },
+  "Positions": 1,
+  "UnreadablePositions": 0
+ },
+ {
+  "AccountRef": "U1000001",
+  "From": "2026-03-05T00:00:00Z",
+  "To": "2026-03-05T00:00:00Z",
+  "Instruments": {
+   "DE0007164600": {
+    "ISIN": "DE0007164600",
+    "Symbol": "SAP",
+    "Name": "SAP SE",
+    "Currency": "EUR",
+    "Kind": "stock"
+   },
+   "US0378331005": {
+    "ISIN": "US0378331005",
+    "Symbol": "AAPL",
+    "Name": "APPLE INC",
+    "Currency": "USD",
+    "Kind": "stock"
+   }
+  },
+  "Events": null,
+  "Prices": [
+   {
+    "ISIN": "DE0007164600",
+    "AsOf": "2026-03-05T00:00:00Z",
+    "PriceEUR": "102"
+   },
+   {
+    "ISIN": "US0378331005",
+    "AsOf": "2026-03-05T00:00:00Z",
+    "PriceEUR": "189"
+   }
+  ],
+  "Holdings": {
+   "Day": "2026-03-05T00:00:00Z",
+   "Positions": {
+    "DE0007164600": {
+     "ISIN": "DE0007164600",
+     "Quantity": "4",
+     "Currency": "EUR",
+     "FX": "1",
+     "MarkPrice": "102",
+     "CostMoney": "360",
+     "CostPrice": "0",
+     "OpenDate": "2024-02-01T00:00:00Z",
+     "Description": "SAP SE"
+    },
+    "US0378331005": {
+     "ISIN": "US0378331005",
+     "Quantity": "2",
+     "Currency": "USD",
+     "FX": "0.9",
+     "MarkPrice": "210",
+     "CostMoney": "401",
+     "CostPrice": "0",
+     "OpenDate": "2026-03-03T00:00:00Z",
+     "Description": "APPLE INC"
+    }
+   },
+   "Unreadable": false
+  },
+  "Trades": {
+   "read": 0,
+   "skipped": 0
+  },
+  "Cash": {
+   "read": 0,
+   "skipped": 0
+  },
+  "Corporate": {
+   "read": 0,
+   "skipped": 0
+  },
+  "Positions": 2,
+  "UnreadablePositions": 0
+ },
+ {
+  "AccountRef": "U2000002",
+  "From": "2026-03-05T00:00:00Z",
+  "To": "2026-03-05T00:00:00Z",
+  "Instruments": {
+   "DE0007164600": {
+    "ISIN": "DE0007164600",
+    "Symbol": "SAP",
+    "Name": "SAP SE",
+    "Currency": "EUR",
+    "Kind": "stock"
+   },
+   "US5949181045": {
+    "ISIN": "US5949181045",
+    "Symbol": "MSFT",
+    "Name": "MICROSOFT CORP",
+    "Currency": "USD",
+    "Kind": "stock"
+   }
+  },
+  "Events": [
+   {
+    "Event": {
+     "ISIN": "DE0007164600",
+     "Kind": "sell",
+     "TradeDate": "2026-03-05T00:00:00Z",
+     "Quantity": "1",
+     "Price": "110",
+     "Currency": "EUR",
+     "Amount": "110",
+     "Fee": "1",
+     "FXRate": "1",
+     "AmountEUR": "110",
+     "FeeEUR": "1",
+     "TaxEUR": "0",
+     "KapEStEUR": null,
+     "SoliEUR": null,
+     "KiStEUR": null,
+     "Description": "SAP SE",
+     "SourceID": "trade:8201",
+     "Raw": {
+      "buySell": "SELL",
+      "currency": "EUR",
+      "fxRateToBase": "1",
+      "ibCommission": "-1",
+      "proceeds": "110",
+      "quantity": "-1",
+      "tradeDate": "20260305",
+      "tradeID": "7201",
+      "tradePrice": "110",
+      "transactionID": "8201"
+     }
+    },
+    "At": "20260305;110000"
+   }
+  ],
+  "Prices": [
+   {
+    "ISIN": "DE0007164600",
+    "AsOf": "2026-03-05T00:00:00Z",
+    "PriceEUR": "102"
+   },
+   {
+    "ISIN": "US5949181045",
+    "AsOf": "2026-03-05T00:00:00Z",
+    "PriceEUR": "360"
+   }
+  ],
+  "Holdings": {
+   "Day": "2026-03-05T00:00:00Z",
+   "Positions": {
+    "DE0007164600": {
+     "ISIN": "DE0007164600",
+     "Quantity": "5",
+     "Currency": "EUR",
+     "FX": "1",
+     "MarkPrice": "102",
+     "CostMoney": "450",
+     "CostPrice": "0",
+     "OpenDate": "2024-02-01T00:00:00Z",
+     "Description": "SAP SE"
+    },
+    "US5949181045": {
+     "ISIN": "US5949181045",
+     "Quantity": "5",
+     "Currency": "USD",
+     "FX": "0.9",
+     "MarkPrice": "400",
+     "CostMoney": "1500",
+     "CostPrice": "0",
+     "OpenDate": "2022-07-01T00:00:00Z",
+     "Description": "MICROSOFT CORP"
+    }
+   },
+   "Unreadable": false
+  },
+  "Trades": {
+   "read": 1,
+   "skipped": 0
+  },
+  "Cash": {
+   "read": 0,
+   "skipped": 0
+  },
+  "Corporate": {
+   "read": 0,
+   "skipped": 0
+  },
+  "Positions": 2,
+  "UnreadablePositions": 0
+ }
+]

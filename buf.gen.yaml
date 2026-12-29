@@ -1,0 +1,65 @@
+# buf generate (via `make gen`, then buf.gen.sdk.yaml): proto/ -> gen/go (Go messages + Connect handlers/clients) and
+# web/src/gen (protobuf-es messages + service descriptors). Output is committed; `make gen-check`
+# fails when it is stale. Only local plugins, pinned in go.mod and web/package.json: no remote
+# plugins, so generation needs the network only for `buf dep update`.
+version: v2
+clean: true
+managed:
+  enabled: true
+  disable:
+    # protovalidate keeps its own go_package (buf.build/gen/go/...), which protovalidate-go imports.
+    - module: buf.build/bufbuild/protovalidate
+  override:
+    - file_option: go_package_prefix
+      value: github.com/siriusfreak/lifeholder/gen/go
+    # The three proto packages of the SDK (ADR 0001 §8, roadmap F10b) are Go packages of the module
+    # github.com/siriusfreak/lifeholder/sdk: buf.gen.sdk.yaml writes them into sdk/gen/go; the later override wins for
+    # their paths, so what imports them here imports the SDK's.
+    - file_option: go_package_prefix
+      path: lifeholder/common
+      value: github.com/siriusfreak/lifeholder/sdk/gen/go
+    - file_option: go_package_prefix
+      path: lifeholder/agent
+      value: github.com/siriusfreak/lifeholder/sdk/gen/go
+    - file_option: go_package_prefix
+      path: lifeholder/actions
+      value: github.com/siriusfreak/lifeholder/sdk/gen/go
+plugins:
+  # google.golang.org/protobuf (go.mod tool); Open API: plain structs, simpler converters.
+  - local: [go, tool, protoc-gen-go]
+    out: gen/go
+    opt: [paths=source_relative, default_api_level=API_OPEN]
+  # connectrpc.com/connect/v2 (go.mod tool).
+  - local: [go, tool, protoc-gen-connect-go]
+    out: gen/go
+    opt: [paths=source_relative]
+  # The agent tool registry (cmd/protoc-gen-lh-tools, ARCH-V2 §3.2): <file>.lhtools.go next to the
+  # .pb.go of every file with an *AgentService, and gen/go/lhtools/registry.lhtools.go over all of
+  # them, hence strategy all (one run sees every file). It also enforces the tool rules, the taint
+  # declaration of every tool included (untrusted_sources, reads_mail: ADR 0001 §9).
+  # A plugin has its own buf.gen.yaml over plugins/<id>/proto with agenttools_import=,
+  # registry_package= and manifest= (templates: cmd/protoc-gen-lh-tools/testdata/plugin.buf*.yaml);
+  # this file's input stays proto/, so the core registry never imports a plugin.
+  - local: [go, run, ./cmd/protoc-gen-lh-tools]
+    out: gen/go
+    opt: [paths=source_relative]
+    strategy: all
+  # @bufbuild/protoc-gen-es (web/package.json). No include_imports: well-known types come from
+  # @bufbuild/protobuf/wkt and buf/validate from @bufbuild/protovalidate, so no second copy of
+  # their descriptors lands in web/src/gen.
+  - local: web/node_modules/.bin/protoc-gen-es
+    out: web/src/gen
+    opt:
+      - target=ts
+      - import_extension=none
+      - json_types=true
+      - map_imports=buf/validate/:@bufbuild/protovalidate/gen
+inputs:
+  # Everything but the SDK's packages, whose Go buf.gen.sdk.yaml writes (paths=source_relative
+  # writes by proto path, so one template cannot put them elsewhere). Their TypeScript is written
+  # by that template too, into the same web/src/gen.
+  - directory: proto
+    exclude_paths:
+      - proto/lifeholder/common
+      - proto/lifeholder/agent
+      - proto/lifeholder/actions

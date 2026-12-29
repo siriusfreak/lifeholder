@@ -1,0 +1,253 @@
+/* Form fields (TextField, NumberField, MoneyInput, Select, ComboBox, the date fields): ds.css
+   .field .field-label .field-hint .field-error .input .select .textarea .money. */
+.kit-field {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--space-1) + var(--space-0));
+  min-width: 0;
+}
+
+.kit-field-label {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--space-1) + var(--space-0));
+  font-size: var(--fs-sm);
+  line-height: var(--lh-sm);
+  font-weight: var(--fw-medium);
+  color: var(--text-2);
+}
+
+.kit-field-optional {
+  font-weight: var(--fw-regular);
+  color: var(--text-3);
+}
+
+.kit-field-description {
+  font-size: var(--fs-sm);
+  line-height: var(--lh-sm);
+  color: var(--text-3);
+}
+
+.kit-field-error {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-sm);
+  color: var(--danger);
+}
+
+/* the box: an <input> itself, or a Group holding one with icons/buttons around it */
+.kit-field-box {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-width: 0;
+  height: var(--field-h);
+  padding: 0 calc(var(--space-2) + var(--space-0));
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--field-border);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-base);
+  text-align: left;
+  outline: none;
+}
+
+.kit-field-box[data-focused],
+.kit-field-box[data-focus-within],
+.kit-field-box[data-focus-visible],
+.kit-field-box[data-open] {
+  box-shadow:
+    inset 0 0 0 var(--ring-w) var(--accent-solid),
+    0 0 0 var(--ring-halo) var(--accent-soft);
+}
+
+.kit-field-box[data-invalid],
+.kit-field[data-invalid] .kit-field-box {
+  box-shadow: inset 0 0 0 var(--ring-w) var(--danger-dot);
+}
+
+.kit-field-box[data-disabled],
+.kit-field-box[data-readonly],
+.kit-field[data-disabled] .kit-field-box {
+  background: var(--surface-2);
+  color: var(--text-2);
+  cursor: not-allowed;
+}
+
+.kit-field-box[data-hovered]:not([data-focused], [data-focus-within], [data-open]) {
+  box-shadow: inset 0 0 0 1px var(--text-4);
+}
+
+.kit-field-inner {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  outline: none;
+}
+
+/* The box around the input shows the focus; the page-wide ring on the input itself would draw a
+   second frame inside it and cut the currency sign off. */
+.kit-field-inner:focus-visible {
+  box-shadow: none;
+}
+
+.kit-field-inner::placeholder,
+.kit-field-placeholder {
+  color: var(--text-4);
+}
+
+.kit-field-textarea {
+  height: auto;
+  min-height: var(--textarea-h-min);
+  padding: var(--space-2) calc(var(--space-2) + var(--space-0));
+  line-height: var(--lh-base);
+  resize: vertical;
+}
+
+.kit-field-adornment {
+  display: inline-flex;
+  flex: none;
+  color: var(--text-3);
+}
+
+.kit-field-value {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kit-field-mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.kit-field-trigger {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: var(--ctl-h-sm);
+  height: var(--ctl-h-sm);
+  margin-right: calc(-1 * var(--space-1));
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-3);
+  cursor: pointer;
+  outline: none;
+}
+
+.kit-field-trigger[data-hovered] {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.kit-field-trigger[data-focus-visible] {
+  box-shadow: var(--focus);
+}
+
+/* money: sign · amount · currency */
+.kit-field-money {
+  height: var(--money-h);
+  padding: 0;
+  overflow: hidden;
+  align-items: stretch;
+  gap: 0;
+}
+
+.kit-field-sign {
+  display: flex;
+  border-right: 1px solid var(--line);
+}
+
+.kit-field-sign-button {
+  min-width: var(--dialog-ico);
+  padding: 0 calc(var(--space-2) + var(--space-0));
+  border: 0;
+  background: transparent;
+  color: var(--text-3);
+  font-family: var(--font-mono);
+  font-size: var(--fs-base);
+  cursor: pointer;
+  outline: none;
+}
+
+.kit-field-sign-button[data-selected] {
+  background: var(--surface-3);
+  color: var(--text);
+  font-weight: var(--fw-semi);
+}
+
+.kit-field-sign-button[data-focus-visible] {
+  box-shadow: inset 0 0 0 var(--ring-w) var(--accent-solid);
+}
+
+.kit-field-amount {
+  padding: 0 var(--space-2);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--fs-lg);
+  text-align: right;
+}
+
+.kit-field-currency {
+  display: flex;
+  flex: none;
+  align-items: center;
+  padding: 0 var(--space-3) 0 var(--space-2);
+  color: var(--text-3);
+  font-family: var(--font-mono);
+}
+
+/* the segments of a date field */
+.kit-field-segments {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+/* A DateField's segments are its box: in the field's column, flex: 1 would take the box height
+   away (a zero basis that never grows), so the box keeps its own size. */
+.kit-field-box.kit-field-segments {
+  flex: none;
+}
+
+.kit-field-segment {
+  padding: 0 1px;
+  border-radius: var(--radius-xs);
+  outline: none;
+}
+
+.kit-field-segment[data-type="literal"] {
+  color: var(--text-3);
+}
+
+.kit-field-segment[data-placeholder] {
+  color: var(--text-4);
+}
+
+.kit-field-segment[data-focused] {
+  background: var(--accent-solid);
+  color: var(--on-accent);
+}
+
+@media (pointer: coarse) {
+  .kit-field-box,
+  .kit-field-amount {
+    font-size: var(--fs-lg);
+  }
+}

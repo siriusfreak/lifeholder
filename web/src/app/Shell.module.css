@@ -1,0 +1,719 @@
+/* The shell v2 (design mock-ups «shell-home», «mobile-home»): the sidebar of hubs,
+   the header, the hub tabs, the phone bottom bar and its sheets. Tokens only. */
+
+.shell {
+  display: grid;
+  grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+  min-height: 100vh;
+  background: var(--canvas);
+}
+
+.column {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---- demo banner (AUTH_MODE=demo) ---- */
+
+.demoBanner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+  padding: calc(var(--space-1) + var(--space-0)) var(--space-4);
+  background: var(--warn-bg);
+  color: var(--warn);
+  border-bottom: 1px solid var(--amber-border);
+  font-size: var(--fs-base);
+  line-height: 1.4;
+}
+
+.demoBannerTitle {
+  font-weight: var(--fw-semi);
+}
+
+.demoBannerDetail {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.demoBannerLink {
+  color: inherit;
+  font-weight: var(--fw-semi);
+  white-space: nowrap;
+}
+
+/* ---- sidebar ---- */
+
+.sidebar {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-4) var(--space-3);
+  background: var(--sidebar);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--space-2) + var(--space-0));
+  padding: var(--space-0) var(--space-2) var(--space-5);
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--tracking-tight);
+}
+
+.logo {
+  width: var(--logo);
+  height: var(--logo);
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-sm);
+  background: var(--accent-solid);
+  color: var(--on-accent);
+  font-size: var(--fs-base);
+  font-weight: var(--fw-bold);
+}
+
+.hubs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0);
+}
+
+.sideFoot {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding-top: var(--space-4);
+}
+
+.navItem {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--space-2) + var(--space-0));
+  height: var(--nav-item-h);
+  padding: 0 calc(var(--space-2) + var(--space-0));
+  border-radius: var(--radius);
+  color: var(--text-2);
+  font-size: var(--fs-md);
+  font-weight: var(--fw-medium);
+  text-decoration: none;
+  --nav-icon: var(--text-3);
+}
+
+.navItem svg {
+  color: var(--nav-icon);
+  flex: none;
+}
+
+.navItem:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.navItem[aria-current="page"] {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-1);
+  --nav-icon: var(--accent);
+}
+
+.navLabel {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.navCount {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  color: var(--text-3);
+}
+
+.navCountAttn {
+  min-width: calc(var(--badge-h) + var(--space-0));
+  height: var(--badge-h);
+  padding: 0 var(--space-2);
+  display: inline-grid;
+  place-items: center;
+  border-radius: var(--radius-pill);
+  background: var(--accent-solid);
+  color: var(--on-accent);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semi);
+}
+
+/* ---- header ---- */
+
+.topbar {
+  container: topbar / inline-size;
+  position: sticky;
+  top: 0;
+  z-index: var(--z-header);
+  height: var(--header-h);
+  background: var(--canvas);
+}
+
+/* The row inside the header: the header is the size container (its own width, whatever a docked
+   drawer leaves of the column), and a container's rules reach only what is inside it. */
+.bar {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 0 var(--space-7);
+}
+
+.crumbs {
+  position: relative;
+  /* The probe below reaches past the crumbs: it must not widen what scrolls. */
+  overflow: clip;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-medium);
+  color: var(--text-3);
+  white-space: nowrap;
+}
+
+.crumbs b {
+  min-width: 0;
+  color: var(--text);
+  font-weight: var(--fw-semi);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.crumb {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  /* When the bar is short of room the hubs above the page give way first, the page's own name
+     (the <b>) last. */
+  flex: 0 100000 auto;
+  min-width: 0;
+}
+
+.crumbText {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.crumbFold {
+  flex: none;
+}
+
+/* The whole trail, unseen, for ShellHeader's Crumbs to measure: as wide as its text, out of the
+   flow, clipped by nothing it could scroll. */
+.crumbsProbe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: max-content;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.crumbsProbe .crumb {
+  flex: none;
+}
+
+.crumbsProbe .crumb::before {
+  content: attr(data-text);
+}
+
+.crumbsProbe .crumb[data-current="true"]::before {
+  font-weight: var(--fw-semi);
+}
+
+.crumb svg {
+  flex: none;
+  color: var(--icon-faint);
+}
+
+.mobileTitle {
+  display: none;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: var(--shell-search-w);
+  min-width: 0;
+  height: var(--ctl-h);
+  padding: 0 var(--space-2) 0 calc(var(--space-2) + var(--space-0));
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--surface-3);
+  color: var(--text-3);
+  font: inherit;
+  font-size: var(--fs-base);
+  cursor: pointer;
+}
+
+.search:hover {
+  color: var(--text-2);
+}
+
+.search:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
+
+.searchText {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+}
+
+.searchKbd {
+  display: contents;
+}
+
+.desktopOnly {
+  display: contents;
+}
+
+/* The header's assistant button (ds.css .icon-btn), plain so the main bundle carries no React
+   Aria; the other controls come with their chunk. */
+.iconBtn {
+  width: var(--ctl-h);
+  height: var(--ctl-h);
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text-2);
+  cursor: pointer;
+}
+
+.iconBtn:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.iconBtn:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
+
+@media (pointer: coarse) {
+  .iconBtn {
+    width: var(--target-min);
+    height: var(--target-min);
+  }
+}
+
+/* Where the profile button appears once its chunk is in. */
+.avatarSlot {
+  width: var(--ctl-h);
+  height: var(--ctl-h);
+  flex: none;
+}
+
+.mobileOnly {
+  display: none;
+}
+
+/* A narrower header (a docked Помощник or record drawer takes --drawer-w off the column, or the
+   window is small): the controls give up room in steps so the place's name and every control keep
+   fitting side by side. The steps read the header's own width, so they hold for any drawer width.
+   Phones (≤760px, below) have their own one-row header. Covered by ShellHeader.stories.tsx. */
+@container topbar (max-width: 1100px) {
+  .search {
+    width: calc(var(--shell-search-w) * 0.65);
+  }
+  .searchKbd {
+    display: none;
+  }
+}
+
+/* Search and «Добавить» become icons, still named by their labels. */
+@container topbar (max-width: 900px) {
+  .bar {
+    gap: var(--space-2);
+    padding: 0 var(--space-5);
+  }
+  .search {
+    width: var(--ctl-h);
+    flex: none;
+    justify-content: center;
+    padding: 0;
+  }
+  .searchText {
+    display: none;
+  }
+  .add {
+    --kit-menu-text: none;
+  }
+}
+
+/* Only the current page's name stays in the breadcrumb. */
+@container topbar (max-width: 600px) {
+  .bar {
+    padding: 0 var(--space-4);
+  }
+  .crumb {
+    display: none;
+  }
+}
+
+/* ---- hub tabs (above the page) ---- */
+
+.hubTabs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  container: hub-tabs / inline-size;
+}
+
+/* Beside a docked drawer a hub of many tabs («План и капитал»'s seven) first draws them closer and
+   «Настроить» as its icon (its label still names it), before a row wraps. */
+@container hub-tabs (max-width: 860px) {
+  .hubTabs nav > div {
+    column-gap: var(--space-4);
+  }
+
+  .configureLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* A phone gives the hub tabs the width: «Настроить» keeps only its icon (mobile-money.html), its
+   label still names it. */
+@media (max-width: 760px) {
+  .configureLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* A desktop keeps every hub tab in sight: a row that does not fit beside a docked drawer wraps
+   onto a second line. A phone scrolls it, the cut edge faded (ui/kit/scrollHint.ts). */
+@media (min-width: 761px) {
+  .hubTabs nav > div {
+    flex-wrap: wrap;
+    row-gap: 0;
+    overflow-x: visible;
+  }
+}
+
+/* ---- profile menu ---- */
+
+.profile {
+  width: min(var(--pop-w-help), calc(100vw - 2 * var(--space-4)));
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3);
+}
+
+.profileHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.grow {
+  flex: 1;
+  min-width: 0;
+}
+
+.profileName {
+  font-weight: var(--fw-semi);
+  overflow-wrap: anywhere;
+}
+
+.profileSub {
+  font-size: var(--fs-sm);
+  color: var(--text-3);
+}
+
+.profileGroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  box-shadow: inset 0 1px 0 var(--line);
+}
+
+.profileLabel {
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semi);
+  color: var(--text-3);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-caps);
+}
+
+.profileLinks {
+  list-style: none;
+  margin: 0;
+  padding: var(--space-2) 0 0;
+  box-shadow: inset 0 1px 0 var(--line);
+}
+
+.profileLink {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--menu-item-h);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.profileLink:hover,
+.profileLink:focus-visible {
+  background: var(--hover);
+  outline: none;
+}
+
+.profileLink svg {
+  color: var(--text-3);
+}
+
+/* ---- phone bottom bar and sheets ---- */
+
+.bnav {
+  display: none;
+}
+
+.bnavItem {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-0);
+  min-height: var(--target-min);
+  border: 0;
+  background: transparent;
+  color: var(--text-3);
+  font: inherit;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-medium);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.bnavItem[aria-current="page"] {
+  color: var(--accent);
+}
+
+.bnavPlus {
+  width: var(--bnav-plus-w);
+  height: var(--bnav-plus-h);
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-card);
+  background: var(--accent-solid);
+  color: var(--on-accent);
+}
+
+.bnavBadge,
+.sheetBadge {
+  min-width: var(--badge-h);
+  height: var(--badge-h);
+  padding: 0 var(--space-1);
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-pill);
+  background: var(--accent-solid);
+  color: var(--on-accent);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semi);
+}
+
+.bnavBadge {
+  position: absolute;
+  top: 0;
+  left: calc(50% + var(--space-1));
+}
+
+.moreSheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.hubRows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-radius: var(--radius-card);
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.hubRows li + li {
+  box-shadow: inset 0 1px 0 var(--line);
+}
+
+.hubRow {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--row-h-2);
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.hubRow[aria-current="page"] {
+  color: var(--accent);
+}
+
+.hubRow > svg {
+  color: var(--icon-faint);
+}
+
+.hubRowIcon {
+  width: var(--state-ico-sm);
+  height: var(--state-ico-sm);
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius);
+  background: var(--surface-3);
+  color: var(--text-2);
+}
+
+.hubRowIcon[data-hub="obligations"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.hubRowIcon[data-hub="assistant"] {
+  background: var(--agent-bg);
+  color: var(--agent);
+}
+
+.hubRowTitle {
+  display: block;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-medium);
+}
+
+.hubRowMeta {
+  display: block;
+  font-size: var(--fs-sm);
+  color: var(--text-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---- phones ---- */
+
+@media (max-width: 760px) {
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sidebar {
+    display: none;
+  }
+  .topbar {
+    box-shadow: inset 0 -1px 0 var(--line);
+  }
+  .bar {
+    gap: 0;
+    padding: 0 var(--space-2) 0 var(--space-4);
+  }
+  .crumbs {
+    display: none;
+  }
+  .mobileTitle {
+    display: block;
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    font-size: var(--fs-xl);
+    line-height: var(--lh-xl);
+    font-weight: var(--fw-bold);
+    letter-spacing: var(--tracking-title);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .spacer {
+    display: none;
+  }
+  .search {
+    width: var(--target-min);
+    height: var(--target-min);
+    justify-content: center;
+    padding: 0;
+    background: transparent;
+    color: var(--text-2);
+  }
+  .searchText,
+  .searchKbd {
+    display: none;
+  }
+  .desktopOnly {
+    display: none;
+  }
+  .mobileOnly {
+    display: block;
+  }
+  .bnav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: var(--z-header);
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    min-height: var(--bnav-h);
+    padding: var(--space-1) var(--space-1) env(safe-area-inset-bottom);
+    background: var(--surface);
+    box-shadow: 0 -1px 0 var(--line);
+  }
+  /* Room under the page for the fixed bar. */
+  .column {
+    padding-bottom: calc(var(--bnav-h) + var(--space-2) + env(safe-area-inset-bottom));
+  }
+}

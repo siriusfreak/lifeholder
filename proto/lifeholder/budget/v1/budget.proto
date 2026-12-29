@@ -1,0 +1,357 @@
+syntax = "proto3";
+
+package lifeholder.budget.v1;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+import "lifeholder/common/v1/money.proto";
+import "lifeholder/common/v1/rules.proto";
+
+// BudgetService is «План и капитал → Бюджет» (ARCHITECTURE.md §9.32, Этап 5): the budget period
+// (calendar month, a fixed day or the learnt pay day), category envelopes with rollover, saving pots
+// and each member's private allowance. Spending is computed on read in the caller's scope; the
+// partner's allowance shows only as a total, and only after its owner opted in. The 13 operations of
+// api/budget.yaml, which stays until the web app has moved over (ARCH-V2 §7.2). Field names are the
+// REST API's JSON names, enum values its strings; an amount is Money in euros, and an amount a
+// person sends a decimal string as REST takes it.
+service BudgetService {
+  // The period containing the day (default today) with envelopes, pots and allowances.
+  rpc GetBudgetOverview(GetBudgetOverviewRequest) returns (GetBudgetOverviewResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // How the household's budget period is cut (either member).
+  rpc SaveBudgetSettings(SaveBudgetSettingsRequest) returns (SaveBudgetSettingsResponse);
+  // Adds a category envelope (household or private).
+  rpc CreateBudgetEnvelope(CreateBudgetEnvelopeRequest) returns (CreateBudgetEnvelopeResponse);
+  // Changes an envelope (a household one by either member).
+  rpc UpdateBudgetEnvelope(UpdateBudgetEnvelopeRequest) returns (UpdateBudgetEnvelopeResponse);
+  // Deletes an envelope.
+  rpc DeleteBudgetEnvelope(DeleteBudgetEnvelopeRequest) returns (DeleteBudgetEnvelopeResponse);
+  // Adds a saving pot, virtual or linked to an account.
+  rpc CreateBudgetPot(CreateBudgetPotRequest) returns (CreateBudgetPotResponse);
+  // Replaces a pot's fields.
+  rpc UpdateBudgetPot(UpdateBudgetPotRequest) returns (UpdateBudgetPotResponse);
+  // Deletes a pot with its moves.
+  rpc DeleteBudgetPot(DeleteBudgetPotRequest) returns (DeleteBudgetPotResponse);
+  // Records money put into (positive) or taken out of (negative) a virtual pot.
+  rpc AddBudgetPotMove(AddBudgetPotMoveRequest) returns (AddBudgetPotMoveResponse);
+  // Deletes a move.
+  rpc DeleteBudgetPotMove(DeleteBudgetPotMoveRequest) returns (DeleteBudgetPotMoveResponse);
+  // Sets the caller's private allowance (always private; share_total shows the partner its total).
+  rpc SaveBudgetAllowance(SaveBudgetAllowanceRequest) returns (SaveBudgetAllowanceResponse);
+  // Removes the caller's allowance.
+  rpc DeleteBudgetAllowance(DeleteBudgetAllowanceRequest) returns (DeleteBudgetAllowanceResponse);
+  // Queues the caller's check now (pay day, warnings).
+  rpc CheckBudget(CheckBudgetRequest) returns (CheckBudgetResponse);
+}
+
+enum PeriodMode {
+  PERIOD_MODE_UNSPECIFIED = 0;
+  PERIOD_MODE_MONTH = 1;
+  PERIOD_MODE_DAY = 2;
+  PERIOD_MODE_PAYDAY = 3;
+}
+
+// Person is a household member as the caller sees them: the caller or another member.
+//
+// PERSON_OTHER is the name for households of any size (ADR 0008 §7); PERSON_PARTNER stays an alias.
+// Both names parse. The old name is declared first, so JSON and the short name ("partner") stay as
+// clients of the previous release and the budget module read them; the order flips in a later
+// release, together with a member id next to the person.
+enum Person {
+  // buf:lint:ignore ENUM_NO_ALLOW_ALIAS
+  option allow_alias = true;
+  PERSON_UNSPECIFIED = 0;
+  PERSON_ME = 1;
+  PERSON_PARTNER = 2;
+  PERSON_OTHER = 2;
+}
+
+// Level: ok below 80 %, warn from 80 %, over from 100 %.
+enum Level {
+  LEVEL_UNSPECIFIED = 0;
+  LEVEL_OK = 1;
+  LEVEL_WARN = 2;
+  LEVEL_OVER = 3;
+}
+
+// EnvelopeSource says which bookings an envelope counts: the shared accounts, the owner's own
+// private accounts, or all they see.
+enum EnvelopeSource {
+  ENVELOPE_SOURCE_UNSPECIFIED = 0;
+  ENVELOPE_SOURCE_SHARED = 1;
+  ENVELOPE_SOURCE_MINE = 2;
+  ENVELOPE_SOURCE_ALL = 3;
+}
+
+message Settings {
+  PeriodMode period_mode = 1;
+  int32 anchor_day = 2;
+  optional Person payday_person = 3;
+  // YYYY-MM-DD.
+  optional string learned_on = 4;
+  bool saved = 5;
+}
+
+// Period: days are YYYY-MM-DD; end is the first day of the next period.
+message Period {
+  string start = 1;
+  string end = 2;
+  string last_day = 3;
+  int32 days = 4;
+  // Days from today to the end, today included (0 for a past period, days for a future one).
+  int32 days_left = 5;
+  // A day in the previous period (to page back) and in the next one.
+  string prev_date = 6;
+  string next_date = 7;
+}
+
+message Envelope {
+  string id = 1;
+  string category_key = 2;
+  lifeholder.common.v1.Money amount = 3;
+  bool rollover = 4;
+  EnvelopeSource source = 5;
+  bool is_shared = 6;
+  bool is_mine = 7;
+  // What earlier periods left (positive) or overspent (negative); zero without rollover.
+  lifeholder.common.v1.Money carry = 8;
+  lifeholder.common.v1.Money limit = 9;
+  lifeholder.common.v1.Money spent = 10;
+  lifeholder.common.v1.Money remaining = 11;
+  int32 percent = 12;
+  Level level = 13;
+}
+
+message Move {
+  string id = 1;
+  // YYYY-MM-DD.
+  string day = 2;
+  lifeholder.common.v1.Money amount = 3;
+  string note = 4;
+  bool is_mine = 5;
+}
+
+message Pot {
+  string id = 1;
+  string name = 2;
+  lifeholder.common.v1.Money target = 3;
+  // YYYY-MM-DD.
+  optional string target_date = 4;
+  lifeholder.common.v1.Money monthly = 5;
+  optional string account_id = 6;
+  optional string account_name = 7;
+  bool is_shared = 8;
+  bool is_mine = 9;
+  bool archived = 10;
+  // False for a linked account without a balance the caller can see.
+  bool saved_known = 11;
+  lifeholder.common.v1.Money saved = 12;
+  int32 progress = 13;
+  // What to put in per month to reach the target by its date (or the fixed monthly amount).
+  lifeholder.common.v1.Money monthly_need = 14;
+  optional int32 months_left = 15;
+  bool done = 16;
+  // The latest moves of a virtual pot, newest first.
+  repeated Move moves = 17;
+}
+
+message Allowance {
+  lifeholder.common.v1.Money amount = 1;
+  repeated string account_ids = 2;
+  bool share_total = 3;
+  lifeholder.common.v1.Money spent = 4;
+  lifeholder.common.v1.Money remaining = 5;
+  int32 percent = 6;
+  Level level = 7;
+}
+
+// PartnerAllowance is the partner's allowance total, shared by its owner; never a single booking.
+message PartnerAllowance {
+  lifeholder.common.v1.Money amount = 1;
+  lifeholder.common.v1.Money spent = 2;
+  int32 percent = 3;
+  Level level = 4;
+  // YYYY-MM-DD.
+  string period_start = 5;
+  string period_end = 6;
+  google.protobuf.Timestamp updated_at = 7;
+}
+
+message Account {
+  string id = 1;
+  string name = 2;
+  string kind = 3;
+  bool is_shared = 4;
+  bool is_mine = 5;
+}
+
+message Totals {
+  // The envelopes' limits of the period.
+  lifeholder.common.v1.Money budgeted = 1;
+  lifeholder.common.v1.Money spent = 2;
+  // What the active pots need per month.
+  lifeholder.common.v1.Money monthly_need = 3;
+}
+
+message GetBudgetOverviewRequest {
+  // YYYY-MM-DD, a day of the period; unset: today.
+  optional string date = 1 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+}
+
+message GetBudgetOverviewResponse {
+  Settings settings = 1;
+  Period period = 2;
+  // YYYY-MM-DD.
+  string today = 3;
+  repeated Envelope envelopes = 4;
+  repeated Pot pots = 5;
+  Allowance allowance = 6;
+  PartnerAllowance partner_allowance = 7;
+  // Accounts the caller may link a pot to or count in the allowance.
+  repeated Account accounts = 8;
+  Totals totals = 9;
+}
+
+message SaveBudgetSettingsRequest {
+  PeriodMode period_mode = 1 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  int32 anchor_day = 2 [(buf.validate.field).int32 = {
+    gte: 1
+    lte: 31
+  }];
+  optional Person payday_person = 3 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+}
+
+message SaveBudgetSettingsResponse {
+  Settings settings = 1;
+}
+
+message CreateBudgetEnvelopeRequest {
+  string category_key = 1 [(buf.validate.field).string.pattern = "^[a-z_]{1,40}(\\.[a-z_]{1,40})?$"];
+  // A decimal string.
+  string amount = 2 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  bool rollover = 3;
+  EnvelopeSource source = 4 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  bool is_shared = 5;
+}
+
+message CreateBudgetEnvelopeResponse {
+  Envelope envelope = 1;
+}
+
+message UpdateBudgetEnvelopeRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  string amount = 2 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  bool rollover = 3;
+  EnvelopeSource source = 4 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+}
+
+message UpdateBudgetEnvelopeResponse {
+  Envelope envelope = 1;
+}
+
+message DeleteBudgetEnvelopeRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message DeleteBudgetEnvelopeResponse {}
+
+message CreateBudgetPotRequest {
+  string name = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 80
+  }];
+  // Decimal strings.
+  string target = 2 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  // YYYY-MM-DD.
+  optional string target_date = 3 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  optional string monthly = 4 [(buf.validate.field).string.pattern = "^(-?[0-9]+(\\.[0-9]+)?)?$"];
+  optional string account_id = 5 [(buf.validate.field).string.uuid = true];
+  bool is_shared = 6;
+}
+
+message CreateBudgetPotResponse {
+  Pot pot = 1;
+}
+
+// Replaces the pot's fields: an optional one left out is cleared.
+message UpdateBudgetPotRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  string name = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 80
+  }];
+  string target = 3 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional string target_date = 4 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  optional string monthly = 5 [(buf.validate.field).string.pattern = "^(-?[0-9]+(\\.[0-9]+)?)?$"];
+  optional string account_id = 6 [(buf.validate.field).string.uuid = true];
+  bool archived = 7;
+}
+
+message UpdateBudgetPotResponse {
+  Pot pot = 1;
+}
+
+message DeleteBudgetPotRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message DeleteBudgetPotResponse {}
+
+message AddBudgetPotMoveRequest {
+  // The pot.
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  // A decimal string: positive puts money in, negative takes it out.
+  string amount = 2 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional string note = 3 [(buf.validate.field).string.max_len = 200];
+  // YYYY-MM-DD; unset: today.
+  optional string day = 4 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+}
+
+message AddBudgetPotMoveResponse {
+  Move move = 1;
+}
+
+message DeleteBudgetPotMoveRequest {
+  // The pot.
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  string move_id = 2 [(buf.validate.field).string.uuid = true];
+}
+
+message DeleteBudgetPotMoveResponse {}
+
+message SaveBudgetAllowanceRequest {
+  // A decimal string.
+  string amount = 1 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  repeated string account_ids = 2 [(buf.validate.field).repeated = {
+    max_items: 20
+    items: {
+      string: {uuid: true}
+    }
+  }];
+  bool share_total = 3;
+}
+
+message SaveBudgetAllowanceResponse {
+  Allowance allowance = 1;
+}
+
+message DeleteBudgetAllowanceRequest {}
+
+message DeleteBudgetAllowanceResponse {}
+
+message CheckBudgetRequest {}
+
+message CheckBudgetResponse {}

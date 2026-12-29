@@ -1,0 +1,206 @@
+/* CommandPalette (CommandPalette.tsx): ds.css .dialog-layer and shell/palette.html .pal. */
+.kit-command-palette-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-dialog-scrim);
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: calc(var(--space-9) + var(--space-7)) var(--space-4) var(--space-4);
+  background: var(--scrim);
+}
+
+.kit-command-palette-modal {
+  z-index: var(--z-dialog);
+  width: min(var(--palette-w), 100%);
+  max-height: 100%;
+  display: flex;
+  outline: none;
+}
+
+.kit-command-palette {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-pop);
+  outline: none;
+}
+
+.kit-command-palette-input {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--space-2) + var(--space-0));
+  min-height: var(--palette-input-h);
+  padding: 0 var(--space-4);
+  box-shadow: inset 0 -1px 0 var(--line);
+  color: var(--text-3);
+}
+
+.kit-command-palette-input input {
+  flex: 1;
+  min-width: 0;
+  align-self: stretch;
+  min-height: var(--target-min);
+  border: 0;
+  outline: none;
+  background: transparent;
+  font: inherit;
+  font-size: var(--fs-lg);
+  line-height: var(--lh-lg);
+  color: var(--text);
+}
+
+.kit-command-palette-input input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+.kit-command-palette-below {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  padding: var(--space-2) var(--space-4);
+  box-shadow: inset 0 -1px 0 var(--line);
+}
+
+.kit-command-palette-list {
+  display: flex;
+  flex-direction: column;
+  max-height: var(--palette-list-h);
+  overflow: auto;
+  padding: var(--space-2);
+}
+
+.kit-command-palette-section {
+  padding: calc(var(--space-2) + var(--space-0)) calc(var(--space-2) + var(--space-0))
+    var(--space-1);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semi);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.kit-command-palette-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--target-min);
+  padding: var(--space-1) calc(var(--space-2) + var(--space-0));
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-size: var(--fs-base);
+  cursor: pointer;
+}
+
+.kit-command-palette-item[aria-selected="true"] {
+  background: var(--selected);
+  box-shadow: inset var(--selected-bar) 0 0 var(--accent-solid);
+}
+
+.kit-command-palette-item[data-ask] {
+  margin: var(--space-1) 0 var(--space-0);
+}
+
+.kit-command-palette-icon {
+  width: var(--palette-ico);
+  height: var(--palette-ico);
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-sm);
+  background: var(--surface-3);
+  color: var(--text-2);
+}
+
+.kit-command-palette-icon[data-tone="agent"] {
+  background: var(--agent-bg);
+  color: var(--agent);
+}
+
+.kit-command-palette-icon[data-tone="private"] {
+  background: var(--private-bg);
+  color: var(--private);
+}
+
+.kit-command-palette-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.kit-command-palette-title {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kit-command-palette-title mark {
+  background: transparent;
+  color: inherit;
+  font-weight: var(--fw-bold);
+}
+
+.kit-command-palette-subtitle {
+  font-size: var(--fs-sm);
+  line-height: var(--lh-sm);
+  color: var(--text-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kit-command-palette-end {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: none;
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+
+.kit-command-palette-status {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2) calc(var(--space-2) + var(--space-0)) var(--space-1);
+  font-size: var(--fs-sm);
+  color: var(--text-3);
+}
+
+.kit-command-palette-foot {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-2) var(--space-4);
+  background: var(--surface-2);
+  box-shadow: inset 0 1px 0 var(--line);
+}
+
+/* Phones: the palette takes the whole screen, rows grow to 56px. */
+@media (max-width: 760px) {
+  .kit-command-palette-overlay {
+    padding: 0;
+  }
+  .kit-command-palette-modal {
+    width: 100%;
+    height: 100dvh;
+  }
+  .kit-command-palette {
+    border-radius: 0;
+  }
+  .kit-command-palette-list {
+    max-height: none;
+    flex: 1;
+  }
+  .kit-command-palette-item {
+    min-height: var(--bnav-h);
+    font-size: var(--fs-md);
+  }
+}

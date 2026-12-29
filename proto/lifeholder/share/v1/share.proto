@@ -1,0 +1,309 @@
+syntax = "proto3";
+
+package lifeholder.share.v1;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+
+// ShareService is «Поделиться…» (ARCHITECTURE.md §9.45, Этап 6: an action on documents plus the
+// «Ссылки» subpage): a member picks documents they see (and, optionally, a generated summary — the
+// Notfallordner or a tax year's filling sheet) into a bundle for one external party, a read-only
+// link <origin>/share/<token> outside the API (it stays plain HTTP, ARCH-V2 §2.5) with an expiry,
+// an optional PIN, a download counter and an access log. Bundles are private to their creator: the
+// spouse never sees, counts or changes another member's bundles. Mail-derived documents may only be
+// shared by the mailbox owner and only with an explicit confirmation (§9.11). The 8 operations of
+// api/share.yaml, which stays until the web app has moved over (ARCH-V2 §7.2). Field names are the
+// REST API's JSON names, enum values its strings.
+service ShareService {
+  // The caller's bundles, newest first.
+  rpc ListShareBundles(ListShareBundlesRequest) returns (ListShareBundlesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Makes a bundle. The link (with its token) is returned once and never again.
+  rpc CreateShareBundle(CreateShareBundleRequest) returns (CreateShareBundleResponse);
+  // One bundle with its items and access log.
+  rpc GetShareBundle(GetShareBundleRequest) returns (GetShareBundleResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Moves the expiry of an active bundle (days from now).
+  rpc UpdateShareBundle(UpdateShareBundleRequest) returns (UpdateShareBundleResponse);
+  // Removes an ended bundle with its log (an active one is revoked first: share_active).
+  rpc DeleteShareBundle(DeleteShareBundleRequest) returns (DeleteShareBundleResponse);
+  // Ends the link now.
+  rpc RevokeShareBundle(RevokeShareBundleRequest) returns (RevokeShareBundleResponse);
+  // Documents the caller sees, for the picker (a mail-derived one of the other member is not
+  // allowed).
+  rpc ListShareCandidates(ListShareCandidatesRequest) returns (ListShareCandidatesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Generated summaries the caller may add (the emergency binder, tax year sheets).
+  rpc ListShareSummaries(ListShareSummariesRequest) returns (ListShareSummariesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+enum Purpose {
+  PURPOSE_UNSPECIFIED = 0;
+  PURPOSE_FLAT_APPLICATION = 1;
+  PURPOSE_TAX_ADVISOR = 2;
+  PURPOSE_INSURANCE = 3;
+  PURPOSE_AUTHORITY = 4;
+  PURPOSE_OTHER = 5;
+}
+
+// Lang is the language of the recipient's page and of a generated summary. Deprecated: lang_tag,
+// a BCP 47 string (ADR 0009 §3); the enum stays for de, en and ru.
+enum Lang {
+  LANG_UNSPECIFIED = 0;
+  LANG_DE = 1;
+  LANG_EN = 2;
+  LANG_RU = 3;
+}
+
+enum BundleStatus {
+  BUNDLE_STATUS_UNSPECIFIED = 0;
+  BUNDLE_STATUS_ACTIVE = 1;
+  BUNDLE_STATUS_EXPIRED = 2;
+  BUNDLE_STATUS_REVOKED = 3;
+  BUNDLE_STATUS_LOCKED = 4;
+}
+
+enum SummaryKind {
+  SUMMARY_KIND_UNSPECIFIED = 0;
+  SUMMARY_KIND_EMERGENCY_BINDER = 1;
+  SUMMARY_KIND_TAX_SHEET = 2;
+}
+
+enum ItemKind {
+  ITEM_KIND_UNSPECIFIED = 0;
+  ITEM_KIND_DOCUMENT = 1;
+  ITEM_KIND_SUMMARY = 2;
+}
+
+enum AccessAction {
+  ACCESS_ACTION_UNSPECIFIED = 0;
+  ACCESS_ACTION_VIEW = 1;
+  ACCESS_ACTION_DOWNLOAD = 2;
+  ACCESS_ACTION_DOWNLOAD_ALL = 3;
+  ACCESS_ACTION_PIN_FAILED = 4;
+  ACCESS_ACTION_LOCKED = 5;
+  ACCESS_ACTION_REFUSED = 6;
+}
+
+// Bundle is one link as its creator sees it.
+message Bundle {
+  string id = 1;
+  string title = 2;
+  string recipient = 3;
+  Purpose purpose = 4;
+  string note = 5;
+  Lang lang = 6;
+  BundleStatus status = 7;
+  google.protobuf.Timestamp expires_at = 8;
+  google.protobuf.Timestamp revoked_at = 9;
+  bool has_pin = 10;
+  bool watermark = 11;
+  // The link's last four characters, to tell links apart.
+  string token_hint = 12;
+  int32 views = 13;
+  int32 downloads = 14;
+  google.protobuf.Timestamp last_access_at = 15;
+  int32 items = 16;
+  google.protobuf.Timestamp created_at = 17;
+  // The page's language as a BCP 47 tag ("de", "en", "ru"); lang is the same for those three.
+  // 20 as in BundleDetail, whose 18 and 19 are its items and log.
+  string lang_tag = 20;
+}
+
+message Item {
+  string id = 1;
+  ItemKind kind = 2;
+  optional string document_id = 3;
+  optional SummaryKind summary_kind = 4;
+  string title = 5;
+  string filename = 6;
+  string mime = 7;
+  int64 size = 8 [jstype = JS_NUMBER];
+  bool from_mail = 9;
+  // The recipient can still get it (the document exists and the creator still sees it).
+  bool available = 10;
+  int32 downloads = 11;
+}
+
+message Access {
+  google.protobuf.Timestamp at = 1;
+  AccessAction action = 2;
+  optional string item_title = 3;
+  // The client address cut to /24 (IPv4) or /48 (IPv6); never more.
+  string ip_prefix = 4;
+  optional bool watermarked = 5;
+}
+
+// BundleDetail is a bundle with its items and access log (the Bundle's fields, then these).
+message BundleDetail {
+  string id = 1;
+  string title = 2;
+  string recipient = 3;
+  Purpose purpose = 4;
+  string note = 5;
+  Lang lang = 6;
+  BundleStatus status = 7;
+  google.protobuf.Timestamp expires_at = 8;
+  google.protobuf.Timestamp revoked_at = 9;
+  bool has_pin = 10;
+  bool watermark = 11;
+  string token_hint = 12;
+  int32 views = 13;
+  int32 downloads = 14;
+  google.protobuf.Timestamp last_access_at = 15;
+  int32 items = 16;
+  google.protobuf.Timestamp created_at = 17;
+  repeated Item entries = 18;
+  repeated Access log = 19;
+  // The page's language as a BCP 47 tag ("de", "en", "ru"); lang is the same for those three.
+  string lang_tag = 20;
+}
+
+message Candidate {
+  string id = 1;
+  string title = 2;
+  string mime = 3;
+  int64 size = 4 [jstype = JS_NUMBER];
+  optional string doc_type = 5;
+  optional string issuer = 6;
+  // YYYY-MM-DD.
+  optional string date = 7;
+  bool mine = 8;
+  bool shared = 9;
+  bool from_mail = 10;
+  // false for a mail-derived document of the other member (§9.11).
+  bool allowed = 11;
+}
+
+message SummaryOption {
+  SummaryKind kind = 1;
+  string key = 2;
+  string label = 3;
+}
+
+message SummaryRef {
+  SummaryKind kind = 1 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  string key = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 40
+  }];
+}
+
+message ListShareBundlesRequest {}
+
+message ListShareBundlesResponse {
+  repeated Bundle items = 1;
+}
+
+message CreateShareBundleRequest {
+  // Unset or blank: a title after the purpose in the recipient's language.
+  optional string title = 1 [(buf.validate.field).string.max_len = 120];
+  string recipient = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 120
+  }];
+  Purpose purpose = 3 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  optional string note = 4 [(buf.validate.field).string.max_len = 1000];
+  // Unset (and lang_tag unset): de. Deprecated: lang_tag; given with it, both must name the same
+  // language.
+  optional Lang lang = 5 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // Days until the link ends (unset: 14).
+  optional int32 days = 6 [(buf.validate.field).int32 = {
+    gte: 1
+    lte: 90
+  }];
+  // Optional PIN or password the recipient types (4–32 characters); stored as a PBKDF2 hash.
+  optional string pin = 7 [(buf.validate.field).string.max_len = 32];
+  // Stamp PDFs and scans «Nur für <recipient>, <date>» (unset: true).
+  optional bool watermark = 8;
+  repeated string documents = 9 [(buf.validate.field).repeated = {
+    max_items: 40
+    items: {
+      string: {uuid: true}
+    }
+  }];
+  // Mail-derived documents the caller explicitly agrees to hand out (each one must be listed).
+  repeated string confirm_mail = 10 [(buf.validate.field).repeated = {
+    max_items: 40
+    items: {
+      string: {uuid: true}
+    }
+  }];
+  repeated SummaryRef summaries = 11 [(buf.validate.field).repeated.max_items = 5];
+  // The page's language, a BCP 47 tag the share page has texts in ("de", "en", "ru"); unset: lang.
+  optional string lang_tag = 12 [(buf.validate.field).string.pattern = "^[a-z]{2,3}(-[A-Z]{2})?$"];
+}
+
+message CreateShareBundleResponse {
+  BundleDetail bundle = 1;
+  // The link with its token. Shown once; only the hash is stored.
+  string url = 2;
+}
+
+message GetShareBundleRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message GetShareBundleResponse {
+  BundleDetail bundle = 1;
+}
+
+message UpdateShareBundleRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  int32 days = 2 [(buf.validate.field).int32 = {
+    gte: 1
+    lte: 90
+  }];
+}
+
+message UpdateShareBundleResponse {
+  BundleDetail bundle = 1;
+}
+
+message DeleteShareBundleRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message DeleteShareBundleResponse {}
+
+message RevokeShareBundleRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message RevokeShareBundleResponse {
+  BundleDetail bundle = 1;
+}
+
+message ListShareCandidatesRequest {
+  string q = 1 [(buf.validate.field).string.max_len = 200];
+  string doc_type = 2 [(buf.validate.field).string.max_len = 40];
+  // Documents of this tax year only.
+  optional int32 tax_year = 3 [(buf.validate.field).int32 = {
+    gte: 2000
+    lte: 2100
+  }];
+}
+
+message ListShareCandidatesResponse {
+  repeated Candidate items = 1;
+}
+
+message ListShareSummariesRequest {}
+
+message ListShareSummariesResponse {
+  repeated SummaryOption items = 1;
+}

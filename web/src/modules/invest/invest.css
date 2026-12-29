@@ -1,0 +1,199 @@
+/* Invest module: the transfer drawer, «По годам» and the import's drop zone (the page and its
+   lists are in invest.module.css). Tokens only, no colour values. */
+
+.tr-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+/* A field's caption only: a control inside the label (DateInput's span) keeps its own style. */
+.tr-form label > span:first-child,
+.tr-lot label > span:first-child {
+  display: block;
+  font-size: 12px;
+  color: var(--text-2);
+  margin-bottom: 2px;
+}
+.tr-form .fld {
+  width: 100%;
+}
+.tr-lot {
+  border: 1px solid var(--divider);
+  border-radius: var(--radius);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.tr-lot-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+/* Two fields per line; one on a phone. */
+.tr-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: 8px;
+}
+.tr-sum {
+  font-size: 13px;
+  padding: 6px 8px;
+  border-radius: var(--radius);
+  background: var(--seg-bg);
+}
+.tr-sum.bad {
+  color: var(--amber-text);
+}
+.tr-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.tr-actions .spacer {
+  flex: 1;
+}
+
+/* «По годам»: fits a desktop content area (≥1000 px) without scrolling; on a phone the columns
+   scroll sideways and the year column stays put. */
+.inv-years th,
+.inv-years td {
+  padding-left: 6px;
+  padding-right: 6px;
+}
+.inv-years tbody th,
+.inv-years tfoot th,
+.inv-years td {
+  vertical-align: top;
+}
+.inv-years tfoot th,
+.inv-years tfoot td {
+  font-weight: 600;
+  border-top: 1px solid var(--border-strong);
+}
+.inv-years th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--surface);
+  white-space: nowrap;
+}
+.inv-years tr.sel th:first-child {
+  background: var(--row-selected);
+}
+/* Headers wrap (.table .r keeps them on one line elsewhere). */
+.table.inv-years thead th {
+  white-space: normal;
+  vertical-align: bottom;
+}
+/* Sub-lines under a figure never widen its column (width 0, then the cell's width): they wrap
+   within the width the figure and the header give it. */
+.inv-years .inv-sub {
+  font-family: var(--font-sans);
+  font-weight: 400;
+  white-space: normal;
+  width: 0;
+  min-width: 100%;
+}
+/* Narrower than its columns need (a phone, a laptop beside the aside), each year is a card: the
+   year, then a line per figure with its column's name (data-label, YearsView), no sideways
+   scrolling and no figure cut. */
+.inv-years-wrap {
+  container: inv-years / inline-size;
+}
+@container inv-years (max-width: 1023px) {
+  .inv-years,
+  .inv-years tbody,
+  .inv-years tfoot,
+  .inv-years tr {
+    display: block;
+  }
+  .inv-years thead {
+    display: none;
+  }
+  .inv-years tr {
+    padding: var(--space-3) 0;
+    border-bottom: 1px solid var(--divider);
+  }
+  .inv-years th:first-child {
+    position: static;
+    display: block;
+    padding: 0 0 var(--space-1);
+    border: 0;
+    background: none;
+    font-size: var(--fs-md);
+    color: var(--text);
+  }
+  .table.inv-years td {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--space-3);
+    padding: var(--space-1) 0;
+    border: 0;
+    background: none;
+  }
+  .table.inv-years td:empty {
+    display: none;
+  }
+  .table.inv-years td::before {
+    content: attr(data-label);
+    grid-row: 1 / span 6;
+    color: var(--text-muted);
+    font-family: var(--font-sans);
+    font-size: var(--fs-sm);
+    text-align: left;
+    white-space: normal;
+  }
+  .table.inv-years td > * {
+    grid-column: 2;
+  }
+  .inv-years .inv-sub {
+    width: auto;
+    min-width: 0;
+    text-align: right;
+  }
+}
+
+/* The import's target account in the drop zone: a kit Select of a readable width. */
+.inv-drop-account {
+  min-width: 0;
+  flex: 0 1 240px;
+}
+
+/* A preview row that cannot be imported keeps the checkbox's room. */
+.bp-include-none {
+  flex: none;
+  width: var(--ctl-h);
+}
+
+/* The drop zone's long hint takes the row beside the icon; the account and the button go under
+   it (side by side they squeezed it into a narrow column). */
+.inv-drop .text {
+  flex: 1 1 calc(100% - 48px);
+}
+.inv-drop {
+  align-items: flex-end;
+}
+.inv-drop > svg {
+  align-self: flex-start;
+}
+
+@media (pointer: coarse) {
+  .inv-years th:first-child .btn {
+    min-width: var(--target-min);
+  }
+}
+.tr-row-text {
+  flex: 1;
+}
+.tr-note {
+  margin: 0;
+}
+.tr-unlink {
+  margin-left: var(--space-1);
+  padding: 0;
+  min-height: 0;
+}

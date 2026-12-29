@@ -1,0 +1,99 @@
+# DRAFT (NL-R, 2026-12-25): not compiled until NL-2. Procedural terms for the NL rent.Law (ADR 0004 §5). Only the
+# notice and procedure terms were researched in NL-R (roadmap: "rent-notice article numbers"); the segment caps and
+# yearly maximum increases are in the research map §5.1 and come with NL-2. Notes:
+# docs/research/nl/process-and-deadlines.md §3.
+catalog: legal.rent
+schema: 1
+version: 2026-12-25
+entries:
+  - key: increase.social.proposal_notice
+    applies_to: "social-rent homes: the landlord's yearly increase proposal (art. 7:252 (1) BW)"
+    proposal_before_effective: {months: 2}
+    proposal_must_state: [current_base_rent, change_percent_or_amount, new_base_rent, effective_date, objection_procedure]
+    late_proposal: "effective date moves to the first of the month two months after the proposal"
+    status: final
+    source: &beleidsboek
+      label: "Huurcommissie, Beleidsboek huurverhoging en inkomensafhankelijke huurverlaging, januari 2026, §2.1 and §2.2.2"
+      url: https://www.huurcommissie.nl/site/binaries/site-content/collections/documents/2026/01/01/beleidsboek-huurverhoging-en-huurverlaging/beleidsboek-huurverhoging-en-huurverlaging-januari-2026.pdf
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+    note: >-
+      The two months and the items to state are art. 7:252 (1) and (2) BW; late_proposal is the Huurcommissie's
+      policy. The statute's own consequence is art. 7:252 (4) BW: an increase agreed on a proposal that misses the
+      two months (or items b, d, e of lid 2) leaves the old rent due unless the tenant was not disadvantaged (law
+      text read through maxius.nl in review, 2026-12-25) [V].
+  - key: increase.social.objection
+    applies_to: "social-rent homes: tenant's objection and the landlord's request (art. 7:253 BW)"
+    tenant_objects_before: effective_date
+    landlord_requests_within: {weeks: 6, after: effective_date}
+    status: final
+    source: *beleidsboek
+    note: Without a timely request by the landlord the increase does not come about.
+  - key: increase.social.silent_tenant
+    applies_to: "social-rent homes: tenant neither objects nor pays (art. 7:253 (2) BW)"
+    landlord_registered_reminder_within: {months: 3, after: effective_date}
+    tenant_requests_within: {months: 4, after: effective_date}
+    status: final
+    source: *beleidsboek
+  - key: increase.clause.frequency
+    applies_to: "mid-rent and free-sector homes: increase by an indexation clause (huurverhogingsbeding)"
+    at_most_every: {months: 12}
+    max: "statutory maximum, art. 10 (3) (free sector) and (4) (mid-rent) Uitvoeringswet huurprijzen woonruimte"
+    status: final
+    source:
+      label: "Huurcommissie, Beleidsboek huurverhoging, januari 2026, §5.1-5.2"
+      url: https://www.huurcommissie.nl/site/binaries/site-content/collections/documents/2026/01/01/beleidsboek-huurverhoging-en-huurverlaging/beleidsboek-huurverhoging-en-huurverlaging-januari-2026.pdf
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+    note: "Mid-rent: only when the contract contains such a clause (§5.2.2)."
+  - key: increase.clause.tenant_request
+    applies_to: "mid-rent and free-sector homes: tenant asks the Huurcommissie (art. 7:248 (4) BW)"
+    tenant_requests_within: {months: 4, after: effective_date}
+    atw_applies: false
+    status: final
+    source:
+      label: "Huurcommissie, Beleidsboek huurverhoging, januari 2026, §5.1.4 and §5.2.4"
+      url: https://www.huurcommissie.nl/site/binaries/site-content/collections/documents/2026/01/01/beleidsboek-huurverhoging-en-huurverlaging/beleidsboek-huurverhoging-en-huurverlaging-januari-2026.pdf
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+    note: >-
+      Ends at the end of the day with the same day number four months later (1 July -> end of 1 November); the Atw
+      does not apply because the term is longer than three months.
+  - key: service_costs.statement
+    applies_to: "yearly statement of service costs (art. 7:259 BW)"
+    due: {months: 6, after: end_of_calendar_year}
+    status: final
+    source:
+      label: "Rijksoverheid, Waarom betaal ik servicekosten? (research map)"
+      url: https://www.rijksoverheid.nl/vraag-en-antwoord/woning-huren/waarom-betaal-ik-servicekosten-en-kosten-voor-gas-water-en-elektriciteit
+      verified: false
+      checked: 2026-12-24
+      evidence: official
+    note: That is by 1 July. From 1 January 2027 the Wet modernisering servicekosten adds a closed list for new contracts (research map).
+  - key: deposit.refund
+    applies_to: "deposit (waarborgsom), contracts from 1 July 2023 (art. 7:261b BW)"
+    valid_from: 2023-07-01
+    max_deposit: {months_base_rent: 2}
+    refund_within: {days: 14, after: end_of_lease}
+    refund_within_with_set_off: {days: 30, after: end_of_lease}
+    status: final
+    source:
+      label: "Volkshuisvesting Nederland, Waarborgsom (research map)"
+      url: https://www.volkshuisvestingnederland.nl/onderwerpen/huren-en-wonen/huurbescherming-en-huurcontracten/waarborgsom
+      verified: false
+      checked: 2026-12-24
+      evidence: official
+  - key: initial_rent.review
+    applies_to: "tenant's request to review the initial rent (toets aanvangshuur)"
+    request_within: {months: 6, after: start_of_lease}
+    status: final
+    source:
+      label: "Huurcommissie, Verlaging aanvangshuurprijs (research map)"
+      url: https://www.huurcommissie.nl/onderwerpen/huurder-vrije-sector/huurprijs-punten-vrije-sector-huurder/verlaging-aanvangshuurprijs
+      verified: false
+      checked: 2026-12-24
+      evidence: official
+    note: "Temporary contracts up to two years: until six months after the end (research map)."

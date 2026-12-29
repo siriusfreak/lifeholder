@@ -1,0 +1,107 @@
+# The German labels and the default tax tags of the household category tree (ADR 0004 §3). The tree
+# itself (keys, parents, kinds, the English and Russian names; with the three categories the stories
+# run adds: income.reimbursement, transfers.people, taxes.equity_wage_tax) is the core's
+# (internal/finance). A pack names each category in its legal language, for the tooltips and the
+# categorisation prompt, and says which part of its tax return a category feeds by default. A child
+# without a tag of its own takes its parent's. A rule or a person may set another tag on a booking.
+#
+# Tax tags without a namespace are the German ones of the stored bookings (werbungskosten: Anlage N;
+# vorsorge: Vorsorgeaufwand; spende, kirchensteuer: Sonderausgaben; kinderbetreuung: Anlage Kind;
+# haushaltsnah_35a, handwerker_35a: § 35a EStG; krankheitskosten: außergewöhnliche Belastungen;
+# kapital: Anlage KAP).
+catalog: finance_categories
+schema: 1
+version: 2026-12-26
+source: {label: "lifeholder maintainers: the split German banking apps use; tax tags per EStG"}
+entries:
+  - {key: housing, label: Wohnen}
+  - {key: housing.rent, label: Miete}
+  - {key: housing.utilities, label: Nebenkosten}
+  - {key: housing.energy, label: "Strom & Gas"}
+  - {key: housing.internet, label: "Internet & Telefon"}
+  - {key: housing.broadcast, label: Rundfunkbeitrag}
+  - {key: housing.repairs, label: "Reparatur & Handwerker", tax_tag: handwerker_35a}
+  - {key: housing.services, label: Haushaltsnahe Dienstleistungen, tax_tag: haushaltsnah_35a}
+  - {key: housing.furnishing, label: Einrichtung}
+  - {key: groceries, label: Lebensmittel}
+  - {key: groceries.supermarket, label: Supermarkt}
+  - {key: groceries.drugstore, label: Drogerie}
+  - {key: groceries.bakery, label: "Bäckerei & Markt"}
+  - {key: dining, label: Essen gehen}
+  - {key: dining.restaurant, label: "Restaurant & Café"}
+  - {key: dining.delivery, label: Lieferdienst}
+  - {key: mobility, label: Mobilität}
+  - {key: mobility.public_transport, label: "ÖPNV & Deutschlandticket"}
+  - {key: mobility.rail, label: "Bahn & Fernverkehr"}
+  - {key: mobility.fuel, label: "Tanken & Laden"}
+  - {key: mobility.car, label: "Auto & Werkstatt"}
+  - {key: mobility.parking, label: "Parken & Maut"}
+  - {key: mobility.sharing, label: "Taxi & Sharing"}
+  - {key: insurance, label: Versicherungen}
+  - {key: insurance.health, label: "Kranken- & Pflegeversicherung", tax_tag: vorsorge}
+  - {key: insurance.liability, label: Haftpflicht, tax_tag: vorsorge}
+  - {key: insurance.life, label: "Leben & Berufsunfähigkeit", tax_tag: vorsorge}
+  - {key: insurance.car, label: Kfz-Versicherung, tax_tag: vorsorge}
+  - {key: insurance.household, label: "Hausrat & Gebäude"}
+  - {key: insurance.legal, label: Rechtsschutz}
+  - {key: health, label: Gesundheit}
+  - {key: health.doctor, label: "Arzt & Zahnarzt", tax_tag: krankheitskosten}
+  - {key: health.pharmacy, label: Apotheke, tax_tag: krankheitskosten}
+  - {key: health.glasses, label: "Brille & Hilfsmittel", tax_tag: krankheitskosten}
+  - {key: health.fitness, label: "Fitness & Sport"}
+  - {key: children, label: Kinder}
+  - {key: children.childcare, label: "Kita & Betreuung", tax_tag: kinderbetreuung}
+  - {key: children.school, label: Schule}
+  - {key: children.other, label: Kinder sonstiges}
+  - {key: leisure, label: Freizeit}
+  - {key: leisure.culture, label: "Kultur & Events"}
+  - {key: leisure.hobbies, label: Hobbys}
+  - {key: shopping, label: Shopping}
+  - {key: shopping.clothing, label: Kleidung}
+  - {key: shopping.electronics, label: Elektronik}
+  - {key: shopping.online, label: Online-Handel}
+  - {key: shopping.home, label: "Haushalt & Baumarkt"}
+  - {key: shopping.other, label: Sonstiger Einkauf}
+  - {key: travel, label: Reisen}
+  - {key: travel.accommodation, label: Unterkunft}
+  - {key: travel.flights, label: Flüge}
+  - {key: travel.other, label: Reisen sonstiges}
+  - {key: subscriptions, label: Abos}
+  - {key: subscriptions.streaming, label: Streaming}
+  - {key: subscriptions.software, label: "Software & Cloud"}
+  - {key: subscriptions.news, label: "Zeitungen & Zeitschriften"}
+  - {key: work, label: Beruf}
+  - {key: work.equipment, label: Arbeitsmittel, tax_tag: werbungskosten}
+  - {key: work.training, label: Fortbildung, tax_tag: werbungskosten}
+  - {key: work.union, label: "Gewerkschaft & Verbände", tax_tag: werbungskosten}
+  - {key: education, label: Bildung}
+  - {key: education.courses, label: Kurse}
+  - {key: education.books, label: Bücher}
+  - {key: donations, label: Spenden, tax_tag: spende}
+  - {key: donations.charity, label: Gemeinnützige Spenden, tax_tag: spende}
+  - {key: taxes, label: "Steuern & Abgaben"}
+  - {key: taxes.income, label: Einkommensteuer}
+  - {key: taxes.church, label: Kirchensteuer, tax_tag: kirchensteuer}
+  - {key: taxes.other, label: Sonstige Steuern}
+  - {key: taxes.equity_wage_tax, label: Lohnsteuer auf Aktienvergütung}
+  - {key: fees, label: Gebühren}
+  - {key: fees.bank, label: Kontoführung}
+  - {key: cash, label: Bargeld}
+  - {key: cash.withdrawal, label: Bargeldabhebung}
+  - {key: income, label: Einkommen}
+  - {key: income.salary, label: Gehalt}
+  - {key: income.capital, label: Kapitalerträge, tax_tag: kapital}
+  - {key: income.refunds, label: Erstattungen}
+  - {key: income.reimbursement, label: Erstattungen von Auslagen}
+  - {key: income.benefits, label: "Kindergeld & Leistungen"}
+  - {key: income.other, label: Sonstige Einnahmen}
+  - {key: savings, label: "Sparen & Investieren"}
+  - {key: savings.investment, label: "Depot & Sparplan"}
+  - {key: savings.deposit, label: "Tagesgeld & Festgeld"}
+  - {key: transfers, label: Umbuchungen}
+  - {key: transfers.internal, label: Eigene Konten}
+  - {key: transfers.duplicate, label: Doppelte Buchung}
+  - {key: transfers.people, label: Geld an Personen und zurück}
+  - {key: other, label: Sonstiges}
+  - {key: other.misc, label: Nicht zuordenbar}
+  - {key: other.credit_card, label: Kreditkarte (nicht verbunden)}

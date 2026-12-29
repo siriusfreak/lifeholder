@@ -1,0 +1,48 @@
+/* «as of» stamps under the money pages' titles (§9.58). */
+.stamps {
+  margin: 0;
+  min-width: 0;
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+  line-height: var(--lh-xs);
+  overflow-wrap: anywhere;
+}
+
+.stampWarn {
+  color: var(--warn);
+}
+
+/* A connection card's link to its source in «Источники». */
+.healthLink {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--target-min);
+  color: var(--accent);
+  font-size: var(--fs-sm);
+  text-decoration: none;
+}
+
+.healthLink:hover {
+  text-decoration: underline;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .healthLink {
+    min-height: 0;
+  }
+}
+
+/* A connection card's one error line: only a problem is said (the rest is in «Источники»). */
+.issue {
+  display: block;
+  margin: 0;
+  color: var(--warn);
+  font-size: var(--fs-xs);
+  line-height: var(--lh-xs);
+  overflow-wrap: anywhere;
+}
+
+.issueQuiet {
+  color: var(--text-3);
+}

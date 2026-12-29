@@ -1,0 +1,74 @@
+# DRAFT (NL-R, 2026-12-25): not compiled until NL-0 ("a minimal retention table"). Retention as a rule table with
+# pack predicates (ADR 0004 §2 "Retention": D). Private persons have no statutory duty to keep records in the
+# Netherlands; the periods follow how far back the other side can still claim. Values from the research map §10
+# (checked 2026-12-24), except where a newer date says otherwise.
+catalog: retention
+schema: 1
+version: 2026-12-25
+entries:
+  - key: tax.records
+    documents: [tax_return, tax_assessment, annual_wage_statement, annual_bank_statement, box3_statement, receipts_for_deductions]
+    keep: {years: 5, after: end_of_tax_year}
+    reason: "reassessment (navordering) within five years after the tax debt arose, plus any filing extension (art. 16 (3) AWR)"
+    status: final
+    source: &bewaren
+      label: "Rijksoverheid, Hoe lang moet ik mijn financiële administratie bewaren?; art. 16 AWR"
+      url: https://www.rijksoverheid.nl/documenten/vraag-en-antwoord/inkomstenbelasting/hoe-lang-moet-ik-mijn-financiele-administratie-bewaren
+      verified: false
+      checked: 2026-12-24
+      evidence: official
+    note: >-
+      The research map reads the advice as "at least five years"; whether the five years run from the end of the tax
+      year or from the final assessment is not settled here [V]. NL-0 may keep the longer of the two.
+  - key: tax.records.foreign
+    documents: [tax_return, foreign_account_statement, foreign_income_evidence]
+    keep: {years: 12, after: end_of_tax_year}
+    applies_when: household has foreign assets or foreign income
+    reason: "twelve-year reassessment term for undertaxed foreign assets or income (art. 16 (4) AWR)"
+    status: final
+    source: *bewaren
+    note: Relevant for most expat households in their first years (accounts kept in the country of origin).
+  - key: allowances.records
+    documents: [allowance_decision, allowance_final_calculation, income_evidence]
+    keep: {years: 5, after: final_allowance_calculation}
+    reason: "revision term of the allowance decisions (Awir) [V]"
+    status: final
+    source:
+      label: "research map §10 (Awir revision term, not read)"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/nl/toeslagen/content/voorschotbeschikking-toeslagen
+      verified: false
+      checked: 2026-12-24
+      evidence: background
+  - key: utility.bills
+    documents: [energy_bill, telecom_bill, water_bill]
+    keep: {years: 2, after: bill_date}
+    reason: "two-year limitation of a consumer-sale claim, energy included (art. 7:28 BW); telecom [V]"
+    status: final
+    source:
+      label: "art. 7:28 BW (research map)"
+      url: https://wetten.overheid.nl/BWBR0005290/
+      verified: false
+      checked: 2026-12-24
+      evidence: secondary
+  - key: home.purchase
+    documents: [purchase_deed, mortgage_deed, sale_deed, own_home_reserve_calculation]
+    keep: {while: owns_home_with_mortgage, then_years: 5}
+    reason: "the own-home reserve and borrowing rules look back at earlier homes [V]"
+    status: final
+    source:
+      label: "research map §10 (own-home rules, not read)"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/nl/koopwoning/content/hypotheekrente-aftrekken
+      verified: false
+      checked: 2026-12-24
+      evidence: background
+  - key: identity.documents
+    documents: [passport, identity_card, residence_permit, birth_certificate, marriage_certificate, naturalisation_decision]
+    keep: {until: replaced_or_forever}
+    reason: "never shred civil-status and immigration documents; identity documents until replaced"
+    status: final
+    source:
+      label: "research map §10 (household guidance)"
+      url: https://www.rijksoverheid.nl/vraag-en-antwoord/paspoort-en-identiteitskaart/duur-geldigheid-paspoort-of-nederlandse-identiteitskaart
+      verified: false
+      checked: 2026-12-24
+      evidence: background

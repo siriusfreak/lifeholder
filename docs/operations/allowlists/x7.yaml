@@ -1,0 +1,26 @@
+# docs/operations/allowlists/x7.yaml: X7, Klarna and the statement formats American Express and PayPal as plugins
+# (docs/roadmap.md §8, ADR 0001 §7, ADR 0002 list 21).
+#
+# Expected differences of `lifeholder verify` (ADR 0011 §3) between the build before X7 and X7's.
+# - No migration, no ledger. The Klarna lump-debit rules moved out of internal/finance into the plugin klarna, the
+#   American Express and PayPal layouts out of the German pack (and PayPal's finish step out of finance) into the
+#   plugins amex and paypal; all three are plugins of the official build (activation always). Plans, splits,
+#   imported statements and their account keys are unchanged.
+# - The build composes three more units: they are in the plan's units (Me.enabled_modules) and in the units section
+#   as enabled modules.
+# Nothing else may change.
+allow:
+  - path: /households/*/units/modules/amex
+    kind: added
+    to: '^enabled$'
+    reason: X7's plugin amex (statement format American Express), always active
+  - path: /households/*/units/modules/klarna
+    kind: added
+    to: '^enabled$'
+    reason: X7's plugin klarna (lump-debit splitter), always active
+  - path: /households/*/units/modules/paypal
+    kind: added
+    to: '^enabled$'
+    reason: X7's plugin paypal (statement format PayPal), always active
+  - path: /households/*/members/*/identity/enabled_modules/**
+    reason: Me.enabled_modules lists the build's units, now with amex, klarna and paypal

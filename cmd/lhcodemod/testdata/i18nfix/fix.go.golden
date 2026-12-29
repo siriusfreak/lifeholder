@@ -1,0 +1,139 @@
+// Package i18nfix is the fixture of lhcodemod i18n: every shape the rewrite converts, and the ones
+// it must leave alone. Its test compares Render with render.golden, before the rewrite and after.
+package i18nfix
+
+import (
+	"fmt"
+	"strings"
+
+	"{{module}}/sdk/i18n"
+)
+
+const localeRU = "ru"
+
+// keep is also used as a value: its calls convert, the helper stays.
+func keep(locale, ru, en string) string {
+	if locale != "ru" {
+		return en
+	}
+	return ru
+}
+
+var keepFn = keep
+
+// side's one call reads its locale with side effects next to a call: left alone.
+func side(locale, ru, en string) string {
+	if locale != "ru" {
+		return en
+	}
+	return ru
+}
+
+// tagged is also called from a file this build leaves out (build tags): its calls here convert, the
+// helper stays.
+func tagged(locale, ru, en string) string {
+	if locale != "ru" {
+		return en
+	}
+	return ru
+}
+
+// notPick returns ru by default: not the shape (Pick answers en for other locales).
+func notPick(locale, ru, en string) string {
+	if locale == "en" {
+		return en
+	}
+	return ru
+}
+
+type text struct{ Title, Detail string }
+
+// texts is a finding's title and detail in both languages.
+type texts = i18n.Variants[text]
+
+var findings = map[string]texts{
+	"a": {
+		i18n.RU: text{"Срок {deadline}", "Подробно"},
+		i18n.EN: text{"Due {deadline}", "In detail"},
+	},
+	"b": {i18n.EN: text{"B", "b"}, i18n.RU: text{"Б", "б"}},
+}
+
+var positional = texts{i18n.RU: text{"П", "п"}, i18n.EN: text{"P", "p"}}
+
+type phrase = i18n.Text
+
+var phrases = []phrase{{i18n.RU: "раз", i18n.EN: "once"}, {i18n.RU: "два", i18n.EN: "twice"}}
+
+// partial leaves a field out in a literal: reads convert, the selection stays indexed.
+type partial = i18n.Text
+
+var partials = map[string]partial{"x": {i18n.EN: "only en"}}
+
+// written has a field assigned: left alone (a map would share what the struct copied).
+type written struct{ ru, en string }
+
+// printed goes to fmt: left alone (fmt would print a map).
+type printed struct{ ru, en string }
+
+var calls int
+
+func next() string {
+	calls++
+	return "ru"
+}
+
+// Render is every text in locale.
+func Render(locale string, n int) []string {
+	var out []string
+	out = append(out, i18n.Text{i18n.RU: "Срок", i18n.EN: "Deadline"}.Pick(i18n.Locale(locale)))
+	out = append(out, i18n.Text{i18n.RU: fmt.Sprintf("через %d дн.", n),
+		i18n.EN: fmt.Sprintf("in %d days", n)}.Pick(i18n.Locale(locale)))
+	out = append(out, i18n.Text{i18n.EN: "Hello", i18n.RU: "Привет"}.Pick(i18n.Locale(locale)))
+	out = append(out, i18n.Text{i18n.RU: i18n.Text{i18n.RU: "вложенный", i18n.EN: "nested"}.Pick(i18n.Locale(locale)), i18n.EN: "outer"}.Pick(i18n.Locale(locale)))
+	out = append(out, i18n.Text{i18n.RU: "держать", i18n.EN: "keep"}.Pick(i18n.Locale(locale)), keepFn(locale, "значение", "value"))
+	out = append(out, side(next(), "побочный", fmt.Sprint("side")))
+	out = append(out, notPick(locale, "по умолчанию", "default"))
+	out = append(out, i18n.Text{i18n.RU: "метка", i18n.EN: "tag"}.Pick(i18n.Locale(locale)))
+
+	t := findings["a"]
+	tx := t.Pick(i18n.Locale(locale))
+	out = append(out, tx.Title, tx.Detail)
+	b := findings["b"][i18n.EN]
+	out = append(out, b.Title, strings.ToUpper(findings["b"][i18n.RU].Detail))
+	q := positional.Pick(i18n.Locale(locale))
+	out = append(out, q.Title)
+	for _, ph := range phrases {
+		w := ph.Pick(i18n.Locale(locale))
+		out = append(out, w)
+	}
+	pt := partials["x"]
+	v := pt[i18n.RU]
+	if locale != "ru" {
+		v = pt[i18n.EN]
+	}
+	out = append(out, "["+v+"]")
+
+	out = append(out, i18n.Text{i18n.EN: "your spouse", i18n.RU: "супругу"}.Pick(i18n.Locale(locale)))
+	out = append(out, i18n.Text{i18n.RU: "ru first", i18n.EN: "en second"}.Pick(i18n.Locale(locale)))
+	out = append(out, map[bool]string{true: "one", false: "many"}[n == 1])
+	// In the header of an if or a switch the literal goes in parentheses (the composite literal
+	// ambiguity): without them the rewrite would not parse.
+	if h := (i18n.Text{i18n.RU: "заголовок", i18n.EN: "header"}).Pick(i18n.Locale(locale)); h != "" {
+		out = append(out, h)
+	}
+	switch (i18n.Text{i18n.EN: "en", i18n.RU: "ru"}).Pick(i18n.Locale(locale)) {
+	case "ru":
+		out = append(out, "switch ru")
+	default:
+		out = append(out, "switch en")
+	}
+
+	var wr written
+	wr.ru = "р"
+	wr.en = "w"
+	out = append(out, wr.ru, wr.en)
+	pr := printed{ru: "п", en: "p"}
+	out = append(out, fmt.Sprint(pr), pr.en)
+	return out
+}

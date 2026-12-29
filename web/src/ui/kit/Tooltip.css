@@ -1,0 +1,28 @@
+/* Tooltip (Tooltip.tsx): a short label on the inverse surface, above the trigger by default. */
+.kit-tooltip {
+  z-index: var(--z-tooltip);
+  max-width: var(--tooltip-w-max);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--inverse-bg);
+  color: var(--inverse-text);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-sm);
+  box-shadow: var(--shadow-pop);
+}
+
+.kit-tooltip[data-entering] {
+  animation: kit-tooltip-show var(--dur-fast) var(--ease);
+}
+
+@keyframes kit-tooltip-show {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kit-tooltip[data-entering] {
+    animation: none;
+  }
+}

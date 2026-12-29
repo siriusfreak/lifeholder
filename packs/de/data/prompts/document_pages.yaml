@@ -1,0 +1,19 @@
+# The German pack's fragments of the page-boundary pass (internal/documents/pages_job.go, task
+# document_pages): how a German letter prints its first page and its page numbers, in the prompt
+# and in the schema's descriptions. With them a German household's prompt and schema are R1's word
+# for word.
+catalog: prompts
+schema: 1
+version: 2026-12-26
+task: document_pages
+entries:
+  - key: first_page_marker
+    text: {en: "«Seite 1 von»"}
+  - key: page_of
+    text: {en: "«Seite 2 von 4»"}
+  - key: first_page_example
+    text: {en: "'Seite 1'"}
+  - key: printed_page_example
+    text: {en: "'Seite 2 von 4'"}
+  - key: printed_total_example
+    text: {en: "'von 4'"}

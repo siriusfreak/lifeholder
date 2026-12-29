@@ -1,0 +1,28 @@
+description: >
+  A Catholic employee in Bavaria: church tax at 8 % of the income tax (9 % elsewhere), withheld by
+  the payroll and deductible as a Sonderausgabe.
+source:
+  kind: own
+  title: Edge case of the German tax golden (G2); the figures are the engine's own as of rules 2026.12.6
+  date: 2026-12-25
+unit:
+  kind: de:single
+  members:
+    - {id: anna, role: de:taxpayer, attrs: {tax_class: I, church: rk, state: BY}}
+facts:
+  wages:
+    - {person: anna, employer: Beispiel Software GmbH, gross: 70000, lohnsteuer: 10500, rv_employee: 6510, rv_employer: 6510, kv_employee: 5705, pv_employee: 1260, av_employee: 910, kist: 840}
+expect:
+  chosen: de:separate
+  variants:
+    - key: de:separate
+      total: 13208.40
+      withheld: 11340.00
+      refund: -1868.40
+      lines:
+        de:zve: 54683.00
+        de:est: 12230.00
+        de:kist: 978.40
+  findings:
+    - {rule: R001, key: filing, variant: voluntary, severity: info}
+    - {rule: R035, key: anna, person: anna, effect: 394.00}

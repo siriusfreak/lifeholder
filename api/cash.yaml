@@ -1,0 +1,545 @@
+openapi: 3.0.3
+info:
+  title: lifeholder cash
+  version: 0.1.0
+  description: |
+    Quick cash entry («Наличные», ARCHITECTURE.md §9.48). A cash wallet is a finance account and every
+    entry an ordinary booking on it, so budgets, the review, the tax purchase register and the receipt
+    matcher read cash like any booking. ATM withdrawals (bank debits categorised cash.withdrawal) feed the
+    wallet as transfers between own accounts; the balance is withdrawals − spending, and a count
+    («сверить наличные») books the difference. Wallets are per person (private) or shared with the
+    household. POST /cash/entries is idempotent by client_id (the offline queue retries it).
+servers:
+  - url: /api
+paths:
+  /cash:
+    get:
+      operationId: getCashOverview
+      summary: The caller's wallets with balances, the last used categories and receipts paid in cash without an entry.
+      responses:
+        '200':
+          description: Overview.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Overview'
+        default:
+          $ref: '#/components/responses/Problem'
+  /cash/wallets:
+    post:
+      operationId: createCashWallet
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WalletInput'
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Wallet'
+        default:
+          $ref: '#/components/responses/Problem'
+  /cash/wallets/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    patch:
+      operationId: updateCashWallet
+      summary: Rename or (un)share a wallet (owner), or make it the one the caller's own ATM withdrawals feed.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WalletPatch'
+      responses:
+        '200':
+          description: Updated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Wallet'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: deleteCashWallet
+      summary: Delete a wallet with its entries (owner; refused while the other member has entries in it).
+      responses:
+        '204':
+          description: Deleted.
+        default:
+          $ref: '#/components/responses/Problem'
+  /cash/wallets/{id}/counts:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      operationId: listCashCounts
+      responses:
+        '200':
+          description: Counts, newest first.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Count'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: countCash
+      summary: «Сверить наличные» — record what is in the wallet; the difference to the balance is booked as an adjustment.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [counted]
+              properties:
+                counted:
+                  $ref: '#/components/schemas/Amount'
+      responses:
+        '201':
+          description: Recorded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Count'
+        default:
+          $ref: '#/components/responses/Problem'
+  /cash/entries:
+    get:
+      operationId: listCashEntries
+      parameters:
+        - name: wallet
+          in: query
+          required: false
+          schema:
+            $ref: 'common.yaml#/components/schemas/Uuid'
+        - name: from
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 500
+      responses:
+        '200':
+          description: Entries, newest first.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Entry'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: createCashEntry
+      summary: Book a cash payment. The same client_id again returns the stored entry (200) instead of a second one.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EntryInput'
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Entry'
+        '200':
+          description: Stored before (an offline retry).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Entry'
+        default:
+          $ref: '#/components/responses/Problem'
+  /cash/entries/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    patch:
+      operationId: updateCashEntry
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EntryPatch'
+      responses:
+        '200':
+          description: Updated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Entry'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: deleteCashEntry
+      responses:
+        '204':
+          description: Deleted.
+        default:
+          $ref: '#/components/responses/Problem'
+  /cash/withdrawals:
+    get:
+      operationId: listCashWithdrawals
+      summary: Bank debits categorised as cash withdrawals the caller sees, with the wallet each feeds.
+      parameters:
+        - name: since
+          in: query
+          required: false
+          description: First booking day (default 90 days back).
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Withdrawals, newest first.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Withdrawal'
+        default:
+          $ref: '#/components/responses/Problem'
+  /cash/withdrawals/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    put:
+      operationId: linkCashWithdrawal
+      summary: The caller's bank debit feeds this wallet.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [wallet_id]
+              properties:
+                wallet_id:
+                  $ref: 'common.yaml#/components/schemas/Uuid'
+      responses:
+        '204':
+          description: Linked.
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: unlinkCashWithdrawal
+      summary: The caller's bank debit is not wallet cash (out of its wallet, never fed again).
+      responses:
+        '204':
+          description: Unlinked.
+        default:
+          $ref: '#/components/responses/Problem'
+components:
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema:
+        $ref: 'common.yaml#/components/schemas/Uuid'
+  responses:
+    Problem:
+      description: Error.
+      content:
+        application/problem+json:
+          schema:
+            $ref: 'common.yaml#/components/schemas/Problem'
+  schemas:
+    Amount:
+      description: Positive decimal string with at most two decimals.
+      type: string
+      pattern: '^[0-9]{1,9}([.,][0-9]{1,2})?$'
+    Overview:
+      type: object
+      required: [wallets, recent_categories, unrecorded_receipts]
+      properties:
+        wallets:
+          type: array
+          items:
+            $ref: '#/components/schemas/Wallet'
+        recent_categories:
+          description: Categories of the caller's last cash entries, most recently used first.
+          type: array
+          items:
+            type: string
+        unrecorded_receipts:
+          type: array
+          items:
+            $ref: '#/components/schemas/CashReceipt'
+    Wallet:
+      type: object
+      required: [id, name, balance, month_in, month_out, entries, visibility, is_mine, feeds, other_entries]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        name:
+          type: string
+        balance:
+          $ref: 'common.yaml#/components/schemas/Money'
+        month_in:
+          description: This month's withdrawals into the wallet.
+          $ref: 'common.yaml#/components/schemas/Money'
+        month_out:
+          description: This month's spending from the wallet (positive).
+          $ref: 'common.yaml#/components/schemas/Money'
+        entries:
+          type: integer
+        visibility:
+          $ref: 'common.yaml#/components/schemas/Visibility'
+        is_mine:
+          type: boolean
+        feeds:
+          description: The caller's own ATM withdrawals feed this wallet.
+          type: boolean
+        feed_since:
+          type: string
+          format: date
+          nullable: true
+        other_entries:
+          description: The other household member booked or counted in it (cannot be unshared or deleted).
+          type: boolean
+        last_count:
+          allOf:
+            - $ref: '#/components/schemas/Count'
+          nullable: true
+    WalletInput:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        shared:
+          type: boolean
+        opening:
+          $ref: '#/components/schemas/Amount'
+        feed:
+          description: Feed the caller's ATM withdrawals into it from feed_since (default today).
+          type: boolean
+        feed_since:
+          type: string
+          format: date
+    WalletPatch:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        shared:
+          type: boolean
+        feed:
+          type: boolean
+        feed_since:
+          type: string
+          format: date
+    Count:
+      type: object
+      required: [id, counted_on, counted, expected, difference, is_mine]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        counted_on:
+          type: string
+          format: date
+        counted:
+          $ref: 'common.yaml#/components/schemas/Money'
+        expected:
+          $ref: 'common.yaml#/components/schemas/Money'
+        difference:
+          description: counted − expected; booked as an adjustment entry when not zero.
+          $ref: 'common.yaml#/components/schemas/Money'
+        adjustment_id:
+          allOf:
+            - $ref: 'common.yaml#/components/schemas/Uuid'
+          nullable: true
+        is_mine:
+          type: boolean
+    EntryKind:
+      description: |
+        spend = a quick-form entry (positive amount: money received in cash); withdrawal = an ATM
+        withdrawal feeding the wallet; adjustment = a count's difference; opening = the starting amount.
+      type: string
+      enum: [spend, withdrawal, adjustment, opening]
+    Entry:
+      type: object
+      required: [id, wallet_id, wallet_name, kind, date, amount, category, note, visibility, is_mine, created_at,
+        receipt_documents, receipt_pending, cash_35a]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        wallet_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        wallet_name:
+          type: string
+        kind:
+          $ref: '#/components/schemas/EntryKind'
+        date:
+          type: string
+          format: date
+        amount:
+          description: Signed; spending is negative.
+          $ref: 'common.yaml#/components/schemas/Money'
+        category:
+          type: string
+        tax_tag:
+          type: string
+          nullable: true
+        note:
+          type: string
+        visibility:
+          $ref: 'common.yaml#/components/schemas/Visibility'
+        is_mine:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+        bank_transaction_id:
+          description: The withdrawal's bank debit (only when the caller sees it).
+          allOf:
+            - $ref: 'common.yaml#/components/schemas/Uuid'
+          nullable: true
+        bank_account:
+          type: string
+        receipt_documents:
+          type: array
+          items:
+            $ref: 'common.yaml#/components/schemas/Uuid'
+        receipt_pending:
+          description: A receipt photo was taken with it and is still being read.
+          type: boolean
+        cash_35a:
+          description: §35a category or tag — a cash payment is never deductible there (§35a Abs. 5 Satz 3 EStG).
+          type: boolean
+    EntryInput:
+      type: object
+      required: [wallet_id, amount, category]
+      properties:
+        client_id:
+          description: The offline queue's id; a retry with the same id returns the stored entry.
+          type: string
+          pattern: '^[A-Za-z0-9_-]{8,64}$'
+        wallet_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        date:
+          description: Default today.
+          type: string
+          format: date
+        amount:
+          $ref: '#/components/schemas/Amount'
+        inflow:
+          description: Money received in cash (default false = spent).
+          type: boolean
+        category:
+          type: string
+          maxLength: 60
+        note:
+          type: string
+          maxLength: 200
+        receipt_document_id:
+          description: A document the caller uploaded (the receipt photo) or one of their receipt documents.
+          allOf:
+            - $ref: 'common.yaml#/components/schemas/Uuid'
+        receipt_mail_id:
+          description: One of the caller's mail receipts paid in cash (from the overview's unrecorded receipts).
+          allOf:
+            - $ref: 'common.yaml#/components/schemas/Uuid'
+    EntryPatch:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        amount:
+          $ref: '#/components/schemas/Amount'
+        inflow:
+          type: boolean
+        category:
+          type: string
+          maxLength: 60
+        note:
+          type: string
+          maxLength: 200
+    Withdrawal:
+      type: object
+      required: [transaction_id, account_name, date, amount, name, visibility, is_mine, skipped, linkable]
+      properties:
+        transaction_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        account_name:
+          type: string
+        date:
+          type: string
+          format: date
+        amount:
+          description: Positive.
+          $ref: 'common.yaml#/components/schemas/Money'
+        name:
+          type: string
+        visibility:
+          $ref: 'common.yaml#/components/schemas/Visibility'
+        is_mine:
+          type: boolean
+        wallet_id:
+          allOf:
+            - $ref: 'common.yaml#/components/schemas/Uuid'
+          nullable: true
+        wallet_name:
+          type: string
+        skipped:
+          description: The owner said it is not wallet cash.
+          type: boolean
+        linkable:
+          type: boolean
+    CashReceipt:
+      type: object
+      required: [id, source, merchant, total, date]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        source:
+          type: string
+          enum: [mail, document]
+        merchant:
+          type: string
+        total:
+          $ref: 'common.yaml#/components/schemas/Money'
+        date:
+          type: string
+          format: date

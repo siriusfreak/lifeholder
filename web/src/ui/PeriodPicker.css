@@ -1,0 +1,217 @@
+/* PeriodPicker (PeriodPicker.tsx): ‹ Ноябрь 2026 ▾ › in one framed control (ds.css .period), and
+   its popover: presets on top, a grid of months or years, an optional custom range. A page lays
+   it out through .ui-period-picker-period and -trigger. */
+.ui-period-picker-period {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  height: var(--ctl-h);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+
+.ui-period-picker-step {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--ctl-h);
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text-3);
+  font: inherit;
+  font-size: var(--fs-lg);
+  cursor: pointer;
+}
+.ui-period-picker-step:focus-visible {
+  box-shadow: var(--focus-ring);
+}
+.ui-period-picker-step:disabled {
+  color: var(--text-4);
+  cursor: not-allowed;
+}
+.ui-period-picker-step:hover:not(:disabled) {
+  background: var(--hover);
+  color: var(--text);
+}
+
+/* The popover's wrapper is the flex item between the arrows: it grows when a page widens the
+   control (money on phones), and the trigger fills it. */
+.ui-period-picker-popover {
+  flex: 1 1 auto;
+  align-self: stretch;
+  min-width: 0;
+}
+
+.ui-period-picker-trigger {
+  display: inline-flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  /* the arrows stay put while the month name changes length */
+  min-width: var(--period-min-w);
+  width: 100%;
+  height: 100%;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-base);
+  font-weight: var(--fw-medium);
+  cursor: pointer;
+}
+.ui-period-picker-trigger:focus-visible {
+  box-shadow: var(--focus-ring);
+}
+.ui-period-picker-trigger:hover {
+  background: var(--hover);
+}
+
+/* The period reads as a label («Ноябрь 2026»), so it is set in the text face like the chips
+   beside it; tabular figures keep the year from jumping while stepping. */
+.ui-period-picker-text {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.ui-period-picker-caret {
+  font-size: var(--fs-xs);
+  color: var(--text-4);
+}
+
+/* ---- popover ---- */
+.ui-period-picker-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: var(--pop-w-period);
+  max-width: 100%;
+  padding: var(--space-2);
+}
+
+.ui-period-picker-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ui-period-picker-preset {
+  display: inline-flex;
+  align-items: center;
+  height: var(--ctl-h-sm);
+  padding: 0 calc(var(--space-2) + var(--space-0));
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.ui-period-picker-preset:focus-visible {
+  box-shadow: var(--focus-ring);
+}
+.ui-period-picker-preset:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+.ui-period-picker-preset[aria-pressed="true"] {
+  background: var(--surface);
+  outline: 1px solid var(--line-strong);
+  outline-offset: -1px;
+  color: var(--text);
+}
+
+.ui-period-picker-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.ui-period-picker-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: var(--fw-semi);
+}
+
+.ui-period-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-1);
+}
+
+.ui-period-picker-cell {
+  height: var(--ctl-h);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-size: var(--fs-base);
+  cursor: pointer;
+}
+.ui-period-picker-cell:focus-visible {
+  box-shadow: var(--focus-ring);
+}
+.ui-period-picker-cell:disabled {
+  color: var(--text-4);
+  cursor: not-allowed;
+}
+.ui-period-picker-cell:hover:not(:disabled) {
+  background: var(--hover);
+}
+.ui-period-picker-cell[aria-current="date"] {
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+}
+.ui-period-picker-cell[aria-pressed="true"] {
+  background: var(--accent-solid);
+  outline: 0;
+  color: var(--on-accent);
+  font-weight: var(--fw-semi);
+}
+
+.ui-period-picker-custom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--line);
+}
+
+.ui-period-picker-error {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--danger);
+}
+
+@media (max-width: 619px) {
+  .ui-period-picker-panel {
+    width: auto;
+  }
+}
+
+@media (pointer: coarse) {
+  .ui-period-picker-step {
+    width: var(--target-min);
+  }
+  .ui-period-picker-preset,
+  .ui-period-picker-cell {
+    min-height: var(--target-min);
+  }
+}

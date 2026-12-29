@@ -1,0 +1,52 @@
+/* The list card of «Транзакции» (money/money-transactions.html .tbl .dt-foot). */
+.list {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--cell-px);
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+
+.shown {
+  font-family: var(--font-mono);
+}
+
+.hints {
+  margin-left: auto;
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-5) var(--cell-px);
+  color: var(--text-3);
+  font-size: var(--fs-base);
+}
+
+.empty p {
+  margin: 0;
+}
+
+.emptyActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+@container money (max-width: 619px) {
+  .hints {
+    display: none;
+  }
+}

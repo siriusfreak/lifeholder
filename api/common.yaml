@@ -1,0 +1,140 @@
+openapi: 3.0.3
+info:
+  title: lifeholder common types
+  version: 0.1.0
+  description: |
+    Shared schemas referenced by every module spec (api/<module>.yaml) as
+    `common.yaml#/components/schemas/<Name>`. Generated into package
+    github.com/siriusfreak/lifeholder/internal/platform/apicommon (Go) and web/src/api/gen/common.ts (TS).
+    This file has no paths on purpose.
+paths: {}
+components:
+  schemas:
+    Problem:
+      description: RFC 9457 problem details, returned with content type application/problem+json.
+      type: object
+      required: [type, title, status]
+      properties:
+        type:
+          type: string
+          description: URI reference identifying the problem type; "about:blank" when only the status matters.
+          example: about:blank
+        title:
+          type: string
+          description: Short, human-readable summary; stable per type.
+        status:
+          type: integer
+          format: int32
+          minimum: 100
+          maximum: 599
+        detail:
+          type: string
+          description: Explanation specific to this occurrence; never contains secrets or other users' data.
+        instance:
+          type: string
+          description: URI reference of this occurrence (request path).
+        code:
+          type: string
+          description: Machine-readable error code for the UI to map to a localized message.
+        errors:
+          type: array
+          description: Field-level validation errors.
+          items:
+            $ref: '#/components/schemas/FieldError'
+    FieldError:
+      type: object
+      required: [field, message]
+      properties:
+        field:
+          type: string
+          description: JSON pointer or dotted path of the offending field.
+        message:
+          type: string
+        code:
+          type: string
+    Money:
+      description: |
+        Exact amount as a decimal string (never a float), e.g. "-12.34", with an ISO 4217 code.
+        Maps to numeric(14,2) + char(3) in Postgres and decimal.Decimal in Go.
+      type: object
+      required: [amount, currency]
+      properties:
+        amount:
+          type: string
+          pattern: '^-?[0-9]+(\.[0-9]+)?$'
+          example: "-12.34"
+        currency:
+          type: string
+          pattern: '^[A-Z]{3}$'
+          example: EUR
+    Visibility:
+      description: private = only the owner sees the row; household = both household members do.
+      type: string
+      enum: [private, household]
+    Uuid:
+      type: string
+      format: uuid
+    Locale:
+      description: UI and backend text language (ARCHITECTURE.md §9.8).
+      type: string
+      enum: [ru, en]
+    CursorPage:
+      description: |
+        Keyset pagination envelope. Module list responses embed it next to their `items` array;
+        pass `next_cursor` back as the `cursor` query parameter. Absent next_cursor = last page.
+      type: object
+      properties:
+        next_cursor:
+          type: string
+          nullable: true
+        limit:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 500
+    EvidenceRef:
+      description: Reference to a source record used as a citation (chat) or evidence (tax items).
+      type: object
+      required: [subject_kind, subject_id]
+      properties:
+        subject_kind:
+          type: string
+          description: Kind of the referenced record, e.g. document, email, transaction, broker_event, shipment.
+          example: document
+        subject_id:
+          $ref: '#/components/schemas/Uuid'
+        label:
+          type: string
+          description: Display text resolved for the viewer (already localized).
+        excerpt:
+          type: string
+          description: Short quoted fragment supporting the claim.
+        confidence:
+          type: number
+          format: double
+          minimum: 0
+          maximum: 1
+  parameters:
+    Cursor:
+      name: cursor
+      in: query
+      required: false
+      schema:
+        type: string
+    Limit:
+      name: limit
+      in: query
+      required: false
+      schema:
+        type: integer
+        format: int32
+        minimum: 1
+        maximum: 500
+        default: 50
+  responses:
+    Problem:
+      description: Error response.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'

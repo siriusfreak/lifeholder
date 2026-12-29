@@ -1,0 +1,997 @@
+openapi: 3.0.3
+info:
+  title: lifeholder rent
+  version: 0.1.0
+  description: |
+    «Аренда» (ARCHITECTURE.md §9.41): the tenancy, its rent history (from the bank and by hand), the landlord's
+    Mieterhöhungsverlangen checked against §§ 557a, 557b, 558, 558b BGB (Sperrfrist, Kappungsgrenze, Mietspiegel
+    values entered by the person), the §556d hint at the start, Nebenkosten statements against the
+    Betriebskostenspiegel and §12 HeizkostenV, and German letters. Household by default; either member edits a
+    shared tenancy.
+servers:
+  - url: /api
+paths:
+  /rent:
+    get:
+      operationId: getRent
+      summary: Every tenancy and statement the caller sees, with the checks and the rent series from the bank.
+      responses:
+        '200':
+          description: Overview.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Overview'
+        default:
+          $ref: '#/components/responses/Problem'
+  /rent/check:
+    post:
+      operationId: checkRent
+      summary: Queue the caller's run now (proposals, statements, to-dos).
+      responses:
+        '202':
+          description: Queued.
+        default:
+          $ref: '#/components/responses/Problem'
+  /rent/leases:
+    post:
+      operationId: createLease
+      summary: Record a tenancy.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LeaseInput'
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Lease'
+        default:
+          $ref: '#/components/responses/Problem'
+  /rent/leases/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    put:
+      operationId: updateLease
+      summary: Edit a tenancy (either member on a shared one; only the owner shares or unshares it).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LeaseInput'
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Lease'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: deleteLease
+      summary: Delete the owner's tenancy; a proposal is dismissed and never proposed again.
+      responses:
+        '204':
+          description: Deleted.
+        default:
+          $ref: '#/components/responses/Problem'
+  /rent/leases/{id}/status:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      operationId: setLeaseStatus
+      summary: Confirm or dismiss a proposal, end or reopen a tenancy.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LeaseStatusInput'
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Lease'
+        default:
+          $ref: '#/components/responses/Problem'
+  /rent/leases/{id}/steps:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      operationId: addStep
+      summary: Add a step to the rent history.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StepInput'
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Step'
+        default:
+          $ref: '#/components/responses/Problem'
+  /rent/leases/{id}/requests:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      operationId: addRequest
+      summary: Record a landlord's Mieterhöhungsverlangen (§558) or index declaration (§557b).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RequestInput'
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Request'
+        default:
+          $ref: '#/components/responses/Problem'
+  /rent/leases/{id}/letter:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      operationId: ruegeLetter
+      summary: The §556g Abs. 2 BGB Rüge when the start rent exceeds the §556d cap (nothing is stored or sent).
+      responses:
+        '200':
+          description: Letter.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Letter'
+        default:
+          $ref: '#/components/responses/Problem'
+  /rent/steps/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    put:
+      operationId: updateStep
+      summary: Edit a step or confirm a proposed one (with its kind and net rent).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StepInput'
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Step'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: deleteStep
+      summary: Delete a step; a proposed bank step is dismissed.
+      responses:
+        '204':
+          description: Deleted.
+        default:
+          $ref: '#/components/responses/Problem'
+  /rent/requests/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    put:
+      operationId: updateRequest
+      summary: Edit a request or record the decision (agreed and partial ones become a step of the history).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RequestInput'
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Request'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: deleteRequest
+      summary: Delete a request.
+      responses:
+        '204':
+          description: Deleted.
+        default:
+          $ref: '#/components/responses/Problem'
+  /rent/requests/{id}/letter:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+      - name: kind
+        in: query
+        required: true
+        schema:
+          type: string
+          enum: [reject, partial, agree, index]
+    get:
+      operationId: requestLetter
+      summary: The German answer to a request (nothing is stored or sent).
+      responses:
+        '200':
+          description: Letter.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Letter'
+        default:
+          $ref: '#/components/responses/Problem'
+  /rent/statements:
+    post:
+      operationId: createStatement
+      summary: Record a Betriebs-/Heizkostenabrechnung by hand.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StatementInput'
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Statement'
+        default:
+          $ref: '#/components/responses/Problem'
+  /rent/statements/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    put:
+      operationId: updateStatement
+      summary: Correct a statement (lines and heating facts sent here are kept by later reads of the document).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StatementInput'
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Statement'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: deleteStatement
+      summary: Delete the owner's manual statement; one read from a document is dismissed.
+      responses:
+        '204':
+          description: Deleted.
+        default:
+          $ref: '#/components/responses/Problem'
+  /rent/statements/{id}/letter:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      operationId: statementLetter
+      summary: Einwendungen gegen die Betriebskostenabrechnung (§556 Abs. 3 Satz 5 BGB, §12 HeizkostenV).
+      responses:
+        '200':
+          description: Letter.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Letter'
+        default:
+          $ref: '#/components/responses/Problem'
+components:
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema:
+        $ref: 'common.yaml#/components/schemas/Uuid'
+  responses:
+    Problem:
+      description: Error.
+      content:
+        application/problem+json:
+          schema:
+            $ref: 'common.yaml#/components/schemas/Problem'
+  schemas:
+    Amount:
+      description: Decimal string.
+      type: string
+      pattern: '^-?[0-9]+(\.[0-9]+)?$'
+    City:
+      type: string
+      enum: [berlin, other]
+    RentKind:
+      type: string
+      enum: [standard, index, staffel]
+    LeaseStatus:
+      type: string
+      enum: [proposed, active, ended, dismissed]
+    StepKind:
+      type: string
+      enum: ['start', '558', '557a', '557b', '559', '560', agreement, other, unknown]
+    RequestKind:
+      type: string
+      enum: ['558', '557b']
+    Decision:
+      type: string
+      enum: [open, agreed, partial, rejected]
+    Basis:
+      type: string
+      enum: [mietspiegel, gutachten, vergleich, index, other]
+    HeatingMode:
+      type: string
+      enum: [unknown, consumption, flat]
+    TriState:
+      type: string
+      enum: [unknown, 'yes', 'no']
+    Category:
+      type: string
+      enum: [grundsteuer, wasser, entwaesserung, aufzug, strassenreinigung, muell, hauswart, reinigung, winterdienst,
+        garten, beleuchtung, schornstein, versicherung, antenne, waesche, sonstige, heizung, warmwasser, heiz_sonstige,
+        verwaltung, instandhaltung, unknown]
+    Mietspiegel:
+      type: object
+      required: [edition, field]
+      properties:
+        edition:
+          type: string
+          maxLength: 80
+        field:
+          type: string
+          maxLength: 40
+        lower:
+          $ref: '#/components/schemas/Amount'
+        mid:
+          $ref: '#/components/schemas/Amount'
+        upper:
+          $ref: '#/components/schemas/Amount'
+        own:
+          $ref: '#/components/schemas/Amount'
+    LeaseInput:
+      type: object
+      properties:
+        title:
+          type: string
+          maxLength: 200
+        landlord:
+          type: string
+          maxLength: 200
+        landlord_address:
+          type: string
+          maxLength: 400
+        landlord_iban:
+          type: string
+          maxLength: 42
+        tenant_names:
+          type: string
+          maxLength: 300
+        property_address:
+          type: string
+          maxLength: 400
+        contract_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        document_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        city:
+          $ref: '#/components/schemas/City'
+        start_on:
+          type: string
+          format: date
+        end_on:
+          type: string
+          format: date
+        area_m2:
+          $ref: '#/components/schemas/Amount'
+        rent_kind:
+          $ref: '#/components/schemas/RentKind'
+        prepay_operating:
+          $ref: '#/components/schemas/Amount'
+        prepay_heating:
+          $ref: '#/components/schemas/Amount'
+        mietspiegel:
+          $ref: '#/components/schemas/Mietspiegel'
+        start_ref:
+          $ref: '#/components/schemas/Amount'
+        prev_rent:
+          $ref: '#/components/schemas/Amount'
+        new_build:
+          type: boolean
+        modernised:
+          type: boolean
+        index_base_month:
+          type: string
+          format: date
+        index_base_value:
+          $ref: '#/components/schemas/Amount'
+        note:
+          type: string
+          maxLength: 2000
+        start_rent:
+          allOf:
+            - $ref: '#/components/schemas/Amount'
+          description: Create only — the net rent at the start, recorded as the history's first step.
+        is_shared:
+          type: boolean
+    LeaseStatusInput:
+      type: object
+      required: [action]
+      properties:
+        action:
+          type: string
+          enum: [confirm, dismiss, end, reopen]
+    StepInput:
+      type: object
+      required: [from, kind]
+      properties:
+        from:
+          type: string
+          format: date
+        net:
+          $ref: '#/components/schemas/Amount'
+        gross:
+          $ref: '#/components/schemas/Amount'
+        kind:
+          $ref: '#/components/schemas/StepKind'
+        note:
+          type: string
+          maxLength: 1000
+    RequestInput:
+      type: object
+      required: [kind, received_on, requested_rent]
+      properties:
+        kind:
+          $ref: '#/components/schemas/RequestKind'
+        received_on:
+          type: string
+          format: date
+        letter_date:
+          type: string
+          format: date
+        requested_rent:
+          $ref: '#/components/schemas/Amount'
+        requested_from:
+          type: string
+          format: date
+        basis:
+          $ref: '#/components/schemas/Basis'
+        landlord_ref:
+          $ref: '#/components/schemas/Amount'
+        index_old:
+          $ref: '#/components/schemas/Amount'
+        index_new:
+          $ref: '#/components/schemas/Amount'
+        decision:
+          $ref: '#/components/schemas/Decision'
+        decided_on:
+          type: string
+          format: date
+        agreed_rent:
+          $ref: '#/components/schemas/Amount'
+        note:
+          type: string
+          maxLength: 1000
+    CostLine:
+      type: object
+      required: [cat, label, amount]
+      properties:
+        cat:
+          $ref: '#/components/schemas/Category'
+        label:
+          type: string
+          maxLength: 120
+        amount:
+          $ref: '#/components/schemas/Amount'
+    StatementInput:
+      type: object
+      properties:
+        lease_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        title:
+          type: string
+          maxLength: 200
+        period_from:
+          type: string
+          format: date
+        period_to:
+          type: string
+          format: date
+        received_on:
+          type: string
+          format: date
+        area_m2:
+          $ref: '#/components/schemas/Amount'
+        lines:
+          type: array
+          maxItems: 60
+          items:
+            $ref: '#/components/schemas/CostLine'
+        heating_mode:
+          $ref: '#/components/schemas/HeatingMode'
+        remote_readable:
+          $ref: '#/components/schemas/TriState'
+        monthly_info:
+          $ref: '#/components/schemas/TriState'
+        balance:
+          $ref: '#/components/schemas/Amount'
+        advances:
+          $ref: '#/components/schemas/Amount'
+        is_shared:
+          type: boolean
+    Step:
+      type: object
+      required: [id, lease_id, from, kind, status, source, note, is_shared, is_mine]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        lease_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        from:
+          type: string
+          format: date
+        net:
+          $ref: '#/components/schemas/Amount'
+        gross:
+          $ref: '#/components/schemas/Amount'
+        kind:
+          $ref: '#/components/schemas/StepKind'
+        status:
+          type: string
+          enum: [proposed, confirmed, dismissed]
+        source:
+          type: string
+          enum: [manual, bank, request]
+        note:
+          type: string
+        is_shared:
+          type: boolean
+        is_mine:
+          type: boolean
+    RequestCheck:
+      type: object
+      required: [kind, requested, owed_from, cap_pct, cap_reduced, cap_base_date, ref_source, allowed, void, issues]
+      properties:
+        kind:
+          $ref: '#/components/schemas/RequestKind'
+        current:
+          $ref: '#/components/schemas/Amount'
+        requested:
+          $ref: '#/components/schemas/Amount'
+        increase:
+          $ref: '#/components/schemas/Amount'
+        increase_pct:
+          $ref: '#/components/schemas/Amount'
+        reply_by:
+          type: string
+          format: date
+        sue_by:
+          type: string
+          format: date
+        owed_from:
+          type: string
+          format: date
+        last_change:
+          type: string
+          format: date
+        cap_pct:
+          $ref: '#/components/schemas/Amount'
+        cap_reduced:
+          type: boolean
+        cap_base:
+          $ref: '#/components/schemas/Amount'
+        cap_base_date:
+          type: string
+          format: date
+        cap_limit:
+          $ref: '#/components/schemas/Amount'
+        requested_per_m2:
+          $ref: '#/components/schemas/Amount'
+        ref_per_m2:
+          $ref: '#/components/schemas/Amount'
+        ref_source:
+          type: string
+          enum: ['', own, mid]
+        ref_limit:
+          $ref: '#/components/schemas/Amount'
+        upper_limit:
+          $ref: '#/components/schemas/Amount'
+        index_limit:
+          $ref: '#/components/schemas/Amount'
+        allowed:
+          $ref: '#/components/schemas/Amount'
+        void:
+          type: boolean
+        issues:
+          type: array
+          items:
+            type: string
+    Request:
+      type: object
+      required: [id, lease_id, kind, received_on, requested_rent, basis, decision, note, is_mine, check]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        lease_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        kind:
+          $ref: '#/components/schemas/RequestKind'
+        received_on:
+          type: string
+          format: date
+        letter_date:
+          type: string
+          format: date
+        requested_rent:
+          $ref: '#/components/schemas/Amount'
+        requested_from:
+          type: string
+          format: date
+        basis:
+          $ref: '#/components/schemas/Basis'
+        landlord_ref:
+          $ref: '#/components/schemas/Amount'
+        index_old:
+          $ref: '#/components/schemas/Amount'
+        index_new:
+          $ref: '#/components/schemas/Amount'
+        decision:
+          $ref: '#/components/schemas/Decision'
+        decided_on:
+          type: string
+          format: date
+        agreed_rent:
+          $ref: '#/components/schemas/Amount'
+        note:
+          type: string
+        is_mine:
+          type: boolean
+        check:
+          $ref: '#/components/schemas/RequestCheck'
+    Outlook:
+      type: object
+      required: [cap_pct, issues]
+      properties:
+        current:
+          $ref: '#/components/schemas/Amount'
+        per_m2:
+          $ref: '#/components/schemas/Amount'
+        earliest_request:
+          type: string
+          format: date
+        earliest_effective:
+          type: string
+          format: date
+        cap_limit:
+          $ref: '#/components/schemas/Amount'
+        cap_pct:
+          $ref: '#/components/schemas/Amount'
+        ref_limit:
+          $ref: '#/components/schemas/Amount'
+        next_staffel_from:
+          type: string
+          format: date
+        next_staffel_net:
+          $ref: '#/components/schemas/Amount'
+        issues:
+          type: array
+          items:
+            type: string
+    MPB:
+      type: object
+      required: [applies, reason, over, issues]
+      properties:
+        applies:
+          type: boolean
+        reason:
+          type: string
+          enum: ['', no_start, not_berlin, outside, new_build, modernised]
+        start_rent:
+          $ref: '#/components/schemas/Amount'
+        limit:
+          $ref: '#/components/schemas/Amount'
+        ref_limit:
+          $ref: '#/components/schemas/Amount'
+        over:
+          type: boolean
+        excess:
+          $ref: '#/components/schemas/Amount'
+        ruege_by:
+          type: string
+          format: date
+        issues:
+          type: array
+          items:
+            type: string
+    SeriesPoint:
+      type: object
+      required: [month, amount, count]
+      properties:
+        month:
+          type: string
+          format: date
+        amount:
+          $ref: '#/components/schemas/Amount'
+        count:
+          type: integer
+    SeriesStep:
+      type: object
+      required: [from, old, new]
+      properties:
+        from:
+          type: string
+          format: date
+        old:
+          $ref: '#/components/schemas/Amount'
+        new:
+          $ref: '#/components/schemas/Amount'
+    Series:
+      type: object
+      required: [iban, name, shared, first, last, points, steps]
+      properties:
+        iban:
+          type: string
+        name:
+          type: string
+        shared:
+          type: boolean
+        first:
+          type: string
+          format: date
+        last:
+          type: string
+          format: date
+        points:
+          type: array
+          items:
+            $ref: '#/components/schemas/SeriesPoint'
+        steps:
+          type: array
+          items:
+            $ref: '#/components/schemas/SeriesStep'
+    ContractRef:
+      type: object
+      required: [id, name, amount]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        name:
+          type: string
+        amount:
+          $ref: '#/components/schemas/Amount'
+    Lease:
+      type: object
+      required: [id, status, title, landlord, landlord_address, landlord_iban, tenant_names, property_address, city,
+        rent_kind, mietspiegel, new_build, modernised, source, note, is_shared, is_mine, steps, requests, outlook, mpb]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        status:
+          $ref: '#/components/schemas/LeaseStatus'
+        title:
+          type: string
+        landlord:
+          type: string
+        landlord_address:
+          type: string
+        landlord_iban:
+          type: string
+        tenant_names:
+          type: string
+        property_address:
+          type: string
+        contract_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        document_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        city:
+          $ref: '#/components/schemas/City'
+        start_on:
+          type: string
+          format: date
+        end_on:
+          type: string
+          format: date
+        area_m2:
+          $ref: '#/components/schemas/Amount'
+        rent_kind:
+          $ref: '#/components/schemas/RentKind'
+        prepay_operating:
+          $ref: '#/components/schemas/Amount'
+        prepay_heating:
+          $ref: '#/components/schemas/Amount'
+        mietspiegel:
+          $ref: '#/components/schemas/Mietspiegel'
+        start_ref:
+          $ref: '#/components/schemas/Amount'
+        prev_rent:
+          $ref: '#/components/schemas/Amount'
+        new_build:
+          type: boolean
+        modernised:
+          type: boolean
+        index_base_month:
+          type: string
+          format: date
+        index_base_value:
+          $ref: '#/components/schemas/Amount'
+        source:
+          type: string
+          enum: [manual, contract, bookings]
+        note:
+          type: string
+        is_shared:
+          type: boolean
+        is_mine:
+          type: boolean
+        steps:
+          type: array
+          items:
+            $ref: '#/components/schemas/Step'
+        requests:
+          type: array
+          items:
+            $ref: '#/components/schemas/Request'
+        outlook:
+          $ref: '#/components/schemas/Outlook'
+        mpb:
+          $ref: '#/components/schemas/MPB'
+        series:
+          $ref: '#/components/schemas/Series'
+        contract:
+          $ref: '#/components/schemas/ContractRef'
+    CatCheck:
+      type: object
+      required: [cat, amount, flag]
+      properties:
+        cat:
+          $ref: '#/components/schemas/Category'
+        amount:
+          $ref: '#/components/schemas/Amount'
+        per_m2_month:
+          $ref: '#/components/schemas/Amount'
+        mean:
+          $ref: '#/components/schemas/Amount'
+        upper:
+          $ref: '#/components/schemas/Amount'
+        flag:
+          type: string
+          enum: ['', high, above_avg, not_allowed, cable_after]
+    StatementCheck:
+      type: object
+      required: [months, benchmark, cats, total, heating_total, heat_cut_pct, heat_cut, heat_cut_maybe, not_allowed, flags]
+      properties:
+        months:
+          type: integer
+        area:
+          $ref: '#/components/schemas/Amount'
+        benchmark:
+          type: string
+        cats:
+          type: array
+          items:
+            $ref: '#/components/schemas/CatCheck'
+        total:
+          $ref: '#/components/schemas/Amount'
+        cold_per_m2:
+          $ref: '#/components/schemas/Amount'
+        warm_per_m2:
+          $ref: '#/components/schemas/Amount'
+        heating_total:
+          $ref: '#/components/schemas/Amount'
+        heat_cut_pct:
+          $ref: '#/components/schemas/Amount'
+        heat_cut:
+          $ref: '#/components/schemas/Amount'
+        heat_cut_maybe:
+          type: boolean
+        not_allowed:
+          $ref: '#/components/schemas/Amount'
+        objection_by:
+          type: string
+          format: date
+        flags:
+          type: array
+          items:
+            type: string
+    Statement:
+      type: object
+      required: [id, source, title, lines, lines_manual, heating_mode, heating_manual, remote_readable, monthly_info,
+        is_shared, is_mine, check]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        lease_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        document_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        source:
+          type: string
+          enum: [manual, document]
+        title:
+          type: string
+        period_from:
+          type: string
+          format: date
+        period_to:
+          type: string
+          format: date
+        received_on:
+          type: string
+          format: date
+        area_m2:
+          $ref: '#/components/schemas/Amount'
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/CostLine'
+        lines_manual:
+          type: boolean
+        heating_mode:
+          $ref: '#/components/schemas/HeatingMode'
+        heating_manual:
+          type: boolean
+        remote_readable:
+          $ref: '#/components/schemas/TriState'
+        monthly_info:
+          $ref: '#/components/schemas/TriState'
+        balance:
+          $ref: '#/components/schemas/Amount'
+        advances:
+          $ref: '#/components/schemas/Amount'
+        is_shared:
+          type: boolean
+        is_mine:
+          type: boolean
+        check:
+          $ref: '#/components/schemas/StatementCheck'
+    Overview:
+      type: object
+      required: [leases, statements, unmatched]
+      properties:
+        leases:
+          type: array
+          items:
+            $ref: '#/components/schemas/Lease'
+        statements:
+          type: array
+          items:
+            $ref: '#/components/schemas/Statement'
+        unmatched:
+          type: array
+          items:
+            $ref: '#/components/schemas/Series'
+    Letter:
+      type: object
+      required: [kind, subject, body, explanation]
+      properties:
+        kind:
+          type: string
+        subject:
+          type: string
+        body:
+          type: string
+        explanation:
+          type: string

@@ -1,0 +1,16 @@
+# Google Drive (ADR 0001 §4, roadmap X6): the storage API of drive's folder watcher (the scanner's
+# "Scan to Google Drive" folder). The plugin is the Drive v3 client (drive.readonly: find a folder,
+# the changes feed, list a folder, download a file; it never moves, renames or deletes anything);
+# it contributes drive.FolderLink, and drive keeps the watches, the imported files, the sync jobs
+# and the documents (DRIVE_POLL_INTERVAL, DRIVE_DEFAULT_FOLDER). It uses the tokens of the account
+# linked through the google plugin, so it runs only with that plugin.
+id: gdrive
+kind: plugin
+version: 1.0.0
+sdk: ">=0.1 <0.2"
+title: {en: Google Drive, de: Google Drive, ru: Google Диск}
+licence: MIT
+requires: [{unit: drive}, {unit: google}]
+provides: [drive.FolderLink]
+# The API, and the content host Google may hand a download over to.
+egress: [www.googleapis.com, "*.googleusercontent.com"]

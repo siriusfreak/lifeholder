@@ -1,0 +1,75 @@
+/* Popover (Popover.tsx): a panel anchored under its trigger; a bottom sheet over a dimmed page on
+   phones. Menu, HelpPopover, PeriodPicker and the filter chips put their own body inside. */
+.ui-popover-wrap {
+  position: relative;
+  display: inline-flex;
+  min-width: 0;
+}
+
+.ui-popover-panel {
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  z-index: var(--z-popover);
+  min-width: var(--pop-w-min);
+  max-width: min(var(--pop-w-max), calc(100vw - var(--space-7)));
+  max-height: min(var(--pop-h-viewport), var(--pop-h-max));
+  overflow: auto;
+  padding: var(--space-1);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-pop);
+  color: var(--text);
+  font-size: var(--fs-base);
+  line-height: var(--lh-base);
+}
+.ui-popover-panel[data-align="start"] {
+  left: 0;
+}
+.ui-popover-panel[data-align="end"] {
+  right: 0;
+}
+.ui-popover-panel:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-pop), var(--focus-ring);
+}
+
+.ui-popover-scrim,
+.ui-popover-sheet-head {
+  display: none;
+}
+
+/* Phones: a bottom sheet instead of a dropdown that would leave the screen, over a dimmed page,
+   with a title row and a close button. */
+@media (max-width: 619px) {
+  .ui-popover-scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: calc(var(--z-popover) - 1);
+    background: var(--scrim);
+  }
+  .ui-popover-panel {
+    position: fixed;
+    inset: auto 0 0;
+    max-width: none;
+    max-height: var(--sheet-h-max);
+    padding: var(--space-3) var(--space-3) calc(var(--space-3) + env(safe-area-inset-bottom));
+    border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+    box-shadow: var(--shadow-sheet);
+  }
+  .ui-popover-sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    margin: calc(-1 * var(--space-1)) calc(-1 * var(--space-1)) var(--space-2);
+    padding: 0 0 var(--space-2) var(--space-2);
+    border-bottom: 1px solid var(--line);
+  }
+}
+
+.ui-popover-sheet-title {
+  font-size: var(--fs-lg);
+  line-height: var(--lh-lg);
+  font-weight: var(--fw-semi);
+}

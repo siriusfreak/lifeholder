@@ -1,0 +1,43 @@
+# The German pack's appeal notices (internal/tasks/docplan.go): a Bescheid (a tax_notice, or a document whose title
+# or text says «Bescheid» and whose Rechtsbehelfsbelehrung names a remedy) gets a to-do «check it, Einspruch or
+# Widerspruch by» the end of the region's appeal period (the region port's appeal kinds de:einspruch and
+# de:widerspruch, packs/de/region). Patterns are RE2, case-insensitive; the remedies are tried in order.
+catalog: tasks.appeals
+schema: 1
+version: 2026-12-27
+notice:
+  head: bescheid
+  text: rechtsbehelfsbelehrung
+  text_if_tax_notice: bescheid
+  title:
+    en: 'Check the Bescheid, {remedy} by {due}: {name}'
+    ru: 'Проверить Bescheid, {remedy} до {due}: {name}'
+    de: 'Bescheid prüfen, {remedy} bis {due}: {name}'
+  notes:
+    en: 'Bescheid dated {date}. Bekanntgabe (§122 Abs. 2 Nr. 1 AO, +4 days since 2025, moved off weekends and holidays): {served}. The {remedy} period is one month ({law}; §108 Abs. 3 AO): {due}. Compare the figures with the return; if they differ, file the {remedy} in writing or via ELSTER.'
+    ru: 'Дата Bescheid: {date}. Bekanntgabe (§122 Abs. 2 Nr. 1 AO, с 2025 года +4 дня, перенос с выходных и праздников): {served}. Срок {remedy} — один месяц ({law}; §108 Abs. 3 AO): {due}. Сверьте суммы с декларацией; при расхождении подайте {remedy} письменно или через ELSTER.'
+    de: 'Bescheid vom {date}. Bekanntgabe (§122 Abs. 2 Nr. 1 AO, seit 2025 +4 Tage, verschoben über Wochenenden und Feiertage): {served}. Die Frist für den {remedy} beträgt einen Monat ({law}; §108 Abs. 3 AO): {due}. Vergleichen Sie die Zahlen mit der Erklärung; weichen sie ab, legen Sie den {remedy} schriftlich oder über ELSTER ein.'
+entries:
+  # A Widerspruch where the text names no Einspruch: a Verwaltungsakt (VwGO, SGG).
+  - key: widerspruch.alone
+    appeal: de:widerspruch
+    remedy: Widerspruch
+    law: §70 VwGO / §84 SGG
+    text: widerspruch
+    not_text: einspruch
+    source: {label: '§ 70 VwGO, § 84 SGG', url: 'https://www.gesetze-im-internet.de/vwgo/__70.html', verified: false, checked: 2026-11-21}
+  # An Einspruch (Abgabenordnung): the text names it, it is a tax notice, or the Finanzamt or a tax issued it.
+  - key: einspruch
+    appeal: de:einspruch
+    remedy: Einspruch
+    law: §355 Abs. 1 AO
+    text: einspruch
+    tax_notice: true
+    head: steuer|finanzamt
+    source: {label: '§ 355 Abs. 1 AO', url: 'https://www.gesetze-im-internet.de/ao_1977/__355.html', verified: false, checked: 2026-11-21}
+  - key: widerspruch
+    appeal: de:widerspruch
+    remedy: Widerspruch
+    law: §70 VwGO / §84 SGG
+    text: widerspruch
+    source: {label: '§ 70 VwGO, § 84 SGG', url: 'https://www.gesetze-im-internet.de/vwgo/__70.html', verified: false, checked: 2026-11-21}

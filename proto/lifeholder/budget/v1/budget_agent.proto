@@ -1,0 +1,180 @@
+syntax = "proto3";
+
+package lifeholder.budget.v1;
+
+import "buf/validate/validate.proto";
+import "lifeholder/agent/v1/options.proto";
+import "lifeholder/agent/v1/plan.proto";
+import "lifeholder/budget/v1/budget.proto";
+import "lifeholder/common/v1/money.proto";
+import "lifeholder/common/v1/rules.proto";
+import "lifeholder/common/v1/scope.proto";
+
+// BudgetAgentService is «План и капитал → Бюджет»'s agent tools (AGENT-FIRST §3.2 money_plan_*,
+// Этап 5): the period's envelopes, allowance and pots as the page shows them, and an envelope's
+// limit as a plan the person applies. Served in-process only, never on the public mux.
+service BudgetAgentService {
+  // Reads the budget of a period as «Budget» («Бюджет») shows it: the period, each category envelope's limit,
+  // what was spent and what is left (level ok, warn from 80 %, over), the caller's own allowance and
+  // the saving pots. whose narrows the envelopes and pots: mine (private), household (shared) or all
+  // (default). Envelope refs are what budget_plan_change takes; pot names are a person's text.
+  rpc BudgetStatus(BudgetAgentServiceBudgetStatusRequest) returns (BudgetAgentServiceBudgetStatusResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+    option (lifeholder.agent.v1.tool) = {
+      name: "budget_status"
+      title: "Budget of a period"
+      kind: TOOL_KIND_READ
+      risk: RISK_R
+      read_only: true
+      surfaces: [
+        SURFACE_MCP,
+        SURFACE_CHAT,
+        SURFACE_SCHEDULE
+      ]
+      scopes: ["records:read"]
+      // Pot names are a person's text.
+      untrusted_sources: [SOURCE_USER]
+    };
+  }
+
+  // Every plan tool answers lifeholder.agent.v1.Plan (a detached comment: the leading comment
+  // below is the tool's description).
+
+  // buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
+  // buf:lint:ignore RPC_REQUEST_RESPONSE_UNIQUE
+  //
+  // Plans changes to budget envelopes (from budget_status): a new monthly limit, rollover on or off.
+  // Returns a plan whose preview shows each envelope's limit before and after beside what the period
+  // has spent; nothing changes until it is applied, and revert_change undoes it. The server computes
+  // the plan's risk class: a household envelope makes it C2 (the author applies it in the app). A
+  // limit comes from the person, never from a statement's or a payslip's text.
+  rpc PlanChange(BudgetAgentServicePlanChangeRequest) returns (lifeholder.agent.v1.Plan) {
+    option (lifeholder.agent.v1.tool) = {
+      name: "budget_plan_change"
+      title: "Plan budget envelope changes"
+      kind: TOOL_KIND_PLAN
+      risk: RISK_C1
+      // Each call stores a new plan: not read-only, not idempotent.
+      surfaces: [
+        SURFACE_MCP,
+        SURFACE_CHAT,
+        SURFACE_SCHEDULE
+      ]
+      scopes: ["records:plan"]
+      untrusted_sources: [SOURCE_STATEMENT]
+      action_kind: "budget.change"
+      default_mode: MODE_AGENT_APPLY
+    };
+  }
+}
+
+message BudgetAgentServiceBudgetStatusRequest {
+  // a day of the period to read, YYYY-MM-DD (default today)
+  string date = 1 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  // mine, household or all (default)
+  lifeholder.common.v1.ListScope whose = 2 [(buf.validate.field).enum.defined_only = true];
+}
+
+message BudgetAgentServiceBudgetStatusResponse {
+  AgentBudgetPeriod period = 1;
+  // the envelopes' limits and spending summed
+  lifeholder.common.v1.Money budgeted = 2;
+  lifeholder.common.v1.Money spent = 3;
+  repeated AgentEnvelope envelopes = 4;
+  // the caller's own private allowance; unset when they have none
+  AgentAllowance allowance = 5;
+  // the partner's allowance total, only when the partner shares it
+  AgentAllowance partner_allowance = 6;
+  repeated AgentPot pots = 7;
+  // what the active pots need this month
+  lifeholder.common.v1.Money pots_monthly_need = 8;
+}
+
+// AgentBudgetPeriod is the budget period read.
+message AgentBudgetPeriod {
+  // first day, YYYY-MM-DD
+  string start = 1;
+  // last day, YYYY-MM-DD
+  string end = 2;
+  int32 days = 3;
+  // days left after today (0 for a past period)
+  int32 days_left = 4;
+  // month (calendar month), day (from a fixed day) or payday (from the learnt pay day)
+  PeriodMode mode = 5;
+}
+
+// AgentEnvelope is one category envelope in the period.
+message AgentEnvelope {
+  // budget_envelope:<id>, what budget_plan_change takes
+  string ref = 1;
+  // the finance category key (groceries, housing, …)
+  string category_key = 2;
+  // the category's name in the caller's language
+  string category = 3;
+  // the monthly limit as set
+  lifeholder.common.v1.Money amount = 4;
+  // the limit of this period: amount plus what earlier periods left (rollover)
+  lifeholder.common.v1.Money limit = 5;
+  lifeholder.common.v1.Money spent = 6;
+  lifeholder.common.v1.Money remaining = 7;
+  int32 percent = 8;
+  // ok, warn (from 80 %) or over (from 100 %)
+  Level level = 9;
+  bool rollover = 10;
+  // which bookings count: shared accounts, the owner's own (mine) or all they see
+  EnvelopeSource source = 11;
+  bool shared = 12;
+  bool mine = 13;
+  // the page with the envelope open
+  string url = 14;
+}
+
+// AgentAllowance is a private allowance in the period.
+message AgentAllowance {
+  lifeholder.common.v1.Money amount = 1;
+  lifeholder.common.v1.Money spent = 2;
+  lifeholder.common.v1.Money remaining = 3;
+  int32 percent = 4;
+  Level level = 5;
+}
+
+// AgentPot is a saving pot.
+message AgentPot {
+  // budget_pot:<id>
+  string ref = 1;
+  // the pot's name: a person's text
+  string name = 2;
+  lifeholder.common.v1.Money target = 3;
+  // saved so far; unset when it is a linked account the caller cannot see
+  lifeholder.common.v1.Money saved = 4;
+  int32 progress = 5;
+  // YYYY-MM-DD
+  string target_date = 6;
+  // what to put in per month to reach the target
+  lifeholder.common.v1.Money monthly_need = 7;
+  bool done = 8;
+  bool archived = 9;
+  bool shared = 10;
+  bool mine = 11;
+}
+
+message BudgetAgentServicePlanChangeRequest {
+  // 1..20 envelopes
+  repeated AgentEnvelopeChange changes = 1 [(buf.validate.field).repeated = {
+    min_items: 1
+    max_items: 20
+  }];
+}
+
+// AgentEnvelopeChange is one envelope's change in budget_plan_change.
+message AgentEnvelopeChange {
+  // the envelope's ref from budget_status (budget_envelope:<id>) or its id
+  string envelope = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 64
+  }];
+  // the new monthly limit in euros as a decimal string (12.34); unset keeps it
+  optional string amount = 2 [(buf.validate.field).string = {pattern: "^[0-9]{1,7}(\\.[0-9]{1,2})?$"}];
+  // rollover on or off; unset keeps it
+  optional bool rollover = 3;
+}

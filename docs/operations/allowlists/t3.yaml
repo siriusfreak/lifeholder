@@ -1,0 +1,13 @@
+# docs/operations/allowlists/t3.yaml: T3, payroll expand (docs/roadmap.md §3, ADR 0007 §1-2).
+#
+# Expected differences of `lifeholder verify` (ADR 0011 §3) between the build before T3 and T3's.
+# - migrations/20270204030000_payroll_figures.sql, core ledger: expand + backfill. It adds
+#   payslips.withheld_tax, social_contrib, figures and attrs and wage_certificates.figures, fills them
+#   for every stored row from the German columns (FORCE lifted, updated_at kept) and widens the parser
+#   CHECKs; no stored value is rewritten, the parser ids "datev", "llm" and "manual" included.
+# The wage summaries are computed exactly as before: the resolver is unchanged and the pack's Summarize
+# sums the same sources onto the same fields. verify reads the summaries, not the new columns, so
+# nothing else may differ; the row-by-row parity of figures and columns is the rehearsal's own query.
+allow:
+  - path: /ledgers/goose_db_version/**
+    reason: T3's migration 20270204030000_payroll_figures (expand + backfill)

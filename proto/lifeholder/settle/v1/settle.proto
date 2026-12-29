@@ -1,0 +1,344 @@
+syntax = "proto3";
+
+package lifeholder.settle.v1;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+import "lifeholder/common/v1/money.proto";
+import "lifeholder/common/v1/rules.proto";
+
+// SettleService is «Расчёты между нами» (ARCHITECTURE.md §9.54, Этап 5): the running balance of who
+// paid the household's costs, split equally, by a fixed percentage or by net income, with a monthly
+// settle-up proposal. The other member sees per-category monthly totals only, never a booking, a
+// merchant, the name of a private account or an income figure (the split by income shows the
+// resulting percentage only). The 8 operations of api/settle.yaml, which stays until the web app has
+// moved over (ARCH-V2 §7.2). Field names are the REST API's JSON names, enum values its strings; an
+// amount is Money in euros, a percentage a decimal string with two decimals, and an amount a person
+// sends a decimal string as REST takes it. Settling up is for a household of two or more adults (N-way
+// since H7, ADR 0008 §5): each member's net balance, a plan of at most N−1 transfers that settles them
+// all, a fixed split of any number of shares; a household of one answers every operation with
+// settle_needs_two_adults. The two-member figures (balance, proposal) stay filled for a household of
+// two and are empty for any other size. REST keeps the two-member shape and serves a household of
+// exactly two adults only.
+service SettleService {
+  // The household's balance, split, months, settlements and shared-account modes.
+  rpc GetSettle(GetSettleRequest) returns (GetSettleResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Changes the household's split (either member); both members' runs are queued.
+  rpc UpdateSettleSettings(UpdateSettleSettingsRequest) returns (UpdateSettleSettingsResponse);
+  // Queues the caller's run now.
+  rpc CheckSettle(CheckSettleRequest) returns (CheckSettleResponse);
+  // How one of the caller's own shared accounts counts (joint or paid by the caller).
+  rpc SetSettleAccountMode(SetSettleAccountModeRequest) returns (SetSettleAccountModeResponse);
+  // Records a settlement paid outside the bank feed, or an adjustment with a note.
+  rpc CreateSettleEntry(CreateSettleEntryRequest) returns (CreateSettleEntryResponse);
+  // Removes an own entry; a recognised bank transfer is never counted again.
+  rpc DeleteSettleEntry(DeleteSettleEntryRequest) returns (DeleteSettleEntryResponse);
+  // The caller's own bookings of a month and how each counts (only ever the caller's own).
+  rpc ListSettleBookings(ListSettleBookingsRequest) returns (ListSettleBookingsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Counts one of the caller's own bookings, never counts it, or goes back to the rules (auto).
+  rpc SetSettleOverride(SetSettleOverrideRequest) returns (SetSettleOverrideResponse);
+}
+
+enum SplitMode {
+  SPLIT_MODE_UNSPECIFIED = 0;
+  SPLIT_MODE_EQUAL = 1;
+  SPLIT_MODE_FIXED = 2;
+  SPLIT_MODE_INCOME = 3;
+}
+
+// ShareReason says how the shares came about; income_missing: split equally until both members
+// have payslips.
+enum ShareReason {
+  SHARE_REASON_UNSPECIFIED = 0;
+  SHARE_REASON_EQUAL = 1;
+  SHARE_REASON_FIXED = 2;
+  SHARE_REASON_INCOME = 3;
+  SHARE_REASON_INCOME_MISSING = 4;
+  SHARE_REASON_SINGLE = 5;
+}
+
+enum EntryKind {
+  ENTRY_KIND_UNSPECIFIED = 0;
+  ENTRY_KIND_TRANSFER = 1;
+  ENTRY_KIND_ADJUSTMENT = 2;
+}
+
+enum EntrySource {
+  ENTRY_SOURCE_UNSPECIFIED = 0;
+  ENTRY_SOURCE_BANK = 1;
+  ENTRY_SOURCE_MANUAL = 2;
+}
+
+enum AccountMode {
+  ACCOUNT_MODE_UNSPECIFIED = 0;
+  ACCOUNT_MODE_JOINT = 1;
+  ACCOUNT_MODE_PAYER = 2;
+}
+
+enum BookingRole {
+  BOOKING_ROLE_UNSPECIFIED = 0;
+  BOOKING_ROLE_COST = 1;
+  BOOKING_ROLE_DEPOSIT = 2;
+  BOOKING_ROLE_SETTLEMENT_OUT = 3;
+  BOOKING_ROLE_SETTLEMENT_IN = 4;
+  BOOKING_ROLE_JOINT = 5;
+  BOOKING_ROLE_TRANSFER = 6;
+  BOOKING_ROLE_NOT_COUNTED = 7;
+  BOOKING_ROLE_EXCLUDED = 8;
+}
+
+enum OverrideMode {
+  OVERRIDE_MODE_UNSPECIFIED = 0;
+  OVERRIDE_MODE_AUTO = 1;
+  OVERRIDE_MODE_INCLUDE = 2;
+  OVERRIDE_MODE_EXCLUDE = 3;
+}
+
+message Settings {
+  // A member saved the split at least once; before that no settle-up to-do is opened.
+  bool configured = 1;
+  SplitMode mode = 2;
+  optional string fixed_user_id = 3;
+  // Per cent, two decimals: the fixed member's share in a household of two.
+  string fixed_pct = 4;
+  // The caller's own choice of counted categories (the defaults until they saved the split).
+  repeated string categories = 5;
+  // What every member chose: only these count, for everyone.
+  repeated string counted_categories = 6;
+  // YYYY-MM-DD, the first of the household's start month (either member may propose it).
+  string start_month = 7;
+  // The month the balance actually starts: the latest of start_month and each member's own agreed
+  // start.
+  string effective_start_month = 8;
+  lifeholder.common.v1.Money threshold = 9;
+  // Every member's share of the fixed split of a household of three or more (summing to 100); empty
+  // in a household of two (fixed_user_id and fixed_pct).
+  repeated MemberShare fixed_shares = 10;
+}
+
+// MemberShare is one member's share of a fixed split.
+message MemberShare {
+  string member_id = 1 [(buf.validate.field).string.uuid = true];
+  // Per cent, a decimal string with at most two decimals.
+  string pct = 2 [(buf.validate.field).string.pattern = "^[0-9]+(\\.[0-9]{1,2})?$"];
+}
+
+message Member {
+  string id = 1;
+  string name = 2;
+  bool me = 3;
+  // The member's share of the household's costs in per cent, two decimals.
+  string share_pct = 4;
+  // The member's run found payslips for the split by income (the figure is never sent).
+  bool income_known = 5;
+  google.protobuf.Timestamp checked_at = 6;
+  // The member's net balance: positive, the others owe them; negative, they owe the others.
+  lifeholder.common.v1.Money net = 7;
+}
+
+// Transfer is one payment of the settle-up plan: the transfers settle every member's balance, at
+// most one fewer than the members.
+message Transfer {
+  string payer_id = 1;
+  string payee_id = 2;
+  lifeholder.common.v1.Money amount = 3;
+  // The payer owes at least the threshold in total: the page proposes it and the payer's to-do
+  // opens.
+  bool due = 4;
+}
+
+// Balance is what the debtor owes the creditor (0 when settled) in a household of two; for any other
+// size only settled is set (every member's balance below a cent).
+message Balance {
+  lifeholder.common.v1.Money amount = 1;
+  optional string debtor_id = 2;
+  optional string creditor_id = 3;
+  bool settled = 4;
+}
+
+message Proposal {
+  lifeholder.common.v1.Money amount = 1;
+  string debtor_id = 2;
+  string creditor_id = 3;
+  optional string joint_account_id = 4;
+  optional string joint_account_name = 5;
+  // The same settle-up as a deposit into the joint account (it counts at the debtor's share).
+  lifeholder.common.v1.Money joint_amount = 6;
+}
+
+message MemberMonth {
+  string member_id = 1;
+  lifeholder.common.v1.Money costs = 2;
+  lifeholder.common.v1.Money deposits = 3;
+  lifeholder.common.v1.Money paid = 4;
+  lifeholder.common.v1.Money share = 5;
+  lifeholder.common.v1.Money delta = 6;
+}
+
+message CategoryRow {
+  string member_id = 1;
+  string category_key = 2;
+  lifeholder.common.v1.Money amount = 3;
+  int32 count = 4;
+}
+
+message Month {
+  // YYYY-MM-DD, the first of the month.
+  string month = 1;
+  lifeholder.common.v1.Money total = 2;
+  repeated MemberMonth members = 3;
+  repeated CategoryRow categories = 4;
+}
+
+message Entry {
+  string id = 1;
+  EntryKind kind = 2;
+  EntrySource source = 3;
+  string payer_id = 4;
+  string payee_id = 5;
+  lifeholder.common.v1.Money amount = 6;
+  // YYYY-MM-DD.
+  string day = 7;
+  string note = 8;
+  bool mine = 9;
+  // False when the other member's run recorded the same bank transfer (it counts once) or when
+  // voided.
+  bool counted = 10;
+  // A member said this bank transfer is not a settlement: it counts nowhere.
+  bool voided = 11;
+}
+
+message SharedAccount {
+  string id = 1;
+  string name = 2;
+  string owner_id = 3;
+  bool mine = 4;
+  AccountMode mode = 5;
+}
+
+message Booking {
+  string id = 1;
+  // YYYY-MM-DD.
+  string day = 2;
+  string name = 3;
+  string account_name = 4;
+  lifeholder.common.v1.Money amount = 5;
+  string category_key = 6;
+  BookingRole role = 7;
+  // What counts for the household (positive for a cost); unset when nothing does.
+  lifeholder.common.v1.Money counted = 8;
+  OverrideMode override = 9;
+}
+
+message GetSettleRequest {}
+
+message GetSettleResponse {
+  Settings settings = 1;
+  repeated Member members = 2;
+  ShareReason share_reason = 3;
+  Balance balance = 4;
+  Proposal proposal = 5;
+  repeated Month months = 6;
+  repeated Entry entries = 7;
+  repeated SharedAccount accounts = 8;
+  // The settle-up plan (every size; empty when settled).
+  repeated Transfer transfers = 9;
+}
+
+message UpdateSettleSettingsRequest {
+  SplitMode mode = 1 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  optional string fixed_user_id = 2 [(buf.validate.field).string.uuid = true];
+  // Per cent, a decimal string.
+  optional string fixed_pct = 3 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  // Unset with categories_set false: keep the caller's choice.
+  repeated string categories = 4 [(buf.validate.field).repeated = {
+    max_items: 80
+    items: {
+      string: {max_len: 80}
+    }
+  }];
+  // The categories are sent (an empty list clears them), as REST's "categories": [].
+  bool categories_set = 5;
+  // YYYY-MM-DD.
+  optional string start_month = 6 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  // Euros, a decimal string.
+  optional string threshold = 7 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  // The fixed split as every member's share, summing to 100 (a household of three or more needs it
+  // for the fixed mode; in a household of two it sets the caller's fixed share). Empty: keep.
+  repeated MemberShare fixed_shares = 8 [(buf.validate.field).repeated.max_items = 20];
+}
+
+message UpdateSettleSettingsResponse {
+  Settings settings = 1;
+}
+
+message CheckSettleRequest {}
+
+message CheckSettleResponse {}
+
+message SetSettleAccountModeRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  AccountMode mode = 2 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+}
+
+message SetSettleAccountModeResponse {}
+
+message CreateSettleEntryRequest {
+  EntryKind kind = 1 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  string payer_id = 2 [(buf.validate.field).string.uuid = true];
+  string payee_id = 3 [(buf.validate.field).string.uuid = true];
+  // Euros, a decimal string.
+  string amount = 4 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  // YYYY-MM-DD.
+  string day = 5 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(lifeholder.common.v1.iso_date) = true
+  ];
+  optional string note = 6 [(buf.validate.field).string.max_len = 300];
+}
+
+message CreateSettleEntryResponse {
+  Entry entry = 1;
+}
+
+message DeleteSettleEntryRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message DeleteSettleEntryResponse {}
+
+message ListSettleBookingsRequest {
+  // YYYY-MM-DD, a day of the month.
+  string month = 1 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(lifeholder.common.v1.iso_date) = true
+  ];
+}
+
+message ListSettleBookingsResponse {
+  repeated Booking items = 1;
+}
+
+message SetSettleOverrideRequest {
+  // The booking.
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  OverrideMode mode = 2 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+}
+
+message SetSettleOverrideResponse {}

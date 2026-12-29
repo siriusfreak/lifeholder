@@ -1,0 +1,15 @@
+# docs/operations/allowlists/x4.yaml: X4, Enable Banking as a plugin (docs/roadmap.md §7, ADR 0001 §4, §9).
+# Written by the wave-5 integrator: X4 itself has no migration and shipped no allowlist.
+#
+# Expected differences of `lifeholder verify` (ADR 0011 §3) between the build before X4 and X4's.
+# - No migration, no ledger. The Enable Banking client moved into the plugin enablebanking, built when
+#   ENABLEBANKING_APP_ID is set (activation when_configured); finance keeps the connections and the sync jobs.
+# - Where the snapshot's environment configures it, it is in the units section
+#   as an enabled module and in Me.enabled_modules. The demo rehearsal does not configure it.
+# Nothing else may change: bank connections, balances and the bank health source are finance's as before.
+allow:
+  - path: /households/*/units/modules/enablebanking
+    kind: added
+    reason: X4's plugin enablebanking, built when ENABLEBANKING_APP_ID is set
+  - path: /households/*/members/*/identity/enabled_modules/**
+    reason: Me.enabled_modules lists the build's units, now with enablebanking where configured

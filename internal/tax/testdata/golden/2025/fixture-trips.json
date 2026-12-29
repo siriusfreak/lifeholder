@@ -1,0 +1,1257 @@
+{
+  "chosen": "joint",
+  "drafts": [
+    {
+      "Cites": [
+        {
+          "Kind": "law",
+          "Label": "§46 Abs. 2 Nr. 8 EStG, §169 Abs. 2 AO",
+          "URL": "https://www.gesetze-im-internet.de/ao_1977/__169.html"
+        }
+      ],
+      "Deadline": "2029-12-31",
+      "Form": "main",
+      "Key": "filing",
+      "Params": {
+        "deadline": "2029-12-31"
+      },
+      "RuleID": "R001",
+      "Severity": "info",
+      "Variant": "voluntary"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "evidence",
+          "Ref": "tax_item:trips/id-2"
+        }
+      ],
+      "Form": "N",
+      "Key": "trips/id-2",
+      "Params": {
+        "amount_eur": "1500.00",
+        "item": ""
+      },
+      "Person": "trips/owner",
+      "RuleID": "R005",
+      "Severity": "warn"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "param",
+          "Label": "Arbeitnehmer-Pauschbetrag = 1230 EUR (steuertipps – Pauschbeträge 2025/2026)",
+          "URL": "https://www.steuertipps.de/steuererklaerung-finanzamt/themen/pauschbetraege-freibetraege-und-hoechstbetraege-fuer-die-steuererklaerung",
+          "Verified": true
+        }
+      ],
+      "Effect": "92",
+      "Form": "N",
+      "Key": "trips/owner",
+      "Params": {
+        "above_eur": "270.00",
+        "actual_eur": "1500.00",
+        "lump_eur": "1230.00",
+        "person": "Vera"
+      },
+      "Person": "trips/owner",
+      "RuleID": "R012",
+      "Severity": "info",
+      "Variant": "itemised"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "param",
+          "Label": "Arbeitnehmer-Pauschbetrag = 1230 EUR (steuertipps – Pauschbeträge 2025/2026)",
+          "URL": "https://www.steuertipps.de/steuererklaerung-finanzamt/themen/pauschbetraege-freibetraege-und-hoechstbetraege-fuer-die-steuererklaerung",
+          "Verified": true
+        }
+      ],
+      "Form": "N",
+      "Key": "trips/spouse",
+      "Params": {
+        "actual_eur": "0.00",
+        "lump_eur": "1230.00",
+        "person": "Oleg"
+      },
+      "Person": "trips/spouse",
+      "RuleID": "R012",
+      "Severity": "info",
+      "Variant": "lump_sum"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "param",
+          "Label": "Arbeitnehmer-Pauschbetrag = 1230 EUR (steuertipps – Pauschbeträge 2025/2026)",
+          "URL": "https://www.steuertipps.de/steuererklaerung-finanzamt/themen/pauschbetraege-freibetraege-und-hoechstbetraege-fuer-die-steuererklaerung",
+          "Verified": true
+        }
+      ],
+      "Form": "N",
+      "Key": "trips/owner",
+      "Params": {
+        "actual_eur": "1500.00",
+        "gain_eur": "92.00",
+        "gain_if_eur": "6.00",
+        "gap_eur": "0.00",
+        "lump_eur": "1230.00",
+        "person": "Vera",
+        "suggested_eur": "16.00"
+      },
+      "Person": "trips/owner",
+      "RuleID": "R016",
+      "Severity": "info",
+      "Variant": "beats"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "param",
+          "Label": "bAV steuerfrei = 7728 EUR (§3 Nr. 63 EStG (8 % der BBG West))",
+          "URL": "https://www.gesetze-im-internet.de/estg/__3.html",
+          "Verified": false
+        }
+      ],
+      "Effect": "344",
+      "Form": "N",
+      "Key": "trips/owner",
+      "Params": {
+        "cap_eur": "7728.00",
+        "person": "Vera"
+      },
+      "Person": "trips/owner",
+      "RuleID": "R035",
+      "Severity": "info"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "param",
+          "Label": "bAV steuerfrei = 7728 EUR (§3 Nr. 63 EStG (8 % der BBG West))",
+          "URL": "https://www.gesetze-im-internet.de/estg/__3.html",
+          "Verified": false
+        }
+      ],
+      "Effect": "344",
+      "Form": "N",
+      "Key": "trips/spouse",
+      "Params": {
+        "cap_eur": "7728.00",
+        "person": "Oleg"
+      },
+      "Person": "trips/spouse",
+      "RuleID": "R035",
+      "Severity": "info"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "param",
+          "Label": "Arbeitnehmer-Pauschbetrag = 1230 EUR (steuertipps – Pauschbeträge 2025/2026)",
+          "URL": "https://www.steuertipps.de/steuererklaerung-finanzamt/themen/pauschbetraege-freibetraege-und-hoechstbetraege-fuer-die-steuererklaerung",
+          "Verified": true
+        },
+        {
+          "Kind": "law",
+          "Label": "§9a Satz 1 Nr. 1 Buchst. a EStG",
+          "URL": "https://www.gesetze-im-internet.de/estg/__9a.html"
+        }
+      ],
+      "Form": "N",
+      "Key": "trips/spouse",
+      "Params": {
+        "actual_eur": "0.00",
+        "employer_eur": "0.00",
+        "entfernung_eur": "0.00",
+        "homeoffice_eur": "0.00",
+        "left_eur": "1230.00",
+        "lump_eur": "1230.00",
+        "other_eur": "0.00",
+        "person": "Oleg",
+        "union_eur": "0.00"
+      },
+      "Person": "trips/spouse",
+      "RuleID": "R060",
+      "Severity": "info",
+      "Variant": "gap"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "param",
+          "Label": "Kontoführungspauschale = 16 EUR (Kontoführungspauschale 16 € (Verwaltungspraxis, OFD-Verfügungen; ohne Nachweis))",
+          "URL": "https://www.steuertipps.de/steuererklaerung-finanzamt/themen/kontofuehrungsgebuehren-absetzen",
+          "Verified": false
+        },
+        {
+          "Kind": "law",
+          "Label": "Anlage N 2025, Zeilen 61–77 (Kz 380, 410, 420, 470–474, 490)",
+          "URL": "https://www.steuertipps.de/downloads/article/aav_11786726806/1/Anlage_N_2025.pdf"
+        }
+      ],
+      "Effect": "6",
+      "Form": "N",
+      "Key": "trips/owner",
+      "Params": {
+        "amount_eur": "16.00",
+        "person": "Vera"
+      },
+      "Person": "trips/owner",
+      "RuleID": "R062",
+      "Severity": "hint",
+      "Suggest": [
+        {
+          "Amount": "16",
+          "Category": "wk.other",
+          "Description": "Kontoführungspauschale",
+          "Kz": "380",
+          "OriginKey": "kontofuehrung:trips/owner",
+          "Person": "trips/owner"
+        }
+      ]
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "law",
+          "Label": "§26, §26a, §26b EStG",
+          "URL": "https://www.gesetze-im-internet.de/estg/__26.html"
+        }
+      ],
+      "Form": "main",
+      "Key": "assessment",
+      "Params": {
+        "diff_eur": "325.00",
+        "joint_eur": "19454.00",
+        "separate_eur": "19779.00"
+      },
+      "RuleID": "R070",
+      "Severity": "info",
+      "Variant": "joint"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "law",
+          "Label": "§9 Abs. 4a EStG (Verpflegungsmehraufwendungen)",
+          "URL": "https://www.gesetze-im-internet.de/estg/__9.html"
+        },
+        {
+          "Kind": "law",
+          "Label": "§9 Abs. 1 Satz 3 Nr. 4a Satz 2 EStG; §5 Abs. 2 BRKG (0,30 € je km)",
+          "URL": "https://www.gesetze-im-internet.de/brkg_2005/__5.html"
+        },
+        {
+          "Kind": "law",
+          "Label": "Anlage N 2025, Zeilen 61–77 (Kz 380, 410, 420, 470–474, 490)",
+          "URL": "https://www.steuertipps.de/downloads/article/aav_11786726806/1/Anlage_N_2025.pdf"
+        },
+        {
+          "Kind": "param",
+          "Label": "Verpflegungsmehraufwand > 8 h = 14 EUR/day (§9 Abs. 4a EStG (Verpflegungsmehraufwendungen))",
+          "URL": "https://www.gesetze-im-internet.de/estg/__9.html",
+          "Verified": true
+        },
+        {
+          "Kind": "param",
+          "Label": "Verpflegungsmehraufwand 24 h = 28 EUR/day (§9 Abs. 4a EStG (Verpflegungsmehraufwendungen))",
+          "URL": "https://www.gesetze-im-internet.de/estg/__9.html",
+          "Verified": true
+        },
+        {
+          "Kind": "param",
+          "Label": "Kilometersatz Pkw = 0.3 EUR/km (§9 Abs. 1 Satz 3 Nr. 4a Satz 2 EStG; §5 Abs. 2 BRKG (0,30 € je km))",
+          "URL": "https://www.gesetze-im-internet.de/brkg_2005/__5.html",
+          "Verified": true
+        }
+      ],
+      "Effect": "266",
+      "Form": "N",
+      "Key": "trips/owner:review",
+      "Params": {
+        "amount_eur": "772.00",
+        "days": "5",
+        "meals_eur": "112.00",
+        "person": "Vera",
+        "travel_eur": "660.00",
+        "trips": "1"
+      },
+      "Person": "trips/owner",
+      "Private": true,
+      "RuleID": "R100",
+      "Severity": "hint",
+      "Variant": "review"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "law",
+          "Label": "§3 Nr. 16 EStG (steuerfreie Reisekostenvergütungen)",
+          "URL": "https://www.gesetze-im-internet.de/estg/__3.html"
+        },
+        {
+          "Kind": "law",
+          "Label": "Anlage N 2025, Zeilen 61–77 (Kz 380, 410, 420, 470–474, 490)",
+          "URL": "https://www.steuertipps.de/downloads/article/aav_11786726806/1/Anlage_N_2025.pdf"
+        }
+      ],
+      "Form": "N",
+      "Key": "trips/owner:unknown",
+      "Params": {
+        "date": "2025-03-03",
+        "person": "Vera",
+        "trips": "1"
+      },
+      "Person": "trips/owner",
+      "Private": true,
+      "RuleID": "R101",
+      "Severity": "warn",
+      "Variant": "unknown"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "law",
+          "Label": "§39a Abs. 1 Satz 1 Nr. 1–5 EStG (Werbungskosten über dem Arbeitnehmer-Pauschbetrag, Sonderausgaben über 36 €, agB, 4 × §35a)",
+          "URL": "https://www.gesetze-im-internet.de/estg/__39a.html"
+        },
+        {
+          "Kind": "law",
+          "Label": "§39a Abs. 2 EStG (Antrag 1. November des Vorjahres bis 30. November; Verteilung auf die folgenden Monate; 600 €)",
+          "URL": "https://www.gesetze-im-internet.de/estg/__39a.html"
+        },
+        {
+          "Kind": "law",
+          "Label": "§39a Abs. 3 EStG (Ehegatten: Nr. 2–5 gemeinsam, je zur Hälfte)",
+          "URL": "https://www.gesetze-im-internet.de/estg/__39a.html"
+        },
+        {
+          "Kind": "law",
+          "Label": "§46 Abs. 2 Nr. 4 EStG (Pflichtveranlagung bei einem Freibetrag)",
+          "URL": "https://www.gesetze-im-internet.de/estg/__46.html"
+        }
+      ],
+      "Deadline": "2026-11-30",
+      "Form": "N",
+      "Key": "2026",
+      "Params": {
+        "amount_eur": "270.00",
+        "base": "2025",
+        "date": "2025-11-01",
+        "deadline": "2026-11-30",
+        "limit_eur": "600.00",
+        "months": "1",
+        "net_eur": "91.80",
+        "split": "Vera: 270 €",
+        "target": "2026",
+        "test_eur": "11818.80"
+      },
+      "RuleID": "R111",
+      "Severity": "hint",
+      "Variant": "current"
+    }
+  ],
+  "estimate": {
+    "current": {
+      "Best": "joint",
+      "Note": "Self-help estimate for the own household (§6 Nr. 2 StBerG), not tax advice. Children, Progressionsvorbehalt and außergewöhnliche Belastungen are not modelled.",
+      "RuerupRoom": {
+        "Assessment": "joint",
+        "Cap": "58688.00",
+        "GRV": "22320.00",
+        "Persons": [
+          {
+            "GRV": "13392.00",
+            "OwnRoom": "15952.00",
+            "Person": "Vera",
+            "Suggested": "15952.00"
+          },
+          {
+            "GRV": "8928.00",
+            "OwnRoom": "20416.00",
+            "Person": "Oleg",
+            "Suggested": "20416.00"
+          }
+        ],
+        "Room": "36368.00",
+        "Ruerup": "0.00",
+        "Scheduled": "0.00"
+      },
+      "Variants": [
+        {
+          "AltersvorsorgeCap": "58688.00",
+          "AltersvorsorgeDeductible": "11160.00",
+          "AltersvorsorgeGRV": "22320.00",
+          "Assessment": "joint",
+          "CapitalTax": "0.00",
+          "ChurchTax": "0.00",
+          "IncomeTax": "19454.00",
+          "MarginalRate": "0.3400",
+          "Refund": "-1454.00",
+          "RuerupRoom": "36368.00",
+          "Soli": "0.00",
+          "Total": "19454.00",
+          "Withheld": "18000.00",
+          "ZvE": "94489.00"
+        },
+        {
+          "AltersvorsorgeCap": "58688.00",
+          "AltersvorsorgeDeductible": "11160.00",
+          "AltersvorsorgeGRV": "22320.00",
+          "Assessment": "separate",
+          "CapitalTax": "0.00",
+          "ChurchTax": "0.00",
+          "IncomeTax": "19779.00",
+          "MarginalRate": "0.3800",
+          "Refund": "-1779.00",
+          "RuerupRoom": "36368.00",
+          "Soli": "0.00",
+          "Total": "19779.00",
+          "Withheld": "18000.00",
+          "ZvE": "94488.00"
+        }
+      ],
+      "Year": 2025
+    },
+    "what_if": {
+      "Best": "joint",
+      "Note": "Self-help estimate for the own household (§6 Nr. 2 StBerG), not tax advice. Children, Progressionsvorbehalt and außergewöhnliche Belastungen are not modelled.",
+      "RuerupRoom": {
+        "Assessment": "joint",
+        "Cap": "58688.00",
+        "GRV": "22320.00",
+        "Persons": [
+          {
+            "GRV": "13392.00",
+            "OwnRoom": "13952.00",
+            "Person": "Vera",
+            "Suggested": "13952.00"
+          },
+          {
+            "GRV": "8928.00",
+            "OwnRoom": "20416.00",
+            "Person": "Oleg",
+            "Suggested": "20416.00"
+          }
+        ],
+        "Room": "34368.00",
+        "Ruerup": "2000.00",
+        "Scheduled": "0.00"
+      },
+      "Variants": [
+        {
+          "AltersvorsorgeCap": "58688.00",
+          "AltersvorsorgeDeductible": "13160.00",
+          "AltersvorsorgeGRV": "22320.00",
+          "Assessment": "joint",
+          "CapitalTax": "0.00",
+          "ChurchTax": "0.00",
+          "IncomeTax": "18316.00",
+          "MarginalRate": "0.3400",
+          "Refund": "-316.00",
+          "RuerupRoom": "34368.00",
+          "Soli": "0.00",
+          "Total": "18316.00",
+          "Withheld": "18000.00",
+          "ZvE": "91461.00"
+        },
+        {
+          "AltersvorsorgeCap": "58688.00",
+          "AltersvorsorgeDeductible": "13160.00",
+          "AltersvorsorgeGRV": "22320.00",
+          "Assessment": "separate",
+          "CapitalTax": "0.00",
+          "ChurchTax": "0.00",
+          "IncomeTax": "18548.00",
+          "MarginalRate": "0.3700",
+          "Refund": "-548.00",
+          "RuerupRoom": "34368.00",
+          "Soli": "0.00",
+          "Total": "18548.00",
+          "Withheld": "18000.00",
+          "ZvE": "91460.00"
+        }
+      ],
+      "Year": 2025
+    }
+  },
+  "persons": [
+    {
+      "Church": "none",
+      "DisplayName": "Vera",
+      "Employed": true,
+      "Role": "owner",
+      "UserID": "trips/owner"
+    },
+    {
+      "Church": "none",
+      "DisplayName": "Oleg",
+      "Employed": true,
+      "Role": "spouse",
+      "UserID": "trips/spouse"
+    }
+  ],
+  "result": {
+    "Joint": {
+      "AGB": {
+        "Gap": "6371.5",
+        "GdE": "117270",
+        "Zumutbar": "6371.5"
+      },
+      "Altersvorsorge": {
+        "Cap": "58688",
+        "Deductible": "11160",
+        "Employer": "11160",
+        "Room": "36368",
+        "Statutory": "22320"
+      },
+      "ESt": "19454",
+      "Kind": "joint",
+      "MarginalRate": "0.34",
+      "PerPerson": [
+        {
+          "ESt": "12979.48",
+          "MarginalRate": "0.34",
+          "UserID": "trips/owner"
+        },
+        {
+          "ESt": "6474.52",
+          "MarginalRate": "0.34",
+          "UserID": "trips/spouse"
+        }
+      ],
+      "Refund": "-1454",
+      "Total": "19454",
+      "Vorsorge": {
+        "Absorbed": true,
+        "Basis": "11548.8",
+        "Cap": "3800",
+        "Deductible": "11548.8",
+        "Other": "1560"
+      },
+      "Withheld": "18000",
+      "ZvE": "94489"
+    },
+    "Persons": [
+      {
+        "AllowanceLeft": "1000",
+        "Altersvorsorge": "6696",
+        "EinkuenfteN": "70500",
+        "SonstigeVors": "6929.28",
+        "UserID": "trips/owner",
+        "VorsBasis": "6929.28",
+        "VorsCap": "1900",
+        "VorsOther": "936",
+        "WK": "1500",
+        "WKActual": "1500"
+      },
+      {
+        "AllowanceLeft": "1000",
+        "Altersvorsorge": "4464",
+        "EinkuenfteN": "46770",
+        "LumpSum": true,
+        "SonstigeVors": "4619.52",
+        "UserID": "trips/spouse",
+        "VorsBasis": "4619.52",
+        "VorsCap": "1900",
+        "VorsOther": "624",
+        "WK": "1230"
+      }
+    ],
+    "Separate": {
+      "AGB": {
+        "Gap": "2652.8",
+        "GdE": "46770",
+        "Zumutbar": "2652.8"
+      },
+      "Altersvorsorge": {
+        "Cap": "58688",
+        "Deductible": "11160",
+        "Employer": "11160",
+        "Room": "36368",
+        "Statutory": "22320"
+      },
+      "ESt": "19779",
+      "Kind": "separate",
+      "MarginalRate": "0.38",
+      "PerPerson": [
+        {
+          "ESt": "13199",
+          "MarginalRate": "0.38",
+          "UserID": "trips/owner",
+          "ZvE": "56838"
+        },
+        {
+          "ESt": "6580",
+          "MarginalRate": "0.31",
+          "UserID": "trips/spouse",
+          "ZvE": "37650"
+        }
+      ],
+      "Refund": "-1779",
+      "Total": "19779",
+      "Vorsorge": {
+        "Absorbed": true,
+        "Basis": "11548.8",
+        "Cap": "3800",
+        "Deductible": "11548.8",
+        "Other": "1560"
+      },
+      "Withheld": "18000",
+      "ZvE": "94488"
+    }
+  },
+  "sheet": {
+    "Assessment": "joint",
+    "Forms": [
+      {
+        "Filled": 3,
+        "Form": "main",
+        "Total": 3
+      },
+      {
+        "Filled": 2,
+        "Form": "N",
+        "Pending": 5,
+        "Person": "trips/owner",
+        "Total": 3
+      },
+      {
+        "Filled": 4,
+        "Form": "Vorsorgeaufwand",
+        "Person": "trips/owner",
+        "Total": 4
+      },
+      {
+        "Filled": 2,
+        "Form": "N",
+        "Person": "trips/spouse",
+        "Total": 3
+      },
+      {
+        "Filled": 4,
+        "Form": "Vorsorgeaufwand",
+        "Person": "trips/spouse",
+        "Total": 4
+      },
+      {
+        "Form": "Sonderausgaben"
+      }
+    ],
+    "Lines": [
+      {
+        "Field": "veranlagungsart",
+        "Form": "main",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "law",
+            "Label": "§26, §26a, §26b EStG",
+            "URL": "https://www.gesetze-im-internet.de/estg/__26.html"
+          }
+        ],
+        "Unit": "text",
+        "Value": "Zusammenveranlagung"
+      },
+      {
+        "Field": "religion",
+        "Form": "main",
+        "Person": "trips/owner",
+        "Required": true,
+        "Unit": "text",
+        "Value": "VD (keine)"
+      },
+      {
+        "Field": "religion",
+        "Form": "main",
+        "Person": "trips/spouse",
+        "Required": true,
+        "Unit": "text",
+        "Value": "VD (keine)"
+      },
+      {
+        "Field": "brutto",
+        "Form": "N",
+        "Kz": "110",
+        "KzVerified": true,
+        "Person": "trips/owner",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:trips/id-3"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "72000.00"
+      },
+      {
+        "Field": "lohnsteuer",
+        "Form": "N",
+        "Kz": "140",
+        "KzVerified": true,
+        "Person": "trips/owner",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:trips/id-3"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "10800.00"
+      },
+      {
+        "Field": "soli",
+        "Form": "N",
+        "Kz": "150",
+        "KzVerified": true,
+        "Person": "trips/owner",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:trips/id-3"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "kist",
+        "Form": "N",
+        "Kz": "142",
+        "KzVerified": true,
+        "Person": "trips/owner",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:trips/id-3"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "arbeitstage",
+        "Form": "N",
+        "Kz": "110",
+        "KzVerified": true,
+        "Person": "trips/owner",
+        "Unit": "days",
+        "Value": "0"
+      },
+      {
+        "Field": "entfernung_km",
+        "Form": "N",
+        "Kz": "111",
+        "KzVerified": true,
+        "Person": "trips/owner",
+        "Sources": [
+          {
+            "Kind": "param",
+            "Label": "Entfernungspauschale km 1–20 = 0.3 EUR/km (§9 Abs. 2 EStG)",
+            "URL": "https://www.gesetze-im-internet.de/estg/__9.html",
+            "Verified": true
+          }
+        ],
+        "Unit": "km",
+        "Value": "0"
+      },
+      {
+        "Field": "ag_fahrtkosten",
+        "Form": "N",
+        "Kz": "290",
+        "KzVerified": true,
+        "Person": "trips/owner",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:trips/id-3"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "ag_fahrtkosten_pauschal",
+        "Form": "N",
+        "Kz": "295",
+        "KzVerified": true,
+        "Person": "trips/owner",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:trips/id-3"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "homeoffice_tage",
+        "Form": "N",
+        "Kz": "335",
+        "KzVerified": true,
+        "Person": "trips/owner",
+        "Sources": [
+          {
+            "Kind": "param",
+            "Label": "Homeoffice-Pauschale = 6 EUR/day (§4 Abs. 5 Satz 1 Nr. 6c EStG)",
+            "URL": "https://www.gesetze-im-internet.de/estg/__4.html",
+            "Verified": false
+          }
+        ],
+        "Unit": "days",
+        "Value": "0"
+      },
+      {
+        "Field": "gewerkschaft",
+        "Form": "N",
+        "Kz": "310",
+        "KzVerified": true,
+        "Person": "trips/owner",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "arbeitsmittel",
+        "Form": "N",
+        "Kz": "320",
+        "KzVerified": true,
+        "Person": "trips/owner",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Ref": "tax_item:trips/id-2"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "1500.00"
+      },
+      {
+        "Field": "fortbildung",
+        "Form": "N",
+        "Kz": "330",
+        "KzVerified": true,
+        "Person": "trips/owner",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "weitere_wk",
+        "Form": "N",
+        "Kz": "380",
+        "KzVerified": true,
+        "Person": "trips/owner",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "rv_an",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "300",
+        "KzVerified": true,
+        "Person": "trips/owner",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:trips/id-3"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "6696.00"
+      },
+      {
+        "Field": "rv_ag",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "304",
+        "KzVerified": true,
+        "Person": "trips/owner",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:trips/id-3"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "6696.00"
+      },
+      {
+        "Field": "kv_an",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "320",
+        "KzVerified": true,
+        "Person": "trips/owner",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:trips/id-3"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "5868.00"
+      },
+      {
+        "Field": "pv_an",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "323",
+        "KzVerified": true,
+        "Person": "trips/owner",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:trips/id-3"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "1296.00"
+      },
+      {
+        "Field": "av_an",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "370",
+        "KzVerified": true,
+        "Person": "trips/owner",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:trips/id-3"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "936.00"
+      },
+      {
+        "Field": "ruerup",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "303",
+        "KzVerified": true,
+        "Person": "trips/owner",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "brutto",
+        "Form": "N",
+        "Kz": "110",
+        "KzVerified": true,
+        "Person": "trips/spouse",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:trips/id-4"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "48000.00"
+      },
+      {
+        "Field": "lohnsteuer",
+        "Form": "N",
+        "Kz": "140",
+        "KzVerified": true,
+        "Person": "trips/spouse",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:trips/id-4"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "7200.00"
+      },
+      {
+        "Field": "soli",
+        "Form": "N",
+        "Kz": "150",
+        "KzVerified": true,
+        "Person": "trips/spouse",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:trips/id-4"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "kist",
+        "Form": "N",
+        "Kz": "142",
+        "KzVerified": true,
+        "Person": "trips/spouse",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:trips/id-4"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "arbeitstage",
+        "Form": "N",
+        "Kz": "110",
+        "KzVerified": true,
+        "Person": "trips/spouse",
+        "Unit": "days",
+        "Value": "0"
+      },
+      {
+        "Field": "entfernung_km",
+        "Form": "N",
+        "Kz": "111",
+        "KzVerified": true,
+        "Person": "trips/spouse",
+        "Sources": [
+          {
+            "Kind": "param",
+            "Label": "Entfernungspauschale km 1–20 = 0.3 EUR/km (§9 Abs. 2 EStG)",
+            "URL": "https://www.gesetze-im-internet.de/estg/__9.html",
+            "Verified": true
+          }
+        ],
+        "Unit": "km",
+        "Value": "0"
+      },
+      {
+        "Field": "ag_fahrtkosten",
+        "Form": "N",
+        "Kz": "290",
+        "KzVerified": true,
+        "Person": "trips/spouse",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:trips/id-4"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "ag_fahrtkosten_pauschal",
+        "Form": "N",
+        "Kz": "295",
+        "KzVerified": true,
+        "Person": "trips/spouse",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:trips/id-4"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "homeoffice_tage",
+        "Form": "N",
+        "Kz": "335",
+        "KzVerified": true,
+        "Person": "trips/spouse",
+        "Sources": [
+          {
+            "Kind": "param",
+            "Label": "Homeoffice-Pauschale = 6 EUR/day (§4 Abs. 5 Satz 1 Nr. 6c EStG)",
+            "URL": "https://www.gesetze-im-internet.de/estg/__4.html",
+            "Verified": false
+          }
+        ],
+        "Unit": "days",
+        "Value": "0"
+      },
+      {
+        "Field": "gewerkschaft",
+        "Form": "N",
+        "Kz": "310",
+        "KzVerified": true,
+        "Person": "trips/spouse",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "arbeitsmittel",
+        "Form": "N",
+        "Kz": "320",
+        "KzVerified": true,
+        "Person": "trips/spouse",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "fortbildung",
+        "Form": "N",
+        "Kz": "330",
+        "KzVerified": true,
+        "Person": "trips/spouse",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "weitere_wk",
+        "Form": "N",
+        "Kz": "380",
+        "KzVerified": true,
+        "Person": "trips/spouse",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "rv_an",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "400",
+        "KzVerified": true,
+        "Person": "trips/spouse",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:trips/id-4"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "4464.00"
+      },
+      {
+        "Field": "rv_ag",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "404",
+        "KzVerified": true,
+        "Person": "trips/spouse",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:trips/id-4"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "4464.00"
+      },
+      {
+        "Field": "kv_an",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "420",
+        "KzVerified": true,
+        "Person": "trips/spouse",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:trips/id-4"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "3912.00"
+      },
+      {
+        "Field": "pv_an",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "423",
+        "KzVerified": true,
+        "Person": "trips/spouse",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:trips/id-4"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "864.00"
+      },
+      {
+        "Field": "av_an",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "470",
+        "KzVerified": true,
+        "Person": "trips/spouse",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:trips/id-4"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "624.00"
+      },
+      {
+        "Field": "ruerup",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "403",
+        "KzVerified": true,
+        "Person": "trips/spouse",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "kirchensteuer",
+        "Form": "Sonderausgaben",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:trips/id-3"
+          },
+          {
+            "Kind": "evidence",
+            "Label": "ACME GmbH",
+            "Ref": "payslip:trips/id-4"
+          },
+          {
+            "Kind": "law",
+            "Label": "§10 Abs. 1 Nr. 4 EStG (Kirchensteuer als Sonderausgabe)",
+            "URL": "https://www.gesetze-im-internet.de/estg/__10.html"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "spenden",
+        "Form": "Sonderausgaben",
+        "Unit": "EUR",
+        "Value": "0.00"
+      }
+    ],
+    "Year": 2025
+  },
+  "today": "2026-11-20T10:00:00Z",
+  "viewer": "trips/owner",
+  "year": 2025
+}

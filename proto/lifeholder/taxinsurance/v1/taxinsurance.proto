@@ -1,0 +1,334 @@
+syntax = "proto3";
+
+package lifeholder.taxinsurance.v1;
+
+import "buf/validate/validate.proto";
+import "lifeholder/common/v1/money.proto";
+import "lifeholder/common/v1/rules.proto";
+
+// InsuranceService is the insurance register (§9.73): policies with their yearly amounts and the
+// Vorsorgeaufwand they make. The 5 operations of api/tax.yaml, which stays until the web app has
+// moved over (ARCH-V2 §7.2). Field names are the REST API's JSON names, enum values its strings (a
+// set of values that are no identifiers, such as categories or tax classes, is a string); an amount
+// in euros is Money, a share, rate, area or distance a decimal string as REST writes it, and an
+// amount a person sends a decimal string as REST takes it. The answers are the REST views
+// (internal/tax views), so both APIs return the same.
+service InsuranceService {
+  // GET /api/tax/years/{year}/insurances: The insurance register of the year as the caller sees it:
+  // every policy with its type, pool, Kennzahl, amounts, deductible part and marginal effect, plus
+  // the Vorsorge Höchstbetrag breakdown.
+  rpc ListTaxInsurances(ListTaxInsurancesRequest) returns (ListTaxInsurancesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // POST /api/tax/insurances: Add a policy by hand (status confirmed); returns it as seen in the
+  // given year.
+  rpc CreateTaxInsurance(CreateTaxInsuranceRequest) returns (CreateTaxInsuranceResponse);
+  // PATCH /api/tax/insurances/{id}: Edit a visible policy (type, name, Versicherungsnehmer,
+  // contract start, splits, status); visibility is owner only. Returns it as seen in the given
+  // year, re-evaluated.
+  rpc UpdateTaxInsurance(UpdateTaxInsuranceRequest) returns (UpdateTaxInsuranceResponse);
+  // DELETE /api/tax/insurances/{id}: Delete a policy added by hand (409 detected_insurance for a
+  // detected one; dismiss it instead).
+  rpc DeleteTaxInsurance(DeleteTaxInsuranceRequest) returns (DeleteTaxInsuranceResponse);
+  // PUT /api/tax/insurances/{id}/years/{year}: Set the amounts typed by hand for a year: a manual
+  // amount and/or the Beitragsbescheinigung figures with the certificate document (null clears).
+  // Priority manual > certificate > bookings > estimate.
+  rpc SetTaxInsuranceYear(SetTaxInsuranceYearRequest) returns (SetTaxInsuranceYearResponse);
+}
+
+message ListTaxInsurancesRequest {
+  int32 year = 1 [(buf.validate.field).int32 = {
+    gte: 2020
+    lte: 2100
+  }];
+}
+
+enum InsuranceType {
+  INSURANCE_TYPE_UNSPECIFIED = 0;
+  INSURANCE_TYPE_UNKNOWN = 1;
+  INSURANCE_TYPE_HAFTPFLICHT = 2;
+  INSURANCE_TYPE_KFZ = 3;
+  INSURANCE_TYPE_UNFALL = 4;
+  INSURANCE_TYPE_BU = 5;
+  INSURANCE_TYPE_RECHTSSCHUTZ = 6;
+  INSURANCE_TYPE_BERUFSHAFTPFLICHT = 7;
+  INSURANCE_TYPE_TIERHALTER_HP = 8;
+  INSURANCE_TYPE_HAUS_GRUND_HP = 9;
+  INSURANCE_TYPE_RISIKO_LV = 10;
+  INSURANCE_TYPE_KV_ZUSATZ = 11;
+  INSURANCE_TYPE_PFLEGE_ZUSATZ = 12;
+  INSURANCE_TYPE_REISE_KV = 13;
+  INSURANCE_TYPE_KV_PKV_BASIS = 14;
+  INSURANCE_TYPE_PV_PPV = 15;
+  INSURANCE_TYPE_KV_GKV_VOLUNTARY = 16;
+  INSURANCE_TYPE_GKV_STATUTORY = 17;
+  INSURANCE_TYPE_KAPITAL_LV_ALT = 18;
+  INSURANCE_TYPE_RENTE_ALT_KAPITALWAHL = 19;
+  INSURANCE_TYPE_RENTE_ALT = 20;
+  INSURANCE_TYPE_KAPITAL_LV_NEU = 21;
+  INSURANCE_TYPE_RUERUP = 22;
+  INSURANCE_TYPE_RIESTER = 23;
+  INSURANCE_TYPE_BAV = 24;
+  INSURANCE_TYPE_HAUSRAT = 25;
+  INSURANCE_TYPE_WOHNGEBAEUDE = 26;
+  INSURANCE_TYPE_REISE = 27;
+  INSURANCE_TYPE_GERAETE = 28;
+}
+
+enum InsuranceTypeSource {
+  INSURANCE_TYPE_SOURCE_UNSPECIFIED = 0;
+  INSURANCE_TYPE_SOURCE_RULE = 1;
+  INSURANCE_TYPE_SOURCE_LLM = 2;
+  INSURANCE_TYPE_SOURCE_DOCUMENT = 3;
+  INSURANCE_TYPE_SOURCE_USER = 4;
+}
+
+enum InsuranceStatus {
+  INSURANCE_STATUS_UNSPECIFIED = 0;
+  INSURANCE_STATUS_DETECTED = 1;
+  INSURANCE_STATUS_CONFIRMED = 2;
+  INSURANCE_STATUS_DISMISSED = 3;
+  INSURANCE_STATUS_ENDED = 4;
+}
+
+enum InsuranceOrigin {
+  INSURANCE_ORIGIN_UNSPECIFIED = 0;
+  INSURANCE_ORIGIN_SUBSCRIPTION = 1;
+  INSURANCE_ORIGIN_TRANSACTION = 2;
+  INSURANCE_ORIGIN_MAIL = 3;
+  INSURANCE_ORIGIN_DOCUMENT = 4;
+  INSURANCE_ORIGIN_MANUAL = 5;
+}
+
+enum InsuranceVisibility {
+  INSURANCE_VISIBILITY_UNSPECIFIED = 0;
+  INSURANCE_VISIBILITY_PRIVATE = 1;
+  INSURANCE_VISIBILITY_HOUSEHOLD = 2;
+}
+
+enum InsuranceYearAmountsAmountSource {
+  INSURANCE_YEAR_AMOUNTS_AMOUNT_SOURCE_UNSPECIFIED = 0;
+  INSURANCE_YEAR_AMOUNTS_AMOUNT_SOURCE_MANUAL = 1;
+  INSURANCE_YEAR_AMOUNTS_AMOUNT_SOURCE_CERTIFICATE = 2;
+  INSURANCE_YEAR_AMOUNTS_AMOUNT_SOURCE_BOOKINGS = 3;
+  INSURANCE_YEAR_AMOUNTS_AMOUNT_SOURCE_ESTIMATE = 4;
+  INSURANCE_YEAR_AMOUNTS_AMOUNT_SOURCE_NONE = 5;
+}
+
+message InsuranceYearAmounts {
+  lifeholder.common.v1.Money paid_bookings_eur = 1;
+  int32 bookings_count = 2;
+  lifeholder.common.v1.Money refund_eur = 3;
+  lifeholder.common.v1.Money estimated_eur = 4;
+  lifeholder.common.v1.Money certified_eur = 5;
+  lifeholder.common.v1.Money certified_basis_eur = 6;
+  optional string certified_document_id = 7;
+  lifeholder.common.v1.Money manual_eur = 8;
+  InsuranceYearAmountsAmountSource amount_source = 9;
+  lifeholder.common.v1.Money amount_eur = 10;
+}
+
+// basis = Basis KV/PV (in full); sonstige = inside the Höchstbetrag; altersvorsorge = Rürup;
+// riester = Anlage AV; wk = Werbungskosten; none = not deductible; payroll = on the
+// Lohnsteuerbescheinigung; unknown = type unknown.
+enum InsurancePool {
+  INSURANCE_POOL_UNSPECIFIED = 0;
+  INSURANCE_POOL_BASIS = 1;
+  INSURANCE_POOL_SONSTIGE = 2;
+  INSURANCE_POOL_ALTERSVORSORGE = 3;
+  INSURANCE_POOL_RIESTER = 4;
+  INSURANCE_POOL_WK = 5;
+  INSURANCE_POOL_NONE = 6;
+  INSURANCE_POOL_PAYROLL = 7;
+  INSURANCE_POOL_UNKNOWN = 8;
+}
+
+// Shares 0..1; a missing share is not known yet.
+message InsuranceSplits {
+  optional string kfz_haftpflicht_share = 1 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional string rechtsschutz_work_share = 2 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional string unfall_work_share = 3 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional string pkv_basis_share = 4 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+}
+
+// A record backing an item or purchase line. A hidden entry (a record the caller may not see, e.g.
+// the spouse's private receipt) carries only kind, role, hidden=true and the owner's name: no id,
+// title or link.
+message Evidence {
+  optional string id = 1;
+  // document, transaction, mail_extraction, subscription, payslip, broker_event, …
+  string subject_kind = 2;
+  optional string subject_id = 3;
+  // receipt, order, invoice, payment, refund, certificate, contract or evidence.
+  string role = 4;
+  // The record's name (merchant, counterparty) without the date and amount, which come as date,
+  // amount and currency for the UI to format.
+  optional string title = 5;
+  // The record's date when its title carries one (a booking).
+  optional string date = 6;
+  // The record's amount as an exact decimal ("699.00"), in currency.
+  optional string amount = 7;
+  // ISO 4217 code of amount.
+  optional string currency = 8;
+  // In-app link (resolver URL).
+  optional string url = 9;
+  bool hidden = 10;
+  // Whose record it is (for a hidden entry «из почты <owner>»).
+  optional string owner_name = 11;
+}
+
+enum ItemStatus {
+  ITEM_STATUS_UNSPECIFIED = 0;
+  ITEM_STATUS_SUGGESTED = 1;
+  ITEM_STATUS_CONFIRMED = 2;
+  ITEM_STATUS_REJECTED = 3;
+}
+
+message Insurance {
+  string id = 1;
+  string name = 2;
+  string insurer = 3;
+  InsuranceType ins_type = 4;
+  InsuranceTypeSource type_source = 5;
+  // Likely types for an unknown policy, best first.
+  repeated InsuranceType candidates = 6;
+  InsuranceStatus status = 7;
+  InsuranceOrigin origin = 8;
+  optional string policyholder_user_id = 9;
+  optional string contract_start = 10;
+  InsuranceVisibility visibility = 11;
+  bool is_mine = 12;
+  InsuranceYearAmounts year = 13;
+  InsurancePool pool = 14;
+  // Kennzahl of the main part (A column or H line).
+  optional string kz = 15;
+  // Anlage and line of the year with the Kennzahl of the person's column.
+  optional string form_line = 16;
+  lifeholder.common.v1.Money deductible_eur = 17;
+  // Marginal tax effect in whole euros; 0 when the Höchstbetrag is used up; absent for a policy
+  // that does not count (none, payroll, unknown, Riester).
+  lifeholder.common.v1.Money effect_eur = 18;
+  // Shown while a split is unknown (Kfz at 60 %); never counted.
+  lifeholder.common.v1.Money estimate_eur = 19;
+  string explain_code = 20;
+  // What the policy needs before it counts (unknown_type, kfz_split, rechtsschutz_split, pkv_basis,
+  // contract_start, gkv_voluntary, policyholder).
+  repeated string missing = 21;
+  InsuranceSplits splits = 22;
+  repeated Evidence evidence = 23;
+  optional string item_id = 24;
+  optional ItemStatus item_status = 25;
+}
+
+enum Assessment {
+  ASSESSMENT_UNSPECIFIED = 0;
+  ASSESSMENT_JOINT = 1;
+  ASSESSMENT_SEPARATE = 2;
+}
+
+message VorsorgePerson {
+  string user_id = 1;
+  lifeholder.common.v1.Money basis_eur = 2;
+  lifeholder.common.v1.Money other_eur = 3;
+  lifeholder.common.v1.Money cap_eur = 4;
+  lifeholder.common.v1.Money deductible_eur = 5;
+}
+
+// The sonstige Vorsorge Höchstbetrag of the chosen assessment (joint pools the spouses).
+message VorsorgeSummary {
+  Assessment assessment = 1;
+  lifeholder.common.v1.Money basis_eur = 2;
+  lifeholder.common.v1.Money other_eur = 3;
+  lifeholder.common.v1.Money cap_eur = 4;
+  lifeholder.common.v1.Money deductible_eur = 5;
+  bool absorbed = 6;
+  lifeholder.common.v1.Money headroom_eur = 7;
+  repeated VorsorgePerson per_person = 8;
+}
+
+message InsuranceOverview {
+  int32 year = 1;
+  repeated Insurance insurances = 2;
+  VorsorgeSummary vorsorge = 3;
+}
+
+message ListTaxInsurancesResponse {
+  InsuranceOverview overview = 1;
+}
+
+enum CreateTaxInsuranceRequestVisibility {
+  CREATE_TAX_INSURANCE_REQUEST_VISIBILITY_UNSPECIFIED = 0;
+  CREATE_TAX_INSURANCE_REQUEST_VISIBILITY_PRIVATE = 1;
+  CREATE_TAX_INSURANCE_REQUEST_VISIBILITY_HOUSEHOLD = 2;
+}
+
+message CreateTaxInsuranceRequest {
+  string name = 1 [(buf.validate.field).string.max_len = 120];
+  string insurer = 2 [(buf.validate.field).string.max_len = 120];
+  InsuranceType ins_type = 3 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  optional string policyholder_user_id = 4 [(buf.validate.field).string.uuid = true];
+  optional string contract_start = 5 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  InsuranceSplits splits = 6;
+  optional int32 year = 7 [(buf.validate.field).int32 = {
+    gte: 2020
+    lte: 2100
+  }];
+  optional string manual_eur = 8 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional CreateTaxInsuranceRequestVisibility visibility = 9 [(buf.validate.field).enum = {defined_only: true}];
+}
+
+message CreateTaxInsuranceResponse {
+  Insurance insurance = 1;
+}
+
+enum UpdateTaxInsuranceRequestVisibility {
+  UPDATE_TAX_INSURANCE_REQUEST_VISIBILITY_UNSPECIFIED = 0;
+  UPDATE_TAX_INSURANCE_REQUEST_VISIBILITY_PRIVATE = 1;
+  UPDATE_TAX_INSURANCE_REQUEST_VISIBILITY_HOUSEHOLD = 2;
+}
+
+message UpdateTaxInsuranceRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  int32 year = 2 [(buf.validate.field).int32 = {
+    gte: 2020
+    lte: 2100
+  }];
+  optional string name = 3 [(buf.validate.field).string.max_len = 120];
+  optional string insurer = 4 [(buf.validate.field).string.max_len = 120];
+  optional InsuranceType ins_type = 5 [(buf.validate.field).enum = {defined_only: true}];
+  optional string policyholder_user_id = 6 [(buf.validate.field).string.uuid = true];
+  optional string contract_start = 7 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  InsuranceSplits splits = 8;
+  optional InsuranceStatus status = 9 [(buf.validate.field).enum = {defined_only: true}];
+  // Owner only.
+  optional UpdateTaxInsuranceRequestVisibility visibility = 10 [(buf.validate.field).enum = {defined_only: true}];
+}
+
+message UpdateTaxInsuranceResponse {
+  Insurance insurance = 1;
+}
+
+message DeleteTaxInsuranceRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message DeleteTaxInsuranceResponse {}
+
+message SetTaxInsuranceYearRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  int32 year = 2 [(buf.validate.field).int32 = {
+    gte: 2020
+    lte: 2100
+  }];
+  optional string manual_eur = 3 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional string certified_eur = 4 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional string certified_basis_eur = 5 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional string certified_document_id = 6 [(buf.validate.field).string.uuid = true];
+}
+
+message SetTaxInsuranceYearResponse {
+  Insurance insurance = 1;
+}

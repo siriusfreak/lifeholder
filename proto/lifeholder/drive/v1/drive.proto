@@ -1,0 +1,126 @@
+syntax = "proto3";
+
+package lifeholder.drive.v1;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+import "lifeholder/common/v1/scope.proto";
+
+// DriveService is the scanner's Google Drive folder (ARCHITECTURE.md §5.2, «Бумаги и дела →
+// Входящие → Захват»): the folder Brother Web Connect uploads into ("From_BrotherDevice") is
+// watched for new PDFs and JPEGs, which become documents with the visibility chosen for new scans.
+// The settings and the import log are private to the person whose Google account grants Drive
+// access: the spouse sees neither. The 4 operations of api/drive.yaml, which stays until the web
+// app has moved over (ARCH-V2 §7.2). Field names are the REST API's JSON names, enum values its
+// strings.
+service DriveService {
+  // The caller's watched folder, its sync state and whether Google grants Drive access (defaults
+  // until saved).
+  rpc GetDriveSettings(GetDriveSettingsRequest) returns (GetDriveSettingsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Saves the watched folder; a new folder name starts over with a full listing. A sync is queued
+  // when the watch is on and Google is connected.
+  rpc SaveDriveSettings(SaveDriveSettingsRequest) returns (SaveDriveSettingsResponse);
+  // Looks for new files now (drive_not_configured before the settings were saved).
+  rpc SyncDrive(SyncDriveRequest) returns (SyncDriveResponse);
+  // Files the watcher handled, newest first.
+  rpc ListDriveImports(ListDriveImportsRequest) returns (ListDriveImportsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+// SyncStatus: pending = not synced yet; ok = the last sync worked; not_connected = no Google account
+// with Drive access; needs_reauth = Google access was revoked; folder_not_found = no folder with
+// that name; error = the last sync failed.
+enum SyncStatus {
+  SYNC_STATUS_UNSPECIFIED = 0;
+  SYNC_STATUS_PENDING = 1;
+  SYNC_STATUS_OK = 2;
+  SYNC_STATUS_NOT_CONNECTED = 3;
+  SYNC_STATUS_NEEDS_REAUTH = 4;
+  SYNC_STATUS_FOLDER_NOT_FOUND = 5;
+  SYNC_STATUS_ERROR = 6;
+}
+
+enum Connection {
+  CONNECTION_UNSPECIFIED = 0;
+  CONNECTION_CONNECTED = 1;
+  CONNECTION_NOT_CONNECTED = 2;
+  CONNECTION_NEEDS_REAUTH = 3;
+}
+
+enum DriveImportStatus {
+  DRIVE_IMPORT_STATUS_UNSPECIFIED = 0;
+  DRIVE_IMPORT_STATUS_IMPORTED = 1;
+  DRIVE_IMPORT_STATUS_SKIPPED = 2;
+}
+
+enum DriveImportSkipReason {
+  DRIVE_IMPORT_SKIP_REASON_UNSPECIFIED = 0;
+  DRIVE_IMPORT_SKIP_REASON_TOO_LARGE = 1;
+  DRIVE_IMPORT_SKIP_REASON_UNSUPPORTED_TYPE = 2;
+  DRIVE_IMPORT_SKIP_REASON_REJECTED = 3;
+}
+
+message DriveSettings {
+  // False until the settings were saved once.
+  bool configured = 1;
+  bool enabled = 2;
+  string folder_name = 3;
+  // Drive id of the folder once a sync found it.
+  optional string folder_id = 4;
+  lifeholder.common.v1.Visibility default_visibility = 5;
+  SyncStatus status = 6;
+  google.protobuf.Timestamp last_sync_at = 7;
+  optional string last_error = 8;
+  int32 imported_count = 9;
+  Connection connection = 10;
+}
+
+message DriveImport {
+  string id = 1;
+  string name = 2;
+  string mime_type = 3;
+  optional int64 size_bytes = 4 [jstype = JS_NUMBER];
+  DriveImportStatus status = 5;
+  optional DriveImportSkipReason skip_reason = 6;
+  optional string document_id = 7;
+  google.protobuf.Timestamp imported_at = 8;
+}
+
+message GetDriveSettingsRequest {}
+
+message GetDriveSettingsResponse {
+  DriveSettings settings = 1;
+}
+
+message SaveDriveSettingsRequest {
+  bool enabled = 1;
+  // Blank: the default folder name.
+  string folder_name = 2 [(buf.validate.field).string.max_len = 200];
+  lifeholder.common.v1.Visibility default_visibility = 3 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+}
+
+message SaveDriveSettingsResponse {
+  DriveSettings settings = 1;
+}
+
+message SyncDriveRequest {}
+
+message SyncDriveResponse {}
+
+message ListDriveImportsRequest {
+  // Unset: 50.
+  optional int32 limit = 1 [(buf.validate.field).int32 = {
+    gte: 1
+    lte: 500
+  }];
+}
+
+message ListDriveImportsResponse {
+  repeated DriveImport items = 1;
+}

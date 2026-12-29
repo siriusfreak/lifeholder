@@ -1,0 +1,71 @@
+import type { LocaleMessages } from '../../i18n/messages.ts'
+import type { messages } from './i18n.ts'
+
+// German of messages (i18n.ts), loaded when German is first used.
+export default {
+  'page.lead': 'Profil, Haushalt, Verbindungen, Benachrichtigungen und der Assistent.',
+  'toc.label': 'Bereiche der Einstellungen',
+  'toc.note': 'Design und Sprache sind im Profilmenü.',
+  'toc.agents': 'Agenten und Tokens',
+  'toc.llmlog': 'Was die Modelle sahen',
+  'section.profile': 'Profil und Anmeldung',
+  'section.profile.hint': 'Name, E-Mail, Anmeldung',
+  'section.household': 'Haushalt',
+  'section.household.hint': 'Mitglieder, Daten ab',
+  'section.connections': 'Verbindungen',
+  'section.connections.hint': 'Google, Banken, Broker, Drive',
+  'section.notifications': 'Benachrichtigungen',
+  'section.notifications.hint': 'Kanäle, Ruhezeiten, Kalender',
+  'section.assistant': 'Assistent',
+  'section.assistant.hint': 'Ersatzmodell, Agenten',
+  'section.screen': 'Meine Ansicht',
+  'section.screen.hint': 'Bereiche, Favoriten, Beträge ausblenden',
+  'section.changes': 'Änderungsverlauf',
+  'section.changes.hint': 'was Personen und Agenten geändert haben',
+  'section.data': 'Daten',
+  'section.data.hint': 'Export, Aufbewahrung',
+  'profile.name': 'Name',
+  'profile.email': 'Anmelde-E-Mail',
+  'profile.signIn': 'Anmeldung',
+  'profile.signInHint': 'über Keycloak, kein Passwort in lifeholder',
+  'profile.sso': 'Single Sign-on',
+  'profile.appearance': 'Design, Sprache und Dichte',
+  'profile.appearanceHint': 'im Profilmenü oben rechts; sie gelten sofort auf diesem Gerät',
+  'household.owner': 'Eigentümer',
+  'household.member': 'Mitglied · sieht geteilte Einträge',
+  'assistant.agents': 'Agenten und Tokens',
+  'assistant.agentsHint': 'Claude und andere MCP-Clients — System → Agenten',
+  'assistant.llmlog': 'Was die Modelle sahen',
+  'assistant.llmlogHint': 'das Protokoll der Modellanfragen und was darin maskiert wird',
+  'assistant.open': 'Öffnen',
+  'data.export': 'Export',
+  'data.exportHint': 'alle Ihre Einträge und Dateien, ZIP',
+  'data.exportOpen': 'Export',
+  'data.retention': 'Aufbewahrung',
+  'data.retentionHint':
+    'wie lange Papieroriginale aufzubewahren sind und was geschreddert werden darf',
+  'data.retentionOpen': 'Einrichten',
+  'connections.intro':
+    'Verbindungen sind persönlich: Ihr Partner sieht sie nicht. Die Post bleibt immer nur Ihre.',
+  'datev.title': 'DATEV Arbeitnehmer online',
+  'datev.text':
+    'Hinweis per E-Mail → Aufgabe zum Herunterladen → PDF über Drive oder Upload. DATEV bietet Arbeitnehmern keine API.',
+  'datev.chip': 'halbautomatisch',
+  'parcels.title': 'Sendungsverfolgung',
+  'parcels.api': 'per API: {carriers}',
+  'parcels.mail': 'aus der Post: {carriers}',
+  'parcels.on': 'aktiviert',
+  'parcels.noKey': 'nur Post',
+  'household.you': '{name} (Sie)',
+  'household.historyStart': 'Daten laden ab',
+  'household.historyStartHint':
+    'Post und Banken werden erst ab diesem Datum geladen. Bereits geladene frühere Daten werden nicht gelöscht.',
+  'household.historyStartSave': 'Speichern',
+  'household.historyStartCatchUp':
+    'Das Datum wurde vorverlegt: Post und Banken laden den fehlenden Zeitraum im Hintergrund.',
+  'household.sharing':
+    'Neue Daten sind privat. Sie teilen sie selbst an einem Konto, Dokument oder einer Regel (Meine / Geteilt).',
+  'llm.fallback': 'Zweiter Sprachmodell-Anbieter für private Daten',
+  'llm.fallbackHint':
+    'Ist es an, sortiert zuerst der zweite Sprachmodell-Anbieter dieser Installation Ihre Post, mit dem ersten als Reserve. Ihre anderen privaten Daten können an ihn gehen, wenn der erste nicht verfügbar ist. Die Einstellung Ihres Partners ist getrennt.',
+} satisfies LocaleMessages<typeof messages>

@@ -1,0 +1,500 @@
+/* «На проверке» (money/money-review.html): the kind chips, the sections and the rows; at phone
+   width (mobile, beside a docked panel) every row becomes a card with 48 px decision buttons
+   (direction C) and nothing is wider than the page. */
+.page {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.lead {
+  margin: 0;
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.kinds {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.kind {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: var(--ctl-h-sm);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--text-2);
+  font: inherit;
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+
+.kind[aria-pressed="true"] {
+  border-color: var(--accent-soft-border);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.kind:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
+
+.kindCount {
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+}
+
+.density {
+  margin-left: auto;
+}
+
+.sections {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.section {
+  min-width: 0;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+}
+
+.sectionHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-3) var(--cell-px);
+  border-bottom: 1px solid var(--line);
+}
+
+.sectionTitle {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-semi);
+}
+
+.count {
+  color: var(--text-3);
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-regular);
+}
+
+.sectionHint {
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+
+.sectionEnd {
+  margin-left: auto;
+}
+
+.more {
+  color: var(--accent);
+  font-size: var(--fs-sm);
+}
+
+.cards {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3);
+}
+
+/* ---- bookings without a category ---- */
+
+/* One grid for the header and every row of every day: each level down to the row is a subgrid, so
+   the columns are sized over all rows at once. A date as wide as «26.11.26» keeps its gap to the
+   name, and the suggestion starts at the same x on every row whatever the amount and the buttons
+   («Принять · Другая» or «Выбрать») of that row take. */
+.grid {
+  display: grid;
+  grid-template-columns:
+    var(--space-6) max-content minmax(0, 1fr) minmax(0, 30%) max-content
+    max-content;
+  column-gap: var(--space-3);
+}
+
+.cols,
+.list,
+.day,
+.rows,
+.row {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+}
+
+.cols,
+.row {
+  align-items: center;
+  padding: 0 var(--cell-px);
+}
+
+.cols {
+  height: var(--row-h);
+  border-bottom: 1px solid var(--line);
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+
+.right {
+  text-align: right;
+}
+
+.day + .day {
+  border-top: 1px solid var(--line);
+}
+
+.dayHead {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--row-h);
+  padding: 0 var(--cell-px);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+}
+
+.dayCount {
+  color: var(--text-3);
+  font-family: var(--font-mono);
+}
+
+.daySum {
+  margin-left: auto;
+}
+
+.rows,
+.items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  min-height: var(--row-h-2);
+  border-top: 1px solid var(--line);
+  font-size: var(--fs-cell);
+}
+
+.rows .row:first-child {
+  border-top: 0;
+}
+
+.row[data-cursor] {
+  box-shadow: inset var(--space-0) 0 0 var(--accent);
+}
+
+.row[data-selected] {
+  background: var(--row-selected);
+}
+
+.check {
+  display: flex;
+}
+
+.date {
+  color: var(--text-3);
+  font-family: var(--font-mono);
+  white-space: nowrap;
+}
+
+.name {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.open {
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-weight: var(--fw-medium);
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.open:hover {
+  text-decoration: underline;
+}
+
+.open:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
+
+.sub {
+  overflow: hidden;
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.suggestion {
+  min-width: 0;
+}
+
+.cat {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: var(--fs-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.none {
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+
+.amount {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.decision {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-1);
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--cell-px);
+  border-top: 1px solid var(--line);
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+
+.shown {
+  font-family: var(--font-mono);
+}
+
+.dock {
+  display: contents;
+}
+
+/* ---- the other items ---- */
+
+.item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--row-h-2);
+  padding: var(--space-2) var(--cell-px);
+  border-top: 1px solid var(--line);
+}
+
+.items .item:first-child {
+  border-top: 0;
+}
+
+.itemText {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--space-0);
+}
+
+.itemTitle {
+  overflow-wrap: anywhere;
+  font-size: var(--fs-cell);
+}
+
+.itemText .sub {
+  white-space: normal;
+}
+
+.itemAmount {
+  white-space: nowrap;
+}
+
+.itemActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-1);
+}
+
+.keys {
+  margin: 0;
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-6) var(--cell-px);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+  color: var(--text-3);
+}
+
+.empty p {
+  margin: 0;
+}
+
+.emptyTitle {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--fs-lg);
+}
+
+.page[data-density="compact"] .item,
+.page[data-density="compact"] .row {
+  min-height: var(--row-h);
+}
+
+@container money (max-width: 899px) {
+  .grid {
+    grid-template-columns: var(--space-6) minmax(0, 1fr) minmax(0, 30%) max-content max-content;
+  }
+
+  .cols > :nth-child(2),
+  .date {
+    display: none;
+  }
+}
+
+/* A phone (or a page beside a docked panel): cards, 48 px decision buttons, no sideways scroll. */
+@container money (max-width: 619px) {
+  .cols,
+  .keys,
+  .density {
+    display: none;
+  }
+
+  .row {
+    grid-template-areas:
+      "check name amount"
+      "check sugg sugg"
+      "dec dec dec";
+    grid-template-columns: var(--space-6) minmax(0, 1fr) auto;
+    gap: var(--space-1) var(--space-2);
+    padding: var(--space-3) var(--cell-px);
+  }
+
+  .check {
+    grid-area: check;
+    align-self: start;
+  }
+
+  .name {
+    grid-area: name;
+  }
+
+  .amount {
+    grid-area: amount;
+    align-self: start;
+  }
+
+  .suggestion {
+    grid-area: sugg;
+  }
+
+  .decision,
+  .itemActions {
+    grid-area: dec;
+    justify-content: stretch;
+  }
+
+  .decision > *,
+  .itemActions > * {
+    min-height: var(--space-8);
+    flex: 1 1 0;
+    justify-content: center;
+  }
+
+  .item {
+    grid-template-areas:
+      "text amount"
+      "dec dec";
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: var(--space-3) var(--cell-px);
+  }
+
+  .itemText {
+    grid-area: text;
+  }
+
+  .itemAmount {
+    grid-area: amount;
+    align-self: start;
+  }
+
+  .sectionEnd {
+    margin-left: 0;
+  }
+}
+
+/* A story in the list of all stories (AllStories): its head, what it waits for, its timeline. */
+.story {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--cell-px);
+  border-top: 1px solid var(--line);
+}
+
+.items .story:first-child {
+  border-top: 0;
+}
+
+.storyHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.storyExpect {
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}

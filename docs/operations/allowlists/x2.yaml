@@ -1,0 +1,22 @@
+# docs/operations/allowlists/x2.yaml: X2, the carriers dhl, gls and track17 as plugins (docs/roadmap.md §7,
+# ADR 0001 §7). Written by the wave-5 integrator: X2 itself has no migration and shipped no allowlist.
+#
+# Expected differences of `lifeholder verify` (ADR 0011 §3) between the build before X2 and X2's.
+# - No migration, no ledger. DHL, GLS and 17TRACK moved out of internal/shipments into three plugins, each
+#   built only when configured (DHL_API_KEY or its alias SHIPMENTS_DHL_API_KEY, GLS_USER, TRACK17_API_KEY).
+# - Where the snapshot's environment configures them, they are in the units section as enabled modules and in
+#   Me.enabled_modules. The demo rehearsal configures none of them, so these rules explain nothing there; an
+#   installation with SHIPMENTS_DHL_API_KEY set sees dhl appear.
+# Nothing else may change: parcels, their states and system_status are shipments' as before.
+allow:
+  - path: /households/*/units/modules/dhl
+    kind: added
+    reason: X2's plugin dhl, built when DHL_API_KEY (alias SHIPMENTS_DHL_API_KEY) is set
+  - path: /households/*/units/modules/gls
+    kind: added
+    reason: X2's plugin gls, built when GLS_USER (alias SHIPMENTS_GLS_USER) is set
+  - path: /households/*/units/modules/track17
+    kind: added
+    reason: X2's plugin track17, built when TRACK17_API_KEY (alias SHIPMENTS_17TRACK_API_KEY) is set
+  - path: /households/*/members/*/identity/enabled_modules/**
+    reason: Me.enabled_modules lists the build's units, now with the configured carrier plugins

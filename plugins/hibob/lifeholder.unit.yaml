@@ -1,0 +1,19 @@
+# HiBob time off (roadmap X8, owner decision #15): the calendar's time-off source for HiBob. It reads
+# HiBob's «Sync time off to calendar» feed and its «My time off» export with the calendar's kit,
+# HiBob's time-off log through a session another unit parsed (calendar.APISession, provider hibob),
+# and HiBob's notice mails as a workday rule of the mail scan. Rows are stored as source hibob, as
+# before the plugin. Without it HiBob feeds, exports, session syncs and notice mails are not read.
+id: hibob
+kind: plugin
+version: 1.0.0
+sdk: ">=0.1 <0.2"
+title: {en: HiBob time off, de: HiBob-Abwesenheiten, ru: Отсутствия из HiBob}
+licence: MIT
+requires: [{unit: calendar}, {unit: mail}]
+provides: [calendar.TimeOffSource, mail.WorkdayRule]
+config:
+  - {key: HIBOB_FEED_HOSTS, type: list, default: "hibob.com",
+     doc: "Hosts a HiBob time-off feed URL may be on, comma-separated (a host or a subdomain of it)"}
+  - {key: HIBOB_API_HOSTS, type: list, default: "app.hibob.com",
+     doc: "Hosts a session may name for HiBob's time-off log, comma-separated, exact; each must be in egress"}
+egress: [app.hibob.com, "*.hibob.com"]

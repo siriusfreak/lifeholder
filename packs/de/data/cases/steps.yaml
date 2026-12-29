@@ -1,0 +1,152 @@
+# The German pack's case steps (internal/cases/steps.go): the next steps a case of each kind suggests, with
+# their legal basis (checked on gesetze-im-internet.de, 2026-11-21) and a link of links.yaml. due: days or months
+# from the opening day, limitation_years (31 December of the opening year plus that many years), or appeal:
+# tax_notice (the region's appeal deadline against the case's latest Bescheid; from_notice).
+catalog: cases.steps
+schema: 1
+version: 2026-12-27
+# A document of the case titled with this word is a notice (the latest one dates the appeal).
+notice_title: bescheid
+kinds:
+  accident: [liability_notice, evidence, limitation]
+  insurance_claim: [claim_notice, limitation]
+  dispute: [limitation]
+  tax: [einspruch]
+  residence: [extend_before_expiry, residence.proofs]
+  naturalisation: [requirements, naturalisation.proofs]
+  pension: [check_history, object_history]
+  move: [anmeldung]
+entries:
+  - key: limitation
+    title:
+      en: 'Check the limitation period'
+      ru: 'Проверить срок исковой давности'
+      de: 'Die Verjährungsfrist prüfen'
+    notes:
+      en: 'The regular period is 3 years from the end of the year the claim arose and became known.'
+      ru: 'Обычный срок — 3 года с конца года, в котором возникло требование и стало известно о нём.'
+      de: 'Die regelmäßige Frist beträgt 3 Jahre ab dem Ende des Jahres, in dem der Anspruch entstanden und bekannt geworden ist.'
+    law: '§195, §199 Abs. 1 BGB'
+    link: bgb.199
+    due: {limitation_years: 3}
+  - key: liability_notice
+    title:
+      en: 'Report the accident to the Kfz-Haftpflicht insurer'
+      ru: 'Сообщить страховщику Kfz-Haftpflicht о ДТП'
+      de: 'Den Unfall dem Kfz-Haftpflichtversicherer melden'
+    notes:
+      en: 'Within one week of learning the facts.'
+      ru: 'В течение недели после того, как стало известно об обстоятельствах.'
+      de: 'Innerhalb einer Woche, nachdem die Umstände bekannt wurden.'
+    law: '§104 Abs. 1 VVG'
+    link: vvg.104
+    due: {days: 7}
+  - key: evidence
+    title:
+      en: 'Collect photos, the police report and witness details'
+      ru: 'Собрать фото, протокол полиции, данные свидетелей'
+      de: 'Fotos, den Polizeibericht und Angaben von Zeugen sammeln'
+    due: {days: 3}
+  - key: claim_notice
+    title:
+      en: 'Report the insured event'
+      ru: 'Заявить страховой случай'
+      de: 'Den Versicherungsfall melden'
+    notes:
+      en: 'Without undue delay (unverzüglich).'
+      ru: 'Незамедлительно (unverzüglich).'
+      de: 'Unverzüglich.'
+    law: '§30 Abs. 1 VVG'
+    link: vvg.30
+    due: {days: 3}
+  - key: einspruch
+    title:
+      en: 'Check the Bescheid; Einspruch deadline'
+      ru: 'Проверить Bescheid; срок Einspruch'
+      de: 'Den Bescheid prüfen; Einspruchsfrist'
+    notes:
+      en: 'One month after Bekanntgabe; a letter counts as received on the 4th day after posting.'
+      ru: 'Месяц после Bekanntgabe; письмо считается полученным на 4-й день после отправки.'
+      de: 'Ein Monat nach der Bekanntgabe; ein Brief gilt am 4. Tag nach der Aufgabe zur Post als bekannt gegeben.'
+    law: '§355 Abs. 1, §122 Abs. 2 AO'
+    link: ao.355
+    due: {appeal: tax_notice}
+    from_notice: true
+    no_notice:
+      en: 'Add the Bescheid to the case: the deadline counts from its date. The Bescheid itself already creates an Einspruch to-do.'
+      ru: 'Добавьте Bescheid в дело — срок считается от его даты. Задача Einspruch из самого Bescheid создаётся автоматически.'
+      de: 'Fügen Sie den Bescheid dem Vorgang hinzu: Die Frist zählt ab seinem Datum. Der Bescheid selbst legt bereits eine Aufgabe zum Einspruch an.'
+  - key: extend_before_expiry
+    title:
+      en: 'Apply for the extension before the Aufenthaltstitel expires'
+      ru: 'Подать на продление до истечения Aufenthaltstitel'
+      de: 'Die Verlängerung beantragen, bevor der Aufenthaltstitel abläuft'
+    notes:
+      en: 'Applying before expiry keeps the permit in force until the decision (Fiktionswirkung).'
+      ru: 'Заявление до истечения сохраняет действие титула до решения (Fiktionswirkung).'
+      de: 'Ein Antrag vor Ablauf hält den Titel bis zur Entscheidung in Kraft (Fiktionswirkung).'
+    law: '§81 Abs. 4 AufenthG'
+    link: aufenthg.81
+  - key: residence.proofs
+    step: proofs
+    title:
+      en: 'Collect the supporting documents (originals)'
+      ru: 'Собрать подтверждающие документы (оригиналы)'
+      de: 'Die Nachweise sammeln (Originale)'
+    notes:
+      en: 'The applicant has to bring the proofs of their circumstances.'
+      ru: 'Иностранец обязан сам представить нужные доказательства своих обстоятельств.'
+      de: 'Der Antragsteller muss die Nachweise seiner Verhältnisse beibringen.'
+    law: '§82 Abs. 1 AufenthG'
+    link: aufenthg.82
+  - key: requirements
+    title:
+      en: 'Check the requirements: 5 years of lawful residence, language, test'
+      ru: 'Проверить условия: 5 лет законного пребывания, язык, тест'
+      de: 'Die Voraussetzungen prüfen: 5 Jahre rechtmäßiger Aufenthalt, Sprache, Test'
+    law: '§10 Abs. 1 StAG'
+    link: stag.10
+  - key: naturalisation.proofs
+    step: proofs
+    title:
+      en: 'Collect the originals: passport, Aufenthaltstitel, certificates'
+      ru: 'Собрать оригиналы: паспорт, Aufenthaltstitel, свидетельства'
+      de: 'Die Originale sammeln: Pass, Aufenthaltstitel, Zeugnisse'
+    law: '§48 Abs. 1 AufenthG'
+    link: aufenthg.48
+  - key: check_history
+    title:
+      en: 'Check the Versicherungsverlauf and close the gaps'
+      ru: 'Проверить Versicherungsverlauf и закрыть пробелы'
+      de: 'Den Versicherungsverlauf prüfen und die Lücken schließen'
+    notes:
+      en: 'The insured person must help clarify the account and provide documents.'
+      ru: 'Застрахованный обязан участвовать в выяснении счёта и представить документы.'
+      de: 'Die versicherte Person muss an der Klärung des Kontos mitwirken und Unterlagen vorlegen.'
+    law: '§149 Abs. 4 SGB VI'
+    link: sgb.149
+    due: {months: 3}
+  - key: object_history
+    title:
+      en: 'Object to the Versicherungsverlauf if it is wrong'
+      ru: 'Возразить против Versicherungsverlauf, если есть ошибки'
+      de: 'Dem Versicherungsverlauf widersprechen, wenn er falsch ist'
+    notes:
+      en: 'Without an objection within six calendar months, data older than six years is fixed by Bescheid.'
+      ru: 'Без возражения в течение 6 календарных месяцев данные старше 6 лет фиксируются Bescheid.'
+      de: 'Ohne Widerspruch innerhalb von sechs Kalendermonaten werden Daten, die älter als sechs Jahre sind, per Bescheid festgestellt.'
+    law: '§149 Abs. 5 SGB VI'
+    link: sgb.149
+    due: {months: 6}
+  - key: anmeldung
+    title:
+      en: 'Register at the new address (Anmeldung)'
+      ru: 'Anmeldung по новому адресу'
+      de: 'Sich an der neuen Adresse anmelden (Anmeldung)'
+    notes:
+      en: 'Within two weeks of moving in.'
+      ru: 'В течение двух недель после переезда.'
+      de: 'Innerhalb von zwei Wochen nach dem Einzug.'
+    law: '§17 Abs. 1 BMG'
+    link: bmg.17
+    due: {days: 14}

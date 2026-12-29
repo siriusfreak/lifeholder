@@ -1,0 +1,40 @@
+description: >
+  Two employees where the first keeps her payslips private and the second shares his (the end-to-end
+  fixture of the tax service): every finding derived from the calculation is private to the viewer,
+  and the joint variant wins.
+source:
+  kind: own
+  title: Edge case of the German tax golden (G2); the figures are the engine's own as of rules 2026.12.6
+  date: 2026-12-25
+unit:
+  kind: de:couple
+  members:
+    - {id: anna, role: de:taxpayer, attrs: {tax_class: IV}}
+    - {id: boris, role: de:spouse, attrs: {tax_class: IV}}
+facts:
+  wages:
+    - {person: anna, employer: ACME GmbH, private: true, gross: 60000, lohnsteuer: 9000, rv_employee: 5580, rv_employer: 5580, kv_employee: 4890, pv_employee: 1080, av_employee: 780}
+    - {person: boris, employer: ACME GmbH, gross: 30000, lohnsteuer: 4500, rv_employee: 2790, rv_employer: 2790, kv_employee: 2445, pv_employee: 540, av_employee: 390}
+expect:
+  chosen: de:joint
+  variants:
+    - key: de:joint
+      total: 11666.00
+      withheld: 13500.00
+      refund: 1834.00
+      lines:
+        de:zve: 70436.00
+        de:est: 11666.00
+    - key: de:separate
+      total: 12189.00
+      withheld: 13500.00
+      refund: 1311.00
+      lines:
+        de:zve: 70435.00
+        de:est: 12189.00
+  findings:
+    - {rule: R001, key: filing, variant: voluntary, effect: 1834.00, private: true}
+    - {rule: R070, key: assessment, variant: joint, private: true}
+    - {rule: R071, key: classes, variant: iv_iv_uneven, severity: hint, private: true}
+    - {rule: R012, key: boris, variant: lump_sum, person: boris, private: true}
+    - {rule: R035, key: boris, person: boris, effect: 300.00, private: false}

@@ -1,0 +1,19 @@
+# docs/operations/allowlists/h6.yaml: H6, hide a booking from some members (docs/roadmap.md §5, ADR 0008 §3).
+#
+# Expected differences of `lifeholder verify` (ADR 0011 §3) between the build before H6 and H6's.
+# - migrations/20270204150000_finance_hidden_from.sql, core ledger: expand only. transactions.hidden_from with
+#   lh_enable_hiding (a CHECK and a RESTRICTIVE SELECT policy), the relaxed transactions_hidden_private CHECK and
+#   transactions_hidden_from_reason, two triggers (the list goes with its reason; an unshared account's bookings
+#   hidden from some members go private), the co-owner guard with the list, finance_hide_rules.hidden_from,
+#   finance_undisclosed_days.member_id with a wider unique key, a RESTRICTIVE policy and the replaced refresh function
+#   and follow trigger, wider insert checks of finance_tx_unlocks, finance_tx_splits and finance_tx_split_parts. Every
+#   existing row passes the new CHECKs (hidden_from is empty everywhere); nothing is rewritten.
+# - migrations/20270204150100_platform_history_hidden.sql, core ledger: expand only, lh_history_update and
+#   lh_history_marker replaced; they write what they wrote before for every row but a hidden booking's.
+# No existing booking is hidden from some members (a household of two never gets a list), and finance reads a hidden
+# booking as private exactly as before, so nothing may change: tax estimates, findings and sheets, wage summaries,
+# ledger totals, retention decisions, due dates, settle balances, net worth (the undisclosed sums of every member
+# read the same cells). In the rollback comparison (A against C) only the ledger differs.
+allow:
+  - path: /ledgers/goose_db_version/**
+    reason: H6's migrations 20270204150000_finance_hidden_from and 20270204150100_platform_history_hidden (expand)

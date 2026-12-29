@@ -1,0 +1,60 @@
+/* The option list inside Select and ComboBox (ListBox.tsx). */
+.kit-list-box-list {
+  display: flex;
+  flex-direction: column;
+  max-height: var(--pop-h-max);
+  padding: var(--space-1);
+  overflow: auto;
+  outline: none;
+}
+
+.kit-list-box-option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--menu-item-h);
+  padding: var(--space-1) calc(var(--space-2) + var(--space-0));
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-size: var(--fs-base);
+  cursor: pointer;
+  outline: none;
+}
+
+.kit-list-box-option[data-focused],
+.kit-list-box-option[data-hovered] {
+  background: var(--hover);
+}
+
+.kit-list-box-option[data-selected] {
+  font-weight: var(--fw-medium);
+}
+
+.kit-list-box-option[data-disabled] {
+  color: var(--text-4);
+  cursor: not-allowed;
+}
+
+.kit-list-box-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.kit-list-box-description {
+  font-size: var(--fs-sm);
+  line-height: var(--lh-sm);
+  color: var(--text-3);
+}
+
+.kit-list-box-check {
+  display: inline-flex;
+  color: var(--accent);
+}
+
+.kit-list-box-empty {
+  padding: var(--space-2) calc(var(--space-2) + var(--space-0));
+  color: var(--text-3);
+  font-size: var(--fs-base);
+}

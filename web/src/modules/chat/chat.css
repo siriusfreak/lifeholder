@@ -1,0 +1,301 @@
+/* Chat.dc.html: conversations on the left, the message stream with tool chips, citation chips,
+ * proposal cards and the composer on the right. Tokens only, so the dark theme just works. */
+
+.chatwrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0;
+  min-height: 70vh;
+  background: var(--surface-sunken);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+}
+
+.threads {
+  flex: 1 1 240px;
+  max-width: 280px;
+  border-right: 1px solid var(--border);
+  padding: 16px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.threads ul {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.th {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+}
+.th > button.open {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  font: inherit;
+  font-size: 14px;
+  color: var(--text-2);
+  background: transparent;
+  border: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  min-height: var(--target-min);
+}
+.th > button.open span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.th small {
+  display: block;
+  color: var(--text-muted);
+  font-size: 12px;
+  margin-top: 2px;
+}
+.th:hover {
+  background: var(--surface-hover);
+}
+.th.on {
+  background: var(--surface);
+  border-color: var(--border);
+}
+.th.on > button.open {
+  color: var(--text);
+}
+
+.conv {
+  flex: 999 1 420px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 20px 24px;
+  background: var(--bg);
+}
+.conv .stream {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  overflow-wrap: anywhere;
+}
+
+.msg {
+  max-width: min(760px, 100%);
+  min-width: 0;
+  font-size: 15px;
+  line-height: 1.55;
+}
+.msg p,
+.msg ul,
+.msg ol,
+.msg pre,
+.msg blockquote {
+  margin: 0 0 8px;
+}
+.msg > :last-child {
+  margin-bottom: 0;
+}
+.msg.me {
+  align-self: flex-end;
+  background: var(--text);
+  color: var(--bg);
+  border-radius: 14px 14px 4px 14px;
+  padding: 10px 14px;
+  max-width: min(560px, 100%);
+  white-space: pre-wrap;
+}
+.msg.bot,
+.msg.web {
+  align-self: flex-start;
+}
+.msg.web {
+  background: var(--surface);
+  border: 1px dashed var(--border-strong);
+  border-radius: 12px;
+  padding: 12px 14px;
+  font-size: 14px;
+}
+.msg pre {
+  background: var(--surface-muted);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  overflow-x: auto;
+  font-size: 13px;
+}
+.msg code {
+  font-family: var(--font-mono);
+  font-size: 0.92em;
+}
+.msg blockquote {
+  border-left: 3px solid var(--border-strong);
+  padding-left: 10px;
+  color: var(--text-2);
+}
+.msg h3,
+.msg h4 {
+  font-size: 15px;
+  margin: 10px 0 6px;
+}
+
+.md-table {
+  border-collapse: collapse;
+  font-size: 14px;
+  margin: 10px 0;
+  width: 100%;
+  max-width: 520px;
+}
+.md-table th,
+.md-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--divider);
+  text-align: left;
+}
+
+.tools {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+/* A plan of the turn: the decision card, and in the panel a link to the decision. */
+.chat-decision {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+.chat-decision > article {
+  justify-self: stretch;
+}
+
+.cite {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 0 4px;
+  margin: 0 1px;
+  vertical-align: 2px;
+  text-decoration: none;
+}
+
+.sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.sources .chip {
+  text-decoration: none;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.confirm {
+  border: 1px solid var(--amber-border);
+  background: var(--amber-bg);
+  border-radius: 12px;
+  padding: 14px 16px;
+  max-width: 620px;
+}
+.confirm .head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  font-size: 14px;
+}
+.confirm .query {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 6px 8px;
+  margin: 8px 0;
+  overflow-wrap: anywhere;
+}
+.confirm details pre {
+  font-size: 12px;
+  overflow-x: auto;
+}
+.confirm .hint {
+  margin: 6px 0 0;
+}
+.confirm .actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.composer {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 14px;
+  padding: 12px 14px;
+}
+.composer textarea {
+  border: 0;
+  resize: none;
+  font: inherit;
+  font-size: 15px;
+  min-height: 48px;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+}
+.composer:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.composer-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.composer-bar .btn.pri {
+  margin-left: auto;
+}
+
+@media (max-width: 760px) {
+  .threads {
+    max-width: none;
+    flex-basis: 100%;
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .conv {
+    padding: 16px;
+  }
+}
+
+/* The failed load of a conversation: the reason takes the row, the retry button stays at its end. */
+.conv-error-text {
+  flex: 1;
+}
+.composer-label {
+  font-size: 12px;
+}

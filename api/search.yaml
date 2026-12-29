@@ -1,0 +1,214 @@
+openapi: 3.0.3
+info:
+  title: lifeholder search
+  version: 0.1.0
+  description: |
+    Global search (ARCHITECTURE.md §3 search): Postgres full-text and pgvector nearest neighbours over every
+    indexed record the caller may see (mail, documents, transactions, parcels, ...), fused with Reciprocal Rank
+    Fusion, one hit per record. Visibility is the record's own: row-level security on the chunks table, and a
+    hit is returned only when its citation resolves for the caller.
+servers:
+  - url: /api
+paths:
+  /search:
+    get:
+      operationId: search
+      summary: Search the caller's visible records.
+      parameters:
+        - name: q
+          in: query
+          required: true
+          description: Keywords or a question, in any language (German, Russian, English).
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 500
+        - name: scope
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/SearchScope'
+        - name: kind
+          in: query
+          required: false
+          description: Only these record kinds (repeat the parameter); absent = all.
+          style: form
+          explode: true
+          schema:
+            type: array
+            maxItems: 20
+            items:
+              type: string
+              pattern: '^[a-z][a-z0-9_]*$'
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 20
+        - name: expand
+          in: query
+          required: false
+          description: |
+            Also search for keywords of the query in German, English and Russian, made by the LLM from the query
+            text alone (cached per user for 24 h; skipped when the LLM is unavailable or over budget).
+          schema:
+            type: boolean
+            default: true
+      responses:
+        '200':
+          description: Best records first.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SearchResult'
+        default:
+          $ref: '#/components/responses/Problem'
+  /search/coverage:
+    get:
+      operationId: searchCoverage
+      summary: How much of the caller's searchable text is in the semantic index yet.
+      description: |
+        Passages the caller may see (the same row-level security as a search, narrowed by scope), per record
+        kind: how many there are and how many have an embedding. The other member's private records, and every
+        email of the other member, are never counted. Passages the embedder failed on (set aside for a later
+        retry) are not counted. Counts follow the stored passages: a record whose visibility just changed counts
+        with its old visibility until it is re-indexed (normally seconds); a search hides it in that window.
+      parameters:
+        - name: scope
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/SearchScope'
+      responses:
+        '200':
+          description: Coverage.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SearchCoverage'
+        default:
+          $ref: '#/components/responses/Problem'
+components:
+  responses:
+    Problem:
+      description: Error.
+      content:
+        application/problem+json:
+          schema:
+            $ref: 'common.yaml#/components/schemas/Problem'
+  schemas:
+    SearchScope:
+      description: mine = my records; household = shared records; all = everything I may see.
+      type: string
+      enum: [mine, household, all]
+      default: all
+    SearchResult:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SearchHit'
+        mode:
+          description: hybrid = full-text and semantic; fulltext = semantic search unavailable for this query.
+          type: string
+          enum: [hybrid, fulltext]
+        degraded:
+          description: True when a configured part of the search did not run for this query (see degraded_reasons).
+          type: boolean
+        degraded_reasons:
+          description: semantic = the query could not be embedded in time; expansion = the keyword expansion was unavailable.
+          type: array
+          items:
+            type: string
+            enum: [semantic, expansion]
+        expanded:
+          description: True when the query was also searched as keywords in German, English and Russian.
+          type: boolean
+        expansion:
+          description: The keywords the query was expanded to, per language (absent when not expanded).
+          $ref: '#/components/schemas/Expansion'
+      required: [items, mode, degraded, degraded_reasons, expanded]
+    Expansion:
+      type: object
+      required: [de, en, ru]
+      properties:
+        de:
+          type: array
+          items:
+            type: string
+        en:
+          type: array
+          items:
+            type: string
+        ru:
+          type: array
+          items:
+            type: string
+    SearchCoverage:
+      type: object
+      required: [semantic, total, embedded, kinds]
+      properties:
+        semantic:
+          description: Whether semantic search is configured at all.
+          type: boolean
+        total:
+          description: Searchable passages in the caller's view.
+          type: integer
+        embedded:
+          description: Of those, how many are in the semantic index.
+          type: integer
+        kinds:
+          type: array
+          items:
+            $ref: '#/components/schemas/KindCoverage'
+    KindCoverage:
+      type: object
+      required: [kind, total, embedded]
+      properties:
+        kind:
+          type: string
+        total:
+          type: integer
+        embedded:
+          type: integer
+    SearchHit:
+      type: object
+      required: [ref, snippet, score, mine]
+      properties:
+        ref:
+          $ref: '#/components/schemas/Ref'
+        snippet:
+          description: Plain-text excerpt of the best-matching passage.
+          type: string
+        score:
+          type: number
+          format: double
+        occurred_at:
+          type: string
+          format: date-time
+        mine:
+          type: boolean
+    Ref:
+      description: A record as a citation (kind, id, a title the viewer may see and an in-app link).
+      type: object
+      required: [kind, id, title, url, visibility]
+      properties:
+        kind:
+          type: string
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        title:
+          type: string
+        url:
+          type: string
+        name:
+          description: The record's name, for a label in the reader's locale (a booking's counterparty).
+          type: string
+        amount:
+          $ref: 'common.yaml#/components/schemas/Money'
+        visibility:
+          $ref: 'common.yaml#/components/schemas/Visibility'

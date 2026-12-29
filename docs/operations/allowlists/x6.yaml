@@ -1,0 +1,33 @@
+# docs/operations/allowlists/x6.yaml: X6, google + gmail, gdrive, gcalendar as plugins; mail signals (docs/roadmap.md §8,
+# ADR 0001 §4, §9, ADR 0002 list 26, ADR 0003 §2).
+#
+# Expected differences of `lifeholder verify` (ADR 0011 §3) between the build before X6 and X6's.
+# - migrations/20270204210000_mail_emails_provider.sql, core ledger: expand only. emails.provider, NOT NULL DEFAULT
+#   'gmail' (a catalogue change, no rewrite), with a shape check added NOT VALID and validated. Every existing row
+#   reads 'gmail'; the previous build neither reads nor writes it.
+# - The Google sign-in, the Gmail, Drive and Calendar clients moved into the plugins google, gmail, gdrive and
+#   gcalendar. Where the snapshot's environment sets GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET (the reference
+#   deployment does), the four are in the units section as enabled modules; without them google is not_configured
+#   and the other three are left out (dependency). Me.enabled_modules, as verify reads it, lists every compiled
+#   plugin, configured or not: it gains the four ids in every run. The demo rehearsal does not configure Google.
+# - The German ELSTER and dunning mail patterns moved into packs/de/mail unchanged: notices, dunning letters and
+#   their to-dos are the same.
+# Nothing else may change: linked accounts, their mail, Drive watches and calendar days are the core's as before.
+# In the rollback comparison (A against C) only the ledger differs.
+allow:
+  - path: /ledgers/goose_db_version/**
+    reason: X6's migration 20270204210000_mail_emails_provider (expand)
+  - path: /households/*/units/modules/google
+    kind: added
+    reason: X6's plugin google, built when GOOGLE_CLIENT_ID is set
+  - path: /households/*/units/modules/gmail
+    kind: added
+    reason: X6's plugin gmail, with google
+  - path: /households/*/units/modules/gdrive
+    kind: added
+    reason: X6's plugin gdrive, with google
+  - path: /households/*/units/modules/gcalendar
+    kind: added
+    reason: X6's plugin gcalendar, with google
+  - path: /households/*/members/*/identity/enabled_modules/**
+    reason: Me.enabled_modules lists the build's compiled units, now with the four Google plugins

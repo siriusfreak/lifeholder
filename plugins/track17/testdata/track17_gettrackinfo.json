@@ -1,0 +1,28 @@
+{
+  "code": 0,
+  "data": {
+    "accepted": [
+      {
+        "number": "09999999999999",
+        "carrier": 100007,
+        "track_info": {
+          "latest_status": {"status": "OutForDelivery", "sub_status": "OutForDelivery_Other"},
+          "time_metrics": {"estimated_delivery_date": {"from": "2026-11-21T08:00:00+01:00", "to": "2026-11-21T12:00:00+01:00"}},
+          "tracking": {
+            "providers": [
+              {
+                "events": [
+                  {"time_iso": "2026-11-21T07:02:00+01:00", "description": "Out for delivery", "location": "Musterstadt", "stage": "OutForDelivery"},
+                  {"time_iso": "2026-11-20T21:10:00+01:00", "description": "At parcel delivery centre", "location": "Musterstadt", "stage": "Arrival"},
+                  {"time_iso": "2026-11-19T16:00:00+01:00", "description": "Data transmitted", "location": "", "stage": "InfoReceived"},
+                  {"time_iso": "2026-11-20T03:00:00+01:00", "description": "Sortierung", "location": "", "stage": "SomethingNew"}
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "rejected": []
+  }
+}

@@ -1,0 +1,127 @@
+# DRAFT (NL-R, 2026-12-25): not compiled until NL-0. Consumer-contract rules for the subscriptions module
+# (ADR 0004 §2 "Consumer contracts": D, contract-rule table + generic deadline computation; shape of the example in
+# ADR 0004 §3). Notes: docs/research/nl/process-and-deadlines.md §4-5.
+# Entries with checked: 2026-12-24 carry the research map's reading and were not re-read in NL-R.
+catalog: contract_rules
+schema: 1
+version: 2026-12-25
+entries:
+  - key: consumer.default
+    applies_to: "regular delivery of goods, energy or services to a consumer (art. 6:236 sub j BW)"
+    valid_from: 2011-12-01
+    after_initial: indefinite
+    max_notice_after_initial: {months: 1}
+    tacit_renewal_fixed_term: false
+    status: final
+    source:
+      label: "art. 6:236 sub j BW (Wet van Dam)"
+      url: https://wetten.overheid.nl/BWBR0005289/
+      verified: false
+      checked: 2026-12-24
+      evidence: official
+    note: >-
+      After the first term a clause may only continue the contract for an indefinite time, cancellable with at most
+      one month's notice; tacit renewal for a fixed term is presumed unreasonably onerous. No statutory maximum of
+      the first term was found [V]. valid_from is the Wet van Dam's commencement as background knowledge [V].
+  - key: consumer.notice_symmetry
+    applies_to: "any consumer contract (art. 6:237 sub l BW)"
+    valid_from: 2011-12-01
+    max_notice_consumer: {not_longer_than: business}
+    status: final
+    source:
+      label: "art. 6:237 sub l BW"
+      url: https://wetten.overheid.nl/BWBR0005289/
+      verified: false
+      checked: 2026-12-24
+      evidence: official
+    note: The consumer's notice period may not be longer than the business's.
+  - key: consumer.press
+    applies_to: "newspapers and magazines (art. 6:236 sub p, q, s BW)"
+    valid_from: 2011-12-01
+    after_initial: indefinite_or_renewal
+    max_tacit_renewal: {months: 3}
+    max_notice_after_initial: {months: 1}
+    max_notice_after_initial_less_than_monthly: {months: 3}
+    trial_auto_renewal: false
+    status: final
+    source:
+      label: "art. 6:236 sub p, q, s BW; ConsuWijzer, abonnement opzeggen en stilzwijgende verlenging"
+      url: https://www.consuwijzer.nl/thema/abonnement-contract-opzeggen-en-stilzwijgende-verlenging
+      verified: false
+      checked: 2026-12-24
+      evidence: secondary
+    note: >-
+      Tacit renewal at most three months with at most one month's notice, or indefinite with at most one month's notice
+      (three months for titles appearing less than monthly); trial subscriptions may not renew by themselves.
+      Research map, sub-letter assignment not re-read [V].
+  - key: consumer.cancel_as_signed_up
+    applies_to: "contracts concluded online"
+    valid_from: 2023-01-01
+    cancel_channel: same_as_conclusion
+    status: final
+    source:
+      label: "ACM, Abonnementen en leveringscontracten aanbieden"
+      url: https://www.acm.nl/nl/onderwerpen/verkoop-aan-consumenten/verkopen-aan-consumenten/abonnementen-en-leveringscontracten-aanbieden
+      verified: false
+      checked: 2026-12-24
+      evidence: official
+    note: >-
+      An online contract must be cancellable online, without steering to the phone, with confirmation. The legal
+      basis and its start date were not read; valid_from is a placeholder [V]. No Dutch "cancellation button" like
+      §312k BGB exists (research map).
+  - key: telecom.after_initial
+    applies_to: "electronic communications services (art. 7.2ab (1) Telecommunicatiewet)"
+    valid_from: 2022-01-01
+    after_initial: indefinite
+    max_notice_after_initial: {months: 1}
+    cancel_free_after_initial: true
+    status: final
+    source:
+      label: "ACM, Beleidsregel informatieverplichtingen einde contract en voordeligste tarieven (consultatieversie, 16 september 2026), on art. 7.2ab Telecommunicatiewet"
+      url: https://www.acm.nl/system/files/documents/acm-beleidsregel-informatieverplichtingen-einde-contract-en-voordeligste-tarieven.pdf
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+    also:
+      - label: "ACM, Opzeggen of overstappen van uw telecomabonnement (business page citing art. 7.2 and 7.2a Tw)"
+        url: https://www.acm.nl/nl/onderwerpen/telecommunicatie/klachten-telecom/wanneer-kan-ik-mijn-abonnement-voor-telefonie-internet-televisie-opzeggen
+        verified: false
+        checked: 2026-12-25
+        evidence: official
+    note: >-
+      After the initial term the contract may continue tacitly only as one cancellable free of charge every month;
+      notice at most one month (art. 7.2a Tw, in force since 2009). valid_from is the implementation of the European
+      Electronic Communications Code as background knowledge [V]. The maximum initial term (24 months, art. 105 (1)
+      EECC) and its Dutch article were not checked [V].
+  - key: telecom.end_of_term_notice
+    applies_to: "electronic communications services (art. 7.2ab (2) and (3) Telecommunicatiewet)"
+    valid_from: 2022-01-01
+    provider_informs_before_end: {months: 1}
+    yearly_cheapest_tariff_info: true
+    status: final
+    source:
+      label: "ACM, Beleidsregel informatieverplichtingen einde contract en voordeligste tarieven (consultatieversie, 16 september 2026)"
+      url: https://www.acm.nl/system/files/documents/acm-beleidsregel-informatieverplichtingen-einde-contract-en-voordeligste-tarieven.pdf
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+    note: >-
+      The provider informs about the end of the initial term, the free cancellation and its cheapest tariffs on a
+      durable medium at least one month before the end; and at least yearly about its cheapest tariffs. The
+      consultation draft would fix the window at three to one month before the end (status of that detail:
+      proposal). A watcher can raise a task when no such message arrived.
+  - key: distance.withdrawal
+    applies_to: "distance and off-premises contracts (EU Directive 2011/83/EU as implemented in Book 6 BW)"
+    valid_from: 2014-06-13
+    withdrawal: {days: 14}
+    status: final
+    source:
+      label: "ACM, ACM roept online retailers op zich voor te bereiden op herroepingsknop"
+      url: https://www.acm.nl/nl/publicaties/acm-roept-online-retailers-op-zich-voor-te-bereiden-op-herroepingsknop
+      verified: false
+      checked: 2026-12-24
+      evidence: official
+    note: >-
+      The EU 14-day withdrawal right is the country-neutral default of ADR 0004 §1; listed here only for the
+      withdrawal function ("herroepingsknop", art. 6:230oa BW, Stb. 2026, 153) required from 19 June 2026 (RVO says
+      25 June) [V]. valid_from of the 14 days is the directive's application date as background knowledge [V].

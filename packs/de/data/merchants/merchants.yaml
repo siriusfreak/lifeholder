@@ -1,0 +1,1094 @@
+# The German pack's merchant and institution catalogue (ADR 0004 §3): one entry per company with what
+# each core module needs of it. It replaces four tables that used to be Go code in four modules:
+#
+#   finance        the bank counterparty directory: a canonical merchant and its category
+#                  (internal/finance merchant normalisation). match: upper-case tokens; the
+#                  counterparty starts with one or contains one as a whole word
+#   receipts       finance's receipt matcher: the spellings (folded word sequences) under which a
+#                  receipt, a card descriptor and a payment processor name the company; group is the
+#                  key learnt aliases are stored under
+#   institution    finance's account kinds and pairing: the words of booking texts that name a
+#                  payment institution, the kind of account it holds, whether it issues cards, and the
+#                  SEPA creditor ids it collects with
+#   prices         the chain a receipt line comes from (internal/prices): what it sells (everyday,
+#                  goods, service, travel), its folded patterns, and in_line: brand names that make a
+#                  receipt line that service whoever sold it
+#   subscriptions  subscription identity (internal/subscriptions): brand is the stored key
+#                  ("brand:<brand>"), patterns are folded word sequences, exact names match only as
+#                  the whole name, not are phrases that contain a pattern without meaning the brand,
+#                  platform names a platform that sells many subscriptions under its name
+#
+# Every consumer tries its entries in order and the first with a matching pattern wins, so a
+# specific entry comes before a broader one (Uber Eats before Uber). Finance and institution go by
+# the order of this file; receipts, prices and subscriptions by their precedence lists below, which
+# keep the order each module had before the tables were merged.
+#
+# Names are trademarks of their owners, listed only to recognise them in bank and receipt texts.
+catalog: merchants
+schema: 1
+version: 2026-12-26
+source: {label: "lifeholder maintainers: merchants and institutions as German bank, card and receipt texts name them"}
+precedence:
+  receipts: [aws, amazon, apple, google, anthropic, openai, playstation, uber-eats, uber, ns, ovpay, deutsche-post,
+             blizzard, microsoft, airalo, flixbus, deutsche-bahn, bvg, lieferando, mediamarkt, huk-coburg, telekom,
+             kickstarter, patreon, spotify, hetzner]
+  prices: [rewe, edeka, aldi, lidl, netto, penny, kaufland, norma, globus, denns, alnatura, hit, flink, picnic,
+           knuspr, dm, rossmann, mueller, tegut, famila, nahkauf, budni, getir, gorillas, amazon-fresh, uber-eats,
+           lieferando, wolt, bolt-food, deutsche-bahn, flixbus, uber, bolt, freenow, booking-com, airbnb, expedia,
+           trainline, lufthansa, eurowings, ryanair, easyjet, klm, sncf, oebb, sbb, ovpay, ikea, obi, hornbach,
+           bauhaus, toom, mediamarkt, saturn, decathlon, zalando, ebay, otto, youtube, google, apple, netflix,
+           spotify, disney-plus, dazn, audible, amazon-prime, microsoft, adobe, dropbox, steam, patreon, telekom,
+           vodafone, o2, anthropic, openai, github, hetzner, ionos, digitalocean, epic-games, playstation, nintendo,
+           amazon]
+  subscriptions: [anthropic, openai, aws, audible, amazon, google, apple, patreon, steam, substack, ko-fi, spotify,
+                  netflix, microsoft, adobe, dropbox, github, telekom, vodafone, o2, "1und1", bvg, deutschlandticket,
+                  deutsche-bahn, mcfit, urban-sports-club, hetzner, disney-plus, dazn]
+entries:
+  - key: rewe
+    name: REWE
+    finance:
+      category: groceries.supermarket
+      match: [REWE]
+    prices:
+      sells: everyday
+      patterns: [rewe]
+  - key: edeka
+    name: EDEKA
+    finance:
+      category: groceries.supermarket
+      match: [EDEKA, E CENTER, MARKTKAUF]
+    prices:
+      sells: everyday
+      patterns: [edeka, e center, marktkauf]
+  - key: aldi
+    name: ALDI
+    finance:
+      category: groceries.supermarket
+      match: [ALDI]
+    prices:
+      sells: everyday
+      patterns: [aldi]
+  - key: lidl
+    name: Lidl
+    finance:
+      category: groceries.supermarket
+      match: [LIDL]
+    prices:
+      sells: everyday
+      patterns: [lidl]
+  - key: netto
+    name: Netto
+    finance:
+      category: groceries.supermarket
+      match: [NETTO]
+    prices:
+      sells: everyday
+      patterns: [netto]
+  - key: penny
+    name: Penny
+    finance:
+      category: groceries.supermarket
+      match: [PENNY]
+    prices:
+      sells: everyday
+      patterns: [penny]
+  - key: kaufland
+    name: Kaufland
+    finance:
+      category: groceries.supermarket
+      match: [KAUFLAND]
+    prices:
+      sells: everyday
+      patterns: [kaufland]
+  - key: norma
+    name: Norma
+    finance:
+      category: groceries.supermarket
+      match: [NORMA]
+    prices:
+      sells: everyday
+      patterns: [norma]
+  - key: globus
+    name: Globus
+    finance:
+      category: groceries.supermarket
+      match: [GLOBUS]
+    prices:
+      sells: everyday
+      patterns: [globus]
+  - key: denns
+    name: Denns BioMarkt
+    finance:
+      category: groceries.supermarket
+      match: [DENNS, DENN S BIOMARKT]
+    prices:
+      sells: everyday
+      patterns: [denns, denn s biomarkt]
+  - key: alnatura
+    name: Alnatura
+    finance:
+      category: groceries.supermarket
+      match: [ALNATURA]
+    prices:
+      sells: everyday
+      patterns: [alnatura]
+  - key: hit
+    name: HIT
+    prices:
+      sells: everyday
+      patterns: [hit markt, hit handelsgruppe]
+  - key: bio-company
+    name: Bio Company
+    finance:
+      category: groceries.supermarket
+      match: [BIO COMPANY]
+  - key: flink
+    name: Flink
+    finance:
+      category: groceries.supermarket
+      match: [FLINK]
+    prices:
+      sells: everyday
+      patterns: [flink]
+  - key: picnic
+    name: Picnic
+    prices:
+      sells: everyday
+      patterns: [picnic]
+  - key: knuspr
+    name: Knuspr
+    prices:
+      sells: everyday
+      patterns: [knuspr]
+  - key: dm
+    name: dm
+    finance:
+      category: groceries.drugstore
+      match: [DM DROGERIE, DM-DROGERIE, DM FIL, DROGERIE MARKT]
+    prices:
+      sells: everyday
+      patterns: [dm drogerie, dm drogeriemarkt, drogerie markt, dm fil]
+  - key: rossmann
+    name: Rossmann
+    finance:
+      category: groceries.drugstore
+      match: [ROSSMANN]
+    prices:
+      sells: everyday
+      patterns: [rossmann]
+  - key: mueller
+    name: Müller
+    finance:
+      category: groceries.drugstore
+      match: [MUELLER DROGERIE, MÜLLER DROGERIE, MULLER HANDELS]
+    prices:
+      sells: everyday
+      patterns: [mueller drogerie, mueller handels, muller handels]
+  - key: tegut
+    name: tegut
+    prices:
+      sells: everyday
+      patterns: [tegut]
+  - key: famila
+    name: famila
+    prices:
+      sells: everyday
+      patterns: [famila]
+  - key: nahkauf
+    name: Nahkauf
+    prices:
+      sells: everyday
+      patterns: [nahkauf]
+  - key: budni
+    name: Budni
+    prices:
+      sells: everyday
+      patterns: [budni, budnikowsky]
+  - key: getir
+    name: Getir
+    prices:
+      sells: everyday
+      patterns: [getir]
+  - key: gorillas
+    name: Gorillas
+    prices:
+      sells: everyday
+      patterns: [gorillas]
+  - key: amazon-fresh
+    name: Amazon Fresh
+    prices:
+      sells: everyday
+      patterns: [amazon fresh]
+  - key: lieferando
+    name: Lieferando
+    finance:
+      category: dining.delivery
+      match: [LIEFERANDO, TAKEAWAY]
+    receipts:
+      spellings: [lieferando, takeaway com]
+    prices:
+      sells: goods
+      patterns: [lieferando]
+  - key: wolt
+    name: Wolt
+    finance:
+      category: dining.delivery
+      match: [WOLT]
+    prices:
+      sells: goods
+      patterns: [wolt]
+  - key: bolt-food
+    name: Bolt Food
+    prices:
+      sells: goods
+      patterns: [bolt food]
+  # Before Uber, whose rides are travel (prices) and mobility (finance).
+  - key: uber-eats
+    name: Uber Eats
+    finance:
+      category: dining.delivery
+      match: [UBER EATS, UBEREATS]
+    receipts:
+      group: ubereats
+      spellings: [uber eats, ubereats]
+    prices:
+      sells: goods
+      patterns: [uber eats]
+  - key: mcdonalds
+    name: "McDonald's"
+    finance:
+      category: dining.restaurant
+      match: [MCDONALDS, MCDONALD S, MC DONALDS]
+  - key: burger-king
+    name: Burger King
+    finance:
+      category: dining.restaurant
+      match: [BURGER KING]
+  - key: starbucks
+    name: Starbucks
+    finance:
+      category: dining.restaurant
+      match: [STARBUCKS]
+  - key: deutsche-bahn
+    name: Deutsche Bahn
+    finance:
+      category: mobility.rail
+      match: [DB VERTRIEB, DB FERNVERKEHR, DEUTSCHE BAHN, DB BAHN, BAHN.DE]
+    receipts:
+      group: bahn
+      spellings: [deutsche bahn, db vertrieb, db fernverkehr, bahn de]
+    prices:
+      sells: travel
+      patterns: [deutsche bahn, db fernverkehr, db vertrieb, db regio, bahn de]
+    subscriptions:
+      brand: db
+      patterns: [deutsche bahn, db vertrieb, db fernverkehr, db bahn, bahn de, bahncard, db abo]
+  - key: bvg
+    name: BVG
+    finance:
+      category: mobility.public_transport
+      match: [BVG, BERLINER VERKEHRSBETRIEBE]
+    receipts:
+      spellings: [berliner verkehrsbetriebe, bvg]
+    subscriptions:
+      patterns: [bvg, berliner verkehrsbetriebe]
+  # Before Deutsche Bahn in subscriptions (its precedence list).
+  - key: deutschlandticket
+    name: Deutschlandticket
+    subscriptions:
+      patterns: [deutschlandticket, deutschland ticket, d ticket, dticket]
+  - key: mvg
+    name: MVG
+    finance:
+      category: mobility.public_transport
+      match: [MVG, MUENCHNER VERKEHRSGESELLSCHAFT]
+  - key: hvv
+    name: HVV
+    finance:
+      category: mobility.public_transport
+      match: [HVV, HOCHBAHN]
+  - key: rmv
+    name: RMV
+    finance:
+      category: mobility.public_transport
+      match: [RMV]
+  - key: vbb
+    name: VBB
+    finance:
+      category: mobility.public_transport
+      match: [VBB]
+  - key: flixbus
+    name: FlixBus
+    finance:
+      category: mobility.rail
+      match: [FLIXBUS, FLIXTRAIN, FLIX SE]
+    receipts:
+      group: flix
+      spellings: [flixbus, flixtrain, flix se]
+    prices:
+      sells: travel
+      patterns: [flixbus, flixtrain, flix se, flix]
+  - key: shell
+    name: Shell
+    finance:
+      category: mobility.fuel
+      match: [SHELL]
+  - key: aral
+    name: Aral
+    finance:
+      category: mobility.fuel
+      match: [ARAL]
+  - key: esso
+    name: Esso
+    finance:
+      category: mobility.fuel
+      match: [ESSO]
+  - key: totalenergies
+    name: TotalEnergies
+    finance:
+      category: mobility.fuel
+      match: [TOTALENERGIES, TOTAL STATION]
+  - key: jet
+    name: JET
+    finance:
+      category: mobility.fuel
+      match: [JET TANKSTELLE, JET DT]
+  - key: uber
+    name: Uber
+    finance:
+      category: mobility.sharing
+      match: [UBER BV, UBER TRIP, UBER]
+    receipts:
+      spellings: [uber payments, uber bv, uber trip, ubr, uber]
+    prices:
+      sells: travel
+      patterns: [uber]
+  - key: ns
+    name: NS
+    receipts:
+      spellings: [nederlandse spoorwegen, ns reizigers, ns groep]
+  - key: freenow
+    name: FreeNow
+    finance:
+      category: mobility.sharing
+      match: [FREENOW, FREE NOW]
+    prices:
+      name: FREENOW
+      sells: travel
+      patterns: [free now, freenow]
+  - key: bolt
+    name: Bolt
+    finance:
+      category: mobility.sharing
+      match: [BOLT.EU, BOLT OPERATIONS]
+    prices:
+      sells: travel
+      patterns: [bolt]
+  - key: miles
+    name: Miles
+    finance:
+      category: mobility.sharing
+      match: [MILES MOBILITY]
+  - key: sharenow
+    name: ShareNow
+    finance:
+      category: mobility.sharing
+      match: [SHARE NOW, SHARENOW]
+  - key: adac
+    name: ADAC
+    finance:
+      category: mobility.car
+      match: [ADAC]
+  - key: amazon
+    name: Amazon
+    finance:
+      category: shopping.online
+      match: [AMAZON, AMZN]
+    receipts:
+      spellings: [amazon, amzn, amazon de, amazon eu, amazon mktp, amzn mktp]
+    prices:
+      sells: goods
+      patterns: [amazon, amzn]
+    subscriptions:
+      name: Amazon Prime
+      patterns: [amazon prime, amzn prime, prime video, amazon digital, amzn digital, amazon, amzn]
+      platform: Amazon
+  - key: ebay
+    name: eBay
+    finance:
+      category: shopping.online
+      match: [EBAY]
+    prices:
+      sells: goods
+      patterns: [ebay]
+  - key: otto
+    name: Otto
+    finance:
+      category: shopping.online
+      match: [OTTO GMBH, OTTO.DE]
+    prices:
+      sells: goods
+      patterns: [otto gmbh, otto de]
+  - key: zalando
+    name: Zalando
+    finance:
+      category: shopping.clothing
+      match: [ZALANDO]
+    prices:
+      sells: goods
+      patterns: [zalando]
+  - key: h-and-m
+    name: "H&M"
+    finance:
+      category: shopping.clothing
+      match: ["H&M", "H & M", HM DE]
+  - key: c-and-a
+    name: "C&A"
+    finance:
+      category: shopping.clothing
+      match: ["C&A", "C & A"]
+  - key: primark
+    name: Primark
+    finance:
+      category: shopping.clothing
+      match: [PRIMARK]
+  - key: uniqlo
+    name: Uniqlo
+    finance:
+      category: shopping.clothing
+      match: [UNIQLO]
+  - key: decathlon
+    name: Decathlon
+    finance:
+      category: shopping.other
+      match: [DECATHLON]
+    prices:
+      sells: goods
+      patterns: [decathlon]
+  - key: mediamarkt
+    name: MediaMarkt
+    finance:
+      category: shopping.electronics
+      match: [MEDIA MARKT, MEDIAMARKT]
+    receipts:
+      spellings: [media markt, mediamarkt]
+    prices:
+      sells: goods
+      patterns: [media markt, mediamarkt]
+  - key: saturn
+    name: Saturn
+    finance:
+      category: shopping.electronics
+      match: [SATURN]
+    prices:
+      sells: goods
+      patterns: [saturn]
+  - key: cyberport
+    name: Cyberport
+    finance:
+      category: shopping.electronics
+      match: [CYBERPORT]
+  - key: apple
+    name: Apple
+    finance:
+      category: subscriptions.software
+      match: [APPLE.COM, APPLE SERVICES]
+    receipts:
+      spellings: [apple com bill, itunes com, itunesappst, itunes, app store, apple]
+    prices:
+      sells: service
+      patterns: [apple, itunes, icloud, app store]
+      in_line: [icloud]
+    subscriptions:
+      patterns: [apple, itunes, itunesappst, itunes com, icloud, apple com bill, app store]
+      platform: Apple
+  - key: ikea
+    name: IKEA
+    finance:
+      category: housing.furnishing
+      match: [IKEA]
+    prices:
+      sells: goods
+      patterns: [ikea]
+  - key: obi
+    name: OBI
+    finance:
+      category: shopping.home
+      match: [OBI]
+    prices:
+      sells: goods
+      patterns: [obi]
+  - key: hornbach
+    name: Hornbach
+    finance:
+      category: shopping.home
+      match: [HORNBACH]
+    prices:
+      sells: goods
+      patterns: [hornbach]
+  - key: bauhaus
+    name: Bauhaus
+    finance:
+      category: shopping.home
+      match: [BAUHAUS]
+    prices:
+      sells: goods
+      patterns: [bauhaus]
+  - key: toom
+    name: toom
+    finance:
+      category: shopping.home
+      match: [TOOM]
+    prices:
+      sells: goods
+      patterns: [toom]
+  - key: netflix
+    name: Netflix
+    finance:
+      category: subscriptions.streaming
+      match: [NETFLIX]
+    prices:
+      sells: service
+      patterns: [netflix]
+      in_line: [netflix]
+    subscriptions:
+      patterns: [netflix]
+  - key: spotify
+    name: Spotify
+    finance:
+      category: subscriptions.streaming
+      match: [SPOTIFY]
+    receipts:
+      spellings: [spotify]
+    prices:
+      sells: service
+      patterns: [spotify]
+      in_line: [spotify]
+    subscriptions:
+      patterns: [spotify]
+  - key: disney-plus
+    name: "Disney+"
+    finance:
+      category: subscriptions.streaming
+      match: [DISNEY PLUS, DISNEYPLUS, "DISNEY+"]
+    prices:
+      sells: service
+      patterns: [disney, disneyplus]
+      in_line: [disney]
+    subscriptions:
+      brand: disney
+      patterns: [disney, disneyplus]
+  - key: dazn
+    name: DAZN
+    finance:
+      category: subscriptions.streaming
+      match: [DAZN]
+    prices:
+      sells: service
+      patterns: [dazn]
+      in_line: [dazn]
+    subscriptions:
+      patterns: [dazn]
+  - key: audible
+    name: Audible
+    finance:
+      category: subscriptions.streaming
+      match: [AUDIBLE]
+    prices:
+      sells: service
+      patterns: [audible]
+      in_line: [audible]
+    subscriptions:
+      patterns: [audible]
+  # Prices: before Amazon, «Amazon Prime» and «Prime Video» are a subscription, an Amazon order is goods.
+  - key: amazon-prime
+    name: Amazon Prime
+    prices:
+      sells: service
+      patterns: [amazon prime, prime video, amazon digital, amzn digital]
+      in_line: [prime video, amazon prime]
+  - key: youtube
+    name: YouTube
+    finance:
+      category: subscriptions.streaming
+      match: [YOUTUBE, GOOGLE YOUTUBE]
+    prices:
+      sells: service
+      patterns: [youtube, youtubepremium]
+      in_line: [youtube]
+  - key: google
+    name: Google
+    finance:
+      category: subscriptions.software
+      match: [GOOGLE CLOUD, GOOGLE STORAGE, GOOGLE ONE]
+    receipts:
+      spellings: [google youtubepremium, youtubepremium, youtube, google play, google]
+    prices:
+      sells: service
+      patterns: [google]
+    subscriptions:
+      patterns: [google, google play, youtube, youtube premium, youtubepremium, goog]
+      platform: Google
+  - key: microsoft
+    name: Microsoft
+    finance:
+      category: subscriptions.software
+      match: [MICROSOFT]
+    receipts:
+      spellings: [microsoft, xbox, msft]
+    prices:
+      sells: service
+      patterns: [microsoft, xbox]
+      in_line: [xbox game pass, microsoft 365, office 365]
+    subscriptions:
+      patterns: [microsoft, msft, xbox]
+  - key: airalo
+    name: Airalo
+    receipts:
+      spellings: [airalo, airgsm]
+  - key: adobe
+    name: Adobe
+    prices:
+      sells: service
+      patterns: [adobe]
+      in_line: [adobe]
+    subscriptions:
+      patterns: [adobe]
+  - key: dropbox
+    name: Dropbox
+    prices:
+      sells: service
+      patterns: [dropbox]
+      in_line: [dropbox]
+    subscriptions:
+      patterns: [dropbox]
+  - key: steam
+    name: Steam
+    prices:
+      sells: service
+      patterns: [steam, steampowered]
+    subscriptions:
+      patterns: [steampowered, steam games, steam purchase, steam store, valve corporation, valve corp]
+      platform: Steam
+  - key: substack
+    name: Substack
+    subscriptions:
+      patterns: [substack]
+      platform: Substack
+  - key: ko-fi
+    name: Ko-fi
+    subscriptions:
+      brand: kofi
+      patterns: [ko fi, kofi]
+      platform: Ko-fi
+  - key: patreon
+    name: Patreon
+    receipts:
+      spellings: [patreon]
+    prices:
+      sells: service
+      patterns: [patreon]
+    subscriptions:
+      patterns: [patreon]
+      platform: Patreon
+  - key: telekom
+    name: Telekom
+    finance:
+      category: housing.internet
+      match: [TELEKOM, DEUTSCHE TELEKOM]
+    receipts:
+      spellings: [deutsche telekom, telekom]
+    prices:
+      sells: service
+      patterns: [telekom]
+    subscriptions:
+      patterns: [telekom, deutsche telekom]
+  - key: kickstarter
+    name: Kickstarter
+    receipts:
+      spellings: [kickstarter]
+  - key: vodafone
+    name: Vodafone
+    finance:
+      category: housing.internet
+      match: [VODAFONE]
+    prices:
+      sells: service
+      patterns: [vodafone]
+    subscriptions:
+      patterns: [vodafone]
+  - key: o2
+    name: O2
+    finance:
+      category: housing.internet
+      match: [TELEFONICA, O2 GERMANY]
+    prices:
+      sells: service
+      patterns: [o2, telefonica]
+    subscriptions:
+      patterns: [o2, telefonica, o2 germany]
+      not: [o2 world, o2 arena]
+  - key: anthropic
+    name: Anthropic
+    receipts:
+      spellings: [anthropic, claude ai]
+    prices:
+      sells: service
+      patterns: [anthropic]
+      in_line: [claude pro]
+    subscriptions:
+      patterns: [anthropic, claude ai, claude sub, claude pro, claude max, claude team]
+      exact: [claude]
+  - key: openai
+    name: OpenAI
+    receipts:
+      spellings: [openai, chatgpt]
+    prices:
+      sells: service
+      patterns: [openai]
+      in_line: [chatgpt]
+    subscriptions:
+      patterns: [openai, chatgpt, open ai]
+  - key: github
+    name: GitHub
+    prices:
+      sells: service
+      patterns: [github]
+    subscriptions:
+      patterns: [github]
+  - key: hetzner
+    name: Hetzner
+    receipts:
+      spellings: [hetzner]
+    prices:
+      sells: service
+      patterns: [hetzner]
+    subscriptions:
+      patterns: [hetzner]
+  - key: ionos
+    name: IONOS
+    prices:
+      sells: service
+      patterns: [ionos]
+  - key: digitalocean
+    name: DigitalOcean
+    prices:
+      sells: service
+      patterns: [digitalocean]
+  - key: epic-games
+    name: Epic Games
+    prices:
+      sells: service
+      patterns: [epic games]
+  - key: playstation
+    name: PlayStation
+    receipts:
+      spellings: [sony interactive entertainment, playstation network, playstation]
+    prices:
+      sells: service
+      patterns: [playstation, sony interactive]
+  - key: nintendo
+    name: Nintendo
+    prices:
+      sells: service
+      patterns: [nintendo]
+  - key: "1und1"
+    name: "1&1"
+    finance:
+      category: housing.internet
+      match: ["1&1", "1 & 1", "1UND1"]
+    subscriptions:
+      patterns: [einsundeins]
+  - key: congstar
+    name: Congstar
+    finance:
+      category: housing.internet
+      match: [CONGSTAR]
+  - key: rundfunkbeitrag
+    name: Rundfunkbeitrag
+    finance:
+      category: housing.broadcast
+      match: [RUNDFUNK ARD, ARD ZDF, BEITRAGSSERVICE]
+  - key: vattenfall
+    name: Vattenfall
+    finance:
+      category: housing.energy
+      match: [VATTENFALL]
+  - key: e-on
+    name: E.ON
+    finance:
+      category: housing.energy
+      match: [E.ON, EON ENERGIE]
+  - key: enbw
+    name: EnBW
+    finance:
+      category: housing.energy
+      match: [ENBW]
+  - key: lichtblick
+    name: LichtBlick
+    finance:
+      category: housing.energy
+      match: [LICHTBLICK]
+  - key: yello
+    name: Yello
+    finance:
+      category: housing.energy
+      match: [YELLO]
+  - key: stadtwerke
+    name: Stadtwerke
+    finance:
+      category: housing.energy
+      match: [STADTWERKE]
+  - key: techniker-krankenkasse
+    name: Techniker Krankenkasse
+    finance:
+      category: insurance.health
+      match: [TECHNIKER KRANKENKASSE, TK TECHNIKER]
+  - key: aok
+    name: AOK
+    finance:
+      category: insurance.health
+      match: [AOK]
+  - key: barmer
+    name: Barmer
+    finance:
+      category: insurance.health
+      match: [BARMER]
+  - key: dak
+    name: DAK
+    finance:
+      category: insurance.health
+      match: [DAK GESUNDHEIT, DAK-GESUNDHEIT]
+  - key: huk-coburg
+    name: HUK-Coburg
+    finance:
+      category: insurance
+      match: [HUK-COBURG, HUK COBURG, HUK24]
+    receipts:
+      group: huk
+      spellings: [huk coburg, huk24, huk]
+  - key: allianz
+    name: Allianz
+    finance:
+      category: insurance
+      match: [ALLIANZ]
+  - key: ergo
+    name: ERGO
+    finance:
+      category: insurance
+      match: [ERGO]
+  - key: axa
+    name: AXA
+    finance:
+      category: insurance
+      match: [AXA]
+  - key: devk
+    name: DEVK
+    finance:
+      category: insurance
+      match: [DEVK]
+  - key: booking-com
+    name: Booking.com
+    finance:
+      category: travel.accommodation
+      match: [BOOKING.COM]
+    prices:
+      sells: travel
+      patterns: [booking com, booking]
+  - key: airbnb
+    name: Airbnb
+    finance:
+      category: travel.accommodation
+      match: [AIRBNB]
+    prices:
+      sells: travel
+      patterns: [airbnb]
+  - key: expedia
+    name: Expedia
+    prices:
+      sells: travel
+      patterns: [expedia, hotels com]
+  - key: trainline
+    name: Trainline
+    prices:
+      sells: travel
+      patterns: [trainline, omio]
+  - key: lufthansa
+    name: Lufthansa
+    finance:
+      category: travel.flights
+      match: [LUFTHANSA]
+    prices:
+      sells: travel
+      patterns: [lufthansa]
+  - key: eurowings
+    name: Eurowings
+    finance:
+      category: travel.flights
+      match: [EUROWINGS]
+    prices:
+      sells: travel
+      patterns: [eurowings]
+  - key: ryanair
+    name: Ryanair
+    finance:
+      category: travel.flights
+      match: [RYANAIR]
+    prices:
+      sells: travel
+      patterns: [ryanair]
+  - key: easyjet
+    name: easyJet
+    finance:
+      category: travel.flights
+      match: [EASYJET]
+    prices:
+      sells: travel
+      patterns: [easyjet]
+  - key: klm
+    name: KLM
+    prices:
+      sells: travel
+      patterns: [klm]
+  - key: sncf
+    name: SNCF
+    prices:
+      sells: travel
+      patterns: [sncf]
+  - key: oebb
+    name: ÖBB
+    prices:
+      sells: travel
+      patterns: [oebb, obb]
+  - key: sbb
+    name: SBB
+    prices:
+      sells: travel
+      patterns: [sbb]
+  - key: ovpay
+    name: OVpay
+    receipts:
+      spellings: [ovpay, ov pay, translink, trans link]
+    prices:
+      sells: travel
+      patterns: [ovpay, ov chipkaart, ns reizigers]
+  - key: deutsche-post
+    name: Deutsche Post
+    receipts:
+      group: deutschepost
+      spellings: [shop der deutschen post, deutsche post, postshop, dhl paket, dhl]
+  - key: blizzard
+    name: Blizzard
+    receipts:
+      spellings: [blizzard, battle net]
+  - key: urban-sports-club
+    name: Urban Sports Club
+    finance:
+      category: health.fitness
+      match: [URBAN SPORTS]
+    subscriptions:
+      brand: urbansports
+      patterns: [urban sports, urbansportsclub, urbansports]
+  - key: mcfit
+    name: McFit
+    finance:
+      category: health.fitness
+      match: [MCFIT, RSG GROUP]
+    subscriptions:
+      patterns: [mcfit, rsg group]
+  - key: fitx
+    name: FitX
+    finance:
+      category: health.fitness
+      match: [FITX]
+  - key: thalia
+    name: Thalia
+    finance:
+      category: education.books
+      match: [THALIA]
+  - key: hugendubel
+    name: Hugendubel
+    finance:
+      category: education.books
+      match: [HUGENDUBEL]
+  - key: american-express
+    name: American Express
+    institution:
+      key: amex
+      words: [american express, amex]
+      kind: card
+      card: true
+  - key: paypal
+    name: PayPal
+    institution:
+      words: [paypal]
+      kind: wallet
+      creditor_ids: [LU96ZZZ0000000000000000058]
+  - key: klarna
+    name: Klarna
+    institution:
+      words: [klarna]
+      kind: bnpl
+  - key: vivid
+    name: Vivid Money
+    institution:
+      words: [vivid money, vivid]
+  - key: barclaycard
+    name: Barclaycard
+    institution:
+      words: [barclaycard]
+      kind: card
+      card: true
+  - key: hanseatic
+    name: Hanseatic Bank
+    institution:
+      words: [hanseatic bank, hanseatic]
+      kind: card
+      card: true
+  - key: advanzia
+    name: Advanzia Bank
+    institution:
+      words: [advanzia]
+      kind: card
+      card: true
+  # Not «Landesbank Berlin»: Berliner Sparkasse is a branch of Landesbank Berlin AG, so the words
+  # name ordinary Berliner Sparkasse checking accounts too. Only the Amazon card is a card.
+  - key: lbb-amazon
+    name: Amazon Visa (Landesbank Berlin)
+    institution:
+      key: lbb
+      words: [lbb amazon, amazon visa, amazon kreditkarte]
+      kind: card
+      card: true
+  - key: n26
+    name: N26
+    institution:
+      words: [n26]
+  - key: revolut
+    name: Revolut
+    institution:
+      words: [revolut]
+  - key: trade-republic
+    name: Trade Republic
+    finance:
+      category: savings.investment
+      match: [TRADE REPUBLIC]
+    institution:
+      key: trade republic
+      words: [trade republic]
+  - key: c24
+    name: C24 Bank
+    institution:
+      words: [c24 bank]
+  - key: scalable-capital
+    name: Scalable Capital
+    finance:
+      category: savings.investment
+      match: [SCALABLE CAPITAL]
+  # Before Amazon in receipts and subscriptions (their precedence lists).
+  - key: aws
+    name: Amazon Web Services
+    receipts:
+      spellings: [amazon web services, amazon web svcs, aws emea, aws]
+    subscriptions:
+      patterns: [aws, amazon web services, amazon web svcs, amazonaws]

@@ -1,0 +1,231 @@
+syntax = "proto3";
+
+package lifeholder.emergency.v1;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+import "lifeholder/common/v1/scope.proto";
+
+// EmergencyService is «Бумаги и дела → Notfallordner» (ARCHITECTURE.md §9.39, Этап 6): the
+// emergency binder. Strict opt-in per item: a member marks register rows (or adds contacts by
+// hand); the spouse sees a marked item only when its owner marked it and the owner's dead-man
+// switch is off or fired, and never changes it. Never passwords, PINs, mail or unmarked items.
+// 9 of the 10 operations of api/emergency.yaml, which stays until the web app has moved over
+// (ARCH-V2 §7.2); the printable binder (GET /api/emergency/binder.html) stays plain HTTP, a page
+// the browser prints or saves (ARCH-V2 §2.5). Field names are the REST API's JSON names, enum
+// values its strings.
+service EmergencyService {
+  // The caller's settings, the items they see (own and the spouse's shared ones), open releases.
+  rpc GetEmergencyOverview(GetEmergencyOverviewRequest) returns (GetEmergencyOverviewResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Register rows the caller may mark (own and household ones), with their item when marked.
+  rpc ListEmergencyCandidates(ListEmergencyCandidatesRequest) returns (ListEmergencyCandidatesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Marks a register row for the binder, or adds a manual entry.
+  rpc AddEmergencyItem(AddEmergencyItemRequest) returns (AddEmergencyItemResponse);
+  // Changes an own item's note and location (and a manual entry's title, section, fields).
+  rpc UpdateEmergencyItem(UpdateEmergencyItemRequest) returns (UpdateEmergencyItemResponse);
+  // Takes an own item out of the binder.
+  rpc DeleteEmergencyItem(DeleteEmergencyItemRequest) returns (DeleteEmergencyItemResponse);
+  // Switches the dead-man switch (unset = off, marked items are shared at once).
+  rpc SaveEmergencySettings(SaveEmergencySettingsRequest) returns (SaveEmergencySettingsResponse);
+  // The caller opened or used the app (the web app sends it, at most every few minutes).
+  rpc EmergencyPresence(EmergencyPresenceRequest) returns (EmergencyPresenceResponse);
+  // The yearly review is done (snapshots refreshed, the review to-do closed).
+  rpc ReviewEmergencyBinder(ReviewEmergencyBinderRequest) returns (ReviewEmergencyBinderResponse);
+  // Rereads the caller's marked register rows now.
+  rpc RefreshEmergencyBinder(RefreshEmergencyBinderRequest) returns (RefreshEmergencyBinderResponse);
+}
+
+enum Section {
+  SECTION_UNSPECIFIED = 0;
+  SECTION_CONTACTS = 1;
+  SECTION_ACCOUNTS = 2;
+  SECTION_BROKERS = 3;
+  SECTION_INSURANCE = 4;
+  SECTION_HEALTH = 5;
+  SECTION_PENSION = 6;
+  SECTION_INCOME = 7;
+  SECTION_HOUSING = 8;
+  SECTION_CONTRACTS = 9;
+  SECTION_SUBSCRIPTIONS = 10;
+  SECTION_CLAIMS = 11;
+  SECTION_DOCUMENTS = 12;
+  SECTION_OTHER = 13;
+}
+
+enum FieldType {
+  FIELD_TYPE_UNSPECIFIED = 0;
+  FIELD_TYPE_TEXT = 1;
+  FIELD_TYPE_DATE = 2;
+  FIELD_TYPE_MONEY = 3;
+  FIELD_TYPE_ENUM = 4;
+  FIELD_TYPE_NOTICE = 5;
+}
+
+// Field is one allowlisted snapshot value (a money value is "12.99 EUR", as the binder prints it).
+message Field {
+  string key = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 40
+  }];
+  string value = 2 [(buf.validate.field).string.max_len = 300];
+  // Set in answers; ignored in requests.
+  FieldType type = 3;
+}
+
+message Item {
+  string id = 1;
+  string owner_id = 2;
+  string owner_name = 3;
+  bool mine = 4;
+  lifeholder.common.v1.Visibility visibility = 5;
+  string source_key = 6;
+  Section section = 7;
+  string title = 8;
+  repeated Field fields = 9;
+  string note = 10;
+  string location = 11;
+  bool manual = 12;
+  // The register no longer lists the row; the last snapshot stays.
+  bool gone = 13;
+  google.protobuf.Timestamp as_of = 14;
+}
+
+message Settings {
+  // Unset: the switch is off.
+  optional int32 deadman_days = 1;
+  google.protobuf.Timestamp last_seen_at = 2;
+  google.protobuf.Timestamp released_at = 3;
+  // When the switch fires if the caller stays away.
+  google.protobuf.Timestamp release_at = 4;
+  google.protobuf.Timestamp warn_at = 5;
+  optional string reviewed_on = 6;
+  // The switch holds the caller's marked items back (private) right now.
+  bool armed = 7;
+  bool released = 8;
+}
+
+message Release {
+  string id = 1;
+  string owner_id = 2;
+  string owner_name = 3;
+  bool mine = 4;
+  google.protobuf.Timestamp released_at = 5;
+  google.protobuf.Timestamp last_seen_at = 6;
+  int32 days = 7;
+}
+
+message Partner {
+  string id = 1;
+  string name = 2;
+}
+
+message Overview {
+  Settings settings = 1;
+  repeated Item items = 2;
+  repeated Release releases = 3;
+  repeated Partner partners = 4;
+  optional string review_due = 5;
+  repeated int32 deadman_choices = 6;
+}
+
+message Candidate {
+  string source_key = 1;
+  Section section = 2;
+  string title = 3;
+  repeated Field fields = 4;
+  bool shared = 5;
+  bool mine = 6;
+  optional string item_id = 7;
+}
+
+message ManualInput {
+  Section section = 1 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).enum.defined_only = true
+  ];
+  string title = 2 [(buf.validate.field).string.max_len = 200];
+  repeated Field fields = 3 [(buf.validate.field).repeated.max_items = 20];
+}
+
+// ManualFields is a manual entry's new fields (a message, so unset and empty stay apart).
+message ManualFields {
+  repeated Field items = 1 [(buf.validate.field).repeated.max_items = 20];
+}
+
+message GetEmergencyOverviewRequest {}
+
+message GetEmergencyOverviewResponse {
+  Overview overview = 1;
+}
+
+message ListEmergencyCandidatesRequest {}
+
+message ListEmergencyCandidatesResponse {
+  repeated Candidate items = 1;
+}
+
+message AddEmergencyItemRequest {
+  string source_key = 1 [(buf.validate.field).string.max_len = 220];
+  ManualInput manual = 2;
+  string note = 3 [(buf.validate.field).string.max_len = 2000];
+  string location = 4 [(buf.validate.field).string.max_len = 300];
+}
+
+message AddEmergencyItemResponse {
+  Item item = 1;
+}
+
+message UpdateEmergencyItemRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  optional string note = 2 [(buf.validate.field).string.max_len = 2000];
+  optional string location = 3 [(buf.validate.field).string.max_len = 300];
+  optional string title = 4 [(buf.validate.field).string.max_len = 200];
+  optional Section section = 5 [
+    (buf.validate.field).enum.defined_only = true,
+    (buf.validate.field).enum.not_in = 0
+  ];
+  ManualFields fields = 6;
+}
+
+message UpdateEmergencyItemResponse {
+  Item item = 1;
+}
+
+message DeleteEmergencyItemRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message DeleteEmergencyItemResponse {}
+
+message SaveEmergencySettingsRequest {
+  // Unset switches it off.
+  optional int32 deadman_days = 1 [(buf.validate.field).int32 = {
+    gte: 7
+    lte: 365
+  }];
+}
+
+message SaveEmergencySettingsResponse {
+  Settings settings = 1;
+}
+
+message EmergencyPresenceRequest {}
+
+message EmergencyPresenceResponse {}
+
+message ReviewEmergencyBinderRequest {}
+
+message ReviewEmergencyBinderResponse {
+  Settings settings = 1;
+}
+
+message RefreshEmergencyBinderRequest {}
+
+message RefreshEmergencyBinderResponse {
+  int32 updated = 1;
+  int32 gone = 2;
+}

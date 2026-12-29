@@ -1,0 +1,30 @@
+/* Amount (Amount.tsx): ds.css .amt. Never truncates, never wraps. */
+.kit-amount {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--tracking-tight);
+  white-space: nowrap;
+}
+
+.kit-amount[data-tone="in"] {
+  color: var(--positive);
+}
+
+.kit-amount[data-tone="muted"],
+.kit-amount[data-masked] {
+  color: var(--text-3);
+}
+
+.kit-amount[data-size="lg"] {
+  font-size: var(--fs-xl);
+  line-height: var(--lh-xl);
+  font-weight: var(--fw-medium);
+  letter-spacing: var(--tracking-tighter);
+}
+
+.kit-amount[data-size="xl"] {
+  font-size: var(--fs-3xl);
+  line-height: var(--lh-3xl);
+  font-weight: var(--fw-medium);
+  letter-spacing: var(--tracking-amount);
+}

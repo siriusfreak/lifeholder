@@ -1,0 +1,672 @@
+/* RecordTracker (RecordTracker.tsx): obligations/obligations-subscriptions.html .split .astrip
+   .decision-group .dt and the phone tracker of mobile/mobile-money.html. The list is a size
+   container: it folds by the width it has (beside a docked drawer, on a phone), not the window's. */
+.kit-record-tracker-frame {
+  min-width: 0;
+  container: kit-tracker-page / inline-size;
+}
+
+.kit-record-tracker {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+  align-items: start;
+}
+
+.kit-record-tracker-main,
+.kit-record-tracker-aside {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+@container kit-tracker-page (min-width: 1040px) {
+  .kit-record-tracker[data-aside] {
+    grid-template-columns: minmax(0, 1fr) calc(var(--space-9) * 5);
+  }
+}
+
+.kit-record-tracker-h {
+  margin: 0;
+  font-size: var(--fs-md);
+  line-height: var(--lh-md);
+  font-weight: var(--fw-semi);
+}
+
+.kit-record-tracker-count {
+  color: var(--text-3);
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+}
+
+.kit-record-tracker-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: var(--badge-h);
+  height: var(--badge-h);
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--accent-solid);
+  color: var(--on-accent);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semi);
+}
+
+.kit-record-tracker-end {
+  display: inline-flex;
+  max-width: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+.kit-record-tracker-hint {
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+
+.kit-record-tracker-amount {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* ---- «Требует действия» (ds.css .astrip) ---- */
+.kit-record-tracker-strip {
+  container: kit-tracker-strip / inline-size;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+}
+
+.kit-record-tracker-strip-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4) var(--space-2);
+}
+
+.kit-record-tracker-stamp {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+}
+
+/* A stamp and the check button that do not fit one phone line go on two. */
+.kit-record-tracker-end > .kit-record-tracker-stamp {
+  min-width: 0;
+  white-space: normal;
+}
+
+.kit-record-tracker-strip-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kit-record-tracker-strip-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--row-h);
+  padding: var(--space-1) var(--space-4);
+  border-top: 1px solid var(--line);
+}
+
+.kit-record-tracker-strip-row[data-urgent] {
+  box-shadow: inset var(--selected-bar) 0 0 var(--danger-dot);
+}
+
+.kit-record-tracker-strip-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kit-record-tracker-strip-act {
+  display: inline-flex;
+  flex: none;
+  gap: var(--space-1);
+}
+
+/* ---- the agent's proposals (ds.css .decision-group) ---- */
+.kit-record-tracker-proposals {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.kit-record-tracker-proposals-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-1);
+}
+
+.kit-record-tracker-proposals-cards {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* ---- the records ---- */
+.kit-record-tracker-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  container: kit-tracker / inline-size;
+}
+
+.kit-record-tracker-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.kit-record-tracker-density {
+  margin-left: auto;
+}
+
+.kit-record-tracker-box {
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+}
+
+.kit-record-tracker-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: var(--fs-cell);
+  line-height: var(--lh-base);
+}
+
+.kit-record-tracker-table thead th {
+  height: var(--row-h);
+  padding: 0 var(--cell-px);
+  border-bottom: 1px solid var(--line);
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.kit-record-tracker-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.kit-record-tracker-sort[data-active] {
+  color: var(--text);
+}
+
+.kit-record-tracker-sort:focus-visible {
+  outline: none;
+  border-radius: var(--radius-xs);
+  box-shadow: var(--focus-ring);
+}
+
+.kit-record-tracker-sort-mark {
+  color: var(--text-4);
+}
+
+.kit-record-tracker-c-select {
+  width: var(--space-8);
+}
+
+.kit-record-tracker-c-expand {
+  width: var(--space-7);
+}
+
+.kit-record-tracker-c-title {
+  min-width: 0;
+}
+
+.kit-record-tracker-c[data-width="xs"] {
+  width: var(--space-8);
+}
+
+.kit-record-tracker-c[data-width="sm"] {
+  width: calc(var(--space-9) + var(--space-6));
+}
+
+.kit-record-tracker-c[data-width="md"] {
+  width: calc(var(--space-9) * 2);
+}
+
+.kit-record-tracker-c[data-width="lg"] {
+  width: calc(var(--space-9) * 3);
+}
+
+.kit-record-tracker-table th[data-align="end"],
+.kit-record-tracker-c[data-align="end"] {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.kit-record-tracker-c-actions {
+  width: calc(var(--space-9) + var(--space-3));
+  text-align: right;
+}
+
+.kit-record-tracker-c-actions[data-wide] {
+  width: calc(var(--space-9) * 3 + var(--space-7));
+}
+
+.kit-record-tracker-c-actions[data-wide="one"] {
+  width: calc(var(--space-9) * 2 + var(--space-2));
+}
+
+.kit-record-tracker-table .kit-record-tracker-group th {
+  height: var(--row-h);
+  padding: var(--space-3) var(--cell-px) var(--space-1);
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semi);
+  text-align: left;
+}
+
+.kit-record-tracker-group-inner {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.kit-record-tracker-group-count {
+  color: var(--text-4);
+  font-family: var(--font-mono);
+  font-weight: var(--fw-regular);
+}
+
+.kit-record-tracker-group-meta {
+  margin-left: auto;
+  font-weight: var(--fw-medium);
+}
+
+.kit-record-tracker-row {
+  height: var(--row-h-2);
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
+}
+
+.kit-record-tracker-row td {
+  padding: 0 var(--cell-px);
+  overflow: hidden;
+  vertical-align: middle;
+  text-overflow: ellipsis;
+}
+
+.kit-record-tracker-row:hover {
+  background: var(--hover);
+}
+
+.kit-record-tracker-row[data-selected] {
+  background: var(--row-selected);
+}
+
+.kit-record-tracker-row[data-tone="agent"] {
+  background: var(--agent-bg);
+}
+
+.kit-record-tracker-row[data-tone="dim"] {
+  color: var(--text-3);
+}
+
+.kit-record-tracker-row[data-open],
+.kit-record-tracker-row[data-cursor] {
+  box-shadow: inset var(--selected-bar) 0 0 var(--accent);
+}
+
+.kit-record-tracker-row[data-open] {
+  background: var(--selected);
+}
+
+.kit-record-tracker-title-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.kit-record-tracker-lead {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  min-width: var(--avatar);
+  height: var(--avatar);
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
+  background: var(--surface-3);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semi);
+}
+
+.kit-record-tracker-open {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  min-height: var(--target-min);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.kit-record-tracker-open:focus-visible {
+  outline: none;
+  border-radius: var(--radius-xs);
+  box-shadow: var(--focus-ring);
+}
+
+.kit-record-tracker-title {
+  overflow: hidden;
+  color: var(--text);
+  font-weight: var(--fw-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kit-record-tracker-row[data-tone="dim"] .kit-record-tracker-title {
+  color: var(--text-3);
+}
+
+.kit-record-tracker-row[data-tone="attn"] .kit-record-tracker-title {
+  color: var(--warn);
+}
+
+.kit-record-tracker-sub {
+  overflow: hidden;
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A row's own controls beside its decisions (a confirmation checkbox) wrap to a line under the
+   buttons rather than being cut by the fixed column. */
+.kit-record-tracker-decisions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.kit-record-tracker-decisions > :not(button) {
+  white-space: normal;
+  text-align: start;
+}
+
+/* A row's «⋯» keeps to the column's end when the decisions stack. */
+.kit-record-tracker-decisions > button[aria-haspopup] {
+  align-self: flex-end;
+}
+
+.kit-record-tracker-detail td {
+  padding: var(--space-2) var(--cell-px) var(--space-3);
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-2);
+}
+
+.kit-record-tracker-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-2) var(--cell-px);
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+
+.kit-record-tracker-foot-text {
+  flex: 1;
+  min-width: 0;
+}
+
+/* The fixed columns give way before the name does (the name column has no width of its own, so
+   it gets what they leave): a list narrower than a full desktop (beside the calendar, beside a
+   docked drawer) narrows them and stacks a row's decisions, and from 759px down the low-priority
+   columns go too. They keep no width rather than display: none, so the group header's colspan
+   still matches the columns. */
+@container kit-tracker (max-width: 959px) {
+  .kit-record-tracker-c[data-width="sm"]:not([data-align="end"]) {
+    width: calc(var(--space-9) + var(--space-2));
+  }
+
+  .kit-record-tracker-c[data-width="md"] {
+    width: calc(var(--space-9) + var(--space-8) + var(--space-2));
+  }
+
+  .kit-record-tracker-c[data-width="lg"] {
+    width: calc(var(--space-9) * 2 + var(--space-7) + var(--space-2));
+  }
+
+  .kit-record-tracker-c-actions[data-wide] {
+    width: calc(var(--space-9) * 2 + var(--space-2));
+  }
+
+  .kit-record-tracker-c-actions[data-wide="one"] {
+    width: calc(var(--space-9) + var(--space-7) + var(--space-2));
+  }
+
+  .kit-record-tracker-decisions {
+    flex-direction: column;
+    align-items: stretch;
+    padding-block: var(--space-1);
+  }
+}
+
+@container kit-tracker (max-width: 759px) {
+  /* An amount keeps its width: «1 100,00 €» in mono does not fit less. */
+  .kit-record-tracker-c[data-width="md"]:not([data-align="end"]) {
+    width: calc(var(--space-9) + var(--space-7) + var(--space-2));
+  }
+
+  .kit-record-tracker-c[data-width="lg"] {
+    width: calc(var(--space-9) * 2 + var(--space-4));
+  }
+
+  .kit-record-tracker-table .kit-record-tracker-c[data-priority="low"] {
+    width: 0;
+    padding: 0;
+    border: 0;
+    font-size: 0;
+    visibility: hidden;
+  }
+}
+
+/* Narrower still (a phone, or a laptop beside a docked drawer): every row a card
+   (mobile/mobile-money.html .m-card .rrow) — icon, name with its line, the amount at the right,
+   the chips under it, and the decisions as big buttons across the card on a touch screen. */
+@container kit-tracker (max-width: 679px) {
+  .kit-record-tracker-table,
+  .kit-record-tracker-table tbody {
+    display: block;
+  }
+
+  .kit-record-tracker-table thead,
+  .kit-record-tracker-row td.kit-record-tracker-c-select,
+  .kit-record-tracker-row td.kit-record-tracker-c-expand,
+  .kit-record-tracker-hints {
+    display: none;
+  }
+
+  .kit-record-tracker-group {
+    display: block;
+  }
+
+  .kit-record-tracker-table .kit-record-tracker-group th {
+    display: block;
+    height: auto;
+  }
+
+  .kit-record-tracker-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-1) var(--space-3);
+    height: auto;
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .kit-record-tracker-row td {
+    display: block;
+    padding: 0;
+  }
+
+  .kit-record-tracker-row .kit-record-tracker-c-title {
+    grid-row: 1;
+    grid-column: 1;
+  }
+
+  /* [data-width] outweighs the narrowed widths of the container rules above (a date's sm column
+     kept 72px of a card's whole line and cut «05.12.2026» to «05.12.2…»). */
+  .kit-record-tracker-row .kit-record-tracker-c[data-width] {
+    grid-column: 1 / -1;
+    width: auto;
+    text-align: left;
+  }
+
+  .kit-record-tracker-row .kit-record-tracker-c[data-card="lead"] {
+    grid-row: 1;
+    grid-column: 2;
+    align-self: center;
+    text-align: right;
+  }
+
+  /* A second figure (Осталось beside Потрачено, Netto beside Brutto) is a line of its own:
+     its column's name at the left, the figure at the right. */
+  .kit-record-tracker-row .kit-record-tracker-c[data-card="line"] {
+    text-align: right;
+  }
+
+  .kit-record-tracker-row .kit-record-tracker-c[data-card="line"]:not(:empty)::before {
+    content: attr(data-label);
+    float: left;
+    margin-right: var(--space-3);
+    color: var(--text-3);
+    font-family: var(--font-sans);
+    font-size: var(--fs-sm);
+  }
+
+  .kit-record-tracker-row .kit-record-tracker-c:empty {
+    display: none;
+  }
+
+  .kit-record-tracker-table [data-priority="low"] {
+    display: none;
+  }
+
+  .kit-record-tracker-row .kit-record-tracker-c-actions {
+    grid-column: 1 / -1;
+    width: auto;
+  }
+
+  /* The buttons share the line while their labels fit; one that does not («Частное
+     использование») moves to a line of its own instead of being cut. A row's own controls (a
+     confirmation checkbox) take a line under them. */
+  .kit-record-tracker-decisions {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: stretch;
+    width: 100%;
+  }
+
+  .kit-record-tracker-decisions[data-count="0"] {
+    display: none;
+  }
+
+  .kit-record-tracker-decisions > button {
+    flex: 1 0 auto;
+    max-width: 100%;
+    white-space: normal;
+    min-height: var(--target-min);
+    font-size: var(--fs-md);
+  }
+
+  .kit-record-tracker-decisions > :not(button) {
+    flex-basis: 100%;
+  }
+}
+
+/* With a mouse, a card list as wide as a laptop's beside a docked drawer keeps its decisions
+   ordinary buttons at the card's right, not the phone's big ones across it. */
+@media (pointer: fine) {
+  @container kit-tracker (min-width: 440px) and (max-width: 679px) {
+    .kit-record-tracker-decisions {
+      display: flex;
+      flex-direction: row;
+      justify-content: flex-end;
+      width: auto;
+      padding-block: 0;
+    }
+
+    .kit-record-tracker-decisions > button {
+      min-height: 0;
+      font-size: var(--fs-base);
+    }
+  }
+
+  .kit-record-tracker-detail {
+    display: block;
+  }
+
+  .kit-record-tracker-detail td {
+    display: block;
+  }
+}
+
+/* Phone: «требует действия» wraps its text and gives the action the card's width. The strip is
+   its own container, so this holds where a page shows it outside the tracker's frame too. */
+@container kit-tracker-strip (max-width: 619px) {
+  .kit-record-tracker-strip-row {
+    flex-wrap: wrap;
+    padding-block: var(--space-2);
+  }
+
+  .kit-record-tracker-strip-text {
+    flex-basis: 100%;
+    order: 1;
+    white-space: normal;
+  }
+
+  .kit-record-tracker-strip-act {
+    flex-basis: 100%;
+    order: 2;
+  }
+
+  .kit-record-tracker-strip-act > button {
+    flex: 1;
+    min-height: var(--target-min);
+  }
+}

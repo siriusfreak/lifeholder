@@ -1,0 +1,26 @@
+# docs/operations/allowlists/x3.yaml: X3, anthropic, openaicompat, tei and tavily as plugins (docs/roadmap.md §7,
+# ADR 0001 §4, §7).
+#
+# Expected differences of `lifeholder verify` (ADR 0011 §3) between the build before X3 and X3's.
+# - No migration, no ledger. The LLM providers, the embedding server and the web search moved out of the core
+#   into four plugins of the official build; their configuration names and meanings are unchanged, so the
+#   same providers run with the same settings (Anthropic primary, the OpenAI-compatible stand-in, TEI, Tavily).
+# - The build composes four more units: they are in the plan's units (Me.enabled_modules) and, where the
+#   snapshot's environment configures them, in the units section as enabled modules.
+# Nothing else may change: tax estimates, findings, sheets, wage summaries, ledger totals, retention decisions,
+# due dates, settle balances, net worth.
+allow:
+  - path: /households/*/units/modules/anthropic
+    kind: added
+    reason: X3's plugin anthropic (the Anthropic LLM provider), built when ANTHROPIC_API_KEY is set
+  - path: /households/*/units/modules/openaicompat
+    kind: added
+    reason: X3's plugin openaicompat, built when OPENAI_COMPAT_BASE_URL and OPENAI_COMPAT_MODEL are set
+  - path: /households/*/units/modules/tavily
+    kind: added
+    reason: X3's plugin tavily (the agent's web search), built when TAVILY_API_KEY is set
+  - path: /households/*/units/modules/tei
+    kind: added
+    reason: X3's plugin tei (the search index's embedding server), built when EMBED_URL is set
+  - path: /households/*/members/*/identity/enabled_modules/**
+    reason: Me.enabled_modules lists the build's units, now with anthropic, openaicompat, tavily and tei

@@ -1,0 +1,42 @@
+# Draft tax case of NL-R (2026-12-25), not run by any code. Shape after ADR 0006 §10 (unit, facts, expected
+# lines, source); NL-1 converts it to the case format of internal/platform/taxsys/taxtest (G2) and moves it to
+# packs/nl/tax/testdata/cases/2027/. Line keys are proposals for the NL catalogue. Amounts in euros.
+case: nl-2027-box3-savings-partners
+year: 2027
+jurisdiction: NL
+source:
+  kind: official
+  label: "Belastingdienst, Hoe wordt het box 3-inkomen over 2027 berekend?, rekenvoorbeeld 2 (met fiscale partner)"
+  url: https://www.belastingdienst.nl/wps/wcm/connect/nl/box-3/content/berekening-box-3-inkomen-2027
+  verified: false
+  checked: 2026-12-25
+unit:
+  kind: nl:fiscal_partners
+  persons:
+    - {id: a, role: nl:partner, attrs: {aow_age: false}}
+    - {id: b, role: nl:partner, attrs: {aow_age: false}}
+facts:
+  balances_at:
+    - {date: 2027-01-01, owner: [a, b], class: nl:box3.bank, value: 150000}
+choice:
+  allocation: {nl:box3: {a: 0.5, b: 0.5}}
+expected:
+  tolerance_eur: 1
+  unit:
+    nl:box3.return: 1905
+    nl:box3.base: 150000
+    nl:box3.allowance: 120560
+    nl:box3.savings_base: 29440
+  persons:
+    a:
+      nl:box3.savings_base: 14720
+      nl:box3.share: 0.0981
+      nl:box3.benefit: 186
+      nl:box3.tax: 66
+    b:
+      nl:box3.savings_base: 14720
+      nl:box3.share: 0.0981
+      nl:box3.benefit: 186
+      nl:box3.tax: 66
+notes: >-
+  Tax 36 % x 186 = 66.96, printed 66 (rounded down).

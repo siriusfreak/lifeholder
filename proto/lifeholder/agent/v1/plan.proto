@@ -1,0 +1,28 @@
+syntax = "proto3";
+
+package lifeholder.agent.v1;
+
+import "google/protobuf/struct.proto";
+
+// Plan is what every plan_* tool (TOOL_KIND_PLAN) answers: a recorded proposal with its dry-run
+// preview, which nothing applies until apply_changes (MCP) or the person in the app (assistant).
+// The fields and their JSON names are those of the plan tools' answer today
+// (agenttools.PlanOutput), so an MCP client sees the same answer after a tool moves to protobuf.
+message Plan {
+  // The proposal id apply_changes takes.
+  string proposal_id = 1;
+  // "proposed".
+  string status = 2;
+  // What will change, in the person's locale.
+  string summary = 3;
+  // The action's dry-run result; unset for an action that cannot be previewed.
+  google.protobuf.Value preview = 4;
+  // When an MCP client can no longer apply it (RFC 3339); empty for the assistant.
+  optional string expires_at = 5;
+  // What to do next, for the surface that called.
+  string next = 6;
+  // Where the person approves the plan in the app (/decide/<id> on the app's origin), set for an
+  // MCP plan only the app may approve (its class, the autonomy policy or the token's mode): the
+  // server builds it, the agent passes it on (AGENT-FIRST §3.5 URL elicitation).
+  optional string decide_url = 7;
+}

@@ -1,0 +1,12 @@
+# American Express (roadmap X7): the card's «Aktivität» download (CSV with «,» or «;», and XLSX, in
+# the German and the English layout) as a statement format of finance. The layout is data in the
+# schema of the packs' statement profiles (statement.yaml); finance's readers parse it, create the
+# card account (kind card, «amex:» and the card's last digits) and pair its settlements.
+id: amex
+kind: plugin
+version: 1.0.0
+sdk: ">=0.1 <0.2"
+title: {en: "American Express statements", de: "American-Express-Umsatzdateien", ru: "Выписки American Express"}
+licence: MIT
+requires: [{unit: finance}]
+provides: [finance.StatementFormat]

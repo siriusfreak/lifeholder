@@ -1,0 +1,20 @@
+# Berlin's immigration office (Landesamt für Einwanderung, LEA): the page the residence-permit page
+# links and its practice for renewals (ADR 0004 §5, permits.ResidenceLaw). Moved from
+# internal/permits (http.go, plan.go; K9), read on berlin.de on 2026-11-21; not re-verified since.
+# Another Land's office notes go into regions/DE-XX/permits.yaml; without one a residence title is
+# due eight weeks before it ends, as here.
+catalog: permits.sources
+schema: 1
+version: 2026-12-26
+region: DE-BE
+source:
+  label: "berlin.de: Landesamt für Einwanderung"
+  url: "https://www.berlin.de/einwanderung/"
+  verified: false
+  checked: 2026-11-21
+entries:
+  - key: berlin_lea
+    label: "berlin.de: Termin beim Landesamt für Einwanderung"
+    url: "https://www.berlin.de/einwanderung/termine/termin-vereinbaren/"
+    lead_days: 56
+    note: "Aufenthaltstitel können in der Regel frühestens 8 Wochen vor Ablauf verlängert werden; the appointment ideally 4–6 weeks before."

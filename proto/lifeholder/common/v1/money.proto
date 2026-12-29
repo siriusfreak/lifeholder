@@ -1,0 +1,32 @@
+syntax = "proto3";
+
+package lifeholder.common.v1;
+
+import "buf/validate/validate.proto";
+
+// Money is an exact amount with its currency. The amount is a decimal string, never a float: an
+// agent and the web app read and write it as text ("-12.34"), and Go turns it into
+// decimal.Decimal in one place only (internal/platform/money). Postgres keeps numeric(14,2) +
+// char(3); up to four decimals are allowed for rates and unit prices of money.
+//
+// Not google.type.Money: int64 units + nanos are awkward for agents and lose int64 in TS.
+message Money {
+  // Canonical form: optional minus, 1 to 15 integer digits, up to 4 decimals. No plus sign, no
+  // exponent, no thousands separators, no leading dot.
+  string amount = 1 [(buf.validate.field).string.pattern = "^-?[0-9]{1,15}(\\.[0-9]{1,4})?$"];
+  // ISO 4217 code, upper case ("EUR").
+  string currency = 2 [(buf.validate.field).string.pattern = "^[A-Z]{3}$"];
+}
+
+// MoneyRange is an inclusive range of amounts in one currency, e.g. a filter. An empty bound is
+// open.
+message MoneyRange {
+  option (buf.validate.message).cel = {
+    id: "lifeholder.money_range.currency"
+    message: "min and max must have the same currency"
+    expression: "!has(this.min) || !has(this.max) || this.min.currency == this.max.currency"
+  };
+
+  Money min = 1;
+  Money max = 2;
+}

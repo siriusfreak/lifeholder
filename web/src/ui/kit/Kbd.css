@@ -1,0 +1,54 @@
+/* Kbd, KbdHints (Kbd.tsx): ds.css .kbd .hints. */
+.kit-kbd {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex: none;
+}
+
+.kit-kbd-key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--kbd-h);
+  height: var(--kbd-h);
+  padding: 0 calc(var(--space-1) + 1px);
+  border-radius: var(--radius-xs);
+  background: var(--surface);
+  box-shadow:
+    inset 0 0 0 1px var(--line-strong),
+    0 1px 0 var(--line-strong);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  line-height: 1;
+  color: var(--text-2);
+  font-weight: var(--fw-medium);
+  white-space: nowrap;
+}
+
+.kit-kbd-hints {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-4);
+  font-size: var(--fs-sm);
+  color: var(--text-3);
+}
+
+.kit-kbd-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--space-1) + 1px);
+}
+
+@media (pointer: coarse) {
+  .kit-kbd,
+  .kit-kbd-hints {
+    display: none;
+  }
+}
+
+[data-touch] .kit-kbd,
+[data-touch] .kit-kbd-hints {
+  display: none;
+}

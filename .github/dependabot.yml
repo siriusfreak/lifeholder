@@ -1,0 +1,35 @@
+# Weekly dependency updates. Minor and patch versions come grouped, one pull request per ecosystem;
+# majors one by one. After a bump of a code generator (oapi-codegen, protoc-gen-go,
+# protoc-gen-connect-go, buf, protoc-gen-es, openapi-typescript), `make gen` and commit the output:
+# CI's gen-check fails otherwise.
+version: 2
+updates:
+  - package-ecosystem: gomod
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      go-minor:
+        update-types: [minor, patch]
+  # buf lives in its own module, so its dependencies do not raise the app's (Makefile, BUF).
+  - package-ecosystem: gomod
+    directory: /tools/buf
+    schedule:
+      interval: weekly
+    groups:
+      buf-minor:
+        update-types: [minor, patch]
+  - package-ecosystem: npm
+    directory: /web
+    schedule:
+      interval: weekly
+    groups:
+      web-minor:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        update-types: [minor, patch]

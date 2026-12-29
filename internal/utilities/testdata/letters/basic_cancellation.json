@@ -1,0 +1,7 @@
+{"kind": "cancellation_confirmation", "commodity": "electricity", "supplier": {"name": "Stadtwerke Musterstadt", "is_basic_supplier": true},
+ "tariff_type": "basic_supply", "customer_number": "7000001", "contract_number": null, "meter_number": "ZN-0000123456", "malo_id": null,
+ "supply_start": null, "supply_end": "2027-05-04", "prices": null, "previous_prices": null, "abschlag": null,
+ "min_term_months": null, "price_guarantee_until": null, "price_guarantee_months": null, "price_guarantee_scope": null,
+ "notice": null, "bonus": null, "price_change": null, "bill": null, "meter_readings": [], "reading_requested_for": null,
+ "sepa_mandate_present": null, "delivery_address_present": false, "letter_date": "2027-04-29",
+ "quote": "Wir bestätigen die Kündigung Ihrer Grundversorgung zum 04.05.2027."}

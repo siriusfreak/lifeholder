@@ -1,0 +1,49 @@
+# The German pack's fee words (internal/fees/detect.go): how German banks, card issuers, PayPal and Klarna name their
+# fees in bookings (and the English words their apps use). RE2 patterns over a booking's name and purpose.
+catalog: fees.patterns
+schema: 1
+version: 2026-12-26
+# The DK Geschäftsvorfallcode of a bank's own charges (the booking's GVC, «805+...»).
+bank_charge_codes: ["805"]
+entries:
+  # A word that names a fee.
+  - key: fee_word
+    pattern: '(?i)(entgelt|geb[uü]hr|gebuehr|\bfee\b|\bfees\b|kosten|spesen|provision)'
+  # A fee amount printed after its word: «Entgelt 4,95 EUR», «Gebühr: EUR 2,00»; groups amount and percent («1,75 %» is a rate).
+  - key: embedded
+    pattern: '(?i)(?:entgelt|geb[uü]hr(?:en)?|gebuehr(?:en)?|\bfee|kosten|spesen|provision)\s*:?\s*(?:eur\s*|€\s*)?([0-9]{1,4}[.,][0-9]{2})(\s*%)?'
+  # A returned direct debit.
+  - key: return_debit
+    pattern: '(?i)r[uü]cklastschrift|ruecklastschrift|r[uü]ckbelastung|rueckbelastung|lastschriftr[uü]ckgabe|r[uü]ckgabe lastschrift|returned (?:direct )?debit|chargeback fee'
+  # A dunning or late fee.
+  - key: dunning
+    pattern: '(?i)mahngeb[uü]hr|mahngebuehr|mahnkosten|mahnspesen|mahnentgelt|inkassokosten|inkassogeb[uü]hr|s[aä]umniszuschlag|saeumniszuschlag|versp[aä]tungsgeb[uü]hr|late fee'
+  # A foreign transaction (conversion) fee ...
+  - key: fx_fee
+    pattern: '(?i)auslandseinsatz|auslandsentgelt|fremdw[aä]hrungs(?:entgelt|geb[uü]hr|zuschlag)|w[aä]hrungsumrechnung|umrechnungsentgelt|foreign transaction fee|\bfx fee|currency conversion fee|wechselkursgeb[uü]hr'
+  # ... and a booking that is the conversion fee itself, which starts with its name.
+  - key: fx_lead
+    pattern: '(?i)^\s*(?:entgelt\s+|geb[uü]hr\s+)?(?:auslandseinsatz|auslandsentgelt|fremdw[aä]hrungs|w[aä]hrungsumrechnung|umrechnungsentgelt|foreign transaction fee|fx fee|currency conversion fee)'
+  # A cash withdrawal (its fee needs a fee word).
+  - key: atm
+    pattern: '(?i)geldautomat|bargeldauszahlung|bargeldabhebung|bargeldverf[uü]gung|auszahlung gaa|\bgaa\b|\batm\b|cash withdrawal|fremdautomat|bargeld'
+  # A card's yearly fee ...
+  - key: card_fee
+    pattern: '(?i)jahresgeb[uü]hr|jahresgebuehr|jahresentgelt|jahrespreis|kartengeb[uü]hr|kartengebuehr|kartenentgelt|kartenpreis|karteninhaberentgelt|kreditkartengeb[uü]hr|kreditkartenentgelt|annual fee|card fee'
+  # ... membership wording names one only next to a card issuer (card_context).
+  - key: card_member
+    pattern: '(?i)mitgliedsbeitrag|jahresbeitrag|membership fee|membership rewards'
+  - key: card_context
+    pattern: '(?i)american express|\bamex\b|kreditkarte|\bvisa\b|mastercard|girocard|debitkarte|\bkarte\b|\bcard\b'
+  # PayPal and Klarna.
+  - key: wallet
+    pattern: '(?i)paypal|klarna'
+  # PayPal's and Klarna's own fees as a word of their own («Gebühr für Zahlung», «Transaktionsgebühr»); a merchant's fee paid through them («Parkgebühren», «Versandkosten») is a purchase.
+  - key: pay_fee
+    pattern: '(?i)(?:^|[^\pL])(?:geb[uü]hr|gebuehr|entgelt|provision|fee|transaktionsgeb[uü]hr|transaktionsentgelt|zahlungsgeb[uü]hr|zahlungsentgelt|servicegeb[uü]hr|bearbeitungsgeb[uü]hr|ratenzahlungsgeb[uü]hr|ratenkaufgeb[uü]hr|transaction fee|service fee|paypal[- ]geb[uü]hr|klarna[- ]geb[uü]hr)(?:en)?(?:[^\pL]|$)'
+  # Their fee amount printed after its word; groups amount and percent.
+  - key: pay_embedded
+    pattern: '(?i)(?:^|[^\pL])(?:geb[uü]hr|gebuehr|entgelt|provision|fee|transaktionsgeb[uü]hr|zahlungsgeb[uü]hr|servicegeb[uü]hr|bearbeitungsgeb[uü]hr)(?:en)?\s*:?\s*(?:eur\s*|€\s*)?([0-9]{1,4}[.,][0-9]{2})(\s*%)?'
+  # Account fees: Kontoführung, Kontopaket, Buchungsposten.
+  - key: account
+    pattern: '(?i)kontof[uü]hrung|kontofuehrung|entgelt kontof|abschluss entgelt|rechnungsabschluss|entgeltabrechnung|kontopaket|grundpreis (?:f[uü]r (?:das |ihr )?)?(?:giro)?konto|kontomodell|kontoentgelt|kontopreis|kontoauszugsentgelt|porto kontoauszug|buchungsposten|postenentgelt|[uü]berweisungsentgelt|ueberweisungsentgelt|account fee|monthly account fee|preis f[uü]r kontof'

@@ -1,0 +1,37 @@
+{
+ "plan": {
+  "kind": "history",
+  "history": {
+   "Rows": [
+    {
+     "Kind": "transfer_out",
+     "Date": "2026-04-15T00:00:00Z",
+     "ISIN": "US00000EQP03",
+     "Name": "EXAMPLE WIDGETS INC",
+     "Plan": "Share Plan Account",
+     "Quantity": "125",
+     "Price": "0",
+     "Currency": "USD",
+     "Amount": "0",
+     "AmountEUR": null,
+     "Fee": "0",
+     "SourceID": "transfer_out:TR-0125",
+     "Raw": {
+      "amount": "",
+      "currency": "USD",
+      "date": "15 Apr 2026",
+      "exchange_rate": "",
+      "fee": "",
+      "plan": "Share Plan Account",
+      "price": "",
+      "quantity": "125",
+      "reference": "TR-0125",
+      "tax": "",
+      "type": "Transfer out"
+     }
+    }
+   ],
+   "Skipped": 0
+  }
+ }
+}

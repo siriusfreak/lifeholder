@@ -1,0 +1,249 @@
+/* Settings → «Уведомления» (NotificationsCard.tsx and its parts) and the settings rows of
+   agents/settings.html: label and hint on the left, the control on the right, above each other on
+   a phone. Tokens only. */
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+.banner {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--info-bg);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-sm);
+}
+
+.banner > svg {
+  flex: none;
+  margin-top: var(--space-0);
+  color: var(--info);
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.groupHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.groupTitle {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--fs-md);
+  line-height: var(--lh-md);
+  font-weight: var(--fw-semi);
+}
+
+.lead,
+.meta {
+  margin: 0;
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-sm);
+  overflow-wrap: anywhere;
+}
+
+.error {
+  margin: 0;
+  color: var(--danger);
+  font-size: var(--fs-sm);
+}
+
+.done {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--ok-bg);
+  font-size: var(--fs-sm);
+}
+
+.grow {
+  flex: 1;
+  min-width: 0;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+.name {
+  font-weight: var(--fw-medium);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+/* settings rows */
+.rows {
+  display: flex;
+  flex-direction: column;
+}
+
+.row,
+.setRow {
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--line);
+}
+
+.rows > :first-child {
+  border-top: 0;
+}
+
+.setRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, calc(var(--space-9) * 5));
+  align-items: center;
+  gap: var(--space-2) var(--space-5);
+  min-height: var(--target-min);
+}
+
+.setLabel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.setName {
+  color: var(--text);
+}
+
+.setHint {
+  margin-top: var(--space-0);
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+
+.setControl {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.setControl > * {
+  flex: 1;
+}
+
+/* lists of channels, feeds, mutes */
+.items {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--line);
+}
+
+.item:first-child {
+  border-top: 0;
+}
+
+.itemMain {
+  display: flex;
+  flex: 1 1 var(--pop-w-min);
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.itemTitle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.actions,
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* a secret shown once (a feed URL) and the one-tap mute question */
+.secret,
+.ask {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--accent-soft-border);
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+}
+
+.ask {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+/* the latest sends */
+.log {
+  min-width: 0;
+}
+
+.logSummary {
+  display: flex;
+  align-items: center;
+  min-height: var(--target-min);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+
+.logSummary::before {
+  content: "▸";
+  margin-right: var(--space-2);
+  color: var(--text-3);
+}
+
+.log[open] > .logSummary::before {
+  content: "▾";
+}
+
+.logRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--line);
+  font-size: var(--fs-sm);
+}
+
+@media (max-width: 560px) {
+  .setRow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .actions {
+    width: 100%;
+  }
+}

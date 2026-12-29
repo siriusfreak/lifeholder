@@ -1,0 +1,7 @@
+"datetime","date","account_type","category","type","asset_class","name","symbol","shares","price","amount","fee","tax","currency","original_amount","original_currency","fx_rate","description","transaction_id"
+"2026-03-02T09:00:00.000Z","2026-03-02","DEFAULT","TRADING","SELL","STOCK","Einzelaktie XYZ","US0378331005","20.000000","90.00","1800.00","-1.00","0.00","EUR","","","","Verkauf","tx-0005"
+"2026-02-17T10:15:00.000Z","2026-02-17","DEFAULT","CASH","DIVIDEND","ETF","Xtrackers MSCI World","IE00BK5BQT80","","","12.40","","-2.27","EUR","","","","Ausschüttung","tx-0004"
+"2026-02-03T08:00:00.000Z","2026-02-03","DEFAULT","CASH","CARD_TRANSACTION","","","","","","-23.99","","","EUR","","","","Supermarkt","tx-0003"
+"2026-01-15T08:00:00.000Z","2026-01-15","DEFAULT","TRADING","SAVINGS_PLAN","ETF","Xtrackers MSCI World","IE00BK5BQT80","4.5","111.11","-500.00","0.00","0.00","EUR","","","","Sparplan","tx-0002"
+"2026-01-10T08:00:00.000Z","2026-01-10","DEFAULT","TRADING","BUY","STOCK","Einzelaktie XYZ","US0378331005","40.000000","100.00","-4000.00","-1.00","0.00","EUR","","","","Kauf","tx-0001"
+"2026-01-09T08:00:00.000Z","2026-01-09","DEFAULT","DELIVERY","FREE_RECEIPT","CRYPTO","Bitcoin","","0.001","","0","","","EUR","","","","Geschenk","tx-0000"

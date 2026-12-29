@@ -1,0 +1,15 @@
+# The webhook channel (roadmap X1): a member's pushes as a signed JSON POST to a URL of their own.
+# notify plans, seals and schedules the pushes and keeps the channel rows; this plugin checks a
+# target and writes the payload and its signature. It declares no egress of its own: a webhook's
+# host must be on the operator's NOTIFY_ALLOWED_HOSTS, which notify's client alone dials.
+id: webhook
+kind: plugin
+version: 0.1.0
+sdk: ">=0.1 <0.2"
+title: {en: Webhook push notifications, de: Webhook-Benachrichtigungen, ru: Уведомления через вебхук}
+licence: MIT
+requires: [{unit: notify}]
+provides: [notify.ChannelDriver]
+capabilities: [vocabulary]
+vocabulary:
+  notify_channels.kind: [webhook]

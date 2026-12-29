@@ -1,0 +1,47 @@
+# The Dutch pack's retention rules (internal/retention/rules.go; ADR 0004 §2 "Retention"): how long a paper must be
+# kept before it may be shredded. A minimal table: private persons have no general statutory duty to keep records in
+# the Netherlands, so the periods follow how far back the other side can still claim. The engine tries the rules in
+# its order; a rule the Dutch law has no counterpart of (payslip until the German Kontenklärung, handwerker invoices
+# of § 35a EStG) is left out. Patterns are RE2 over the title, issuer and the head of the transcription.
+# Research: packs/nl/drafts/retention/nl.yaml. Every rule is verified: false [V].
+catalog: retention.rules
+schema: 1
+version: 2026-12-27
+entries:
+  # Passport, identity card, residence document, driving licence, naturalisation: never.
+  - key: never_permit
+    pattern: '(?i)(paspoort|identiteitskaart|id-kaart|verblijfsvergunning|verblijfsdocument|verblijfspas|rijbewijs|naturalisatie|nationaliteitsbewijs|residence permit|passport|вид на жительство|паспорт)'
+    source: {label: 'Rijksoverheid, geldigheid paspoort en identiteitskaart (household guidance)', url: 'https://www.rijksoverheid.nl/vraag-en-antwoord/paspoort-en-identiteitskaart/duur-geldigheid-paspoort-of-nederlandse-identiteitskaart', verified: false, checked: 2026-12-24}
+  # Civil-status deeds, diplomas, wills, notarial deeds: never.
+  - key: never_civil
+    pattern: '(?i)(akte|geboorteakte|huwelijksakte|partnerschapsakte|testament|verklaring van erfrecht|diploma|getuigschrift|notariële|echtscheidingsbeschikking|apostille|свидетельство|диплом|аттестат)'
+    source: {label: 'household guidance: civil-status and notarial deeds are kept for good (research map §10)', url: 'https://www.rijksoverheid.nl/onderwerpen/erven-en-schenken', verified: false, checked: 2026-12-24}
+  # Lease and deposit: after the deposit came back, six months (the landlord's claims on the condition of the home) [V].
+  - key: lease
+    pattern: '(?i)(huurovereenkomst|huurcontract|waarborgsom|borg(som)?|opleveringsrapport|inspectierapport|договор аренды)'
+    rent: '(?i)(huur|verhuur|woning|appartement|borg)'
+    months: 6
+    stop_words: [b.v., bv, n.v., nv, v.o.f., vof, stichting, woningstichting, woningcorporatie, beheer, vastgoed, verhuur, makelaar, makelaardij, wonen, woning, huur, huurder, verhuurder, de, het, en, van, property, management, real, estate, services]
+    source: {label: 'art. 7:224, 7:225 BW (oplevering); waarborgsom: NL-R research, not read [V]', url: 'https://wetten.overheid.nl/BWBR0005290/', verified: false, checked: 2026-12-24}
+  # Tax papers of a year: five years after the assessment (navordering, art. 16 (3) AWR); without an assessment the
+  # latest end, the tax year + 5 plus the filing extension [V]. Twelve years for foreign assets or income (art. 16 (4)
+  # AWR) are not modelled: the engine has one period.
+  - key: tax_evidence
+    years: 5
+    years_without_notice: 7
+    notice:
+      tax: '(?i)inkomstenbelasting'
+      notice: '(?i)aanslag'
+      year: '(?i)(?:over|belastingjaar|jaar)\s+(20\d\d)'
+      reservation: '(?i)voorlopige\s+aanslag'
+      reservation_lifted: '(?i)definitieve\s+aanslag'
+    source: {label: 'art. 16 (3) AWR; Rijksoverheid, Hoe lang moet ik mijn financiële administratie bewaren?', url: 'https://www.rijksoverheid.nl/documenten/vraag-en-antwoord/inkomstenbelasting/hoe-lang-moet-ik-mijn-financiele-administratie-bewaren', verified: false, checked: 2026-12-24}
+  # Other invoices: the limitation of a claim for payment, five years (art. 3:307 BW) [V].
+  - key: invoice
+    years: 5
+    source: {label: 'art. 3:307 BW (verjaring rechtsvordering tot nakoming)', url: 'https://wetten.overheid.nl/BWBR0005291/', verified: false, checked: 2026-12-24}
+  # Receipts: two years, the limitation of a consumer's claim after a timely complaint (art. 7:23, 7:28 BW); the
+  # conformity itself may last longer (the expected lifespan) [V].
+  - key: receipt
+    years: 2
+    source: {label: 'art. 7:23, 7:28 BW', url: 'https://wetten.overheid.nl/BWBR0005290/', verified: false, checked: 2026-12-24}

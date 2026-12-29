@@ -1,0 +1,38 @@
+import type { LocaleMessages } from '../../../i18n/messages.ts'
+import type { analysisMessages } from './messages.ts'
+
+// German of analysisMessages (messages.ts), loaded when German is first used.
+export default {
+  'page.label': 'Analyse',
+  'page.sub': 'Wohin das Geld diesen Monat ging, was Gebühren kosteten und was teurer wurde.',
+  'compare.label': 'Vergleichen',
+  'compare.previous': 'mit dem vorherigen Zeitraum',
+  'compare.lastYear': 'mit dem Vorjahr',
+  'flow.view': 'Ansicht',
+  'flow.scheme': 'Diagramm',
+  'flow.table': 'Tabelle',
+  'flow.shares': 'Anteile der Ausgaben',
+  'flow.allCategories': 'Alle Kategorien: {n}',
+  'spend.share': 'Anteil',
+  'spend.diff': 'Differenz',
+  'spend.total': '{n} Kategorien · Ausgaben',
+  'kpi.fees': 'Gebühren',
+  'kpi.feesSub': '{amount} in 12 Monaten',
+  'fees.title': 'Bankgebühren',
+  'fees.period': 'in 12 Monaten',
+  'fees.none': 'Keine Gebühren gefunden.',
+  'fees.count': '{n}-mal',
+  'fees.all': 'Alle Gebühren',
+  'fees.saving': 'Sparpotenzial {amount} im Jahr',
+  'prices.title': 'Preise',
+  'prices.period': 'in 12 Monaten',
+  'prices.none': 'Noch keine wiederholten Käufe für einen Preisvergleich.',
+  'prices.all': 'Gesamter Preisverlauf',
+  'prices.inflation': 'Ihr Warenkorb: {pct}%',
+  'fx.title': 'EZB-Kurse',
+  'fx.latest': 'Daten vom {date}',
+  'fx.off': 'EZB-Kurse sind nicht geladen',
+  'fx.none': 'noch keine Kurse',
+  loading: 'Wird berechnet…',
+  error: 'Nicht geladen: {reason}',
+} satisfies LocaleMessages<typeof analysisMessages>

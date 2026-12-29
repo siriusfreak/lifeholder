@@ -1,0 +1,742 @@
+{
+  "chosen": "separate",
+  "drafts": [
+    {
+      "Cites": [
+        {
+          "Kind": "law",
+          "Label": "§46 Abs. 2 Nr. 8 EStG, §169 Abs. 2 AO",
+          "URL": "https://www.gesetze-im-internet.de/ao_1977/__169.html"
+        }
+      ],
+      "Deadline": "2029-12-31",
+      "Effect": "860",
+      "Form": "main",
+      "Key": "filing",
+      "Params": {
+        "deadline": "2029-12-31"
+      },
+      "RuleID": "R001",
+      "Severity": "info",
+      "Variant": "voluntary"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "param",
+          "Label": "Entfernungspauschale km 1–20 = 0.3 EUR/km (§9 Abs. 2 EStG)",
+          "URL": "https://www.gesetze-im-internet.de/estg/__9.html",
+          "Verified": true
+        },
+        {
+          "Kind": "param",
+          "Label": "Entfernungspauschale ab km 21 = 0.38 EUR/km (§9 Abs. 2 EStG)",
+          "URL": "https://www.gesetze-im-internet.de/estg/__9.html",
+          "Verified": true
+        },
+        {
+          "Kind": "law",
+          "Label": "§9 Abs. 2 EStG",
+          "URL": "https://www.gesetze-im-internet.de/estg/__9.html"
+        }
+      ],
+      "Effect": "240",
+      "Form": "N",
+      "Key": "anna",
+      "Params": {
+        "amount_eur": "1764.00",
+        "days": "180",
+        "km": "30",
+        "person": "anna"
+      },
+      "Person": "anna",
+      "RuleID": "R010",
+      "Severity": "info"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "param",
+          "Label": "Homeoffice-Pauschale = 6 EUR/day (§4 Abs. 5 Satz 1 Nr. 6c EStG)",
+          "URL": "https://www.gesetze-im-internet.de/estg/__4.html",
+          "Verified": false
+        },
+        {
+          "Kind": "param",
+          "Label": "Homeoffice max. Tage = 210 days (§4 Abs. 5 Satz 1 Nr. 6c EStG)",
+          "URL": "https://www.gesetze-im-internet.de/estg/__4.html",
+          "Verified": false
+        }
+      ],
+      "Effect": "74",
+      "Form": "N",
+      "Key": "anna",
+      "Params": {
+        "amount_eur": "240.00",
+        "az_days": "0",
+        "counted": "40",
+        "days": "40",
+        "free_days": "40",
+        "office_days": "180",
+        "person": "anna"
+      },
+      "Person": "anna",
+      "RuleID": "R011",
+      "Severity": "info"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "param",
+          "Label": "Arbeitnehmer-Pauschbetrag = 1230 EUR (steuertipps – Pauschbeträge 2025/2026)",
+          "URL": "https://www.steuertipps.de/steuererklaerung-finanzamt/themen/pauschbetraege-freibetraege-und-hoechstbetraege-fuer-die-steuererklaerung",
+          "Verified": true
+        }
+      ],
+      "Effect": "240",
+      "Form": "N",
+      "Key": "anna",
+      "Params": {
+        "above_eur": "774.00",
+        "actual_eur": "2004.00",
+        "lump_eur": "1230.00",
+        "person": "anna"
+      },
+      "Person": "anna",
+      "RuleID": "R012",
+      "Severity": "info",
+      "Variant": "itemised"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "param",
+          "Label": "Arbeitnehmer-Pauschbetrag = 1230 EUR (steuertipps – Pauschbeträge 2025/2026)",
+          "URL": "https://www.steuertipps.de/steuererklaerung-finanzamt/themen/pauschbetraege-freibetraege-und-hoechstbetraege-fuer-die-steuererklaerung",
+          "Verified": true
+        }
+      ],
+      "Form": "N",
+      "Key": "anna",
+      "Params": {
+        "actual_eur": "2004.00",
+        "gain_eur": "240.00",
+        "gain_if_eur": "5.00",
+        "gap_eur": "0.00",
+        "lump_eur": "1230.00",
+        "person": "anna",
+        "suggested_eur": "16.00"
+      },
+      "Person": "anna",
+      "RuleID": "R016",
+      "Severity": "info",
+      "Variant": "beats"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "param",
+          "Label": "bAV steuerfrei = 7728 EUR (§3 Nr. 63 EStG (8 % der BBG West))",
+          "URL": "https://www.gesetze-im-internet.de/estg/__3.html",
+          "Verified": false
+        }
+      ],
+      "Effect": "307",
+      "Form": "N",
+      "Key": "anna",
+      "Params": {
+        "cap_eur": "7728.00",
+        "person": "anna"
+      },
+      "Person": "anna",
+      "RuleID": "R035",
+      "Severity": "info"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "param",
+          "Label": "Kontoführungspauschale = 16 EUR (Kontoführungspauschale 16 € (Verwaltungspraxis, OFD-Verfügungen; ohne Nachweis))",
+          "URL": "https://www.steuertipps.de/steuererklaerung-finanzamt/themen/kontofuehrungsgebuehren-absetzen",
+          "Verified": false
+        },
+        {
+          "Kind": "law",
+          "Label": "Anlage N 2025, Zeilen 61–77 (Kz 380, 410, 420, 470–474, 490)",
+          "URL": "https://www.steuertipps.de/downloads/article/aav_11786726806/1/Anlage_N_2025.pdf"
+        }
+      ],
+      "Effect": "5",
+      "Form": "N",
+      "Key": "anna",
+      "Params": {
+        "amount_eur": "16.00",
+        "person": "anna"
+      },
+      "Person": "anna",
+      "RuleID": "R062",
+      "Severity": "hint",
+      "Suggest": [
+        {
+          "Amount": "16",
+          "Category": "wk.other",
+          "Description": "Kontoführungspauschale",
+          "Kz": "380",
+          "OriginKey": "kontofuehrung:anna",
+          "Person": "anna"
+        }
+      ]
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "law",
+          "Label": "§39a Abs. 1 Satz 1 Nr. 1–5 EStG (Werbungskosten über dem Arbeitnehmer-Pauschbetrag, Sonderausgaben über 36 €, agB, 4 × §35a)",
+          "URL": "https://www.gesetze-im-internet.de/estg/__39a.html"
+        },
+        {
+          "Kind": "law",
+          "Label": "§39a Abs. 2 EStG (Antrag 1. November des Vorjahres bis 30. November; Verteilung auf die folgenden Monate; 600 €)",
+          "URL": "https://www.gesetze-im-internet.de/estg/__39a.html"
+        },
+        {
+          "Kind": "law",
+          "Label": "§39a Abs. 3 EStG (Ehegatten: Nr. 2–5 gemeinsam, je zur Hälfte)",
+          "URL": "https://www.gesetze-im-internet.de/estg/__39a.html"
+        },
+        {
+          "Kind": "law",
+          "Label": "§46 Abs. 2 Nr. 4 EStG (Pflichtveranlagung bei einem Freibetrag)",
+          "URL": "https://www.gesetze-im-internet.de/estg/__46.html"
+        }
+      ],
+      "Deadline": "2026-11-30",
+      "Form": "N",
+      "Key": "2026",
+      "Params": {
+        "amount_eur": "774.00",
+        "base": "2025",
+        "date": "2025-11-01",
+        "deadline": "2026-11-30",
+        "limit_eur": "600.00",
+        "months": "9",
+        "net_eur": "26.66",
+        "split": "anna: 774 €",
+        "target": "2026",
+        "test_eur": "5393.52"
+      },
+      "RuleID": "R111",
+      "Severity": "hint",
+      "Variant": "current"
+    }
+  ],
+  "estimate": {
+    "current": {
+      "Best": "separate",
+      "Note": "Self-help estimate for the own household (§6 Nr. 2 StBerG), not tax advice. Children, Progressionsvorbehalt and außergewöhnliche Belastungen are not modelled.",
+      "RuerupRoom": {
+        "Assessment": "separate",
+        "Cap": "29344.00",
+        "GRV": "8928.00",
+        "Persons": [
+          {
+            "GRV": "8928.00",
+            "OwnRoom": "20416.00",
+            "Person": "anna",
+            "Suggested": "20416.00"
+          }
+        ],
+        "Room": "20416.00",
+        "Ruerup": "0.00",
+        "Scheduled": "0.00"
+      },
+      "Variants": [
+        {
+          "AltersvorsorgeCap": "29344.00",
+          "AltersvorsorgeDeductible": "4464.00",
+          "AltersvorsorgeGRV": "8928.00",
+          "Assessment": "separate",
+          "CapitalTax": "0.00",
+          "ChurchTax": "0.00",
+          "IncomeTax": "6340.00",
+          "MarginalRate": "0.3100",
+          "Refund": "860.00",
+          "RuerupRoom": "20416.00",
+          "Soli": "0.00",
+          "Total": "6340.00",
+          "Withheld": "7200.00",
+          "ZvE": "36876.00"
+        }
+      ],
+      "Year": 2025
+    },
+    "what_if": {
+      "Best": "separate",
+      "Note": "Self-help estimate for the own household (§6 Nr. 2 StBerG), not tax advice. Children, Progressionsvorbehalt and außergewöhnliche Belastungen are not modelled.",
+      "RuerupRoom": {
+        "Assessment": "separate",
+        "Cap": "29344.00",
+        "GRV": "8928.00",
+        "Persons": [
+          {
+            "GRV": "8928.00",
+            "OwnRoom": "18416.00",
+            "Person": "anna",
+            "Suggested": "18416.00"
+          }
+        ],
+        "Room": "18416.00",
+        "Ruerup": "2000.00",
+        "Scheduled": "0.00"
+      },
+      "Variants": [
+        {
+          "AltersvorsorgeCap": "29344.00",
+          "AltersvorsorgeDeductible": "6464.00",
+          "AltersvorsorgeGRV": "8928.00",
+          "Assessment": "separate",
+          "CapitalTax": "0.00",
+          "ChurchTax": "0.00",
+          "IncomeTax": "5312.00",
+          "MarginalRate": "0.2900",
+          "Refund": "1888.00",
+          "RuerupRoom": "18416.00",
+          "Soli": "0.00",
+          "Total": "5312.00",
+          "Withheld": "7200.00",
+          "ZvE": "33812.00"
+        }
+      ],
+      "Year": 2025
+    }
+  },
+  "persons": [
+    {
+      "Church": "none",
+      "CommuteKm": "30",
+      "CommuteMode": "auto",
+      "DisplayName": "anna",
+      "Employed": true,
+      "ID": "anna.person",
+      "Role": "owner",
+      "State": "NW",
+      "TaxClass": "I",
+      "UserID": "anna"
+    }
+  ],
+  "result": {
+    "Persons": [
+      {
+        "AllowanceLeft": "1000",
+        "Altersvorsorge": "4464",
+        "EinkuenfteN": "45996",
+        "Entfernung": "1764",
+        "Homeoffice": "240",
+        "HomeofficeDays": 40,
+        "Pauschale": "1764",
+        "SonstigeVors": "4619.52",
+        "UserID": "anna",
+        "VorsBasis": "4619.52",
+        "VorsCap": "1900",
+        "VorsOther": "624",
+        "WK": "2004",
+        "WKActual": "2004"
+      }
+    ],
+    "Separate": {
+      "AGB": {
+        "Gap": "2606.36",
+        "GdE": "45996",
+        "Zumutbar": "2606.36"
+      },
+      "Altersvorsorge": {
+        "Cap": "29344",
+        "Deductible": "4464",
+        "Employer": "4464",
+        "Room": "20416",
+        "Statutory": "8928"
+      },
+      "ESt": "6340",
+      "Kind": "separate",
+      "MarginalRate": "0.31",
+      "PerPerson": [
+        {
+          "ESt": "6340",
+          "MarginalRate": "0.31",
+          "UserID": "anna",
+          "ZvE": "36876"
+        }
+      ],
+      "Refund": "860",
+      "Total": "6340",
+      "Vorsorge": {
+        "Absorbed": true,
+        "Basis": "4619.52",
+        "Cap": "1900",
+        "Deductible": "4619.52",
+        "Other": "624"
+      },
+      "Withheld": "7200",
+      "ZvE": "36876"
+    }
+  },
+  "sheet": {
+    "Assessment": "separate",
+    "Forms": [
+      {
+        "Filled": 2,
+        "Form": "main",
+        "Total": 2
+      },
+      {
+        "Filled": 2,
+        "Form": "N",
+        "Pending": 2,
+        "Person": "anna",
+        "Total": 3
+      },
+      {
+        "Filled": 4,
+        "Form": "Vorsorgeaufwand",
+        "Person": "anna",
+        "Total": 4
+      },
+      {
+        "Form": "Sonderausgaben"
+      }
+    ],
+    "Lines": [
+      {
+        "Field": "veranlagungsart",
+        "Form": "main",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "law",
+            "Label": "§26, §26a, §26b EStG",
+            "URL": "https://www.gesetze-im-internet.de/estg/__26.html"
+          }
+        ],
+        "Unit": "text",
+        "Value": "Einzelveranlagung"
+      },
+      {
+        "Field": "religion",
+        "Form": "main",
+        "Person": "anna",
+        "Required": true,
+        "Unit": "text",
+        "Value": "VD (keine)"
+      },
+      {
+        "Field": "brutto",
+        "Form": "N",
+        "Kz": "110",
+        "KzVerified": true,
+        "Person": "anna",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "Beispiel Software GmbH",
+            "Ref": "payslip:anna.payslips-1"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "48000.00"
+      },
+      {
+        "Field": "lohnsteuer",
+        "Form": "N",
+        "Kz": "140",
+        "KzVerified": true,
+        "Person": "anna",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "Beispiel Software GmbH",
+            "Ref": "payslip:anna.payslips-1"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "7200.00"
+      },
+      {
+        "Field": "soli",
+        "Form": "N",
+        "Kz": "150",
+        "KzVerified": true,
+        "Person": "anna",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "Beispiel Software GmbH",
+            "Ref": "payslip:anna.payslips-1"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "kist",
+        "Form": "N",
+        "Kz": "142",
+        "KzVerified": true,
+        "Person": "anna",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "Beispiel Software GmbH",
+            "Ref": "payslip:anna.payslips-1"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "arbeitstage",
+        "Form": "N",
+        "Kz": "110",
+        "KzVerified": true,
+        "Person": "anna",
+        "Sources": [
+          {
+            "Kind": "source",
+            "Label": "calendar"
+          }
+        ],
+        "Unit": "days",
+        "Value": "180"
+      },
+      {
+        "Field": "entfernung_km",
+        "Form": "N",
+        "Kz": "111",
+        "KzVerified": true,
+        "Person": "anna",
+        "Sources": [
+          {
+            "Kind": "param",
+            "Label": "Entfernungspauschale km 1–20 = 0.3 EUR/km (§9 Abs. 2 EStG)",
+            "URL": "https://www.gesetze-im-internet.de/estg/__9.html",
+            "Verified": true
+          }
+        ],
+        "Unit": "km",
+        "Value": "30"
+      },
+      {
+        "Field": "ag_fahrtkosten",
+        "Form": "N",
+        "Kz": "290",
+        "KzVerified": true,
+        "Person": "anna",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "Beispiel Software GmbH",
+            "Ref": "payslip:anna.payslips-1"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "ag_fahrtkosten_pauschal",
+        "Form": "N",
+        "Kz": "295",
+        "KzVerified": true,
+        "Person": "anna",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "Beispiel Software GmbH",
+            "Ref": "payslip:anna.payslips-1"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "homeoffice_tage",
+        "Form": "N",
+        "Kz": "335",
+        "KzVerified": true,
+        "Person": "anna",
+        "Sources": [
+          {
+            "Kind": "source",
+            "Label": "calendar"
+          },
+          {
+            "Kind": "param",
+            "Label": "Homeoffice-Pauschale = 6 EUR/day (§4 Abs. 5 Satz 1 Nr. 6c EStG)",
+            "URL": "https://www.gesetze-im-internet.de/estg/__4.html",
+            "Verified": false
+          }
+        ],
+        "Unit": "days",
+        "Value": "40"
+      },
+      {
+        "Field": "gewerkschaft",
+        "Form": "N",
+        "Kz": "310",
+        "KzVerified": true,
+        "Person": "anna",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "arbeitsmittel",
+        "Form": "N",
+        "Kz": "320",
+        "KzVerified": true,
+        "Person": "anna",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "fortbildung",
+        "Form": "N",
+        "Kz": "330",
+        "KzVerified": true,
+        "Person": "anna",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "weitere_wk",
+        "Form": "N",
+        "Kz": "380",
+        "KzVerified": true,
+        "Person": "anna",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "rv_an",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "300",
+        "KzVerified": true,
+        "Person": "anna",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "Beispiel Software GmbH",
+            "Ref": "payslip:anna.payslips-1"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "4464.00"
+      },
+      {
+        "Field": "rv_ag",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "304",
+        "KzVerified": true,
+        "Person": "anna",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "Beispiel Software GmbH",
+            "Ref": "payslip:anna.payslips-1"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "4464.00"
+      },
+      {
+        "Field": "kv_an",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "320",
+        "KzVerified": true,
+        "Person": "anna",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "Beispiel Software GmbH",
+            "Ref": "payslip:anna.payslips-1"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "3912.00"
+      },
+      {
+        "Field": "pv_an",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "323",
+        "KzVerified": true,
+        "Person": "anna",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "Beispiel Software GmbH",
+            "Ref": "payslip:anna.payslips-1"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "864.00"
+      },
+      {
+        "Field": "av_an",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "370",
+        "KzVerified": true,
+        "Person": "anna",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "Beispiel Software GmbH",
+            "Ref": "payslip:anna.payslips-1"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "624.00"
+      },
+      {
+        "Field": "ruerup",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "303",
+        "KzVerified": true,
+        "Person": "anna",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "kirchensteuer",
+        "Form": "Sonderausgaben",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "Beispiel Software GmbH",
+            "Ref": "payslip:anna.payslips-1"
+          },
+          {
+            "Kind": "law",
+            "Label": "§10 Abs. 1 Nr. 4 EStG (Kirchensteuer als Sonderausgabe)",
+            "URL": "https://www.gesetze-im-internet.de/estg/__10.html"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "spenden",
+        "Form": "Sonderausgaben",
+        "Unit": "EUR",
+        "Value": "0.00"
+      }
+    ],
+    "Year": 2025
+  },
+  "today": "2026-03-01T10:00:00Z",
+  "viewer": "anna",
+  "year": 2025
+}

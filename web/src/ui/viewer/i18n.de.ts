@@ -1,0 +1,38 @@
+import type { LocaleMessages } from '../../i18n/messages.ts'
+import type { viewerMessages } from './i18n.ts'
+
+// German of viewerMessages (i18n.ts), loaded when German is first used.
+export default {
+  'viewer.label': 'Dokumentbetrachter',
+  'viewer.toolbar': 'Werkzeugleiste des Betrachters',
+  'viewer.loading': 'Dokument wird geöffnet…',
+  'viewer.loadingPct': 'Dokument wird geöffnet… {pct}%',
+  'viewer.error': 'Das Dokument konnte nicht geöffnet werden: {reason}',
+  'viewer.cannotShow': 'Dieses Format kann im Browser nicht gezeigt werden.',
+  'viewer.imageError': 'Der Browser kann dieses Bild nicht zeigen (zum Beispiel HEIC).',
+  'viewer.download': 'Herunterladen',
+  'viewer.prev': 'Vorherige Seite',
+  'viewer.next': 'Nächste Seite',
+  'viewer.pageOf': 'Seite {page} von {pages}',
+  'viewer.pageInput': 'Seitenzahl',
+  'viewer.zoomIn': 'Vergrößern',
+  'viewer.zoomOut': 'Verkleinern',
+  'viewer.zoomLevel': 'Zoom {pct}%',
+  'viewer.fitWidth': 'An Breite anpassen',
+  'viewer.fitPage': 'Ganze Seite',
+  'viewer.rotate': '90° drehen',
+  'viewer.thumbs': 'Seitenminiaturen',
+  'viewer.thumb': 'Seite {page}',
+  'viewer.search': 'Im Dokument suchen',
+  'viewer.searchPrev': 'Vorheriger Treffer',
+  'viewer.searchNext': 'Nächster Treffer',
+  'viewer.matches': '{n} von {total}',
+  'viewer.noMatches': 'keine Treffer',
+  'viewer.searching': 'wird gesucht…',
+  'viewer.copy': 'Seitentext kopieren',
+  'viewer.copied': 'Text kopiert',
+  'viewer.copyFailed': 'Konnte nicht kopiert werden',
+  'viewer.fullscreen': 'Vollbild',
+  'viewer.exitFullscreen': 'Vollbild beenden',
+  'viewer.textTruncated': 'Der Anfang der Datei wird gezeigt; laden Sie sie für den Rest herunter.',
+} satisfies LocaleMessages<typeof viewerMessages>

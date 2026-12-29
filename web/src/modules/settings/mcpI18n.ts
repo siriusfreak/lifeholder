@@ -1,0 +1,102 @@
+import { defineMessages } from '../../i18n/messages.ts'
+
+// Texts of the MCP token card (McpCard.tsx).
+export const mcpMessages = defineMessages({
+  en: {
+    'mcp.title': 'Claude and other MCP clients',
+    'mcp.intro':
+      'A personal token lets Claude Code or Claude Desktop read your data: it sees exactly what you see in the app. Changes are only proposed — you approve them on Home under «To decide». Mail only if you allow it. Your partner never sees your tokens.',
+    'mcp.empty': 'No tokens yet.',
+    'mcp.name': 'Name',
+    'mcp.namePlaceholder': 'Claude Code on the laptop',
+    'mcp.allowMail': 'Allow searching my mail',
+    'mcp.allowMailHint':
+      'Without it the token cannot read the emails themselves or build rules on mail. Data already extracted from them (receipts, orders, parcels, subscriptions) stays visible, as in the app.',
+    'mcp.create': 'Create token',
+    'mcp.new': 'New token',
+    'mcp.newTitle': 'New token',
+    'mcp.kind': 'MCP connection',
+    'mcp.toolsWrite': 'Changes access adds: {list}',
+    'mcp.hint': '…{hint}',
+    'mcp.chipMail': 'mail',
+    'mcp.chipRevoked': 'revoked',
+    'mcp.created': 'created {when}',
+    'mcp.used': 'used {when}',
+    'mcp.neverUsed': 'never used',
+    'mcp.revoke': 'Revoke',
+    'mcp.revokeConfirm': 'Revoke “{name}”? The client loses access at once.',
+    'mcp.revokeYes': 'Yes, revoke',
+    'mcp.secretTitle': 'Token “{name}” created',
+    'mcp.secretOnce': 'Copy it now: it is shown only once, only a fingerprint is stored.',
+    'mcp.copy': 'Copy',
+    'mcp.copied': 'Copied',
+    'mcp.claudeCode': 'Claude Code — run in a terminal:',
+    'mcp.jsonConfig': 'Or add to .mcp.json (Claude Code) / your client’s MCP settings:',
+    'mcp.done': 'Done, I saved it',
+    'mcp.tools': 'Tools ({count})',
+    'mcp.toolsMail': 'Mail access adds: {list}',
+    'mcp.network':
+      '{url} is reachable wherever the app itself is: on a private network, from there or through its VPN.',
+    'mcp.tokens.allowWrite': 'Allow changes (read-write)',
+    'mcp.tokens.allowWriteHint':
+      'The client may then fix data itself (categories, receipts, links, subscriptions, tax findings, tasks) and re-run background jobs — it shows each change as a plan first and then applies it, and everything can be reverted. Mail can never be changed. Only for a client you trust, and keep it asking you before it applies changes.',
+    'mcp.tokens.readWriteBadge': 'read-write',
+    'mcp.tokens.changesBadge': 'can change data',
+    'mcp.tokens.partialWrite':
+      'The token can already change data (rights below), but not with every write right: the switch grants the rest. Take rights away under «Edit».',
+    'error.mcp_too_many_tokens': 'too many active tokens — revoke one you no longer use first',
+    'mcp.oauth.title': 'Sign in with OAuth (Claude Code) — no token',
+    'mcp.oauth.intro':
+      'Claude Code can sign in with your Keycloak account, like the app: there is no token to copy. Run in a terminal:',
+    'mcp.oauth.then':
+      'Then in Claude Code: /mcp → lifeholder → Authenticate and sign in in the browser. After the first sign-in the client shows up here, read-only; you allow changes and mail. Sign in to the app itself at least once first.',
+    'mcp.oauth.name': 'Claude Code (OAuth)',
+    'mcp.oauth.chip': 'OAuth',
+    'mcp.oauth.since': 'signed in since {when}, client {client}',
+    'mcp.oauth.block': 'Block',
+    'mcp.oauth.blockConfirm':
+      'Block this client for you? It loses access at once, until you enable it again.',
+    'mcp.oauth.blockYes': 'Yes, block',
+    'mcp.oauth.blocked': 'blocked',
+    'mcp.oauth.enable': 'Enable again',
+    'mcp.edit': 'Edit',
+    'mcp.mode.interactive': 'interactive',
+    'mcp.mode.autonomous': 'autonomous',
+    'mcp.mode.interactiveTitle': 'Interactive',
+    'mcp.mode.autonomousTitle': 'Autonomous',
+    'mcp.access.title': 'Rights: {name}',
+    'mcp.access.save': 'Save',
+    'mcp.access.mode': 'Mode',
+    'mcp.access.rights': 'Rights',
+    'mcp.access.interactiveHint':
+      'You sit in the client: a change the policy lets the agent make is applied after your «yes» in the conversation. Everything else is a card under «To decide».',
+    'mcp.access.autonomousHint':
+      'The client works without you (Claude Code on a server, cron): it only prepares plans; you apply them in the app from the plan’s link.',
+    'mcp.access.mailFixed':
+      'A personal token’s mail access is chosen when it is made; a separate token for mail is better.',
+    'mcp.access.mailOn':
+      'The token reads your mail (chosen when it was made): whatever it writes into shared records waits for your approval.',
+    'mcp.mask.title': 'Mask in answers',
+    'mcp.mask.hint':
+      'An MCP client is a service outside the household. What you tick the server replaces in every answer by a marker ([IBAN_DE_1], ‹amount›); plans name records by id, so they still work. Amounts are hidden in amount fields; an amount written into text (a description, a note, a letter) may stay. A masked number arrives as a marker string, not a number: a client that sums those fields cannot add them up.',
+    'mcp.mask.list': 'masking: {list}',
+    'mcp.mask.none': 'no masking',
+    'mcp.mask.iban': 'IBAN',
+    'mcp.mask.card': 'Card numbers',
+    'mcp.mask.social_security': 'Social security number',
+    'mcp.mask.tax_id': 'Tax ID',
+    'mcp.mask.id_document': 'ID document numbers',
+    'mcp.mask.phone': 'Phone numbers',
+    'mcp.mask.amount': 'Amounts',
+    'mcp.mask.member_name': 'Spouse’s name',
+    'mcp.mask.document_text': 'Scan text',
+    'mcp.scope.read': 'Read records',
+    'mcp.scope.plan': 'Prepare plans',
+    'mcp.scope.apply': 'Apply by the policy',
+    'mcp.scope.jobs': 'Re-run jobs',
+    'mcp.scope.mail': 'Read my mail',
+    'mcp.lastCall': 'last call: {tool}, {when} · {n} in all',
+    'mcp.allCalls': 'journal',
+  },
+  lazy: import.meta.glob('./mcpI18n.[a-z][a-z].ts', { import: 'default' }),
+})

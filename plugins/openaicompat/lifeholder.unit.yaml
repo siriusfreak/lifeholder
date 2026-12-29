@@ -1,0 +1,18 @@
+# The OpenAI-compatible provider of the LLM registry (ADR 0001 §4, X3): any server with the chat
+# completions API (a hosted gateway, vLLM, llama.cpp, Ollama). The provider registers its spec with
+# the platform's LLM registry from its init (register/); the composition root runs it only while
+# this unit is enabled. Its server is whatever OPENAI_COMPAT_BASE_URL names, so the manifest
+# declares no egress host: the platform's own traced client dials it, as before.
+id: openaicompat
+kind: plugin
+version: 0.1.0
+sdk: ">=0.1 <0.2"
+title: {en: OpenAI-compatible model server, de: OpenAI-kompatibler Modellserver, ru: OpenAI-совместимый сервер моделей}
+licence: MIT
+activation: when_configured
+config:
+  - {key: OPENAI_COMPAT_BASE_URL, type: url, required: true, doc: "API root with /v1 of the server"}
+  - {key: OPENAI_COMPAT_MODEL, type: string, required: true, doc: "Model id the server runs; also what a Claude id of a module runs as"}
+  - {key: OPENAI_COMPAT_API_KEY, type: string, secret: true, doc: "Bearer token, when the server needs one"}
+  - {key: OPENAI_COMPAT_PRICE_IN_USD_PER_MTOK, type: string, doc: "Input price in USD per million tokens"}
+  - {key: OPENAI_COMPAT_PRICE_OUT_USD_PER_MTOK, type: string, doc: "Output price in USD per million tokens"}

@@ -1,0 +1,1 @@
+{"code": 0, "data": {"accepted": [], "rejected": [{"number": "09999999999999", "error": {"code": -18019901, "message": "The tracking number '09999999999999' has been registered, don't need to repeat registration."}}]}}

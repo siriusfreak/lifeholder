@@ -1,0 +1,1745 @@
+openapi: 3.0.3
+info:
+  title: lifeholder subscriptions
+  version: 0.1.0
+  description: |
+    Subscriptions and recurring payments: detected from bank bookings (SEPA creditor id and mandate,
+    IBAN or payee name, amount band and cadence) and from mail receipts no booking paid, or added by hand.
+    A subscription has the visibility of the account it is paid from; both members edit a shared one.
+    Kündigung deadlines are computed from contract terms (German rules, §309 Nr. 9 BGB); price increases,
+    missing and double charges become events and to-dos. Mail signals are the mailbox owner's only (§9.11).
+    Contracts («Договоры») are subscriptions with terms, contract documents (evidence_links document → subscription),
+    a contract-like category or the contract mark; a Kündigung letter is generated in German, its sending and the
+    company's confirmation are recorded.
+servers:
+  - url: /api
+paths:
+  /subscriptions:
+    get:
+      operationId: listSubscriptions
+      summary: Visible subscriptions, ignored ones last.
+      parameters:
+        - $ref: '#/components/parameters/Scope'
+        - $ref: '#/components/parameters/Lang'
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/Status'
+        - name: category
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/Category'
+        - name: account_id
+          in: query
+          required: false
+          schema:
+            $ref: 'common.yaml#/components/schemas/Uuid'
+      responses:
+        '200':
+          description: Subscriptions.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubscriptionList'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: createSubscription
+      summary: Add a subscription by hand (active, private unless shared).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewSubscription'
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Subscription'
+        default:
+          $ref: '#/components/responses/Problem'
+  /subscriptions/summary:
+    get:
+      operationId: getSubscriptionSummary
+      summary: Monthly and yearly totals (household and per person), upcoming charges and cancellation deadlines.
+      parameters:
+        - $ref: '#/components/parameters/Scope'
+        - $ref: '#/components/parameters/Lang'
+      responses:
+        '200':
+          description: Summary.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Summary'
+        default:
+          $ref: '#/components/responses/Problem'
+  /subscriptions/detect:
+    post:
+      operationId: detectSubscriptions
+      summary: Run the caller's detection now (bookings, receipts, mail).
+      responses:
+        '202':
+          description: Queued.
+        default:
+          $ref: '#/components/responses/Problem'
+  /subscriptions/signals:
+    get:
+      operationId: listSubscriptionSignals
+      summary: The caller's mail signals no subscription took («found in mail»).
+      responses:
+        '200':
+          description: Signals, newest first.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SignalList'
+        default:
+          $ref: '#/components/responses/Problem'
+  /subscriptions/signals/{id}:
+    patch:
+      operationId: updateSubscriptionSignal
+      summary: Dismiss a signal, or link it to a subscription (null unlinks).
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignalPatch'
+      responses:
+        '204':
+          description: Changed.
+        default:
+          $ref: '#/components/responses/Problem'
+  /subscriptions/events/{id}/dismiss:
+    post:
+      operationId: dismissSubscriptionEvent
+      summary: Close one of the caller's alerts (and its to-do).
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '204':
+          description: Dismissed.
+        default:
+          $ref: '#/components/responses/Problem'
+  /subscriptions/contracts:
+    get:
+      operationId: listContracts
+      summary: The contracts register (subscriptions with terms, contract documents or a contract category), next Kündigung deadline first.
+      parameters:
+        - $ref: '#/components/parameters/Scope'
+        - $ref: '#/components/parameters/Lang'
+        - name: category
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/Category'
+      responses:
+        '200':
+          description: Contracts.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractList'
+        default:
+          $ref: '#/components/responses/Problem'
+  /subscriptions/terms-suggestions/{id}/accept:
+    post:
+      operationId: acceptTermsSuggestion
+      summary: Store a suggestion's terms (and empty contract numbers and address) on its subscription; the suggestion's owner only.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - name: share
+          in: query
+          required: false
+          description: >-
+            The person agreed that a private suggestion's content (terms, numbers, address) becomes
+            visible to the household on a shared subscription; without it such an accept fails with
+            409 share_confirm.
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: Updated subscription.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Subscription'
+        default:
+          $ref: '#/components/responses/Problem'
+  /subscriptions/terms-suggestions/{id}/dismiss:
+    post:
+      operationId: dismissTermsSuggestion
+      summary: Drop one of the caller's terms suggestions.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '204':
+          description: Dismissed.
+        default:
+          $ref: '#/components/responses/Problem'
+  /subscriptions/{id}/cancellation:
+    post:
+      operationId: markCancellationSent
+      summary: Record that the Kündigung was sent (the deadline reminders stop; a missing confirmation becomes a to-do).
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CancellationInput'
+      responses:
+        '200':
+          description: Updated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Subscription'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: undoCancellation
+      summary: Forget a recorded Kündigung (the reminders come back).
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Updated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Subscription'
+        default:
+          $ref: '#/components/responses/Problem'
+  /subscriptions/{id}/cancellation/confirm:
+    post:
+      operationId: confirmCancellation
+      summary: Record the company's confirmation (optionally its letter); the subscription ends on the confirmed end.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfirmationInput'
+      responses:
+        '200':
+          description: Updated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Subscription'
+        default:
+          $ref: '#/components/responses/Problem'
+  /subscriptions/{id}/cancellation/letter:
+    post:
+      operationId: cancellationLetter
+      summary: Build a German Kündigung letter from the contract's terms, numbers and the company's address (nothing is stored or sent).
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LetterInput'
+      responses:
+        '200':
+          description: The letter.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Letter'
+        default:
+          $ref: '#/components/responses/Problem'
+  /subscriptions/{id}:
+    get:
+      operationId: getSubscription
+      summary: One subscription with charges, alerts, mail signals and documents.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Lang'
+      responses:
+        '200':
+          description: Subscription.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubscriptionDetail'
+        default:
+          $ref: '#/components/responses/Problem'
+    patch:
+      operationId: updateSubscription
+      summary: Confirm, ignore, cancel or edit; mark for tax; reminder settings.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubscriptionPatch'
+      responses:
+        '200':
+          description: Updated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Subscription'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: deleteSubscription
+      summary: Delete a manual subscription (detected ones are ignored instead).
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '204':
+          description: Deleted.
+        default:
+          $ref: '#/components/responses/Problem'
+  /subscriptions/{id}/merge:
+    post:
+      operationId: mergeSubscription
+      summary: Merge two subscriptions that are the same (dry_run previews). The bank one stays; the other is hidden and can be split off again.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MergeRequest'
+      responses:
+        '200':
+          description: What the merge does (or did).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MergePreview'
+        default:
+          $ref: '#/components/responses/Problem'
+  /subscriptions/{id}/split:
+    post:
+      operationId: splitSubscription
+      summary: Undo a merge; id is the merged (hidden) subscription. The detection never merges the two again.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '204':
+          description: Split.
+        default:
+          $ref: '#/components/responses/Problem'
+  /subscriptions/{id}/terms:
+    put:
+      operationId: setSubscriptionTerms
+      summary: Store contract terms; the cancellation deadline is computed at once.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TermsInput'
+      responses:
+        '200':
+          description: Updated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Subscription'
+        default:
+          $ref: '#/components/responses/Problem'
+  /subscriptions/{id}/terms/extract:
+    post:
+      operationId: extractSubscriptionTerms
+      summary: Read cancellation terms from a document or one of the caller's emails with the LLM (nothing is stored).
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExtractSource'
+      responses:
+        '200':
+          description: Suggested terms for the person to check and save.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TermsSuggestion'
+        default:
+          $ref: '#/components/responses/Problem'
+  /subscriptions/{id}/documents:
+    post:
+      operationId: linkSubscriptionDocument
+      summary: Link a contract or invoice document.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DocumentLink'
+      responses:
+        '204':
+          description: Linked.
+        default:
+          $ref: '#/components/responses/Problem'
+  /subscriptions/{id}/documents/{documentId}:
+    delete:
+      operationId: unlinkSubscriptionDocument
+      summary: Remove the caller's document link.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - name: documentId
+          in: path
+          required: true
+          schema:
+            $ref: 'common.yaml#/components/schemas/Uuid'
+      responses:
+        '204':
+          description: Unlinked.
+        default:
+          $ref: '#/components/responses/Problem'
+  /subscriptions/{id}/promos:
+    get:
+      operationId: listSubscriptionPromos
+      summary: >-
+        Introductory prices and new-customer bonuses of a subscription the caller sees: their own (also those read
+        from their mail, always private) and shared ones; never the other member's private ones.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Promos, the caller's own first.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PromoList'
+        default:
+          $ref: '#/components/responses/Problem'
+  /subscriptions/{id}/promo:
+    put:
+      operationId: setSubscriptionPromo
+      summary: >-
+        Enter the caller's promo by hand (shared with a shared subscription unless private); the to-dos open at once.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PromoInput'
+      responses:
+        '200':
+          description: Stored.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubscriptionPromo'
+        default:
+          $ref: '#/components/responses/Problem'
+  /subscriptions/{id}/promos/{promoId}:
+    delete:
+      operationId: dismissSubscriptionPromo
+      summary: >-
+        Remove the caller's promo (a manual one is deleted; one read from mail or a document stays dismissed) and close
+        its to-dos. Only its owner.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - name: promoId
+          in: path
+          required: true
+          schema:
+            $ref: 'common.yaml#/components/schemas/Uuid'
+      responses:
+        '204':
+          description: Dismissed.
+        default:
+          $ref: '#/components/responses/Problem'
+  /subscriptions/pools:
+    get:
+      operationId: listPoolDebts
+      summary: >-
+        Shared subscriptions («в складчину»): the participants who owe money to the pools the caller sees (own and shared
+        subscriptions), most first, with the totals per currency.
+      parameters:
+        - $ref: '#/components/parameters/Lang'
+      responses:
+        '200':
+          description: Debts.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PoolDebtList'
+        default:
+          $ref: '#/components/responses/Problem'
+  /subscriptions/{id}/pool:
+    get:
+      operationId: getSubscriptionPool
+      summary: >-
+        A subscription's pool: the owner and the participants with their share per period, what they owe from the charges,
+        what they paid, the balance and how far it covers; the history of charges and payments. Empty without
+        participants.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Lang'
+      responses:
+        '200':
+          description: Pool.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pool'
+        default:
+          $ref: '#/components/responses/Problem'
+  /subscriptions/{id}/pool/members:
+    put:
+      operationId: setSubscriptionPoolMembers
+      summary: >-
+        Replace the participants (the owner, or the other member of a shared subscription): rows with an id are edited, new
+        ones added, missing ones removed with their payments; an empty list ends the pool. The credits are matched anew.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PoolMembersInput'
+      responses:
+        '200':
+          description: The pool.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pool'
+        default:
+          $ref: '#/components/responses/Problem'
+  /subscriptions/{id}/pool/payments:
+    post:
+      operationId: addSubscriptionPoolPayment
+      summary: Record cash (from or back to a participant) or a charge a participant paid to the provider themselves.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PoolPaymentInput'
+      responses:
+        '200':
+          description: The pool.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pool'
+        default:
+          $ref: '#/components/responses/Problem'
+  /subscriptions/{id}/pool/payments/{paymentId}:
+    delete:
+      operationId: deleteSubscriptionPoolPayment
+      summary: >-
+        Remove a payment: cash or a provider charge is deleted; a matched or assigned credit is unassigned and the
+        matching never gives it to this pool again.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - name: paymentId
+          in: path
+          required: true
+          schema:
+            $ref: 'common.yaml#/components/schemas/Uuid'
+      responses:
+        '200':
+          description: The pool.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pool'
+        default:
+          $ref: '#/components/responses/Problem'
+  /subscriptions/{id}/pool/candidates:
+    get:
+      operationId: listSubscriptionPoolCandidates
+      summary: >-
+        Incoming credits the caller sees that a participant may have paid with (best evidence first): the ambiguous ones
+        the matching left, and with all=true every incoming credit since the pool started. Credits already given to a
+        pool or settling a receivable are left out.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - name: all
+          in: query
+          required: false
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: Candidates.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PoolCandidateList'
+        default:
+          $ref: '#/components/responses/Problem'
+  /subscriptions/{id}/pool/assign:
+    put:
+      operationId: assignSubscriptionPoolCredit
+      summary: >-
+        Give a visible incoming credit to a participant by hand (kept by the matching), or, without member_id, mark it as
+        not for this pool.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PoolAssignInput'
+      responses:
+        '200':
+          description: The pool.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pool'
+        default:
+          $ref: '#/components/responses/Problem'
+components:
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema:
+        $ref: 'common.yaml#/components/schemas/Uuid'
+    Scope:
+      name: scope
+      in: query
+      required: false
+      schema:
+        type: string
+        enum: [mine, household, all]
+        default: all
+    Lang:
+      name: lang
+      in: query
+      required: false
+      description: >-
+        The language of the names built for the reader (display_name, upcoming names: «5,50 € в месяц»),
+        when the UI shows another one than the profile stores (a language switch not saved yet).
+      schema:
+        type: string
+        enum: [ru, en]
+  responses:
+    Problem:
+      description: Error.
+      content:
+        application/problem+json:
+          schema:
+            $ref: 'common.yaml#/components/schemas/Problem'
+  schemas:
+    SubscriptionPromo:
+      type: object
+      required: [id, subscription_id, source, status, visibility, is_mine, cancel_anytime]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        subscription_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        source:
+          type: string
+          enum: [email, document, manual]
+          description: email = read from the caller's own mail (private, §9.11); document = a linked contract document.
+        status:
+          type: string
+          enum: [running, ended]
+        visibility:
+          $ref: 'common.yaml#/components/schemas/Visibility'
+        is_mine:
+          type: boolean
+        promo_until:
+          type: string
+          format: date
+        promo_price:
+          $ref: '#/components/schemas/Amount'
+        regular_price:
+          $ref: '#/components/schemas/Amount'
+        yearly_increase:
+          $ref: '#/components/schemas/Amount'
+        bonus_amount:
+          $ref: '#/components/schemas/Amount'
+        bonus_expected_on:
+          type: string
+          format: date
+        bonus_paid_on:
+          type: string
+          format: date
+        jump_on:
+          type: string
+          format: date
+          description: The first charge at the regular price.
+        jump_amount:
+          $ref: '#/components/schemas/Amount'
+        cancel_by:
+          type: string
+          format: date
+        term_end:
+          type: string
+          format: date
+        cancel_anytime:
+          type: boolean
+    PromoList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SubscriptionPromo'
+    PromoInput:
+      type: object
+      properties:
+        promo_until:
+          type: string
+          format: date
+        promo_price:
+          $ref: '#/components/schemas/Amount'
+        regular_price:
+          $ref: '#/components/schemas/Amount'
+        bonus_amount:
+          $ref: '#/components/schemas/Amount'
+        bonus_expected_on:
+          type: string
+          format: date
+        private:
+          type: boolean
+          description: Keep a promo of a shared subscription the caller's own.
+    Amount:
+      description: EUR amount as a decimal string.
+      type: string
+      pattern: '^-?[0-9]+(\.[0-9]+)?$'
+    Status:
+      type: string
+      enum: [suggested, active, ignored, cancelled]
+    Category:
+      type: string
+      enum: [rent, insurance, telecom, streaming, software, news, fitness, utilities, broadcast, loan, mobility, membership, other]
+    Cadence:
+      type: string
+      enum: [weekly, monthly, quarterly, halfyearly, yearly]
+    TaxKind:
+      type: string
+      enum: [vorsorge, werbungskosten]
+    NoticeUnit:
+      type: string
+      enum: [days, weeks, months]
+    Terms:
+      type: object
+      required: [min_term_months, notice_value, notice_month_end, renewal_months, consumer_rules]
+      properties:
+        contract_start:
+          type: string
+          format: date
+        contract_end:
+          type: string
+          format: date
+        min_term_months:
+          type: integer
+          minimum: 0
+          maximum: 120
+        notice_value:
+          type: integer
+          minimum: 0
+          maximum: 365
+        notice_unit:
+          $ref: '#/components/schemas/NoticeUnit'
+        notice_month_end:
+          type: boolean
+        renewal_months:
+          type: integer
+          minimum: 0
+          maximum: 60
+          description: Automatic extension after the term; 0 = indefinite (cancellable any time with the notice).
+        consumer_rules:
+          type: boolean
+          description: §309 Nr. 9 BGB applies (consumer contract).
+        source:
+          type: string
+          enum: [manual, document, mail]
+    TermsInput:
+      allOf:
+        - $ref: '#/components/schemas/Terms'
+        - type: object
+          properties:
+            document_id:
+              $ref: 'common.yaml#/components/schemas/Uuid'
+    TaxHint:
+      type: object
+      required: [kind, share]
+      properties:
+        kind:
+          $ref: '#/components/schemas/TaxKind'
+        share:
+          type: string
+    Subscription:
+      type: object
+      required: [id, owner_id, owner_name, is_mine, editable, visibility, status, origin, name, display_name, merchant, category,
+        amount, currency, monthly, cadence, variable, confidence, terms, cancel_anytime, reminder_days, calendar_reminder, notes,
+        open_events, created_at, updated_at, is_contract, contract, contract_docs, pending_terms]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        owner_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        owner_name:
+          type: string
+        is_mine:
+          type: boolean
+        editable:
+          type: boolean
+          description: The caller may edit it (own, or shared).
+        visibility:
+          $ref: 'common.yaml#/components/schemas/Visibility'
+        status:
+          $ref: '#/components/schemas/Status'
+        origin:
+          type: string
+          enum: [bank, mail, manual]
+        name:
+          type: string
+        merchant:
+          type: string
+        via_merchant:
+          type: string
+          description: The merchant a visible receipt names behind a PayPal/Klarna booking.
+        display_name:
+          type: string
+          description: >-
+            The name to show the caller: a person's own name as it is; else the product the caller's own receipts name
+            inside a platform subscription («Patreon · Musterkanal»); else, when several visible subscriptions share a
+            merchant, the price («Patreon · 5,50 € в месяц»); else the name with the merchant behind PayPal/Klarna.
+        product:
+          type: string
+          description: >-
+            What the caller's own receipts name inside a platform subscription (the creator on Patreon, the app on the
+            App Store). Never from another member's mail.
+        category:
+          $ref: '#/components/schemas/Category'
+        account_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        account_name:
+          type: string
+        amount:
+          $ref: '#/components/schemas/Amount'
+        currency:
+          type: string
+        monthly:
+          $ref: '#/components/schemas/Amount'
+        cadence:
+          $ref: '#/components/schemas/Cadence'
+        variable:
+          type: boolean
+        confidence:
+          type: number
+          format: double
+        first_charge:
+          type: string
+          format: date
+        last_charge:
+          type: string
+          format: date
+        next_charge:
+          type: string
+          format: date
+        terms:
+          $ref: '#/components/schemas/Terms'
+        cancel_by:
+          type: string
+          format: date
+        term_end:
+          type: string
+          format: date
+        cancel_anytime:
+          type: boolean
+        reminder_days:
+          type: integer
+        calendar_reminder:
+          type: boolean
+        tax_kind:
+          $ref: '#/components/schemas/TaxKind'
+        work_share:
+          type: string
+        tax_hint:
+          $ref: '#/components/schemas/TaxHint'
+        notes:
+          type: string
+        open_events:
+          type: integer
+        cancelled_on:
+          type: string
+          format: date
+        merged_into:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        merged_count:
+          type: integer
+          description: Visible duplicates merged into this subscription.
+        is_contract:
+          type: boolean
+          description: Listed in «Договоры» (terms, a contract document, a contract category or the contract mark).
+        contract:
+          type: boolean
+          description: The contract mark a person set.
+        contract_number:
+          type: string
+        customer_number:
+          type: string
+        provider_address:
+          type: string
+          description: The company's postal address for a Kündigung letter (lines separated by newlines).
+        cancellation:
+          $ref: '#/components/schemas/Cancellation'
+        contract_docs:
+          type: integer
+          description: Visible contract documents linked to it.
+        pending_terms:
+          type: integer
+          description: Visible terms suggestions waiting for a decision.
+        pool_members:
+          type: integer
+          description: Participants of the shared subscription («в складчину»); 0 or absent when it is not shared that way.
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    SubscriptionList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Subscription'
+    Charge:
+      type: object
+      required: [id, source, charged_on, amount, visibility]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        source:
+          type: string
+          enum: [bank, mail]
+        transaction_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        charged_on:
+          type: string
+          format: date
+        amount:
+          $ref: '#/components/schemas/Amount'
+        visibility:
+          $ref: 'common.yaml#/components/schemas/Visibility'
+    Event:
+      type: object
+      required: [id, kind, on, source, status, is_mine]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        kind:
+          type: string
+          enum: [price_changed, charge_missing, charged_twice, cancellation_due, charged_after_cancel]
+        'on':
+          type: string
+          format: date
+        old_amount:
+          $ref: '#/components/schemas/Amount'
+        new_amount:
+          $ref: '#/components/schemas/Amount'
+        source:
+          type: string
+          enum: [bank, mail, terms]
+        status:
+          type: string
+          enum: [open, dismissed, resolved]
+        is_mine:
+          type: boolean
+    Signal:
+      type: object
+      required: [id, kind, source, sender, subject, received_on, is_mine]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        kind:
+          type: string
+          enum: [confirmation, trial_end, price_change, cancellation, renewal, receipt, promo_end]
+        source:
+          type: string
+          enum: [email, extraction]
+        email_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        subscription_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        sender:
+          type: string
+        subject:
+          type: string
+        received_on:
+          type: string
+          format: date
+        amount:
+          $ref: '#/components/schemas/Amount'
+        effective_on:
+          type: string
+          format: date
+        is_mine:
+          type: boolean
+    SignalList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Signal'
+    SignalPatch:
+      type: object
+      properties:
+        dismissed:
+          type: boolean
+        subscription_id:
+          type: string
+          format: uuid
+          nullable: true
+        unlink:
+          type: boolean
+    LinkedDocument:
+      type: object
+      required: [document_id, title, role, visibility, is_mine, manual]
+      properties:
+        document_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        title:
+          type: string
+        doc_type:
+          type: string
+        manual:
+          type: boolean
+          description: A person linked it (else the detection did, by a number or the issuer's name).
+        role:
+          type: string
+          enum: [contract, invoice, other, cancellation]
+        visibility:
+          $ref: 'common.yaml#/components/schemas/Visibility'
+        is_mine:
+          type: boolean
+    SubscriptionDetail:
+      type: object
+      required: [subscription, charges, events, signals, documents, terms_suggestions]
+      properties:
+        subscription:
+          $ref: '#/components/schemas/Subscription'
+        charges:
+          type: array
+          items:
+            $ref: '#/components/schemas/Charge'
+        events:
+          type: array
+          items:
+            $ref: '#/components/schemas/Event'
+        signals:
+          type: array
+          items:
+            $ref: '#/components/schemas/Signal'
+        documents:
+          type: array
+          items:
+            $ref: '#/components/schemas/LinkedDocument'
+        terms_suggestions:
+          type: array
+          items:
+            $ref: '#/components/schemas/StoredTermsSuggestion'
+        merged:
+          type: array
+          description: Visible duplicates merged into this subscription (each can be split off).
+          items:
+            $ref: '#/components/schemas/Subscription'
+    MergeRequest:
+      type: object
+      required: [other_id]
+      properties:
+        other_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        dry_run:
+          type: boolean
+    MergePreview:
+      type: object
+      required: [survivor, absorbed, status, copies, charges, signals, documents, applied]
+      properties:
+        survivor:
+          $ref: '#/components/schemas/Subscription'
+        absorbed:
+          $ref: '#/components/schemas/Subscription'
+        status:
+          $ref: '#/components/schemas/Status'
+        copies:
+          type: array
+          description: What the survivor takes over from the absorbed one.
+          items:
+            type: string
+            enum: [name, category, amount, cadence, terms, notes, tax]
+        charges:
+          type: integer
+          description: Bank charges of the absorbed one shown with the survivor.
+        signals:
+          type: integer
+        documents:
+          type: integer
+        applied:
+          type: boolean
+    NewSubscription:
+      type: object
+      required: [name, amount, cadence]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        amount:
+          $ref: '#/components/schemas/Amount'
+        cadence:
+          $ref: '#/components/schemas/Cadence'
+        category:
+          $ref: '#/components/schemas/Category'
+        next_charge:
+          type: string
+          format: date
+        account_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        shared:
+          type: boolean
+        notes:
+          type: string
+          maxLength: 2000
+        signal_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        contract:
+          type: boolean
+          description: Added in «Договоры» (kept there without terms or documents).
+    SubscriptionPatch:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        status:
+          $ref: '#/components/schemas/Status'
+        category:
+          $ref: '#/components/schemas/Category'
+        amount:
+          $ref: '#/components/schemas/Amount'
+        cadence:
+          $ref: '#/components/schemas/Cadence'
+        next_charge:
+          type: string
+          format: date
+        shared:
+          type: boolean
+        notes:
+          type: string
+          maxLength: 2000
+        tax_kind:
+          type: string
+          enum: [vorsorge, werbungskosten, none]
+          description: none removes the tax mark.
+        work_share:
+          type: string
+          pattern: '^(0(\.[0-9]{1,3})?|1(\.0{1,3})?)$'
+        reminder_days:
+          type: integer
+          minimum: 0
+          maximum: 90
+        calendar_reminder:
+          type: boolean
+        contract:
+          type: boolean
+        contract_number:
+          type: string
+          maxLength: 60
+          description: Empty clears.
+        customer_number:
+          type: string
+          maxLength: 60
+        provider_address:
+          type: string
+          maxLength: 400
+    ExtractSource:
+      type: object
+      properties:
+        document_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        email_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+    Deadline:
+      type: object
+      required: [cancel_by, term_end, any_time]
+      properties:
+        cancel_by:
+          type: string
+          format: date
+        term_end:
+          type: string
+          format: date
+        any_time:
+          type: boolean
+    TermsSuggestion:
+      type: object
+      required: [terms, cancel_anytime, quote, provider, model]
+      properties:
+        terms:
+          $ref: '#/components/schemas/Terms'
+        cancel_anytime:
+          type: boolean
+        quote:
+          type: string
+        deadline:
+          $ref: '#/components/schemas/Deadline'
+        provider:
+          type: string
+        model:
+          type: string
+        contract_number:
+          type: string
+        customer_number:
+          type: string
+        provider_name:
+          type: string
+        provider_address:
+          type: string
+    StoredTermsSuggestion:
+      type: object
+      required: [id, document_id, document_title, status, terms, cancel_anytime, quote, contract_number, customer_number,
+        provider_name, provider_address, is_mine, visibility]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        document_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        document_title:
+          type: string
+        status:
+          type: string
+          enum: [pending, accepted, dismissed]
+        terms:
+          $ref: '#/components/schemas/Terms'
+        cancel_anytime:
+          type: boolean
+        deadline:
+          $ref: '#/components/schemas/Deadline'
+        quote:
+          type: string
+        contract_number:
+          type: string
+        customer_number:
+          type: string
+        provider_name:
+          type: string
+        provider_address:
+          type: string
+        is_mine:
+          type: boolean
+        visibility:
+          $ref: 'common.yaml#/components/schemas/Visibility'
+    CancelVia:
+      type: string
+      enum: [letter, email, fax, button, other]
+    Cancellation:
+      type: object
+      required: [sent_on, via]
+      properties:
+        sent_on:
+          type: string
+          format: date
+        via:
+          $ref: '#/components/schemas/CancelVia'
+        effective:
+          type: string
+          format: date
+          description: The end the Kündigung named (or the company confirmed).
+        confirmed_on:
+          type: string
+          format: date
+    CancellationInput:
+      type: object
+      required: [sent_on, via]
+      properties:
+        sent_on:
+          type: string
+          format: date
+        via:
+          $ref: '#/components/schemas/CancelVia'
+        effective:
+          type: string
+          format: date
+          description: Omitted = computed from the terms as of sent_on.
+    ConfirmationInput:
+      type: object
+      required: [confirmed_on]
+      properties:
+        confirmed_on:
+          type: string
+          format: date
+        effective:
+          type: string
+          format: date
+        document_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+    LetterInput:
+      type: object
+      properties:
+        sender_name:
+          type: string
+          maxLength: 120
+        sender_address:
+          type: string
+          maxLength: 400
+        place:
+          type: string
+          maxLength: 80
+        reason:
+          type: string
+          enum: [ordinary, price_increase, move]
+        effective:
+          type: string
+          format: date
+    Letter:
+      type: object
+      required: [sender, recipient, place_date, subject, body, law]
+      properties:
+        sender:
+          type: string
+        recipient:
+          type: string
+        place_date:
+          type: string
+        subject:
+          type: string
+        body:
+          type: string
+        end:
+          type: string
+          format: date
+        law:
+          type: array
+          items:
+            type: string
+    ContractList:
+      type: object
+      required: [items, monthly, yearly, due_soon]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Subscription'
+        monthly:
+          $ref: '#/components/schemas/Amount'
+        yearly:
+          $ref: '#/components/schemas/Amount'
+        due_soon:
+          type: integer
+          description: Kündigung deadlines in the next 60 days not sent yet.
+    DocumentLink:
+      type: object
+      required: [document_id]
+      properties:
+        document_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        role:
+          type: string
+          enum: [contract, invoice, other, cancellation]
+    PersonTotal:
+      type: object
+      required: [owner_id, name, is_mine, monthly, count]
+      properties:
+        owner_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        name:
+          type: string
+        is_mine:
+          type: boolean
+        monthly:
+          $ref: '#/components/schemas/Amount'
+        count:
+          type: integer
+    Upcoming:
+      type: object
+      required: [subscription_id, name, kind, date, amount, currency, is_mine]
+      properties:
+        subscription_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        name:
+          type: string
+        kind:
+          type: string
+          enum: [charge, cancel_by]
+        date:
+          type: string
+          format: date
+        amount:
+          $ref: '#/components/schemas/Amount'
+        currency:
+          type: string
+        is_mine:
+          type: boolean
+    Summary:
+      type: object
+      required: [monthly, yearly, shared_monthly, active, suggested, open_events, by_person, upcoming, deadlines]
+      properties:
+        monthly:
+          $ref: '#/components/schemas/Amount'
+        yearly:
+          $ref: '#/components/schemas/Amount'
+        shared_monthly:
+          $ref: '#/components/schemas/Amount'
+        active:
+          type: integer
+        suggested:
+          type: integer
+        open_events:
+          type: integer
+        by_person:
+          type: array
+          items:
+            $ref: '#/components/schemas/PersonTotal'
+        upcoming:
+          type: array
+          items:
+            $ref: '#/components/schemas/Upcoming'
+        deadlines:
+          type: array
+          items:
+            $ref: '#/components/schemas/Upcoming'
+    PoolShareKind:
+      type: string
+      enum: [equal, percent, fixed]
+      description: >-
+        equal: an equal part of what the percentage and fixed shares leave (the owner always takes one); percent:
+        share_value per cent of each charge; fixed: share_value per charge (the owner covers the rest).
+    PoolMember:
+      type: object
+      required: [is_owner, name, ibans, match_words, share_kind, active, share_per_period, due, paid, owes, periods_behind,
+        periods_ahead]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        is_owner:
+          type: boolean
+          description: The subscription's owner, who pays the provider («Я» for them).
+        name:
+          type: string
+        ibans:
+          type: array
+          items:
+            type: string
+        match_words:
+          type: string
+        share_kind:
+          $ref: '#/components/schemas/PoolShareKind'
+        share_value:
+          $ref: '#/components/schemas/Amount'
+        joined_on:
+          type: string
+          format: date
+        left_on:
+          type: string
+          format: date
+        active:
+          type: boolean
+          description: Shares today's charges.
+        share_per_period:
+          $ref: '#/components/schemas/Amount'
+        due:
+          $ref: '#/components/schemas/Amount'
+        paid:
+          $ref: '#/components/schemas/Amount'
+        owes:
+          $ref: '#/components/schemas/Amount'
+          description: due − paid; negative = paid ahead.
+        last_paid_on:
+          type: string
+          format: date
+        paid_until:
+          type: string
+          format: date
+          description: The last day the payments cover.
+        periods_behind:
+          type: integer
+        periods_ahead:
+          type: integer
+    PoolPart:
+      type: object
+      required: [amount]
+      properties:
+        member_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+          description: Absent for the owner.
+        amount:
+          $ref: '#/components/schemas/Amount'
+    PoolEntry:
+      type: object
+      required: [kind, id, date, amount, source, manual, parts]
+      properties:
+        kind:
+          type: string
+          enum: [charge, payment]
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+          description: The charge's or the payment's id (a provider charge is a payment).
+        date:
+          type: string
+          format: date
+        amount:
+          $ref: '#/components/schemas/Amount'
+        source:
+          type: string
+          enum: [bank, mail, provider, cash]
+        direction:
+          type: string
+          enum: [in, out]
+        member_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+          description: Who paid (a payment, a provider charge); absent for the owner's charges.
+        transaction_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        booking_name:
+          type: string
+        account_name:
+          type: string
+        note:
+          type: string
+        manual:
+          type: boolean
+        payment_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+          description: The payment a person may remove (a payment or a provider charge).
+        parts:
+          type: array
+          description: A charge's split between the owner and the participants.
+          items:
+            $ref: '#/components/schemas/PoolPart'
+    Pool:
+      type: object
+      required: [subscription_id, editable, is_mine, owner_name, currency, cadence, amount, monthly, my_share, my_monthly, charged,
+        collected, owed_to_me, members, history]
+      properties:
+        subscription_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        editable:
+          type: boolean
+        is_mine:
+          type: boolean
+        owner_name:
+          type: string
+        currency:
+          type: string
+        cadence:
+          $ref: '#/components/schemas/Cadence'
+        amount:
+          $ref: '#/components/schemas/Amount'
+        monthly:
+          $ref: '#/components/schemas/Amount'
+        my_share:
+          $ref: '#/components/schemas/Amount'
+          description: The owner's part of the current price.
+        my_monthly:
+          $ref: '#/components/schemas/Amount'
+          description: The owner's net cost per month after the participants' shares.
+        next_charge:
+          type: string
+          format: date
+        charged:
+          $ref: '#/components/schemas/Amount'
+          description: The charges shared since the pool started.
+        collected:
+          $ref: '#/components/schemas/Amount'
+          description: What the participants paid the owner (net of cash given back).
+        owed_to_me:
+          $ref: '#/components/schemas/Amount'
+        members:
+          type: array
+          description: The owner first, then the participants.
+          items:
+            $ref: '#/components/schemas/PoolMember'
+        history:
+          type: array
+          description: Charges and payments, newest first.
+          items:
+            $ref: '#/components/schemas/PoolEntry'
+    PoolMemberInput:
+      type: object
+      required: [name]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        name:
+          type: string
+          maxLength: 100
+        ibans:
+          type: array
+          maxItems: 5
+          items:
+            type: string
+            maxLength: 42
+        match_words:
+          type: string
+          maxLength: 200
+        share_kind:
+          $ref: '#/components/schemas/PoolShareKind'
+        share_value:
+          $ref: '#/components/schemas/Amount'
+        joined_on:
+          type: string
+          format: date
+          description: Default the last charge (the current period is shared), else today.
+        left_on:
+          type: string
+          format: date
+        share_since:
+          type: string
+          format: date
+          description: >-
+            When the share of an existing participant changes: the first charge day the new share applies to. Absent:
+            the charges after today (what was charged keeps its split); the join day or earlier: every charge (a
+            correction).
+    PoolMembersInput:
+      type: object
+      required: [members]
+      properties:
+        members:
+          type: array
+          maxItems: 20
+          items:
+            $ref: '#/components/schemas/PoolMemberInput'
+    PoolPaymentInput:
+      type: object
+      required: [member_id, kind, amount, paid_on]
+      properties:
+        member_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        kind:
+          type: string
+          enum: [cash, provider]
+        direction:
+          type: string
+          enum: [in, out]
+          description: cash only; out = the owner gave money back.
+        amount:
+          $ref: '#/components/schemas/Amount'
+        paid_on:
+          type: string
+          format: date
+        note:
+          type: string
+          maxLength: 200
+    PoolAssignInput:
+      type: object
+      required: [transaction_id]
+      properties:
+        transaction_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        member_id:
+          type: string
+          format: uuid
+          nullable: true
+          description: Absent or null = not for this pool.
+    PoolCandidate:
+      type: object
+      required: [transaction_id, date, amount, currency, name, purpose, evidence, ambiguous, rejected]
+      properties:
+        transaction_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        date:
+          type: string
+          format: date
+        amount:
+          $ref: '#/components/schemas/Amount'
+        currency:
+          type: string
+        name:
+          type: string
+        purpose:
+          type: string
+        account_name:
+          type: string
+        member_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+          description: The participant it fits best.
+        evidence:
+          type: integer
+        ambiguous:
+          type: boolean
+          description: Two participants fit equally well, so the matching left it.
+        rejected:
+          type: boolean
+    PoolCandidateList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PoolCandidate'
+    PoolDebt:
+      type: object
+      required: [subscription_id, subscription_name, member_id, name, owes, currency, periods_behind]
+      properties:
+        subscription_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        subscription_name:
+          type: string
+        member_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        name:
+          type: string
+        owes:
+          $ref: '#/components/schemas/Amount'
+        currency:
+          type: string
+        periods_behind:
+          type: integer
+    PoolTotal:
+      type: object
+      required: [currency, amount]
+      properties:
+        currency:
+          type: string
+        amount:
+          $ref: '#/components/schemas/Amount'
+    PoolDebtList:
+      type: object
+      required: [items, totals]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PoolDebt'
+        totals:
+          type: array
+          items:
+            $ref: '#/components/schemas/PoolTotal'

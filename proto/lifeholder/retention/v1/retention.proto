@@ -1,0 +1,107 @@
+syntax = "proto3";
+
+package lifeholder.retention.v1;
+
+import "buf/validate/validate.proto";
+
+// RetentionService is the retention of paper originals (ARCHITECTURE.md §9.52): which documents may be shredded and
+// which were. The 3 operations of api/retention.yaml, which stays until the web app has moved over
+// (ARCH-V2 §7.2). Field names are the REST API's JSON names and enum values its strings; every RPC
+// runs the REST operation's handler, so both APIs answer with the same data.
+service RetentionService {
+  // GET /api/retention: The caller's view of the schedule.
+  rpc GetRetention(GetRetentionRequest) returns (GetRetentionResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // PUT /api/retention/documents/{id}/shredded: Record that the paper original was shredded (409
+  // when it may not be shredded now). The owner's paper location is cleared; the digital copy
+  // stays.
+  rpc MarkShredded(MarkShreddedRequest) returns (MarkShreddedResponse);
+  // DELETE /api/retention/documents/{id}/shredded: Remove the mark (a shared document's, by either
+  // member).
+  rpc UndoShredded(UndoShreddedRequest) returns (UndoShreddedResponse);
+}
+
+message GetRetentionRequest {}
+
+enum RuleCode {
+  RULE_CODE_UNSPECIFIED = 0;
+  RULE_CODE_NEVER_PERMIT = 1;
+  RULE_CODE_NEVER_CIVIL = 2;
+  RULE_CODE_PAYSLIP = 3;
+  RULE_CODE_LEASE = 4;
+  RULE_CODE_HANDWERKER = 5;
+  RULE_CODE_TAX_EVIDENCE = 6;
+  RULE_CODE_INVOICE = 7;
+  RULE_CODE_RECEIPT = 8;
+}
+
+message Rule {
+  RuleCode code = 1;
+  bool never = 2;
+  // The legal source (German law, cited).
+  string source = 3;
+}
+
+enum Condition {
+  CONDITION_UNSPECIFIED = 0;
+  CONDITION_KONTENKLAERUNG = 1;
+  CONDITION_OWNER_PENSION = 2;
+  CONDITION_KAUTION_OPEN = 3;
+  CONDITION_KAUTION_UNTRACKED = 4;
+  CONDITION_BESCHEID_MISSING = 5;
+  CONDITION_VORBEHALT = 6;
+}
+
+message Shred {
+  optional string on = 1;
+  bool by_me = 2;
+  string by_name = 3;
+}
+
+message Item {
+  string document_id = 1;
+  string title = 2;
+  string issuer = 3;
+  string doc_type = 4;
+  optional string doc_date = 5;
+  optional RuleCode rule = 6;
+  // The last day the paper must be kept (absent for never, or while a condition has no date).
+  optional string keep_until = 7;
+  optional Condition condition = 8;
+  optional int32 year = 9;
+  // Where the paper original is kept ('' = none recorded).
+  string location = 10;
+  bool has_copy = 11;
+  bool mine = 12;
+  bool shared = 13;
+  Shred shredded = 14;
+}
+
+message GetRetentionResponse {
+  string today = 1;
+  repeated Rule rules = 2;
+  repeated Item may_shred = 3;
+  repeated Item never = 4;
+  repeated Item keep = 5;
+  repeated Item shredded = 6;
+  // Paper originals no rule covers.
+  int32 no_rule = 7;
+  // Paper originals without a digital copy (never offered for shredding).
+  int32 no_copy = 8;
+  // Documents a retention rule covers but with no paper location recorded; they are in neither
+  // may_shred nor keep until the location is noted.
+  int32 no_paper = 9;
+}
+
+message MarkShreddedRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message MarkShreddedResponse {}
+
+message UndoShreddedRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message UndoShreddedResponse {}

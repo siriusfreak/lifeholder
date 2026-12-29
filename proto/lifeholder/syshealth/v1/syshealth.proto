@@ -1,0 +1,142 @@
+syntax = "proto3";
+
+package lifeholder.syshealth.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// SourceHealthService is «Источники» (ARCHITECTURE.md §9.58): the health of the household's data sources, their
+// freshness, failed jobs and LLM spend. The 4 operations of api/syshealth.yaml, which stays until
+// the web app has moved over (ARCH-V2 §7.2). Field names are the REST API's JSON names and enum
+// values its strings; every RPC runs the REST operation's handler, so both APIs answer with the
+// same data.
+service SourceHealthService {
+  // GET /api/syshealth: The caller's source health, read live.
+  rpc GetSourceHealth(GetSourceHealthRequest) returns (GetSourceHealthResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // GET /api/syshealth/freshness: Freshness stamps of the integrations in view («IBKR — 3 days
+  // ago») for other pages' headers.
+  rpc GetSourceFreshness(GetSourceFreshnessRequest) returns (GetSourceFreshnessResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // POST /api/syshealth/check: Queue the caller's scan now (remembered history and alerts).
+  rpc CheckSourceHealth(CheckSourceHealthRequest) returns (CheckSourceHealthResponse);
+  // POST /api/syshealth/jobs/{id}/retry: Run a failed job again (the caller's own jobs and system
+  // jobs only).
+  rpc RetrySourceJob(RetrySourceJobRequest) returns (RetrySourceJobResponse);
+}
+
+message GetSourceHealthRequest {}
+
+enum SourceKey {
+  SOURCE_KEY_UNSPECIFIED = 0;
+  SOURCE_KEY_GMAIL = 1;
+  SOURCE_KEY_DRIVE = 2;
+  SOURCE_KEY_CALENDAR = 3;
+  SOURCE_KEY_BANK = 4;
+  SOURCE_KEY_IBKR = 5;
+  SOURCE_KEY_DHL = 6;
+  SOURCE_KEY_EMBEDDINGS = 7;
+  SOURCE_KEY_ECB = 8;
+  SOURCE_KEY_LLM = 9;
+  SOURCE_KEY_JOBS = 10;
+}
+
+enum Status {
+  STATUS_UNSPECIFIED = 0;
+  STATUS_OK = 1;
+  STATUS_FAILING = 2;
+  STATUS_STALE = 3;
+  STATUS_IDLE = 4;
+}
+
+message KindHealth {
+  string kind = 1;
+  // An unscoped system job (both members see it).
+  bool system = 2;
+  google.protobuf.Timestamp last_success_at = 3;
+  google.protobuf.Timestamp last_failure_at = 4;
+  int32 failures = 5;
+  // Redacted error class (never content).
+  string last_error = 6;
+}
+
+message Source {
+  SourceKey key = 1;
+  Status status = 2;
+  bool integration = 3;
+  google.protobuf.Timestamp last_success_at = 4;
+  google.protobuf.Timestamp last_failure_at = 5;
+  // Failed attempts since the last success.
+  int32 failures = 6;
+  string last_error = 7;
+  repeated KindHealth kinds = 8;
+  // Bank accounts in view (bank source only).
+  int32 accounts = 9;
+  int32 stale_accounts = 10;
+  // A «source failing» to-do is open.
+  bool alerted = 11;
+}
+
+enum FailedJobState {
+  FAILED_JOB_STATE_UNSPECIFIED = 0;
+  FAILED_JOB_STATE_RETRYABLE = 1;
+  FAILED_JOB_STATE_DISCARDED = 2;
+  FAILED_JOB_STATE_CANCELLED = 3;
+}
+
+message FailedJob {
+  int64 id = 1;
+  string kind = 2;
+  SourceKey source = 3;
+  FailedJobState state = 4;
+  int32 attempt = 5;
+  int32 max_attempts = 6;
+  string error = 7;
+  google.protobuf.Timestamp at = 8;
+  bool system = 9;
+}
+
+message DaySpend {
+  string day = 1;
+  double usd = 2;
+}
+
+message LlmSpend {
+  bool configured = 1;
+  double spent_today_usd = 2;
+  // LLM_DAILY_BUDGET_USD (0 = no limit).
+  double limit_usd = 3;
+  repeated DaySpend days = 4;
+  int32 calls_24h = 5;
+  int32 errors_24h = 6;
+}
+
+message GetSourceHealthResponse {
+  google.protobuf.Timestamp checked_at = 1;
+  repeated Source sources = 2;
+  repeated FailedJob failed_jobs = 3;
+  LlmSpend llm = 4;
+}
+
+message GetSourceFreshnessRequest {}
+
+message Freshness {
+  SourceKey source = 1;
+  Status status = 2;
+  google.protobuf.Timestamp last_success_at = 3;
+}
+
+message GetSourceFreshnessResponse {
+  repeated Freshness items = 1;
+}
+
+message CheckSourceHealthRequest {}
+
+message CheckSourceHealthResponse {}
+
+message RetrySourceJobRequest {
+  int64 id = 1;
+}
+
+message RetrySourceJobResponse {}

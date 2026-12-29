@@ -1,0 +1,236 @@
+/* Chip, StatusChip, RiskChip, ActorChip (Chip.tsx): ds.css .chip .dot .risk .actor. */
+.kit-chip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: calc(var(--space-1) + 1px);
+  /* Never wider than what holds it (a table cell): the chip clips instead of spilling over. */
+  max-width: min(var(--chip-w-max), 100%);
+  height: var(--chip-h);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--neutral-bg);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+  line-height: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kit-chip-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kit-chip[data-tone="ok"] {
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+
+.kit-chip[data-tone="warn"] {
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+
+.kit-chip[data-tone="danger"] {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.kit-chip[data-tone="info"] {
+  background: var(--info-bg);
+  color: var(--info);
+}
+
+.kit-chip[data-tone="private"] {
+  background: var(--private-bg);
+  color: var(--private);
+}
+
+.kit-chip[data-tone="agent"] {
+  background: var(--agent-bg);
+  color: var(--agent);
+}
+
+.kit-chip[data-tone="accent"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.kit-chip[data-tone="date"] {
+  background: var(--surface-3);
+  color: var(--text-2);
+}
+
+.kit-chip[data-tone="outline"],
+.kit-chip[data-tone="reverted"] {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  color: var(--text-2);
+}
+
+.kit-chip[data-tone="reverted"] {
+  color: var(--text-3);
+}
+
+.kit-chip[data-tone="plain"] {
+  padding: 0;
+  background: transparent;
+  color: var(--text-3);
+}
+
+.kit-chip-dot {
+  display: inline-block;
+  flex: none;
+  width: calc(var(--space-1) + var(--space-0));
+  height: calc(var(--space-1) + var(--space-0));
+  border-radius: var(--radius-pill);
+  background: var(--icon-faint);
+}
+
+.kit-chip[data-tone="ok"] .kit-chip-dot {
+  background: var(--ok-dot);
+}
+
+.kit-chip[data-tone="warn"] .kit-chip-dot {
+  background: var(--warn-dot);
+}
+
+.kit-chip[data-tone="danger"] .kit-chip-dot {
+  background: var(--danger-dot);
+}
+
+.kit-chip[data-tone="info"] .kit-chip-dot {
+  background: var(--info-dot);
+}
+
+.kit-chip[data-tone="private"] .kit-chip-dot {
+  background: var(--private-dot);
+}
+
+.kit-chip[data-tone="agent"] .kit-chip-dot {
+  background: var(--agent-dot);
+}
+
+.kit-chip[data-tone="accent"] .kit-chip-dot {
+  background: var(--accent-solid);
+}
+
+.kit-chip-icon {
+  display: inline-flex;
+}
+
+/* risk class, computed by the server */
+.kit-chip-risk {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  height: var(--chip-h);
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--risk-neutral-bg);
+  color: var(--risk-neutral-fg);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+  white-space: nowrap;
+}
+
+.kit-chip-risk-code {
+  display: inline-flex;
+  align-items: center;
+  height: 100%;
+  padding: 0 0 0 calc(var(--space-2) - 1px);
+  font-family: var(--font-mono);
+  font-weight: var(--fw-semi);
+}
+
+.kit-chip-risk-text {
+  padding: 0 var(--space-2) 0 calc(var(--space-1) + var(--space-0));
+}
+
+.kit-chip-risk[data-compact] .kit-chip-risk-code {
+  padding: 0 calc(var(--space-2) - 1px);
+}
+
+.kit-chip-risk[data-risk="c1"] {
+  background: var(--risk-c1-bg);
+  color: var(--risk-c1-fg);
+}
+
+.kit-chip-risk[data-risk="c2"] {
+  background: var(--risk-c2-bg);
+  color: var(--risk-c2-fg);
+}
+
+.kit-chip-risk[data-risk="c3"] {
+  background: var(--risk-c3-bg);
+  color: var(--risk-c3-fg);
+  box-shadow: inset 0 0 0 1px var(--risk-c3-border);
+}
+
+.kit-chip-risk[data-risk="x"] {
+  background: var(--risk-x-bg);
+  color: var(--risk-x-fg);
+}
+
+/* who did it: a person, the agent, a rule */
+.kit-chip-actor {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: calc(var(--space-1) + 1px);
+  max-width: var(--chip-w-max);
+  height: var(--chip-h);
+  padding: 0 var(--space-2) 0 calc(var(--space-0) + 1px);
+  border-radius: var(--radius-pill);
+  background: var(--actor-rule-bg);
+  color: var(--actor-rule-fg);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+  white-space: nowrap;
+}
+
+.kit-chip-actor[data-actor="human"] {
+  background: var(--actor-human-bg);
+  color: var(--actor-human-fg);
+}
+
+.kit-chip-actor[data-actor="human"][data-member="b"] {
+  background: var(--actor-human-b-bg);
+  color: var(--actor-human-b-fg);
+}
+
+.kit-chip-actor[data-actor="agent"] {
+  background: var(--actor-agent-bg);
+  color: var(--actor-agent-fg);
+}
+
+.kit-chip-actor-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--actor-ico);
+  height: var(--actor-ico);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-bold);
+}
+
+.kit-chip-actor-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kit-chip-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

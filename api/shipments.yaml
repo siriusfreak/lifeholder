@@ -1,0 +1,797 @@
+openapi: 3.0.3
+info:
+  title: lifeholder shipments
+  version: 0.1.0
+  description: |
+    Orders and parcels (ARCHITECTURE.md §9.9): tracking numbers added by hand or found in shop and carrier
+    mail, statuses from the DHL Unified API (DHL, Deutsche Post) or from mail (Hermes, DPD, GLS, UPS, Amazon
+    Logistics, FedEx). Rows are private to their owner until shared with the household.
+servers:
+  - url: /api
+paths:
+  /shipments:
+    get:
+      operationId: listShipments
+      summary: Parcels visible to the caller, newest first.
+      parameters:
+        - name: scope
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/ListScope'
+        - name: active
+          in: query
+          required: false
+          description: Only parcels that are not delivered, returned or expired yet.
+          schema:
+            type: boolean
+        - $ref: 'common.yaml#/components/parameters/Cursor'
+        - $ref: 'common.yaml#/components/parameters/Limit'
+      responses:
+        '200':
+          description: One page of parcels.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShipmentList'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: addShipment
+      summary: Track a parcel by its number. Adding a number the caller already tracks returns that parcel.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewShipment'
+      responses:
+        '201':
+          description: Created; a carrier with an API is asked right away.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Shipment'
+        '200':
+          description: The caller already tracks this number at this carrier.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Shipment'
+        default:
+          $ref: '#/components/responses/Problem'
+  /shipments/carriers:
+    get:
+      operationId: listCarriers
+      summary: Supported carriers and whether their statuses come from an API.
+      responses:
+        '200':
+          description: Carriers in display order.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CarrierInfo'
+        default:
+          $ref: '#/components/responses/Problem'
+  /shipments/detect:
+    get:
+      operationId: detectCarrier
+      summary: Carriers a tracking number may belong to, best guess first.
+      parameters:
+        - name: number
+          in: query
+          required: true
+          schema:
+            type: string
+            maxLength: 64
+      responses:
+        '200':
+          description: The normalised number and its candidate carriers (empty when none matches).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Detection'
+        default:
+          $ref: '#/components/responses/Problem'
+  /shipments/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+    get:
+      operationId: getShipment
+      summary: One parcel with its tracking history.
+      responses:
+        '200':
+          description: The parcel.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Shipment'
+        default:
+          $ref: '#/components/responses/Problem'
+    patch:
+      operationId: updateShipment
+      summary: Rename, re-assign the carrier or change who sees a parcel (owner only).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ShipmentPatch'
+      responses:
+        '200':
+          description: The updated parcel.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Shipment'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: deleteShipment
+      summary: Stop tracking a parcel and delete its history (owner only).
+      responses:
+        '204':
+          description: Deleted.
+        default:
+          $ref: '#/components/responses/Problem'
+  /shipments/{id}/refresh:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+    post:
+      operationId: refreshShipment
+      summary: Ask the carrier API now instead of waiting for the next poll (owner only).
+      responses:
+        '202':
+          description: Queued; the result arrives as a shipment.* event.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Shipment'
+        default:
+          $ref: '#/components/responses/Problem'
+  /shipments/purchases:
+    get:
+      operationId: listPurchases
+      summary: The «Гарантии» list — orders with their delivery day and consumer-law dates (§9.21).
+      parameters:
+        - name: filter
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/PurchaseFilter'
+      responses:
+        '200':
+          description: Orders visible to the caller, newest first.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchaseList'
+        default:
+          $ref: '#/components/responses/Problem'
+  /shipments/purchases/summary:
+    get:
+      operationId: purchaseSummary
+      summary: The overview card — returns waiting for their money and warranty dates ending within 30 days.
+      responses:
+        '200':
+          description: The caller's summary.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchaseSummary'
+        default:
+          $ref: '#/components/responses/Problem'
+  /shipments/purchases/check:
+    post:
+      operationId: checkPurchases
+      summary: Run the caller's purchases sync now (orders from mail, returns, refunds).
+      responses:
+        '202':
+          description: Queued; the result arrives as shipment.* events.
+        default:
+          $ref: '#/components/responses/Problem'
+  /shipments/purchases/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+    patch:
+      operationId: updatePurchase
+      summary: Set the delivery day, the manufacturer's Garantie or «not a warranty item» (owner only).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PurchasePatch'
+      responses:
+        '200':
+          description: The updated order.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Purchase'
+        default:
+          $ref: '#/components/responses/Problem'
+  /shipments/returns:
+    get:
+      operationId: listReturns
+      summary: The caller's returns (always private) — open first.
+      parameters:
+        - name: filter
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [current, all]
+            default: current
+      responses:
+        '200':
+          description: Returns.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReturnList'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: startReturn
+      summary: Record that the caller sent (part of) an own order back; the refund is then expected.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewReturn'
+      responses:
+        '201':
+          description: The return.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Return'
+        default:
+          $ref: '#/components/responses/Problem'
+  /shipments/returns/{id}/decide:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+    post:
+      operationId: decideReturn
+      summary: The owner's decision — dismiss, refunded (optionally on a credit), or back to automatic.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReturnDecision'
+      responses:
+        '200':
+          description: The return.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Return'
+        default:
+          $ref: '#/components/responses/Problem'
+  /shipments/returns/{id}/candidates:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+    get:
+      operationId: refundCandidates
+      summary: Credits the owner may link to the return by hand, nearest expected amount first.
+      responses:
+        '200':
+          description: Up to 30 credits.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RefundCandidate'
+        default:
+          $ref: '#/components/responses/Problem'
+components:
+  responses:
+    Problem:
+      description: Error.
+      content:
+        application/problem+json:
+          schema:
+            $ref: 'common.yaml#/components/schemas/Problem'
+  schemas:
+    ListScope:
+      description: mine = parcels I track; household = shared ones; all = everything I may see.
+      type: string
+      enum: [mine, household, all]
+      default: all
+    Carrier:
+      type: string
+      enum: [dhl, deutsche_post, hermes, dpd, gls, ups, amazon_logistics, fedex, other]
+    Status:
+      description: expired = closed because nothing was heard of the parcel for too long (not known to be delivered).
+      type: string
+      enum: [pending, in_transit, out_for_delivery, ready_for_pickup, delivered, exception, returned, expired]
+    ClosedReason:
+      description: >-
+        Why a parcel was closed without delivery: stale (no news), unknown_number (the carrier never knew the
+        number), pickup_expired (it waited at a pickup point too long; set on the exception it turns into first).
+      type: string
+      enum: [stale, unknown_number, pickup_expired]
+    Source:
+      type: string
+      enum: [manual, mail]
+    CarrierInfo:
+      type: object
+      required: [id, name, api_tracking]
+      properties:
+        id:
+          $ref: '#/components/schemas/Carrier'
+        name:
+          type: string
+        api_tracking:
+          type: boolean
+          description: Statuses are polled from the carrier's API; otherwise they come from mail.
+    Detection:
+      type: object
+      required: [number, valid, carriers]
+      properties:
+        number:
+          type: string
+          description: The number without spaces and dashes, upper-cased.
+        valid:
+          type: boolean
+        carriers:
+          type: array
+          items:
+            $ref: '#/components/schemas/Carrier'
+    TrackingEvent:
+      type: object
+      required: [at, status, description]
+      properties:
+        at:
+          type: string
+          format: date-time
+        status:
+          $ref: '#/components/schemas/Status'
+        description:
+          type: string
+          description: The carrier's wording, in its language.
+        location:
+          type: string
+          nullable: true
+    OrderRef:
+      type: object
+      required: [shop, shop_name, order_ref]
+      properties:
+        shop:
+          type: string
+        shop_name:
+          type: string
+        order_ref:
+          type: string
+    Shipment:
+      type: object
+      required: [id, owner_id, is_mine, visibility, carrier, carrier_name, tracking_number, tracking_url, label,
+        status, status_text, api_tracking, days_since_news, source, created_at, updated_at]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        owner_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        is_mine:
+          type: boolean
+          description: The caller owns the parcel and may rename, share, refresh or delete it.
+        visibility:
+          $ref: 'common.yaml#/components/schemas/Visibility'
+        carrier:
+          $ref: '#/components/schemas/Carrier'
+        carrier_name:
+          type: string
+        tracking_number:
+          type: string
+        tracking_url:
+          type: string
+          description: The carrier's public tracking page; "" for other carriers.
+        label:
+          type: string
+        order:
+          allOf:
+            - $ref: '#/components/schemas/OrderRef'
+          nullable: true
+        status:
+          $ref: '#/components/schemas/Status'
+        status_text:
+          type: string
+        closed_reason:
+          allOf:
+            - $ref: '#/components/schemas/ClosedReason'
+          nullable: true
+        days_since_news:
+          type: integer
+          minimum: 0
+          description: Whole days since the last carrier event or mail about the parcel («нет новостей N дней»).
+        api_tracking:
+          type: boolean
+        eta_from:
+          type: string
+          format: date-time
+          nullable: true
+        eta_to:
+          type: string
+          format: date-time
+          nullable: true
+        pickup_point:
+          type: string
+          nullable: true
+        last_event_at:
+          type: string
+          format: date-time
+          nullable: true
+        last_checked_at:
+          type: string
+          format: date-time
+          nullable: true
+        delivered_at:
+          type: string
+          format: date-time
+          nullable: true
+        source:
+          $ref: '#/components/schemas/Source'
+        events:
+          type: array
+          description: Tracking history, newest first; only in GET /shipments/{id}.
+          items:
+            $ref: '#/components/schemas/TrackingEvent'
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    ShipmentList:
+      type: object
+      required: [items, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Shipment'
+        total:
+          description: How many parcels match scope and active in all (a COUNT, not the page length).
+          type: integer
+        next_cursor:
+          type: string
+          nullable: true
+    NewShipment:
+      type: object
+      additionalProperties: false
+      required: [tracking_number]
+      properties:
+        tracking_number:
+          type: string
+          minLength: 6
+          maxLength: 64
+        carrier:
+          $ref: '#/components/schemas/Carrier'
+        label:
+          type: string
+          maxLength: 120
+        visibility:
+          $ref: 'common.yaml#/components/schemas/Visibility'
+        shop:
+          type: string
+          maxLength: 64
+        order_ref:
+          type: string
+          maxLength: 64
+    ShipmentPatch:
+      type: object
+      additionalProperties: false
+      properties:
+        label:
+          type: string
+          maxLength: 120
+        carrier:
+          $ref: '#/components/schemas/Carrier'
+        visibility:
+          $ref: 'common.yaml#/components/schemas/Visibility'
+    PurchaseFilter:
+      description: active = goods whose Gewährleistung or Garantie still runs; all = every goods order;
+        hidden = orders marked «not a warranty item» and orders of services, travel or food.
+      type: string
+      enum: [active, all, hidden]
+      default: active
+    DeliverySource:
+      description: shipment = a parcel's delivery; manual = set by the owner; estimated = the order day
+        (no delivery known, so the dates shown are never later than the real ones).
+      type: string
+      enum: [shipment, manual, estimated, unknown]
+    ReturnStatus:
+      type: string
+      enum: [awaiting, announced, refunded, dismissed]
+    Warranty:
+      type: object
+      required: [withdrawal_until, presumption_until, warranty_until]
+      properties:
+        withdrawal_until:
+          description: Widerruf — 14 days from receipt of the goods (§§355, 356 BGB), off weekends/holidays.
+          type: string
+          format: date
+        presumption_until:
+          description: Beweislastumkehr — one year from delivery (§477 BGB).
+          type: string
+          format: date
+        warranty_until:
+          description: Gewährleistung — two years from delivery (§438 BGB).
+          type: string
+          format: date
+        garantie_until:
+          description: The manufacturer's Garantie (§443 BGB), when known.
+          type: string
+          format: date
+          nullable: true
+    Purchase:
+      type: object
+      required: [id, is_mine, visibility, shop, shop_name, order_ref, items, currency, delivery, shipment_count,
+        garantie_months, hidden]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        is_mine:
+          type: boolean
+        visibility:
+          $ref: 'common.yaml#/components/schemas/Visibility'
+        shop:
+          type: string
+        shop_name:
+          type: string
+        order_ref:
+          type: string
+        items:
+          type: array
+          items:
+            type: string
+        total:
+          type: string
+          nullable: true
+        currency:
+          type: string
+        ordered_on:
+          type: string
+          format: date
+          nullable: true
+        delivered_on:
+          type: string
+          format: date
+          nullable: true
+        delivery:
+          $ref: '#/components/schemas/DeliverySource'
+        shipment_count:
+          type: integer
+        warranty:
+          allOf:
+            - $ref: '#/components/schemas/Warranty'
+          nullable: true
+        garantie_months:
+          type: integer
+          description: 0 = no Garantie known.
+        garantie_source:
+          type: string
+          enum: [mail, manual]
+          nullable: true
+        hidden:
+          type: boolean
+        extraction_id:
+          description: The order mail's extraction (owner only; its view in Inbox → Orders).
+          allOf:
+            - $ref: 'common.yaml#/components/schemas/Uuid'
+          nullable: true
+        document_id:
+          description: The invoice PDF from the order mail (owner only).
+          allOf:
+            - $ref: 'common.yaml#/components/schemas/Uuid'
+          nullable: true
+        return_id:
+          allOf:
+            - $ref: 'common.yaml#/components/schemas/Uuid'
+          nullable: true
+        return_status:
+          allOf:
+            - $ref: '#/components/schemas/ReturnStatus'
+          nullable: true
+    PurchaseList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Purchase'
+    PurchasePatch:
+      type: object
+      additionalProperties: false
+      properties:
+        hidden:
+          type: boolean
+        garantie_months:
+          type: integer
+          minimum: 0
+          maximum: 240
+          description: 0 removes the Garantie.
+        delivered_on:
+          type: string
+          format: date
+        reset_delivered_on:
+          type: boolean
+          description: Drop the hand-set delivery day.
+    Return:
+      type: object
+      required: [id, merchant, order_ref, item, currency, started_on, source, status, manual, waiting_days, overdue]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        order_id:
+          allOf:
+            - $ref: 'common.yaml#/components/schemas/Uuid'
+          nullable: true
+        shipment_id:
+          allOf:
+            - $ref: 'common.yaml#/components/schemas/Uuid'
+          nullable: true
+        merchant:
+          type: string
+        order_ref:
+          type: string
+        item:
+          type: string
+        expected_amount:
+          type: string
+          nullable: true
+        currency:
+          type: string
+        started_on:
+          type: string
+          format: date
+        source:
+          type: string
+          enum: [mail, shipment, manual]
+        start_email_id:
+          allOf:
+            - $ref: 'common.yaml#/components/schemas/Uuid'
+          nullable: true
+        refund_email_id:
+          allOf:
+            - $ref: 'common.yaml#/components/schemas/Uuid'
+          nullable: true
+        refund_announced_on:
+          type: string
+          format: date
+          nullable: true
+        refund_transaction_id:
+          allOf:
+            - $ref: 'common.yaml#/components/schemas/Uuid'
+          nullable: true
+        refund_amount:
+          type: string
+          nullable: true
+        refunded_on:
+          type: string
+          format: date
+          nullable: true
+        status:
+          $ref: '#/components/schemas/ReturnStatus'
+        manual:
+          type: boolean
+        waiting_days:
+          type: integer
+        overdue:
+          type: boolean
+          description: Waited longer than the alert period without a refund mail or credit (a to-do is open).
+    ReturnList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Return'
+    NewReturn:
+      type: object
+      additionalProperties: false
+      required: [order_id]
+      properties:
+        order_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        item:
+          type: string
+          maxLength: 300
+        expected_amount:
+          type: string
+          pattern: '^[0-9]+(\.[0-9]{1,2})?$'
+    ReturnDecision:
+      type: object
+      additionalProperties: false
+      required: [action]
+      properties:
+        action:
+          type: string
+          enum: [dismiss, refunded, reopen]
+        transaction_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+    RefundCandidate:
+      type: object
+      required: [transaction_id, booking_date, amount, currency, name, account_name]
+      properties:
+        transaction_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        booking_date:
+          type: string
+          format: date
+        amount:
+          type: string
+        currency:
+          type: string
+        name:
+          type: string
+        account_name:
+          type: string
+    EndingSoon:
+      type: object
+      required: [purchase_id, title, shop, kind, date]
+      properties:
+        purchase_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        title:
+          type: string
+        shop:
+          type: string
+        kind:
+          type: string
+          enum: [withdrawal, presumption, warranty, garantie]
+        date:
+          type: string
+          format: date
+    PurchaseSummary:
+      type: object
+      required: [awaiting, announced, overdue, expected, returns, ending, covered]
+      properties:
+        awaiting:
+          type: integer
+        announced:
+          type: integer
+        overdue:
+          type: integer
+        expected:
+          type: string
+          description: Sum of the expected refunds of the open returns (EUR).
+        returns:
+          type: array
+          items:
+            $ref: '#/components/schemas/Return'
+        ending:
+          type: array
+          items:
+            $ref: '#/components/schemas/EndingSoon'
+        covered:
+          type: integer
+          description: How many goods are still under Gewährleistung or Garantie.

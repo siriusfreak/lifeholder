@@ -1,0 +1,19 @@
+# The German pack's fragments of document extraction (internal/documents/extract.go, task
+# document_extraction): whose records the documents are for, the rule that German tax terms stay
+# German, and the tax categories a document may be relevant to (the stored values of
+# documents.tax_category that the German tax rules, retention and the tax adapters read; ADR 0009
+# §3: the tax catalogue's categories for the household's jurisdiction). With them a German
+# household's instruction is R1's word for word and its categories are document_extraction v2's.
+catalog: prompts
+schema: 1
+version: 2026-12-26
+task: document_extraction
+entries:
+  - key: records
+    text:
+      en: "German household's records and tax return"
+  - key: legal_terms
+    text:
+      en: " German tax terms stay German."
+  - key: enum.tax_relevance.category
+    values: [Werbungskosten, Handwerkerleistung_35a, haushaltsnahe_DL_35a, Sonderausgaben, Vorsorge, Krankheitskosten, Kapitalertraege, none]

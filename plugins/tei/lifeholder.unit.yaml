@@ -1,0 +1,17 @@
+# The text-embeddings-inference plugin (ADR 0001 §4, X3): the embedding server of the search index.
+# It registers its provider with the platform's embed registry from its init (register/); the
+# composition root builds it before any unit (search and finance take the embedder at their
+# build) and only while this unit is enabled. The server is whatever EMBED_URL names (in-cluster
+# usually), so the manifest declares no egress host: the platform's traced client dials it, as
+# before. EMBED_MODEL and EMBED_DIM are the index's vector space, read and checked by the core.
+id: tei
+kind: plugin
+version: 0.1.0
+sdk: ">=0.1 <0.2"
+title: {en: Text embeddings (TEI), de: Text-Embeddings (TEI), ru: Векторные представления текста (TEI)}
+licence: MIT
+activation: when_configured
+config:
+  - {key: EMBED_URL, type: url, required: true, doc: "Root of the text-embeddings-inference server, e.g. http://embeddings:8080; unset, search is full-text only"}
+  - {key: EMBED_MODEL, type: string, default: BAAI/bge-m3, doc: "Model the server serves; the index records it with every vector"}
+  - {key: EMBED_DIM, type: int, default: "1024", doc: "Vector size of the model; the index stores 1024"}

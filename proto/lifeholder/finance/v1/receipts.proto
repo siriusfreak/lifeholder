@@ -1,0 +1,262 @@
+syntax = "proto3";
+
+package lifeholder.finance.v1;
+
+import "buf/validate/validate.proto";
+import "lifeholder/common/v1/money.proto";
+import "lifeholder/common/v1/rules.proto";
+import "lifeholder/common/v1/scope.proto";
+
+// ReceiptService is the receipts operations of api/finance.yaml: receipts, invoices and orders
+// from mail and receipt or invoice documents, and the bank transactions that paid them. The caller
+// sees their own and those the other member shared; a verdict and its links belong to the
+// receipt's owner.
+service ReceiptService {
+  // Receipts, newest first, and how many of the filtered period are matched, unmatched, paid
+  // otherwise or awaiting (before the status filter).
+  rpc ListReceipts(ListReceiptsRequest) returns (ListReceiptsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // One receipt, invoice or order with its payment status.
+  rpc GetReceipt(GetReceiptRequest) returns (GetReceiptResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Transactions the owner may pick for a manual match, best fit first.
+  rpc ListReceiptCandidates(ListReceiptCandidatesRequest) returns (ListReceiptCandidatesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Links the receipt to transactions by hand (owner only; the matcher keeps it).
+  rpc MatchReceipt(MatchReceiptRequest) returns (MatchReceiptResponse);
+  // Records that the receipt was paid outside the connected accounts (owner only).
+  rpc MarkReceiptPaidOther(MarkReceiptPaidOtherRequest) returns (MarkReceiptPaidOtherResponse);
+  // Removes a match (it stays removed), or undoes «paid otherwise» (back to automatic matching).
+  // Owner only.
+  rpc UnlinkReceipt(UnlinkReceiptRequest) returns (UnlinkReceiptResponse);
+  // Receipts, invoices, orders and receipt documents the caller sees linked to a transaction.
+  rpc ListTransactionReceipts(ListTransactionReceiptsRequest) returns (ListTransactionReceiptsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+// ReceiptStatus: matched = a bank transaction paid it; unmatched = none found; paid_other = paid
+// outside the connected accounts (set by a person); awaiting = an invoice not due yet.
+enum ReceiptStatus {
+  RECEIPT_STATUS_UNSPECIFIED = 0;
+  RECEIPT_STATUS_MATCHED = 1;
+  RECEIPT_STATUS_UNMATCHED = 2;
+  RECEIPT_STATUS_PAID_OTHER = 3;
+  RECEIPT_STATUS_AWAITING = 4;
+}
+
+enum ReceiptKind {
+  RECEIPT_KIND_UNSPECIFIED = 0;
+  RECEIPT_KIND_RECEIPT = 1;
+  RECEIPT_KIND_INVOICE = 2;
+  RECEIPT_KIND_ORDER = 3;
+}
+
+// ReceiptSource: mail = extracted from an email; document = a receipt or invoice document (scan,
+// upload, attachment).
+enum ReceiptSource {
+  RECEIPT_SOURCE_UNSPECIFIED = 0;
+  RECEIPT_SOURCE_MAIL = 1;
+  RECEIPT_SOURCE_DOCUMENT = 2;
+}
+
+enum PaidMethod {
+  PAID_METHOD_UNSPECIFIED = 0;
+  PAID_METHOD_CASH = 1;
+  PAID_METHOD_CARD = 2;
+  PAID_METHOD_OTHER = 3;
+}
+
+// ReceiptReason is the probable reason no transaction was found (amount_differs: the merchant
+// charged a near but different amount, offered as candidates; card_not_loaded: paid by card,
+// wallet or pay-later at a time no connected account shows card purchases). On a matched receipt,
+// duplicate says it is another mail or copy of a purchase whose booking it shares; on an unmatched
+// one, a copy of another unmatched receipt.
+enum ReceiptReason {
+  RECEIPT_REASON_UNSPECIFIED = 0;
+  RECEIPT_REASON_AMBIGUOUS = 1;
+  RECEIPT_REASON_PERIOD_NOT_LOADED = 2;
+  RECEIPT_REASON_UNPAID_INVOICE = 3;
+  RECEIPT_REASON_PAYPAL_BALANCE = 4;
+  RECEIPT_REASON_CASH = 5;
+  RECEIPT_REASON_NOT_CONNECTED = 6;
+  RECEIPT_REASON_OTHER_METHOD = 7;
+  RECEIPT_REASON_FOREIGN_CURRENCY = 8;
+  RECEIPT_REASON_UNLINKED = 9;
+  RECEIPT_REASON_AMOUNT_DIFFERS = 10;
+  RECEIPT_REASON_DUPLICATE = 11;
+  RECEIPT_REASON_CARD_NOT_LOADED = 12;
+}
+
+// TxRefRole: payment = the booking paid the receipt; refund = it paid money back.
+enum TxRefRole {
+  TX_REF_ROLE_UNSPECIFIED = 0;
+  TX_REF_ROLE_PAYMENT = 1;
+  TX_REF_ROLE_REFUND = 2;
+}
+
+// TxRef is a transaction a receipt is linked to or may be.
+message TxRef {
+  string id = 1;
+  // YYYY-MM-DD.
+  string booking_date = 2;
+  lifeholder.common.v1.Money amount = 3;
+  string name = 4;
+  string account_name = 5;
+  optional TxRefRole role = 6;
+  optional double confidence = 7;
+}
+
+message ReceiptItem {
+  string desc = 1;
+  optional double qty = 2;
+  // In the receipt's currency.
+  lifeholder.common.v1.Money amount = 3;
+}
+
+message ReceiptDocument {
+  string id = 1;
+  string filename = 2;
+}
+
+message Receipt {
+  // The mail extraction's id, or the document's for source document.
+  string id = 1;
+  ReceiptSource source = 2;
+  // Where a document came from (drive, upload, gmail); only for source document.
+  optional string document_source = 3;
+  string owner_id = 4;
+  string owner_name = 5;
+  bool is_mine = 6;
+  lifeholder.common.v1.Visibility visibility = 7;
+  ReceiptKind kind = 8;
+  string merchant = 9;
+  // The date the mail or document states, else the day the mail arrived (YYYY-MM-DD).
+  string date = 10;
+  optional string due_on = 11;
+  lifeholder.common.v1.Money total = 12;
+  string order_ref = 13;
+  repeated ReceiptItem items = 14;
+  ReceiptStatus status = 15;
+  bool manual = 16;
+  optional PaidMethod paid_method = 17;
+  optional ReceiptReason reason = 18;
+  optional double confidence = 19;
+  repeated TxRef transactions = 20;
+  repeated TxRef candidates = 21;
+  // The source email, only for the mailbox owner.
+  optional string email_id = 22;
+  // Only for the mailbox owner.
+  optional string email_subject = 23;
+  // PDFs from the email's attachments, only for the mailbox owner; for source document the
+  // document itself (visible to whoever sees the document).
+  repeated ReceiptDocument documents = 24;
+}
+
+message ReceiptCounts {
+  int32 matched = 1;
+  int32 unmatched = 2;
+  int32 paid_other = 3;
+  int32 awaiting = 4;
+}
+
+message ListReceiptsRequest {
+  // Default all.
+  lifeholder.common.v1.ListScope scope = 1 [(buf.validate.field).enum.defined_only = true];
+  // YYYY-MM-DD, inclusive.
+  optional string from = 2 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  optional string to = 3 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  optional ReceiptStatus status = 4 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  optional ReceiptKind kind = 5 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  optional ReceiptSource source = 6 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // Text search in merchant, order number and items.
+  optional string q = 7 [(buf.validate.field).string.max_len = 100];
+  // Only these extractions (the inbox asks for the status of its rows); with ids_set and no ids,
+  // none.
+  repeated string ids = 8 [(buf.validate.field).repeated = {
+    max_items: 200
+    items: {
+      string: {uuid: true}
+    }
+  }];
+  // ids is a filter even when empty (REST's ?ids= with no value).
+  bool ids_set = 9;
+}
+
+message ListReceiptsResponse {
+  repeated Receipt items = 1;
+  ReceiptCounts counts = 2;
+  bool truncated = 3;
+}
+
+message GetReceiptRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message GetReceiptResponse {
+  Receipt receipt = 1;
+}
+
+message ListReceiptCandidatesRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message ListReceiptCandidatesResponse {
+  repeated TxRef candidates = 1;
+}
+
+message MatchReceiptRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  repeated string transaction_ids = 2 [(buf.validate.field).repeated = {
+    min_items: 1
+    max_items: 5
+    items: {
+      string: {uuid: true}
+    }
+  }];
+}
+
+message MatchReceiptResponse {
+  Receipt receipt = 1;
+}
+
+message MarkReceiptPaidOtherRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  PaidMethod method = 2 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+}
+
+message MarkReceiptPaidOtherResponse {
+  Receipt receipt = 1;
+}
+
+message UnlinkReceiptRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message UnlinkReceiptResponse {
+  Receipt receipt = 1;
+}
+
+message ListTransactionReceiptsRequest {
+  // The transaction.
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message ListTransactionReceiptsResponse {
+  repeated Receipt receipts = 1;
+}

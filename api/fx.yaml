@@ -1,0 +1,99 @@
+openapi: 3.0.3
+info:
+  title: lifeholder fx
+  version: 0.1.0
+  description: |
+    Euro reference rates (ARCHITECTURE.md §9.53): the ECB's daily fixings, copied once a day. Money views convert
+    non-EUR amounts with the fixing of the booking's day (a weekend or holiday uses the last earlier one) and show
+    «≈ € (ECB d.m.)». Public data: nothing here belongs to a household.
+servers:
+  - url: /api
+paths:
+  /fx/status:
+    get:
+      operationId: getFxStatus
+      summary: The newest stored fixing and the currencies quoted on it.
+      responses:
+        '200':
+          description: Status.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Status'
+        default:
+          $ref: '#/components/responses/Problem'
+  /fx/rates/{currency}:
+    get:
+      operationId: getFxRates
+      summary: One currency's fixings between two days (at most 400 days).
+      parameters:
+        - name: currency
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: '^[A-Za-z]{3}$'
+        - name: from
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Fixings, oldest first.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Series'
+        default:
+          $ref: '#/components/responses/Problem'
+components:
+  responses:
+    Problem:
+      description: Error.
+      content:
+        application/problem+json:
+          schema:
+            $ref: 'common.yaml#/components/schemas/Problem'
+  schemas:
+    Status:
+      type: object
+      required: [enabled, currencies]
+      properties:
+        enabled:
+          type: boolean
+          description: The daily sync runs (FX_ECB_URL is not "off").
+        latest_day:
+          type: string
+          format: date
+        currencies:
+          type: array
+          items:
+            type: string
+    Quote:
+      type: object
+      required: [day, per_eur]
+      properties:
+        day:
+          type: string
+          format: date
+        per_eur:
+          type: string
+          description: Units of the currency per euro (decimal string).
+    Series:
+      type: object
+      required: [currency, quotes]
+      properties:
+        currency:
+          type: string
+        quotes:
+          type: array
+          items:
+            $ref: '#/components/schemas/Quote'

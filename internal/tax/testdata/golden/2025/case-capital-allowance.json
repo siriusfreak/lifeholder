@@ -1,0 +1,1500 @@
+{
+  "chosen": "joint",
+  "drafts": [
+    {
+      "Cites": [
+        {
+          "Kind": "law",
+          "Label": "§46 Abs. 2 Nr. 8 EStG, §169 Abs. 2 AO",
+          "URL": "https://www.gesetze-im-internet.de/ao_1977/__169.html"
+        }
+      ],
+      "Deadline": "2029-12-31",
+      "Effect": "1887",
+      "Form": "main",
+      "Key": "filing",
+      "Params": {
+        "deadline": "2029-12-31"
+      },
+      "RuleID": "R001",
+      "Severity": "info",
+      "Variant": "voluntary"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "param",
+          "Label": "Arbeitnehmer-Pauschbetrag = 1230 EUR (steuertipps – Pauschbeträge 2025/2026)",
+          "URL": "https://www.steuertipps.de/steuererklaerung-finanzamt/themen/pauschbetraege-freibetraege-und-hoechstbetraege-fuer-die-steuererklaerung",
+          "Verified": true
+        }
+      ],
+      "Form": "N",
+      "Key": "anna",
+      "Params": {
+        "actual_eur": "0.00",
+        "lump_eur": "1230.00",
+        "person": "anna"
+      },
+      "Person": "anna",
+      "RuleID": "R012",
+      "Severity": "info",
+      "Variant": "lump_sum"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "param",
+          "Label": "Arbeitnehmer-Pauschbetrag = 1230 EUR (steuertipps – Pauschbeträge 2025/2026)",
+          "URL": "https://www.steuertipps.de/steuererklaerung-finanzamt/themen/pauschbetraege-freibetraege-und-hoechstbetraege-fuer-die-steuererklaerung",
+          "Verified": true
+        }
+      ],
+      "Form": "N",
+      "Key": "boris",
+      "Params": {
+        "actual_eur": "0.00",
+        "lump_eur": "1230.00",
+        "person": "boris"
+      },
+      "Person": "boris",
+      "RuleID": "R012",
+      "Severity": "info",
+      "Variant": "lump_sum"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "law",
+          "Label": "§32d Abs. 1 EStG",
+          "URL": "https://www.gesetze-im-internet.de/estg/__32d.html"
+        },
+        {
+          "Kind": "evidence",
+          "Label": "Example Brokers LLC",
+          "Ref": "broker_account:boris.broker-2"
+        }
+      ],
+      "Form": "KAP",
+      "Key": "boris:Example Brokers LLC",
+      "Params": {
+        "broker": "Example Brokers LLC",
+        "fund_eur": "0.00",
+        "income_eur": "800.00",
+        "person": "boris"
+      },
+      "Person": "boris",
+      "RuleID": "R023",
+      "Severity": "warn"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "param",
+          "Label": "bAV steuerfrei = 7728 EUR (§3 Nr. 63 EStG (8 % der BBG West))",
+          "URL": "https://www.gesetze-im-internet.de/estg/__3.html",
+          "Verified": false
+        }
+      ],
+      "Effect": "300",
+      "Form": "N",
+      "Key": "anna",
+      "Params": {
+        "cap_eur": "7728.00",
+        "person": "anna"
+      },
+      "Person": "anna",
+      "RuleID": "R035",
+      "Severity": "info"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "param",
+          "Label": "bAV steuerfrei = 7728 EUR (§3 Nr. 63 EStG (8 % der BBG West))",
+          "URL": "https://www.gesetze-im-internet.de/estg/__3.html",
+          "Verified": false
+        }
+      ],
+      "Effect": "300",
+      "Form": "N",
+      "Key": "boris",
+      "Params": {
+        "cap_eur": "7728.00",
+        "person": "boris"
+      },
+      "Person": "boris",
+      "RuleID": "R035",
+      "Severity": "info"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "param",
+          "Label": "Arbeitnehmer-Pauschbetrag = 1230 EUR (steuertipps – Pauschbeträge 2025/2026)",
+          "URL": "https://www.steuertipps.de/steuererklaerung-finanzamt/themen/pauschbetraege-freibetraege-und-hoechstbetraege-fuer-die-steuererklaerung",
+          "Verified": true
+        },
+        {
+          "Kind": "law",
+          "Label": "§9a Satz 1 Nr. 1 Buchst. a EStG",
+          "URL": "https://www.gesetze-im-internet.de/estg/__9a.html"
+        }
+      ],
+      "Form": "N",
+      "Key": "anna",
+      "Params": {
+        "actual_eur": "0.00",
+        "employer_eur": "0.00",
+        "entfernung_eur": "0.00",
+        "homeoffice_eur": "0.00",
+        "left_eur": "1230.00",
+        "lump_eur": "1230.00",
+        "other_eur": "0.00",
+        "person": "anna",
+        "union_eur": "0.00"
+      },
+      "Person": "anna",
+      "RuleID": "R060",
+      "Severity": "info",
+      "Variant": "gap"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "param",
+          "Label": "Arbeitnehmer-Pauschbetrag = 1230 EUR (steuertipps – Pauschbeträge 2025/2026)",
+          "URL": "https://www.steuertipps.de/steuererklaerung-finanzamt/themen/pauschbetraege-freibetraege-und-hoechstbetraege-fuer-die-steuererklaerung",
+          "Verified": true
+        },
+        {
+          "Kind": "law",
+          "Label": "§9a Satz 1 Nr. 1 Buchst. a EStG",
+          "URL": "https://www.gesetze-im-internet.de/estg/__9a.html"
+        }
+      ],
+      "Form": "N",
+      "Key": "boris",
+      "Params": {
+        "actual_eur": "0.00",
+        "employer_eur": "0.00",
+        "entfernung_eur": "0.00",
+        "homeoffice_eur": "0.00",
+        "left_eur": "1230.00",
+        "lump_eur": "1230.00",
+        "other_eur": "0.00",
+        "person": "boris",
+        "union_eur": "0.00"
+      },
+      "Person": "boris",
+      "RuleID": "R060",
+      "Severity": "info",
+      "Variant": "gap"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "law",
+          "Label": "§26, §26a, §26b EStG",
+          "URL": "https://www.gesetze-im-internet.de/estg/__26.html"
+        }
+      ],
+      "Form": "main",
+      "Key": "assessment",
+      "Params": {
+        "diff_eur": "575.75",
+        "joint_eur": "12272.63",
+        "separate_eur": "12848.38"
+      },
+      "RuleID": "R070",
+      "Severity": "info",
+      "Variant": "joint"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "law",
+          "Label": "§38b EStG, §39f EStG (Steuerklassen, Faktorverfahren)",
+          "URL": "https://www.gesetze-im-internet.de/estg/__39f.html"
+        }
+      ],
+      "Form": "main",
+      "Key": "classes",
+      "Params": {
+        "share": "67"
+      },
+      "RuleID": "R071",
+      "Severity": "hint",
+      "Variant": "iv_iv_uneven"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "law",
+          "Label": "§20 Abs. 9 EStG (Sparer-Pauschbetrag 1.000 €, Ehegatten 2.000 €)",
+          "URL": "https://www.gesetze-im-internet.de/estg/__20.html"
+        },
+        {
+          "Kind": "law",
+          "Label": "§44a Abs. 2 Satz 1 Nr. 1 EStG (Freistellungsauftrag; Ehegatten gemeinsam)",
+          "URL": "https://www.gesetze-im-internet.de/estg/__44a.html"
+        },
+        {
+          "Kind": "param",
+          "Label": "Sparer-Pauschbetrag = 1000 EUR (§20 Abs. 9 EStG)",
+          "URL": "https://www.gesetze-im-internet.de/estg/__20.html",
+          "Verified": true
+        }
+      ],
+      "Form": "KAP",
+      "Key": "fsa",
+      "Params": {
+        "kind": "gemeinsam",
+        "limit_eur": "2000.00",
+        "next": "2026",
+        "split": "Beispielbank 2000 €",
+        "used_eur": "1000.00"
+      },
+      "RuleID": "R112",
+      "Severity": "hint",
+      "Variant": "reallocate"
+    }
+  ],
+  "estimate": {
+    "current": {
+      "Best": "joint",
+      "Note": "Self-help estimate for the own household (§6 Nr. 2 StBerG), not tax advice. Children, Progressionsvorbehalt and außergewöhnliche Belastungen are not modelled.",
+      "RuerupRoom": {
+        "Assessment": "joint",
+        "Cap": "58688.00",
+        "GRV": "16740.00",
+        "Persons": [
+          {
+            "GRV": "11160.00",
+            "OwnRoom": "18184.00",
+            "Person": "anna",
+            "Suggested": "18184.00"
+          },
+          {
+            "GRV": "5580.00",
+            "OwnRoom": "23764.00",
+            "Person": "boris",
+            "Suggested": "23764.00"
+          }
+        ],
+        "Room": "41948.00",
+        "Ruerup": "0.00",
+        "Scheduled": "0.00"
+      },
+      "Variants": [
+        {
+          "AltersvorsorgeCap": "58688.00",
+          "AltersvorsorgeDeductible": "8370.00",
+          "AltersvorsorgeGRV": "16740.00",
+          "Assessment": "joint",
+          "CapitalTax": "606.63",
+          "ChurchTax": "0.00",
+          "IncomeTax": "11666.00",
+          "MarginalRate": "0.3200",
+          "Refund": "1886.74",
+          "RuerupRoom": "41948.00",
+          "Soli": "0.00",
+          "Total": "12272.63",
+          "Withheld": "14159.37",
+          "ZvE": "70436.00"
+        },
+        {
+          "AltersvorsorgeCap": "58688.00",
+          "AltersvorsorgeDeductible": "8370.00",
+          "AltersvorsorgeGRV": "16740.00",
+          "Assessment": "separate",
+          "CapitalTax": "659.38",
+          "ChurchTax": "0.00",
+          "IncomeTax": "12189.00",
+          "MarginalRate": "0.3500",
+          "Refund": "1310.99",
+          "RuerupRoom": "41948.00",
+          "Soli": "0.00",
+          "Total": "12848.38",
+          "Withheld": "14159.37",
+          "ZvE": "70435.00"
+        }
+      ],
+      "Year": 2025
+    },
+    "what_if": {
+      "Best": "joint",
+      "Note": "Self-help estimate for the own household (§6 Nr. 2 StBerG), not tax advice. Children, Progressionsvorbehalt and außergewöhnliche Belastungen are not modelled.",
+      "RuerupRoom": {
+        "Assessment": "joint",
+        "Cap": "58688.00",
+        "GRV": "16740.00",
+        "Persons": [
+          {
+            "GRV": "11160.00",
+            "OwnRoom": "16184.00",
+            "Person": "anna",
+            "Suggested": "16184.00"
+          },
+          {
+            "GRV": "5580.00",
+            "OwnRoom": "23764.00",
+            "Person": "boris",
+            "Suggested": "23764.00"
+          }
+        ],
+        "Room": "39948.00",
+        "Ruerup": "2000.00",
+        "Scheduled": "0.00"
+      },
+      "Variants": [
+        {
+          "AltersvorsorgeCap": "58688.00",
+          "AltersvorsorgeDeductible": "10370.00",
+          "AltersvorsorgeGRV": "16740.00",
+          "Assessment": "joint",
+          "CapitalTax": "606.63",
+          "ChurchTax": "0.00",
+          "IncomeTax": "10956.00",
+          "MarginalRate": "0.3000",
+          "Refund": "2596.74",
+          "RuerupRoom": "39948.00",
+          "Soli": "0.00",
+          "Total": "11562.63",
+          "Withheld": "14159.37",
+          "ZvE": "68408.00"
+        },
+        {
+          "AltersvorsorgeCap": "58688.00",
+          "AltersvorsorgeDeductible": "10370.00",
+          "AltersvorsorgeGRV": "16740.00",
+          "Assessment": "separate",
+          "CapitalTax": "659.38",
+          "ChurchTax": "0.00",
+          "IncomeTax": "11397.00",
+          "MarginalRate": "0.3400",
+          "Refund": "2102.99",
+          "RuerupRoom": "39948.00",
+          "Soli": "0.00",
+          "Total": "12056.38",
+          "Withheld": "14159.37",
+          "ZvE": "68407.00"
+        }
+      ],
+      "Year": 2025
+    }
+  },
+  "persons": [
+    {
+      "Church": "none",
+      "CommuteMode": "auto",
+      "DisplayName": "anna",
+      "Employed": true,
+      "ID": "anna.person",
+      "Role": "owner",
+      "TaxClass": "IV",
+      "UserID": "anna"
+    },
+    {
+      "Church": "none",
+      "CommuteMode": "auto",
+      "DisplayName": "boris",
+      "Employed": true,
+      "ID": "boris.person",
+      "Role": "spouse",
+      "TaxClass": "IV",
+      "UserID": "boris"
+    }
+  ],
+  "result": {
+    "Joint": {
+      "AGB": {
+        "Gap": "4587.7",
+        "GdE": "87540",
+        "Zumutbar": "4587.7"
+      },
+      "Altersvorsorge": {
+        "Cap": "58688",
+        "Deductible": "8370",
+        "Employer": "8370",
+        "Room": "41948",
+        "Statutory": "16740"
+      },
+      "CapitalTax": "606.63",
+      "ESt": "11666",
+      "Kind": "joint",
+      "MarginalRate": "0.32",
+      "PerPerson": [
+        {
+          "CapitalReview": true,
+          "CapitalTax": "606.63",
+          "CapitalWithheld": "659.37",
+          "ESt": "9349.23",
+          "MarginalRate": "0.32",
+          "UserID": "anna"
+        },
+        {
+          "ESt": "2316.77",
+          "MarginalRate": "0.32",
+          "UserID": "boris"
+        }
+      ],
+      "Refund": "1886.74",
+      "Total": "12272.63",
+      "Vorsorge": {
+        "Absorbed": true,
+        "Basis": "8661.6",
+        "Cap": "3800",
+        "Deductible": "8661.6",
+        "Other": "1170"
+      },
+      "Withheld": "14159.37",
+      "ZvE": "70436"
+    },
+    "Persons": [
+      {
+        "Altersvorsorge": "5580",
+        "CapitalTaxable": "2300",
+        "EinkuenfteN": "58770",
+        "LumpSum": true,
+        "SonstigeVors": "5774.4",
+        "UserID": "anna",
+        "VorsBasis": "5774.4",
+        "VorsCap": "1900",
+        "VorsOther": "780",
+        "WK": "1230"
+      },
+      {
+        "Altersvorsorge": "2790",
+        "EinkuenfteN": "28770",
+        "LumpSum": true,
+        "SonstigeVors": "2887.2",
+        "UserID": "boris",
+        "VorsBasis": "2887.2",
+        "VorsCap": "1900",
+        "VorsOther": "390",
+        "WK": "1230"
+      }
+    ],
+    "Separate": {
+      "AGB": {
+        "Gap": "1572.8",
+        "GdE": "28770",
+        "Zumutbar": "1572.8"
+      },
+      "Altersvorsorge": {
+        "Cap": "58688",
+        "Deductible": "8370",
+        "Employer": "8370",
+        "Room": "41948",
+        "Statutory": "16740"
+      },
+      "CapitalTax": "659.38",
+      "ESt": "12189",
+      "Kind": "separate",
+      "MarginalRate": "0.35",
+      "PerPerson": [
+        {
+          "CapitalTax": "659.38",
+          "CapitalWithheld": "659.37",
+          "ESt": "9773",
+          "MarginalRate": "0.35",
+          "UserID": "anna",
+          "ZvE": "47379"
+        },
+        {
+          "ESt": "2416",
+          "MarginalRate": "0.26",
+          "UserID": "boris",
+          "ZvE": "23056"
+        }
+      ],
+      "Refund": "1310.99",
+      "Total": "12848.38",
+      "Vorsorge": {
+        "Absorbed": true,
+        "Basis": "8661.6",
+        "Cap": "3800",
+        "Deductible": "8661.6",
+        "Other": "1170"
+      },
+      "Withheld": "14159.37",
+      "ZvE": "70435"
+    }
+  },
+  "sheet": {
+    "Assessment": "joint",
+    "Forms": [
+      {
+        "Filled": 3,
+        "Form": "main",
+        "Pending": 1,
+        "Total": 3
+      },
+      {
+        "Filled": 2,
+        "Form": "N",
+        "Person": "anna",
+        "Total": 3
+      },
+      {
+        "Filled": 4,
+        "Form": "Vorsorgeaufwand",
+        "Person": "anna",
+        "Total": 4
+      },
+      {
+        "Filled": 1,
+        "Form": "KAP",
+        "Pending": 1,
+        "Person": "anna",
+        "Total": 1
+      },
+      {
+        "Filled": 2,
+        "Form": "N",
+        "Person": "boris",
+        "Total": 3
+      },
+      {
+        "Filled": 4,
+        "Form": "Vorsorgeaufwand",
+        "Person": "boris",
+        "Total": 4
+      },
+      {
+        "Filled": 1,
+        "Form": "KAP",
+        "Pending": 1,
+        "Person": "boris",
+        "Total": 1
+      },
+      {
+        "Form": "Sonderausgaben"
+      }
+    ],
+    "Lines": [
+      {
+        "Field": "veranlagungsart",
+        "Form": "main",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "law",
+            "Label": "§26, §26a, §26b EStG",
+            "URL": "https://www.gesetze-im-internet.de/estg/__26.html"
+          }
+        ],
+        "Unit": "text",
+        "Value": "Zusammenveranlagung"
+      },
+      {
+        "Field": "religion",
+        "Form": "main",
+        "Person": "anna",
+        "Required": true,
+        "Unit": "text",
+        "Value": "VD (keine)"
+      },
+      {
+        "Field": "religion",
+        "Form": "main",
+        "Person": "boris",
+        "Required": true,
+        "Unit": "text",
+        "Value": "VD (keine)"
+      },
+      {
+        "Field": "brutto",
+        "Form": "N",
+        "Kz": "110",
+        "KzVerified": true,
+        "Person": "anna",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "Beispiel Software GmbH",
+            "Ref": "payslip:anna.payslips-1"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "60000.00"
+      },
+      {
+        "Field": "lohnsteuer",
+        "Form": "N",
+        "Kz": "140",
+        "KzVerified": true,
+        "Person": "anna",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "Beispiel Software GmbH",
+            "Ref": "payslip:anna.payslips-1"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "9000.00"
+      },
+      {
+        "Field": "soli",
+        "Form": "N",
+        "Kz": "150",
+        "KzVerified": true,
+        "Person": "anna",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "Beispiel Software GmbH",
+            "Ref": "payslip:anna.payslips-1"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "kist",
+        "Form": "N",
+        "Kz": "142",
+        "KzVerified": true,
+        "Person": "anna",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "Beispiel Software GmbH",
+            "Ref": "payslip:anna.payslips-1"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "arbeitstage",
+        "Form": "N",
+        "Kz": "110",
+        "KzVerified": true,
+        "Person": "anna",
+        "Unit": "days",
+        "Value": "0"
+      },
+      {
+        "Field": "entfernung_km",
+        "Form": "N",
+        "Kz": "111",
+        "KzVerified": true,
+        "Person": "anna",
+        "Sources": [
+          {
+            "Kind": "param",
+            "Label": "Entfernungspauschale km 1–20 = 0.3 EUR/km (§9 Abs. 2 EStG)",
+            "URL": "https://www.gesetze-im-internet.de/estg/__9.html",
+            "Verified": true
+          }
+        ],
+        "Unit": "km",
+        "Value": "0"
+      },
+      {
+        "Field": "ag_fahrtkosten",
+        "Form": "N",
+        "Kz": "290",
+        "KzVerified": true,
+        "Person": "anna",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "Beispiel Software GmbH",
+            "Ref": "payslip:anna.payslips-1"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "ag_fahrtkosten_pauschal",
+        "Form": "N",
+        "Kz": "295",
+        "KzVerified": true,
+        "Person": "anna",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "Beispiel Software GmbH",
+            "Ref": "payslip:anna.payslips-1"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "homeoffice_tage",
+        "Form": "N",
+        "Kz": "335",
+        "KzVerified": true,
+        "Person": "anna",
+        "Sources": [
+          {
+            "Kind": "param",
+            "Label": "Homeoffice-Pauschale = 6 EUR/day (§4 Abs. 5 Satz 1 Nr. 6c EStG)",
+            "URL": "https://www.gesetze-im-internet.de/estg/__4.html",
+            "Verified": false
+          }
+        ],
+        "Unit": "days",
+        "Value": "0"
+      },
+      {
+        "Field": "gewerkschaft",
+        "Form": "N",
+        "Kz": "310",
+        "KzVerified": true,
+        "Person": "anna",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "arbeitsmittel",
+        "Form": "N",
+        "Kz": "320",
+        "KzVerified": true,
+        "Person": "anna",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "fortbildung",
+        "Form": "N",
+        "Kz": "330",
+        "KzVerified": true,
+        "Person": "anna",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "weitere_wk",
+        "Form": "N",
+        "Kz": "380",
+        "KzVerified": true,
+        "Person": "anna",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "rv_an",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "300",
+        "KzVerified": true,
+        "Person": "anna",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "Beispiel Software GmbH",
+            "Ref": "payslip:anna.payslips-1"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "5580.00"
+      },
+      {
+        "Field": "rv_ag",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "304",
+        "KzVerified": true,
+        "Person": "anna",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "Beispiel Software GmbH",
+            "Ref": "payslip:anna.payslips-1"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "5580.00"
+      },
+      {
+        "Field": "kv_an",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "320",
+        "KzVerified": true,
+        "Person": "anna",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "Beispiel Software GmbH",
+            "Ref": "payslip:anna.payslips-1"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "4890.00"
+      },
+      {
+        "Field": "pv_an",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "323",
+        "KzVerified": true,
+        "Person": "anna",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "Beispiel Software GmbH",
+            "Ref": "payslip:anna.payslips-1"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "1080.00"
+      },
+      {
+        "Field": "av_an",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "370",
+        "KzVerified": true,
+        "Person": "anna",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "Beispiel Software GmbH",
+            "Ref": "payslip:anna.payslips-1"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "780.00"
+      },
+      {
+        "Field": "ruerup",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "303",
+        "KzVerified": true,
+        "Person": "anna",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "guenstiger",
+        "Form": "KAP",
+        "Kz": "201",
+        "KzVerified": true,
+        "Person": "anna",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "law",
+            "Label": "§32d Abs. 6 EStG (Günstigerprüfung)",
+            "URL": "https://www.gesetze-im-internet.de/estg/__32d.html"
+          }
+        ],
+        "Unit": "text",
+        "Value": "nein"
+      },
+      {
+        "Field": "ueberpruefung",
+        "Form": "KAP",
+        "Kz": "202",
+        "KzVerified": true,
+        "Person": "anna",
+        "Sources": [
+          {
+            "Kind": "law",
+            "Label": "§32d Abs. 4 EStG (Antrag auf Überprüfung des Steuereinbehalts, z. B. nicht ausgeschöpfter Sparer-Pauschbetrag)",
+            "URL": "https://www.gesetze-im-internet.de/estg/__32d.html"
+          }
+        ],
+        "Unit": "text",
+        "Value": "ja"
+      },
+      {
+        "Field": "ertraege_inland",
+        "Form": "KAP",
+        "Kz": "210",
+        "KzVerified": true,
+        "Person": "anna",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "Beispielbank",
+            "Ref": "broker_account:anna.broker-1"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "3500.00"
+      },
+      {
+        "Field": "aktienverluste",
+        "Form": "KAP",
+        "Kz": "216",
+        "KzVerified": true,
+        "Person": "anna",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "Beispielbank",
+            "Ref": "broker_account:anna.broker-1"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "ertraege_ausland",
+        "Form": "KAP",
+        "Kz": "234",
+        "Person": "anna",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "Beispielbank",
+            "Ref": "broker_account:anna.broker-1"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "sparer_genutzt",
+        "Form": "KAP",
+        "Kz": "217",
+        "KzVerified": true,
+        "Person": "anna",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "Beispielbank",
+            "Ref": "broker_account:anna.broker-1"
+          },
+          {
+            "Kind": "param",
+            "Label": "Sparer-Pauschbetrag = 1000 EUR (§20 Abs. 9 EStG)",
+            "URL": "https://www.gesetze-im-internet.de/estg/__20.html",
+            "Verified": true
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "1000.00"
+      },
+      {
+        "Field": "kapest",
+        "Form": "KAP",
+        "Kz": "280",
+        "KzVerified": true,
+        "Person": "anna",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "Beispielbank",
+            "Ref": "broker_account:anna.broker-1"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "625.00"
+      },
+      {
+        "Field": "soli_kap",
+        "Form": "KAP",
+        "Kz": "281",
+        "KzVerified": true,
+        "Person": "anna",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "Beispielbank",
+            "Ref": "broker_account:anna.broker-1"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "34.37"
+      },
+      {
+        "Field": "kist_kap",
+        "Form": "KAP",
+        "Kz": "282",
+        "KzVerified": true,
+        "Person": "anna",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "Beispielbank",
+            "Ref": "broker_account:anna.broker-1"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "auslaendische_steuer",
+        "Form": "KAP",
+        "Kz": "284",
+        "KzVerified": true,
+        "Person": "anna",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "Beispielbank",
+            "Ref": "broker_account:anna.broker-1"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "brutto",
+        "Form": "N",
+        "Kz": "110",
+        "KzVerified": true,
+        "Person": "boris",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "Muster Logistik AG",
+            "Ref": "payslip:boris.payslips-2"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "30000.00"
+      },
+      {
+        "Field": "lohnsteuer",
+        "Form": "N",
+        "Kz": "140",
+        "KzVerified": true,
+        "Person": "boris",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "Muster Logistik AG",
+            "Ref": "payslip:boris.payslips-2"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "4500.00"
+      },
+      {
+        "Field": "soli",
+        "Form": "N",
+        "Kz": "150",
+        "KzVerified": true,
+        "Person": "boris",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "Muster Logistik AG",
+            "Ref": "payslip:boris.payslips-2"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "kist",
+        "Form": "N",
+        "Kz": "142",
+        "KzVerified": true,
+        "Person": "boris",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "Muster Logistik AG",
+            "Ref": "payslip:boris.payslips-2"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "arbeitstage",
+        "Form": "N",
+        "Kz": "110",
+        "KzVerified": true,
+        "Person": "boris",
+        "Unit": "days",
+        "Value": "0"
+      },
+      {
+        "Field": "entfernung_km",
+        "Form": "N",
+        "Kz": "111",
+        "KzVerified": true,
+        "Person": "boris",
+        "Sources": [
+          {
+            "Kind": "param",
+            "Label": "Entfernungspauschale km 1–20 = 0.3 EUR/km (§9 Abs. 2 EStG)",
+            "URL": "https://www.gesetze-im-internet.de/estg/__9.html",
+            "Verified": true
+          }
+        ],
+        "Unit": "km",
+        "Value": "0"
+      },
+      {
+        "Field": "ag_fahrtkosten",
+        "Form": "N",
+        "Kz": "290",
+        "KzVerified": true,
+        "Person": "boris",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "Muster Logistik AG",
+            "Ref": "payslip:boris.payslips-2"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "ag_fahrtkosten_pauschal",
+        "Form": "N",
+        "Kz": "295",
+        "KzVerified": true,
+        "Person": "boris",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "Muster Logistik AG",
+            "Ref": "payslip:boris.payslips-2"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "homeoffice_tage",
+        "Form": "N",
+        "Kz": "335",
+        "KzVerified": true,
+        "Person": "boris",
+        "Sources": [
+          {
+            "Kind": "param",
+            "Label": "Homeoffice-Pauschale = 6 EUR/day (§4 Abs. 5 Satz 1 Nr. 6c EStG)",
+            "URL": "https://www.gesetze-im-internet.de/estg/__4.html",
+            "Verified": false
+          }
+        ],
+        "Unit": "days",
+        "Value": "0"
+      },
+      {
+        "Field": "gewerkschaft",
+        "Form": "N",
+        "Kz": "310",
+        "KzVerified": true,
+        "Person": "boris",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "arbeitsmittel",
+        "Form": "N",
+        "Kz": "320",
+        "KzVerified": true,
+        "Person": "boris",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "fortbildung",
+        "Form": "N",
+        "Kz": "330",
+        "KzVerified": true,
+        "Person": "boris",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "weitere_wk",
+        "Form": "N",
+        "Kz": "380",
+        "KzVerified": true,
+        "Person": "boris",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "rv_an",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "400",
+        "KzVerified": true,
+        "Person": "boris",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "Muster Logistik AG",
+            "Ref": "payslip:boris.payslips-2"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "2790.00"
+      },
+      {
+        "Field": "rv_ag",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "404",
+        "KzVerified": true,
+        "Person": "boris",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "Muster Logistik AG",
+            "Ref": "payslip:boris.payslips-2"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "2790.00"
+      },
+      {
+        "Field": "kv_an",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "420",
+        "KzVerified": true,
+        "Person": "boris",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "Muster Logistik AG",
+            "Ref": "payslip:boris.payslips-2"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "2445.00"
+      },
+      {
+        "Field": "pv_an",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "423",
+        "KzVerified": true,
+        "Person": "boris",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "Muster Logistik AG",
+            "Ref": "payslip:boris.payslips-2"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "540.00"
+      },
+      {
+        "Field": "av_an",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "470",
+        "KzVerified": true,
+        "Person": "boris",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "Muster Logistik AG",
+            "Ref": "payslip:boris.payslips-2"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "390.00"
+      },
+      {
+        "Field": "ruerup",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "403",
+        "KzVerified": true,
+        "Person": "boris",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "guenstiger",
+        "Form": "KAP",
+        "Kz": "401",
+        "KzVerified": true,
+        "Person": "boris",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "law",
+            "Label": "§32d Abs. 6 EStG (Günstigerprüfung)",
+            "URL": "https://www.gesetze-im-internet.de/estg/__32d.html"
+          }
+        ],
+        "Unit": "text",
+        "Value": "nein"
+      },
+      {
+        "Field": "ertraege_inland",
+        "Form": "KAP",
+        "Kz": "410",
+        "KzVerified": true,
+        "Person": "boris",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "Example Brokers LLC",
+            "Ref": "broker_account:boris.broker-2"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "aktienverluste",
+        "Form": "KAP",
+        "Kz": "416",
+        "KzVerified": true,
+        "Person": "boris",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "Example Brokers LLC",
+            "Ref": "broker_account:boris.broker-2"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "ertraege_ausland",
+        "Form": "KAP",
+        "Kz": "434",
+        "Person": "boris",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "Example Brokers LLC",
+            "Ref": "broker_account:boris.broker-2"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "800.00"
+      },
+      {
+        "Field": "sparer_genutzt",
+        "Form": "KAP",
+        "Kz": "417",
+        "KzVerified": true,
+        "Person": "boris",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "Example Brokers LLC",
+            "Ref": "broker_account:boris.broker-2"
+          },
+          {
+            "Kind": "param",
+            "Label": "Sparer-Pauschbetrag = 1000 EUR (§20 Abs. 9 EStG)",
+            "URL": "https://www.gesetze-im-internet.de/estg/__20.html",
+            "Verified": true
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "kapest",
+        "Form": "KAP",
+        "Kz": "480",
+        "KzVerified": true,
+        "Person": "boris",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "Example Brokers LLC",
+            "Ref": "broker_account:boris.broker-2"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "soli_kap",
+        "Form": "KAP",
+        "Kz": "481",
+        "KzVerified": true,
+        "Person": "boris",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "Example Brokers LLC",
+            "Ref": "broker_account:boris.broker-2"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "kist_kap",
+        "Form": "KAP",
+        "Kz": "482",
+        "KzVerified": true,
+        "Person": "boris",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "Example Brokers LLC",
+            "Ref": "broker_account:boris.broker-2"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "auslaendische_steuer",
+        "Form": "KAP",
+        "Kz": "484",
+        "KzVerified": true,
+        "Person": "boris",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "Example Brokers LLC",
+            "Ref": "broker_account:boris.broker-2"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "45.00"
+      },
+      {
+        "Field": "kirchensteuer",
+        "Form": "Sonderausgaben",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "Beispiel Software GmbH",
+            "Ref": "payslip:anna.payslips-1"
+          },
+          {
+            "Kind": "evidence",
+            "Label": "Muster Logistik AG",
+            "Ref": "payslip:boris.payslips-2"
+          },
+          {
+            "Kind": "law",
+            "Label": "§10 Abs. 1 Nr. 4 EStG (Kirchensteuer als Sonderausgabe)",
+            "URL": "https://www.gesetze-im-internet.de/estg/__10.html"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "spenden",
+        "Form": "Sonderausgaben",
+        "Unit": "EUR",
+        "Value": "0.00"
+      }
+    ],
+    "Year": 2025
+  },
+  "today": "2026-03-01T10:00:00Z",
+  "viewer": "anna",
+  "year": 2025
+}

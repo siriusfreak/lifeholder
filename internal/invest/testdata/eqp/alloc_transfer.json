@@ -1,0 +1,16 @@
+{
+ "plan": {
+  "kind": "allocations",
+  "allocations": {
+   "Layout": "transfer_allocations",
+   "Plan": "Share Plan Account",
+   "Instrument": "Example Widgets Inc. Common Shares",
+   "Shares": "125",
+   "Price": "0",
+   "Currency": "",
+   "Tax": "0",
+   "Grants": 2,
+   "Key": "bfa61128a0450475be620842"
+  }
+ }
+}

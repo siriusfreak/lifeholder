@@ -1,0 +1,402 @@
+# The Dutch pack's merchant and institution catalogue (ADR 0004 §3): one entry per company with what each core
+# module needs of it; the field meanings are those of packs/de/data/merchants/merchants.yaml. Dutch chains, public
+# transport, telecom, energy and health insurers, and the international services a Dutch household pays most often
+# (the catalogue is the installation's: a Dutch installation reads only this one). No institution entries yet:
+# account kinds and pairing of Dutch banks are a gap (docs/packs/nl.md).
+#
+# Every consumer tries its entries in file order and the first with a matching pattern wins, so a specific entry
+# comes before a broader one. Names are trademarks of their owners, listed only to recognise them in bank and receipt
+# texts.
+catalog: merchants
+schema: 1
+version: 2026-12-27
+source: {label: "lifeholder maintainers: Dutch merchants as bank, card and receipt texts name them", verified: false}
+entries:
+  - key: albert-heijn
+    name: "Albert Heijn"
+    finance:
+      category: groceries.supermarket
+      match: ["ALBERT HEIJN", "AH TO GO"]
+    prices:
+      sells: everyday
+      patterns: ["albert heijn", "ah to go"]
+  - key: jumbo
+    name: "Jumbo"
+    finance:
+      category: groceries.supermarket
+      match: ["JUMBO"]
+    prices:
+      sells: everyday
+      patterns: ["jumbo"]
+  - key: lidl
+    name: "Lidl"
+    finance:
+      category: groceries.supermarket
+      match: ["LIDL"]
+    prices:
+      sells: everyday
+      patterns: ["lidl"]
+  - key: aldi
+    name: "Aldi"
+    finance:
+      category: groceries.supermarket
+      match: ["ALDI"]
+    prices:
+      sells: everyday
+      patterns: ["aldi"]
+  - key: plus
+    name: "PLUS"
+    finance:
+      category: groceries.supermarket
+      match: ["PLUS SUPERMARKT"]
+    prices:
+      sells: everyday
+      patterns: ["plus supermarkt"]
+  - key: dirk
+    name: "Dirk"
+    finance:
+      category: groceries.supermarket
+      match: ["DIRK VAN DEN BROEK", "DIRK III"]
+    prices:
+      sells: everyday
+      patterns: ["dirk van den broek"]
+  - key: dekamarkt
+    name: "DekaMarkt"
+    finance:
+      category: groceries.supermarket
+      match: ["DEKAMARKT"]
+    prices:
+      sells: everyday
+      patterns: ["dekamarkt"]
+  - key: vomar
+    name: "Vomar"
+    finance:
+      category: groceries.supermarket
+      match: ["VOMAR"]
+    prices:
+      sells: everyday
+      patterns: ["vomar"]
+  - key: picnic
+    name: "Picnic"
+    finance:
+      category: groceries.supermarket
+      match: ["PICNIC"]
+    prices:
+      sells: everyday
+      patterns: ["picnic"]
+  - key: etos
+    name: "Etos"
+    finance:
+      category: groceries.drugstore
+      match: ["ETOS"]
+    prices:
+      sells: everyday
+      patterns: ["etos"]
+  - key: kruidvat
+    name: "Kruidvat"
+    finance:
+      category: groceries.drugstore
+      match: ["KRUIDVAT"]
+    prices:
+      sells: everyday
+      patterns: ["kruidvat"]
+  - key: hema
+    name: "HEMA"
+    finance:
+      category: shopping.other
+      match: ["HEMA"]
+    prices:
+      sells: goods
+      patterns: ["hema"]
+  - key: action
+    name: "Action"
+    finance:
+      category: shopping.home
+      match: ["ACTION"]
+    prices:
+      sells: goods
+      patterns: ["action"]
+  - key: gamma
+    name: "GAMMA"
+    finance:
+      category: shopping.home
+      match: ["GAMMA"]
+    prices:
+      sells: goods
+      patterns: ["gamma"]
+  - key: praxis
+    name: "Praxis"
+    finance:
+      category: shopping.home
+      match: ["PRAXIS"]
+    prices:
+      sells: goods
+      patterns: ["praxis"]
+  - key: ikea
+    name: "IKEA"
+    finance:
+      category: housing.furnishing
+      match: ["IKEA"]
+    prices:
+      sells: goods
+      patterns: ["ikea"]
+  - key: bol
+    name: "bol"
+    finance:
+      category: shopping.online
+      match: ["BOL.COM", "BOL COM"]
+    prices:
+      sells: goods
+      patterns: ["bol com"]
+  - key: coolblue
+    name: "Coolblue"
+    finance:
+      category: shopping.electronics
+      match: ["COOLBLUE"]
+    prices:
+      sells: goods
+      patterns: ["coolblue"]
+  - key: mediamarkt
+    name: "MediaMarkt"
+    finance:
+      category: shopping.electronics
+      match: ["MEDIAMARKT", "MEDIA MARKT"]
+    prices:
+      sells: goods
+      patterns: ["mediamarkt", "media markt"]
+  - key: zalando
+    name: "Zalando"
+    finance:
+      category: shopping.clothing
+      match: ["ZALANDO"]
+    prices:
+      sells: goods
+      patterns: ["zalando"]
+  - key: thuisbezorgd
+    name: "Thuisbezorgd.nl"
+    finance:
+      category: dining.delivery
+      match: ["THUISBEZORGD", "TAKEAWAY.COM"]
+    prices:
+      sells: service
+      patterns: ["thuisbezorgd"]
+  - key: ns
+    name: "NS"
+    finance:
+      category: mobility.rail
+      match: ["NS GROEP", "NS REIZIGERS", "NS INTERNATIONAL"]
+    prices:
+      sells: travel
+      patterns: ["ns reizigers", "ns groep"]
+  - key: gvb
+    name: "GVB"
+    finance:
+      category: mobility.public_transport
+      match: ["GVB"]
+    prices:
+      sells: travel
+      patterns: ["gvb"]
+  - key: ret
+    name: "RET"
+    finance:
+      category: mobility.public_transport
+      match: ["RET"]
+    prices:
+      sells: travel
+      patterns: ["ret rotterdam"]
+  - key: htm
+    name: "HTM"
+    finance:
+      category: mobility.public_transport
+      match: ["HTM"]
+    prices:
+      sells: travel
+      patterns: ["htm"]
+  - key: translink
+    name: "Translink"
+    finance:
+      category: mobility.public_transport
+      match: ["TRANSLINK", "OV-CHIPKAART"]
+    prices:
+      sells: travel
+      patterns: ["ov chipkaart"]
+  - key: shell
+    name: "Shell"
+    finance:
+      category: mobility.fuel
+      match: ["SHELL"]
+    prices:
+      sells: travel
+      patterns: ["shell"]
+  - key: kpn
+    name: "KPN"
+    finance:
+      category: housing.internet
+      match: ["KPN"]
+    subscriptions:
+      patterns: ["kpn"]
+  - key: ziggo
+    name: "Ziggo"
+    finance:
+      category: housing.internet
+      match: ["ZIGGO", "VODAFONEZIGGO"]
+    subscriptions:
+      patterns: ["ziggo"]
+  - key: odido
+    name: "Odido"
+    finance:
+      category: housing.internet
+      match: ["ODIDO", "T-MOBILE NETHERLANDS"]
+    subscriptions:
+      patterns: ["odido"]
+  - key: vattenfall
+    name: "Vattenfall"
+    finance:
+      category: housing.energy
+      match: ["VATTENFALL"]
+    subscriptions:
+      patterns: ["vattenfall"]
+  - key: eneco
+    name: "Eneco"
+    finance:
+      category: housing.energy
+      match: ["ENECO"]
+    subscriptions:
+      patterns: ["eneco"]
+  - key: essent
+    name: "Essent"
+    finance:
+      category: housing.energy
+      match: ["ESSENT"]
+    subscriptions:
+      patterns: ["essent"]
+  - key: greenchoice
+    name: "Greenchoice"
+    finance:
+      category: housing.energy
+      match: ["GREENCHOICE"]
+    subscriptions:
+      patterns: ["greenchoice"]
+  - key: zilveren-kruis
+    name: "Zilveren Kruis"
+    finance:
+      category: insurance.health
+      match: ["ZILVEREN KRUIS"]
+    subscriptions:
+      brand: zilverenkruis
+      patterns: ["zilveren kruis"]
+  - key: cz
+    name: "CZ"
+    finance:
+      category: insurance.health
+      match: ["CZ GROEP", "CZ ZORGVERZEKERINGEN"]
+    subscriptions:
+      patterns: ["cz zorgverzekeringen"]
+  - key: vgz
+    name: "VGZ"
+    finance:
+      category: insurance.health
+      match: ["VGZ"]
+    subscriptions:
+      patterns: ["vgz"]
+  - key: menzis
+    name: "Menzis"
+    finance:
+      category: insurance.health
+      match: ["MENZIS"]
+    subscriptions:
+      patterns: ["menzis"]
+  - key: netflix
+    name: "Netflix"
+    finance:
+      category: subscriptions.streaming
+      match: ["NETFLIX"]
+    prices:
+      sells: service
+      patterns: ["netflix"]
+    subscriptions:
+      patterns: ["netflix"]
+  - key: spotify
+    name: "Spotify"
+    finance:
+      category: subscriptions.streaming
+      match: ["SPOTIFY"]
+    prices:
+      sells: service
+      patterns: ["spotify"]
+    subscriptions:
+      patterns: ["spotify"]
+  - key: videoland
+    name: "Videoland"
+    finance:
+      category: subscriptions.streaming
+      match: ["VIDEOLAND"]
+    prices:
+      sells: service
+      patterns: ["videoland"]
+    subscriptions:
+      patterns: ["videoland"]
+  - key: disney-plus
+    name: "Disney+"
+    finance:
+      category: subscriptions.streaming
+      match: ["DISNEY PLUS", "DISNEYPLUS"]
+    prices:
+      sells: service
+      patterns: ["disney plus"]
+    subscriptions:
+      brand: disneyplus
+      patterns: ["disney plus", "disneyplus"]
+  - key: basic-fit
+    name: "Basic-Fit"
+    finance:
+      category: health.fitness
+      match: ["BASIC-FIT", "BASIC FIT"]
+    prices:
+      sells: service
+      patterns: ["basic fit"]
+    subscriptions:
+      brand: basicfit
+      patterns: ["basic fit"]
+  - key: nrc
+    name: "NRC"
+    finance:
+      category: subscriptions.news
+      match: ["NRC MEDIA"]
+    subscriptions:
+      patterns: ["nrc"]
+  - key: volkskrant
+    name: "de Volkskrant"
+    finance:
+      category: subscriptions.news
+      match: ["DPG MEDIA"]
+    subscriptions:
+      patterns: ["volkskrant"]
+  - key: amazon
+    name: "Amazon"
+    finance:
+      category: shopping.online
+      match: ["AMAZON"]
+    prices:
+      sells: goods
+      patterns: ["amazon"]
+  - key: apple
+    name: "Apple"
+    finance:
+      category: subscriptions.software
+      match: ["APPLE.COM", "APPLE COM"]
+    prices:
+      sells: service
+      patterns: ["apple com"]
+    subscriptions:
+      patterns: ["apple com"]
+  - key: google
+    name: "Google"
+    finance:
+      category: subscriptions.software
+      match: ["GOOGLE"]
+    prices:
+      sells: service
+      patterns: ["google"]
+    subscriptions:
+      patterns: ["google"]

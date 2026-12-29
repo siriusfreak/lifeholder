@@ -1,0 +1,22 @@
+syntax = "proto3";
+
+package lifeholder.common.v1;
+
+// Paging follows AIP-158: a list request has flat fields, not a nested message, so the arguments
+// an agent sends stay flat as well:
+//
+//   int32 page_size = N [(buf.validate.field).int32.(lifeholder.common.v1.page_size) = true];
+//   string page_token = M [(buf.validate.field).string.(lifeholder.common.v1.page_token) = true];
+//
+// (rules.proto), and the response carries `PageInfo page`. page_size 0 means the default (50); the
+// Go side reads both through internal/platform/page.
+
+// PageInfo ends every list response.
+message PageInfo {
+  // Pass it back as page_token for the next page; empty on the last page.
+  string next_page_token = 1;
+  // Number of matching records; 0 when the server did not count them.
+  int32 total_size = 2;
+  // The response hit a size ceiling (the MCP 64 KiB limit) and holds fewer items than asked for.
+  bool truncated = 3;
+}

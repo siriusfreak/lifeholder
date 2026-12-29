@@ -1,0 +1,90 @@
+# Draft tax case of NL-R (2026-12-25), not run by any code. Shape after ADR 0006 §10; NL-1 converts it to the case
+# format of internal/platform/taxsys/taxtest (G2) and moves it to packs/nl/tax/testdata/cases/2026/.
+#
+# The worked example of ADR 0006 §8 (the first NL profile: an expat employee and a partner without income),
+# recomputed with the official 2026 parameters of ../../params/tax-2026.yaml and the Belastingdienst's rounding
+# (box 3 share truncated to two decimals of a percent, amounts rounded down). It is our own construction, so its
+# source kind is "own"; each parameter it uses has an official source in the parameter table.
+case: nl-2026-adr-0006-expat-partners
+year: 2026
+jurisdiction: NL
+source:
+  kind: own
+  label: "ADR 0006 §8 worked example, recomputed in docs/research/nl/fiscal-partners.md §5"
+  url: https://www.belastingdienst.nl/wps/wcm/connect/nl/box-3/content/berekening-box-3-inkomen-2026
+  verified: false
+  checked: 2026-12-25
+unit:
+  kind: nl:fiscal_partners
+  persons:
+    # Synthetic persons: both below AOW age, both born after 1963 (so no payout of unused credits).
+    - {id: a, role: nl:partner, attrs: {aow_age: false, born_after_1963: true, ruling: {applies: true, before_2024: false}}}
+    - {id: b, role: nl:partner, attrs: {aow_age: false, born_after_1963: true}}
+facts:
+  wages:
+    # Box 1 wage after the tax-free expat allowance; no other box 1 income or deductions.
+    - {person: a, fiscal_wage: 90000, arbeidsinkomen: 90000}
+  balances_at:
+    - {date: 2026-01-01, owner: a, class: nl:box3.bank, value: 150000}
+    - {date: 2026-01-01, owner: a, class: nl:box3.other, value: 100000}
+expected:
+  tolerance_eur: 2
+  unit:
+    nl:box3.return: 7920
+    nl:box3.base: 250000
+    nl:box3.allowance: 118714
+    nl:box3.savings_base: 131286
+  variants:
+    # As filed with the whole box 3 base on A (legal ownership). Not the statutory default: without a choice
+    # art. 2.17 (3) Wet IB 2001 splits every allocable item half and half.
+    nl:declared:
+      choice: {allocation: {nl:box3: {a: 1.0, b: 0.0}}}
+      persons:
+        a:
+          nl:box1.tax: 34482
+          nl:credit.ak: 2794
+          nl:credit.ahk: 0
+          nl:box3.share: 0.5251
+          nl:box3.benefit: 4158
+          nl:box3.tax: 1496
+          nl:tax.total: 33184
+        b:
+          nl:credit.ahk: 3115
+          nl:credit.ahk.tax_share: 706
+          nl:credit.ahk.used: 0
+          nl:box3.tax: 0
+          nl:tax.total: 0
+      total: 33184
+    nl:even:
+      choice: {allocation: {nl:box3: {a: 0.5, b: 0.5}}}
+      persons:
+        a:
+          nl:box3.share: 0.2625
+          nl:box3.benefit: 2079
+          nl:box3.tax: 748
+          nl:tax.total: 32436
+        b:
+          nl:box3.share: 0.2625
+          nl:box3.benefit: 2079
+          nl:box3.tax: 748
+          nl:credit.ahk.used: 706
+          nl:tax.total: 42
+      total: 32478
+    nl:optimal:
+      # Any share of B in [0.472, 1] gives the same total; the pack picks 0.5 and explains the range.
+      choice: {allocation: {nl:box3: {a: 0.5, b: 0.5}}}
+      range: {person: b, item: nl:box3, from: 0.472, to: 1.0}
+      total: 32478
+  saving_vs_declared: 706
+findings_note: >-
+  ADR 0006 §8.8 defines ALLOC01 as "the optimal allocation saves at least 25 euros against the declared and even
+  ones". Here the even split is already optimal, so whether ALLOC01 fires depends on whether "and" means both or
+  either; NL-1 decides and fills the expected findings.
+notes: >-
+  Box 1 tax of A: 38,883 x 35.75 % + 39,543 x 37.56 % + 11,574 x 49.50 % = 34,482.15. A's AHK is nil because A's
+  verzamelinkomen (box 1 plus A's box 3 benefit) exceeds 78,426. B's AHK of 3,115 is not paid out (born after 1963)
+  and only its tax share 8.10 / 35.75 x 3,115 = 705.78 can offset B's own tax; B has no box 1 income and so no
+  premiums. B needs a box 3 tax of at least 705.78, i.e. a share of the joint base of at least 705.78 / (36 % x
+  7,920 x 52.5144 %) = 47.2 %. Withheld wage tax and the refund are not part of this case (the example has no wage
+  tax data). If A had used the ruling before 2024, the partial non-resident option of 2026 would change box 3 for A
+  (fiscal-partners.md §5, item 3); that variant needs its own case once the Kennisgroep standpoint is known.

@@ -1,0 +1,10 @@
+/* Static layout of BankSettingsCard.tsx (the bank linking's own classes are money's bank.css). */
+.bank-flush-bottom {
+  margin-bottom: 0;
+}
+.bank-settings-row {
+  flex-wrap: wrap;
+}
+.bank-settings-accounts {
+  display: block;
+}

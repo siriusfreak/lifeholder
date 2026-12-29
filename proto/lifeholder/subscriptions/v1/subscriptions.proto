@@ -1,0 +1,711 @@
+syntax = "proto3";
+
+package lifeholder.subscriptions.v1;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+import "lifeholder/common/v1/money.proto";
+import "lifeholder/common/v1/rules.proto";
+import "lifeholder/common/v1/scope.proto";
+
+// Subscriptions and recurring payments («Подписки», Этап 4): detected from bank bookings and from
+// mail receipts no booking paid, or added by hand. A subscription has the visibility of the account
+// it is paid from; both members edit a shared one. Kündigung deadlines are computed from contract
+// terms (§309 Nr. 9 BGB); price increases, missing and double charges become events and to-dos.
+// Mail signals are the mailbox owner's only (§9.11).
+//
+// The services are SubscriptionService (this file), ContractService («Договоры»: terms,
+// documents, the Kündigung; contracts.proto) and PoolService (shared subscriptions «в складчину»,
+// pools.proto): the 33 operations of api/subscriptions.yaml, which stays until the web app has
+// moved over (ARCH-V2 §7.2). Field names are the REST API's JSON names, enum values its strings
+// (the short names). An amount is Money in the subscription's currency; an amount a person sends is
+// a decimal string as REST takes it. lang is the language of the names built for the reader
+// (display_name, upcoming names) when the UI shows another one than the profile stores.
+service SubscriptionService {
+  // The subscriptions the caller sees.
+  rpc ListSubscriptions(ListSubscriptionsRequest) returns (ListSubscriptionsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Adds a subscription by hand (perhaps from a mail signal).
+  rpc CreateSubscription(CreateSubscriptionRequest) returns (CreateSubscriptionResponse);
+  // The page's KPIs: monthly totals, per person, the charges and deadlines ahead.
+  rpc GetSubscriptionSummary(GetSubscriptionSummaryRequest) returns (GetSubscriptionSummaryResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Queues the caller's detection run.
+  rpc DetectSubscriptions(DetectSubscriptionsRequest) returns (DetectSubscriptionsResponse);
+  // The caller's own mail signals not yet decided.
+  rpc ListSubscriptionSignals(ListSubscriptionSignalsRequest) returns (ListSubscriptionSignalsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Dismisses a signal, or links it to a subscription or unlinks it.
+  rpc UpdateSubscriptionSignal(UpdateSubscriptionSignalRequest) returns (UpdateSubscriptionSignalResponse);
+  // Dismisses an event (a price change, a missing or double charge).
+  rpc DismissSubscriptionEvent(DismissSubscriptionEventRequest) returns (DismissSubscriptionEventResponse);
+  // One subscription with its charges, events, signals, documents, terms suggestions and merged
+  // duplicates.
+  rpc GetSubscription(GetSubscriptionRequest) returns (GetSubscriptionResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Changes a subscription (own, or shared).
+  rpc UpdateSubscription(UpdateSubscriptionRequest) returns (UpdateSubscriptionResponse);
+  // Deletes a subscription.
+  rpc DeleteSubscription(DeleteSubscriptionRequest) returns (DeleteSubscriptionResponse);
+  // Merges another subscription into this one (a person says they are the same); dry_run previews.
+  rpc MergeSubscription(MergeSubscriptionRequest) returns (MergeSubscriptionResponse);
+  // Splits a merged duplicate off again.
+  rpc SplitSubscription(SplitSubscriptionRequest) returns (SplitSubscriptionResponse);
+  // Introductory prices and new-customer bonuses of a subscription the caller sees: their own (also
+  // those read from their mail, always private) and shared ones; never the other member's private
+  // ones.
+  rpc ListSubscriptionPromos(ListSubscriptionPromosRequest) returns (ListSubscriptionPromosResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Enters the caller's promo by hand (shared with a shared subscription unless private); the
+  // to-dos open at once.
+  rpc SetSubscriptionPromo(SetSubscriptionPromoRequest) returns (SetSubscriptionPromoResponse);
+  // Removes the caller's promo (a manual one is deleted; one read from mail or a document stays
+  // dismissed) and closes its to-dos. Only its owner.
+  rpc DismissSubscriptionPromo(DismissSubscriptionPromoRequest) returns (DismissSubscriptionPromoResponse);
+}
+
+enum SubscriptionStatus {
+  SUBSCRIPTION_STATUS_UNSPECIFIED = 0;
+  SUBSCRIPTION_STATUS_SUGGESTED = 1;
+  SUBSCRIPTION_STATUS_ACTIVE = 2;
+  SUBSCRIPTION_STATUS_IGNORED = 3;
+  SUBSCRIPTION_STATUS_CANCELLED = 4;
+}
+
+enum SubscriptionOrigin {
+  SUBSCRIPTION_ORIGIN_UNSPECIFIED = 0;
+  SUBSCRIPTION_ORIGIN_BANK = 1;
+  SUBSCRIPTION_ORIGIN_MAIL = 2;
+  SUBSCRIPTION_ORIGIN_MANUAL = 3;
+}
+
+enum Category {
+  CATEGORY_UNSPECIFIED = 0;
+  CATEGORY_RENT = 1;
+  CATEGORY_INSURANCE = 2;
+  CATEGORY_TELECOM = 3;
+  CATEGORY_STREAMING = 4;
+  CATEGORY_SOFTWARE = 5;
+  CATEGORY_NEWS = 6;
+  CATEGORY_FITNESS = 7;
+  CATEGORY_UTILITIES = 8;
+  CATEGORY_BROADCAST = 9;
+  CATEGORY_LOAN = 10;
+  CATEGORY_MOBILITY = 11;
+  CATEGORY_MEMBERSHIP = 12;
+  CATEGORY_OTHER = 13;
+}
+
+enum Cadence {
+  CADENCE_UNSPECIFIED = 0;
+  CADENCE_WEEKLY = 1;
+  CADENCE_MONTHLY = 2;
+  CADENCE_QUARTERLY = 3;
+  CADENCE_HALFYEARLY = 4;
+  CADENCE_YEARLY = 5;
+}
+
+// TaxKind is where a subscription counts in the tax return.
+enum TaxKind {
+  TAX_KIND_UNSPECIFIED = 0;
+  TAX_KIND_VORSORGE = 1;
+  TAX_KIND_WERBUNGSKOSTEN = 2;
+}
+
+// TaxMark is the tax mark an edit sets: none removes it.
+enum TaxMark {
+  TAX_MARK_UNSPECIFIED = 0;
+  TAX_MARK_VORSORGE = 1;
+  TAX_MARK_WERBUNGSKOSTEN = 2;
+  TAX_MARK_NONE = 3;
+}
+
+enum NoticeUnit {
+  NOTICE_UNIT_UNSPECIFIED = 0;
+  NOTICE_UNIT_DAYS = 1;
+  NOTICE_UNIT_WEEKS = 2;
+  NOTICE_UNIT_MONTHS = 3;
+}
+
+enum TermsSource {
+  TERMS_SOURCE_UNSPECIFIED = 0;
+  TERMS_SOURCE_MANUAL = 1;
+  TERMS_SOURCE_DOCUMENT = 2;
+  TERMS_SOURCE_MAIL = 3;
+}
+
+enum CancelVia {
+  CANCEL_VIA_UNSPECIFIED = 0;
+  CANCEL_VIA_LETTER = 1;
+  CANCEL_VIA_EMAIL = 2;
+  CANCEL_VIA_FAX = 3;
+  CANCEL_VIA_BUTTON = 4;
+  CANCEL_VIA_OTHER = 5;
+}
+
+enum ChargeSource {
+  CHARGE_SOURCE_UNSPECIFIED = 0;
+  CHARGE_SOURCE_BANK = 1;
+  CHARGE_SOURCE_MAIL = 2;
+}
+
+enum EventKind {
+  EVENT_KIND_UNSPECIFIED = 0;
+  EVENT_KIND_PRICE_CHANGED = 1;
+  EVENT_KIND_CHARGE_MISSING = 2;
+  EVENT_KIND_CHARGED_TWICE = 3;
+  EVENT_KIND_CANCELLATION_DUE = 4;
+  // A charge after the end a sent Kündigung named (money to claim back).
+  EVENT_KIND_CHARGED_AFTER_CANCEL = 5;
+}
+
+enum EventSource {
+  EVENT_SOURCE_UNSPECIFIED = 0;
+  EVENT_SOURCE_BANK = 1;
+  EVENT_SOURCE_MAIL = 2;
+  EVENT_SOURCE_TERMS = 3;
+}
+
+enum EventStatus {
+  EVENT_STATUS_UNSPECIFIED = 0;
+  EVENT_STATUS_OPEN = 1;
+  EVENT_STATUS_DISMISSED = 2;
+  EVENT_STATUS_RESOLVED = 3;
+}
+
+enum SignalKind {
+  SIGNAL_KIND_UNSPECIFIED = 0;
+  SIGNAL_KIND_CONFIRMATION = 1;
+  SIGNAL_KIND_TRIAL_END = 2;
+  SIGNAL_KIND_PRICE_CHANGE = 3;
+  SIGNAL_KIND_CANCELLATION = 4;
+  SIGNAL_KIND_RENEWAL = 5;
+  SIGNAL_KIND_RECEIPT = 6;
+  SIGNAL_KIND_PROMO_END = 7;
+}
+
+enum SignalSource {
+  SIGNAL_SOURCE_UNSPECIFIED = 0;
+  SIGNAL_SOURCE_EMAIL = 1;
+  SIGNAL_SOURCE_EXTRACTION = 2;
+}
+
+enum DocumentRole {
+  DOCUMENT_ROLE_UNSPECIFIED = 0;
+  DOCUMENT_ROLE_CONTRACT = 1;
+  DOCUMENT_ROLE_INVOICE = 2;
+  DOCUMENT_ROLE_OTHER = 3;
+  DOCUMENT_ROLE_CANCELLATION = 4;
+}
+
+enum SuggestionStatus {
+  SUGGESTION_STATUS_UNSPECIFIED = 0;
+  SUGGESTION_STATUS_PENDING = 1;
+  SUGGESTION_STATUS_ACCEPTED = 2;
+  SUGGESTION_STATUS_DISMISSED = 3;
+}
+
+// MergeCopy is what a merge's survivor takes over from the absorbed subscription.
+enum MergeCopy {
+  MERGE_COPY_UNSPECIFIED = 0;
+  MERGE_COPY_NAME = 1;
+  MERGE_COPY_CATEGORY = 2;
+  MERGE_COPY_AMOUNT = 3;
+  MERGE_COPY_CADENCE = 4;
+  MERGE_COPY_TERMS = 5;
+  MERGE_COPY_NOTES = 6;
+  MERGE_COPY_TAX = 7;
+}
+
+enum UpcomingKind {
+  UPCOMING_KIND_UNSPECIFIED = 0;
+  UPCOMING_KIND_CHARGE = 1;
+  UPCOMING_KIND_CANCEL_BY = 2;
+}
+
+// PromoSource: email = read from the caller's own mail (private, §9.11); document = a linked
+// contract document.
+enum PromoSource {
+  PROMO_SOURCE_UNSPECIFIED = 0;
+  PROMO_SOURCE_EMAIL = 1;
+  PROMO_SOURCE_DOCUMENT = 2;
+  PROMO_SOURCE_MANUAL = 3;
+}
+
+enum PromoStatus {
+  PROMO_STATUS_UNSPECIFIED = 0;
+  PROMO_STATUS_RUNNING = 1;
+  PROMO_STATUS_ENDED = 2;
+}
+
+// Terms are a contract's cancellation terms.
+message Terms {
+  // YYYY-MM-DD.
+  optional string contract_start = 1;
+  optional string contract_end = 2;
+  int32 min_term_months = 3;
+  int32 notice_value = 4;
+  optional NoticeUnit notice_unit = 5;
+  bool notice_month_end = 6;
+  // Automatic extension after the term; 0 = indefinite (cancellable any time with the notice).
+  int32 renewal_months = 7;
+  // §309 Nr. 9 BGB applies (consumer contract).
+  bool consumer_rules = 8;
+  optional TermsSource source = 9;
+}
+
+message TaxHint {
+  TaxKind kind = 1;
+  // The share that counts, a decimal fraction ("0.50").
+  string share = 2;
+  // The kind's vocabulary key (subscriptions.tax_kind, ADR 0002 §4).
+  string kind_key = 3;
+}
+
+// Cancellation is a Kündigung a person sent.
+message Cancellation {
+  // YYYY-MM-DD.
+  string sent_on = 1;
+  CancelVia via = 2;
+  // The end the Kündigung named (or the company confirmed).
+  optional string effective = 3;
+  optional string confirmed_on = 4;
+}
+
+// Deadline is when a contract must be cancelled and when its term ends.
+message Deadline {
+  // YYYY-MM-DD.
+  string cancel_by = 1;
+  string term_end = 2;
+  bool any_time = 3;
+}
+
+// Subscription is one subscription the caller sees.
+message Subscription {
+  string id = 1;
+  string owner_id = 2;
+  string owner_name = 3;
+  bool is_mine = 4;
+  // The caller may edit it (own, or shared).
+  bool editable = 5;
+  lifeholder.common.v1.Visibility visibility = 6;
+  SubscriptionStatus status = 7;
+  SubscriptionOrigin origin = 8;
+  string name = 9;
+  // The name to show the caller: a person's own name as it is; else the product the caller's own
+  // receipts name inside a platform subscription («Patreon · Musterkanal»); else, when several
+  // visible subscriptions share a merchant, the price; else the name with the merchant behind
+  // PayPal/Klarna.
+  string display_name = 10;
+  string merchant = 11;
+  // The merchant a visible receipt names behind a PayPal/Klarna booking.
+  optional string via_merchant = 12;
+  // What the caller's own receipts name inside a platform subscription. Never from another
+  // member's mail.
+  optional string product = 13;
+  Category category = 14;
+  optional string account_id = 15;
+  optional string account_name = 16;
+  lifeholder.common.v1.Money amount = 17;
+  string currency = 18;
+  lifeholder.common.v1.Money monthly = 19;
+  Cadence cadence = 20;
+  bool variable = 21;
+  double confidence = 22;
+  // YYYY-MM-DD.
+  optional string first_charge = 23;
+  optional string last_charge = 24;
+  optional string next_charge = 25;
+  Terms terms = 26;
+  optional string cancel_by = 27;
+  optional string term_end = 28;
+  bool cancel_anytime = 29;
+  int32 reminder_days = 30;
+  bool calendar_reminder = 31;
+  optional TaxKind tax_kind = 32;
+  // The share of a work use, a decimal fraction.
+  optional string work_share = 33;
+  TaxHint tax_hint = 34;
+  string notes = 35;
+  int32 open_events = 36;
+  optional string cancelled_on = 37;
+  optional string merged_into = 38;
+  // Visible duplicates merged into this subscription.
+  optional int32 merged_count = 39;
+  // Listed in «Договоры» (terms, a contract document, a contract category or the contract mark).
+  bool is_contract = 40;
+  // The contract mark a person set.
+  bool contract = 41;
+  optional string contract_number = 42;
+  optional string customer_number = 43;
+  // The company's postal address for a Kündigung letter (lines separated by newlines).
+  optional string provider_address = 44;
+  Cancellation cancellation = 45;
+  // Visible contract documents linked to it.
+  int32 contract_docs = 46;
+  // Visible terms suggestions waiting for a decision.
+  int32 pending_terms = 47;
+  // Participants of the shared subscription («в складчину»); unset when it is not shared that way.
+  optional int32 pool_members = 48;
+  google.protobuf.Timestamp created_at = 49;
+  google.protobuf.Timestamp updated_at = 50;
+  // The vocabulary keys of category and tax_kind (subscriptions.category, .tax_kind; ADR 0002 §4):
+  // category_key always, tax_kind_key when marked. The enums are UNSPECIFIED for a pack's value
+  // ("nl:zorgverzekering"), which only the key names.
+  string category_key = 51;
+  optional string tax_kind_key = 52;
+}
+
+message Charge {
+  string id = 1;
+  ChargeSource source = 2;
+  optional string transaction_id = 3;
+  // YYYY-MM-DD.
+  string charged_on = 4;
+  lifeholder.common.v1.Money amount = 5;
+  lifeholder.common.v1.Visibility visibility = 6;
+}
+
+message Event {
+  string id = 1;
+  EventKind kind = 2;
+  // YYYY-MM-DD.
+  string on = 3;
+  lifeholder.common.v1.Money old_amount = 4;
+  lifeholder.common.v1.Money new_amount = 5;
+  EventSource source = 6;
+  EventStatus status = 7;
+  bool is_mine = 8;
+}
+
+// Signal is a subscription mail of the caller's (a confirmation, a price change, ...).
+message Signal {
+  string id = 1;
+  SignalKind kind = 2;
+  SignalSource source = 3;
+  // The mail, for its mailbox owner only.
+  optional string email_id = 4;
+  optional string subscription_id = 5;
+  string sender = 6;
+  string subject = 7;
+  // YYYY-MM-DD.
+  string received_on = 8;
+  // The amount the mail names, a decimal string (the mail records no currency).
+  optional string amount = 9;
+  optional string effective_on = 10;
+  bool is_mine = 11;
+}
+
+message LinkedDocument {
+  string document_id = 1;
+  string title = 2;
+  optional string doc_type = 3;
+  // A person linked it (else the detection did, by a number or the issuer's name).
+  bool manual = 4;
+  DocumentRole role = 5;
+  lifeholder.common.v1.Visibility visibility = 6;
+  bool is_mine = 7;
+}
+
+// StoredTermsSuggestion is the terms the LLM read from a linked contract, for a person to accept.
+message StoredTermsSuggestion {
+  string id = 1;
+  string document_id = 2;
+  string document_title = 3;
+  SuggestionStatus status = 4;
+  Terms terms = 5;
+  bool cancel_anytime = 6;
+  Deadline deadline = 7;
+  string quote = 8;
+  string contract_number = 9;
+  string customer_number = 10;
+  string provider_name = 11;
+  string provider_address = 12;
+  bool is_mine = 13;
+  lifeholder.common.v1.Visibility visibility = 14;
+}
+
+message PersonTotal {
+  string owner_id = 1;
+  string name = 2;
+  bool is_mine = 3;
+  lifeholder.common.v1.Money monthly = 4;
+  int32 count = 5;
+}
+
+// Upcoming is a charge or a Kündigung deadline ahead.
+message Upcoming {
+  string subscription_id = 1;
+  string name = 2;
+  UpcomingKind kind = 3;
+  // YYYY-MM-DD.
+  string date = 4;
+  lifeholder.common.v1.Money amount = 5;
+  string currency = 6;
+  bool is_mine = 7;
+}
+
+// SubscriptionPromo is an introductory price or a new-customer bonus. Amounts are decimal strings
+// in the subscription's currency.
+message SubscriptionPromo {
+  string id = 1;
+  string subscription_id = 2;
+  PromoSource source = 3;
+  PromoStatus status = 4;
+  lifeholder.common.v1.Visibility visibility = 5;
+  bool is_mine = 6;
+  // YYYY-MM-DD.
+  optional string promo_until = 7;
+  optional string promo_price = 8;
+  optional string regular_price = 9;
+  optional string yearly_increase = 10;
+  optional string bonus_amount = 11;
+  optional string bonus_expected_on = 12;
+  optional string bonus_paid_on = 13;
+  // The first charge at the regular price.
+  optional string jump_on = 14;
+  optional string jump_amount = 15;
+  optional string cancel_by = 16;
+  optional string term_end = 17;
+  bool cancel_anytime = 18;
+}
+
+message ListSubscriptionsRequest {
+  lifeholder.common.v1.ListScope scope = 1 [(buf.validate.field).enum.defined_only = true];
+  optional string lang = 2 [(buf.validate.field).string = {
+    in: [
+      "ru",
+      "en"
+    ]
+  }];
+  optional SubscriptionStatus status = 3 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  optional Category category = 4 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  optional string account_id = 5 [(buf.validate.field).string.uuid = true];
+}
+
+message ListSubscriptionsResponse {
+  repeated Subscription items = 1;
+}
+
+message CreateSubscriptionRequest {
+  string name = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 120
+  }];
+  // A decimal string ("13.99").
+  string amount = 2 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  Cadence cadence = 3 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  optional Category category = 4 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // YYYY-MM-DD.
+  optional string next_charge = 5 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  optional string account_id = 6 [(buf.validate.field).string.uuid = true];
+  bool shared = 7;
+  optional string notes = 8 [(buf.validate.field).string.max_len = 2000];
+  // The mail signal it was added from.
+  optional string signal_id = 9 [(buf.validate.field).string.uuid = true];
+  // Added in «Договоры» (kept there without terms or documents).
+  bool contract = 10;
+}
+
+message CreateSubscriptionResponse {
+  Subscription subscription = 1;
+}
+
+message GetSubscriptionSummaryRequest {
+  lifeholder.common.v1.ListScope scope = 1 [(buf.validate.field).enum.defined_only = true];
+  optional string lang = 2 [(buf.validate.field).string = {
+    in: [
+      "ru",
+      "en"
+    ]
+  }];
+}
+
+// The totals add the subscriptions' amounts as they are (the household's are in euros).
+message GetSubscriptionSummaryResponse {
+  lifeholder.common.v1.Money monthly = 1;
+  lifeholder.common.v1.Money yearly = 2;
+  lifeholder.common.v1.Money shared_monthly = 3;
+  int32 active = 4;
+  int32 suggested = 5;
+  int32 open_events = 6;
+  repeated PersonTotal by_person = 7;
+  repeated Upcoming upcoming = 8;
+  repeated Upcoming deadlines = 9;
+}
+
+message DetectSubscriptionsRequest {}
+
+message DetectSubscriptionsResponse {}
+
+message ListSubscriptionSignalsRequest {}
+
+message ListSubscriptionSignalsResponse {
+  repeated Signal items = 1;
+}
+
+message UpdateSubscriptionSignalRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  optional bool dismissed = 2;
+  // Links the signal to this subscription.
+  optional string subscription_id = 3 [(buf.validate.field).string.uuid = true];
+  // Unlinks it.
+  bool unlink = 4;
+}
+
+message UpdateSubscriptionSignalResponse {}
+
+message DismissSubscriptionEventRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message DismissSubscriptionEventResponse {}
+
+message GetSubscriptionRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  optional string lang = 2 [(buf.validate.field).string = {
+    in: [
+      "ru",
+      "en"
+    ]
+  }];
+}
+
+message GetSubscriptionResponse {
+  Subscription subscription = 1;
+  repeated Charge charges = 2;
+  repeated Event events = 3;
+  repeated Signal signals = 4;
+  repeated LinkedDocument documents = 5;
+  repeated StoredTermsSuggestion terms_suggestions = 6;
+  // Visible duplicates merged into this subscription (each can be split off).
+  repeated Subscription merged = 7;
+}
+
+message UpdateSubscriptionRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  optional string name = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 120
+  }];
+  optional SubscriptionStatus status = 3 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  optional Category category = 4 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // A decimal string.
+  optional string amount = 5 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional Cadence cadence = 6 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // YYYY-MM-DD.
+  optional string next_charge = 7 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  optional bool shared = 8;
+  optional string notes = 9 [(buf.validate.field).string.max_len = 2000];
+  optional TaxMark tax_kind = 10 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // A decimal fraction from 0 to 1.
+  optional string work_share = 11 [(buf.validate.field).string.pattern = "^(0(\\.[0-9]{1,3})?|1(\\.0{1,3})?)$"];
+  optional int32 reminder_days = 12 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 90
+  }];
+  optional bool calendar_reminder = 13;
+  optional bool contract = 14;
+  // Empty clears.
+  optional string contract_number = 15 [(buf.validate.field).string.max_len = 60];
+  optional string customer_number = 16 [(buf.validate.field).string.max_len = 60];
+  optional string provider_address = 17 [(buf.validate.field).string.max_len = 400];
+}
+
+message UpdateSubscriptionResponse {
+  Subscription subscription = 1;
+}
+
+message DeleteSubscriptionRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message DeleteSubscriptionResponse {}
+
+message MergeSubscriptionRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  // The subscription merged into this one.
+  string other_id = 2 [(buf.validate.field).string.uuid = true];
+  bool dry_run = 3;
+}
+
+message MergeSubscriptionResponse {
+  Subscription survivor = 1;
+  Subscription absorbed = 2;
+  // The survivor's status afterwards.
+  SubscriptionStatus status = 3;
+  repeated MergeCopy copies = 4;
+  // Bank charges of the absorbed one shown with the survivor.
+  int32 charges = 5;
+  int32 signals = 6;
+  int32 documents = 7;
+  bool applied = 8;
+}
+
+message SplitSubscriptionRequest {
+  // The merged duplicate.
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message SplitSubscriptionResponse {}
+
+message ListSubscriptionPromosRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message ListSubscriptionPromosResponse {
+  repeated SubscriptionPromo items = 1;
+}
+
+message SetSubscriptionPromoRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  // YYYY-MM-DD.
+  optional string promo_until = 2 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  // Decimal strings.
+  optional string promo_price = 3 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional string regular_price = 4 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional string bonus_amount = 5 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional string bonus_expected_on = 6 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  // Keep a promo of a shared subscription the caller's own.
+  bool private = 7;
+}
+
+message SetSubscriptionPromoResponse {
+  SubscriptionPromo promo = 1;
+}
+
+message DismissSubscriptionPromoRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  string promo_id = 2 [(buf.validate.field).string.uuid = true];
+}
+
+message DismissSubscriptionPromoResponse {}

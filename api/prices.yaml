@@ -1,0 +1,227 @@
+openapi: 3.0.3
+info:
+  title: lifeholder prices
+  version: 0.1.0
+  description: |
+    Price history per item (ARCHITECTURE.md §9.44): receipt line items from mail extractions and receipt/invoice
+    documents, folded into products by a normalized name, with the unit price over time per merchant and the change
+    on a repeated purchase. Products are grouped into the everyday basket (groceries, drugstore, household: by the
+    category of the receipt's payment, else the chain), «other» goods and services; tickets, fares, stays, city taxes,
+    fees and dated lines are left out, and one purchase seen in several sources counts once. Computed from what the
+    caller sees: the owner's unshared mail receipts never reach the spouse (§9.11).
+servers:
+  - url: /api
+paths:
+  /prices/products:
+    get:
+      operationId: listPriceProducts
+      summary: Products the caller bought (repeated purchases by default), most recent first, and the period's summary per group.
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 100
+        - name: min_purchases
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+        - name: months
+          in: query
+          required: false
+          description: How far back (default 24).
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 120
+      responses:
+        '200':
+          description: Products.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, summaries]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Product'
+                  summaries:
+                    type: object
+                    description: The period per group of goods; the search narrows the items, not these.
+                    required: [everyday, other]
+                    properties:
+                      everyday:
+                        $ref: '#/components/schemas/Summary'
+                      other:
+                        $ref: '#/components/schemas/Summary'
+        default:
+          $ref: '#/components/responses/Problem'
+  /prices/product:
+    get:
+      operationId: getPriceProduct
+      summary: One product's purchases.
+      parameters:
+        - name: key
+          in: query
+          required: true
+          schema:
+            type: string
+            maxLength: 200
+        - name: months
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 120
+      responses:
+        '200':
+          description: The product with every purchase.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+        default:
+          $ref: '#/components/responses/Problem'
+components:
+  responses:
+    Problem:
+      description: Error.
+      content:
+        application/problem+json:
+          schema:
+            $ref: 'common.yaml#/components/schemas/Problem'
+  schemas:
+    Purchase:
+      type: object
+      required: [date, merchant, shop, desc, qty, unit_price, line_total, source_kind, source_id, visibility, is_mine]
+      properties:
+        date:
+          type: string
+          format: date
+        merchant:
+          type: string
+          description: As the receipt names it.
+        shop:
+          type: string
+          description: The chain the merchant collapses to («REWE Markt GmbH» → «REWE»).
+        desc:
+          type: string
+        qty:
+          type: string
+        unit_price:
+          type: string
+          description: Per piece (decimal string, EUR).
+        base_price:
+          type: string
+          nullable: true
+          description: Per kg or l when the name states a pack size.
+        base_unit:
+          type: string
+          enum: [kg, l]
+          nullable: true
+        line_total:
+          type: string
+        source_kind:
+          type: string
+          enum: [mail_extraction, document]
+        source_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        visibility:
+          $ref: 'common.yaml#/components/schemas/Visibility'
+        is_mine:
+          type: boolean
+    Product:
+      type: object
+      required: [key, name, group, purchases, shops, last, first_price, first_date, spend, yearly_spend, private]
+      properties:
+        key:
+          type: string
+        name:
+          type: string
+          description: The last line's text; printed in capitals it reads in sentence case.
+        group:
+          type: string
+          enum: [everyday, other, services]
+          description: |
+            everyday = groceries, drugstore, household (the payment's finance category, else the chain); other = every
+            other product with a shelf price; services = subscriptions and digital services (app stores, streaming,
+            telecom). A product is in the group most of its purchases are.
+        purchases:
+          type: integer
+        shops:
+          type: array
+          description: The chains it was bought at, in order of first purchase.
+          items:
+            type: string
+        last:
+          $ref: '#/components/schemas/Purchase'
+        previous:
+          allOf:
+            - $ref: '#/components/schemas/Purchase'
+          nullable: true
+        change_pct:
+          type: string
+          nullable: true
+          description: Last vs the previous purchase (same shop when there is one), percent; positive = dearer.
+        first_price:
+          type: string
+          description: The price the period change is measured from (first purchase in the period at the last shop, else anywhere).
+        first_date:
+          type: string
+          format: date
+        period_change_pct:
+          type: string
+          nullable: true
+          description: Last vs first_price, percent (per kg/l when both state a size); positive = dearer.
+        spend:
+          type: string
+          description: Paid for it in the period (EUR).
+        yearly_spend:
+          type: string
+          description: spend per twelve months of the period.
+        impact:
+          type: string
+          nullable: true
+          description: period_change_pct applied to yearly_spend, EUR per year (negative = saves).
+        private:
+          type: boolean
+          description: Every purchase is the caller's private one.
+        purchases_list:
+          type: array
+          description: Every purchase, oldest first (GET /prices/product only).
+          items:
+            $ref: '#/components/schemas/Purchase'
+    Summary:
+      type: object
+      description: |
+        The period over one group's goods bought more than once. A price moved when its period change is beyond ±1 %.
+        inflation_pct (everyday only) is the spend-weighted median period change of the basket: everyday goods bought
+        both in the first and the last third of the period; null with fewer than min_basket of them.
+      required: [from, up, down, same, basket, basket_spend, min_basket]
+      properties:
+        from:
+          type: string
+          format: date
+        up:
+          type: integer
+        down:
+          type: integer
+        same:
+          type: integer
+        inflation_pct:
+          type: string
+          nullable: true
+        basket:
+          type: integer
+        basket_spend:
+          type: string
+        min_basket:
+          type: integer
+          description: How many basket products the inflation needs.

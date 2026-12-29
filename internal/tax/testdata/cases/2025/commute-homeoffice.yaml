@@ -1,0 +1,32 @@
+description: >
+  A single commuter, 30 km on 180 office days and 40 home-office days: the Entfernungspauschale is
+  0.30 EUR for the first 20 km and 0.38 EUR from km 21 in 2025, 0.38 EUR from the first km in 2026;
+  with the Tagespauschale it exceeds the Arbeitnehmer-Pauschbetrag.
+source:
+  kind: own
+  title: Edge case of the German tax golden (G2); the figures are the engine's own as of rules 2026.12.6
+  date: 2026-12-25
+unit:
+  kind: de:single
+  members:
+    - {id: anna, role: de:taxpayer, attrs: {tax_class: I, state: NW, commute_km: 30}}
+facts:
+  wages:
+    - {person: anna, employer: Beispiel Software GmbH, gross: 48000, lohnsteuer: 7200, rv_employee: 4464, rv_employer: 4464, kv_employee: 3912, pv_employee: 864, av_employee: 624}
+  workdays:
+    - {person: anna, office_days: 180, homeoffice_days: 40}
+expect:
+  chosen: de:separate
+  variants:
+    - key: de:separate
+      total: 6340.00
+      withheld: 7200.00
+      refund: 860.00
+      lines:
+        de:zve: 36876.00
+        de:est: 6340.00
+  findings:
+    - {rule: R010, key: anna, person: anna, effect: 240.00}
+    - {rule: R011, key: anna, person: anna, effect: 74.00}
+    - {rule: R012, key: anna, variant: itemised, person: anna, effect: 240.00}
+    - {rule: R016, key: anna, variant: beats, person: anna}

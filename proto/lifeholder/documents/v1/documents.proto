@@ -1,0 +1,946 @@
+syntax = "proto3";
+
+package lifeholder.documents.v1;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/struct.proto";
+import "google/protobuf/timestamp.proto";
+import "lifeholder/common/v1/money.proto";
+import "lifeholder/common/v1/page.proto";
+import "lifeholder/common/v1/rules.proto";
+import "lifeholder/common/v1/scope.proto";
+
+// DocumentService is «Бумаги и дела → Документы» (ARCHITECTURE.md §9.1, §9.5, §9.44, §9.49–§9.51,
+// §9.69): scans and uploads, their metadata and extraction, versions, the paper work (locked PDFs,
+// page clean-up, rotation, merging) and the duplex pairing of scanner stacks. A document has its
+// owner and visibility, exactly as in REST: the spouse finds, counts and reads only shared ones
+// (RLS), changes none of them (not_owner on a shared one, not_found on a private one), and never
+// sees the owner's passwords, page proposals, duplex pairs or the source email of a mail-derived
+// document. api/documents.yaml stays until the web app has moved over (ARCH-V2 §7.2).
+//
+// 30 of its 34 operations are here (with the hand-written bulk edit, POST /api/documents/bulk); the file bytes stay plain HTTP (ARCH-V2 §2.5): the upload
+// (POST /api/documents, multipart, the phone's offline outbox with Idempotency-Key), the download
+// and the in-app viewer's file (GET /api/documents/{id}/content, Range for pdf.js,
+// Content-Disposition), the file as received (GET /api/documents/{id}/original) and several
+// documents as one PDF (GET /api/documents/combined); a Document names its file by content_url.
+// Field names are the REST API's JSON names, enum values its strings; the total is Money with
+// REST's currency beside it, a file size an int64 the web app reads as a number.
+service DocumentService {
+  // Documents visible to the caller, searched and filtered. Each owner's copies of one purchase
+  // fold into one item with copies > 1. The PageInfo's total_size counts the matches over all
+  // pages (REST's total).
+  rpc ListDocuments(ListDocumentsRequest) returns (ListDocumentsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Senders, types and tax categories present among the visible documents (for filters).
+  rpc GetDocumentFacets(GetDocumentFacetsRequest) returns (GetDocumentFacetsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // One document including its extraction and its owner's other copies of the same purchase.
+  rpc GetDocument(GetDocumentRequest) returns (GetDocumentResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Renames a document, changes who sees it or where its paper original is kept (owner only).
+  rpc UpdateDocument(UpdateDocumentRequest) returns (UpdateDocumentResponse);
+  // Deletes a document and its file (owner only).
+  rpc DeleteDocument(DeleteDocumentRequest) returns (DeleteDocumentResponse);
+  // Records linked to the document that the caller may see (transactions, tax items, the source
+  // email for its owner).
+  rpc ListRelatedDocumentRecords(ListRelatedDocumentRecordsRequest) returns (ListRelatedDocumentRecordsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // The document's version chain (newest first) and, for its owner, documents it could replace.
+  rpc GetDocumentVersions(GetDocumentVersionsRequest) returns (GetDocumentVersionsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Links the caller's own documents into version chains; hand-made links stay.
+  rpc DetectDocumentVersions(DetectDocumentVersionsRequest) returns (DetectDocumentVersionsResponse);
+  // Makes the document the newer version of another own document, or unlinks it (owner only;
+  // locks it against the detection).
+  rpc SetDocumentSupersedes(SetDocumentSupersedesRequest) returns (SetDocumentSupersedesResponse);
+  // The caller's stored passwords for locked PDFs (§9.49); never the secret itself.
+  rpc ListPdfPasswords(ListPdfPasswordsRequest) returns (ListPdfPasswordsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Stores a password (sealed, private to the caller) and reads the caller's locked documents
+  // again.
+  rpc AddPdfPassword(AddPdfPasswordRequest) returns (AddPdfPasswordResponse);
+  // Forgets a stored password.
+  rpc DeletePdfPassword(DeletePdfPasswordRequest) returns (DeletePdfPasswordResponse);
+  // Looks for letter boundaries and blank pages in an own PDF (§9.50); the proposal arrives with
+  // a document.updated event.
+  rpc DetectDocumentPages(DetectDocumentPagesRequest) returns (DetectDocumentPagesResponse);
+  // Applies a clean-up plan (as proposed or adjusted). One part removes the dropped pages in
+  // place; several parts make one document each and keep the scan as their source.
+  rpc AcceptDocumentPages(AcceptDocumentPagesRequest) returns (AcceptDocumentPagesResponse);
+  // Rejects the clean-up proposal; the automatic detection leaves the document alone from now on.
+  rpc DismissDocumentPages(DismissDocumentPagesRequest) returns (DismissDocumentPagesResponse);
+  // Turns pages of an own PDF clockwise; the file as received is kept as the original.
+  rpc RotateDocumentPages(RotateDocumentPagesRequest) returns (RotateDocumentPagesResponse);
+  // Removes pages of an own PDF (at least one stays) and reads it again; the file as received is
+  // kept as the original.
+  rpc DeleteDocumentPages(DeleteDocumentPagesRequest) returns (DeleteDocumentPagesResponse);
+  // Appends another own document's pages (PDF, JPEG or PNG) into a new document; both sources
+  // stay as merged. Documents of different owners are never merged.
+  rpc MergeDocuments(MergeDocumentsRequest) returns (MergeDocumentsResponse);
+  // Makes a split or merged source a live document again.
+  rpc ReactivateDocument(ReactivateDocumentRequest) returns (ReactivateDocumentResponse);
+  // Undoes rotations and deleted pages (the file as received becomes the working file again) and
+  // reads it again.
+  rpc RestoreDocumentOriginal(RestoreDocumentOriginalRequest) returns (RestoreDocumentOriginalResponse);
+  // Reads an own document whose reading failed once more («Входящие → Не распознано»): it is
+  // uploaded again for the extraction (owner only; a document in another state is invalid). No
+  // REST twin: the web app's inbox is the first to need it.
+  rpc RetryDocumentExtraction(RetryDocumentExtractionRequest) returns (RetryDocumentExtractionResponse);
+  // The scan a document was split or merged from, and the documents made from it (as far as the
+  // caller sees them).
+  rpc GetDocumentLineage(GetDocumentLineageRequest) returns (GetDocumentLineageResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // The caller's duplex-scan pairs (§9.69) in a state (unset: the open proposals), newest first.
+  // Owner only.
+  rpc ListDuplexPairs(ListDuplexPairsRequest) returns (ListDuplexPairsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Pairs two own PDFs by hand as fronts and backs of one stack (equal page counts); the preview is
+  // scored like a detected pair.
+  rpc CreateDuplexPair(CreateDuplexPairRequest) returns (CreateDuplexPairResponse);
+  // Merges the pair into one document with interleaved pages; both scans stay as merged. A merged
+  // pair answers its document (created false).
+  rpc AcceptDuplexPair(AcceptDuplexPairRequest) returns (AcceptDuplexPairResponse);
+  // Not a pair; the detector never proposes these two again.
+  rpc DismissDuplexPair(DismissDuplexPairRequest) returns (DismissDuplexPairResponse);
+  // Splits a merged pair back into its two scans (the merged document is deleted; has_parts while
+  // it is split).
+  rpc UndoDuplexPair(UndoDuplexPairRequest) returns (UndoDuplexPairResponse);
+  // Looks for this scan's duplex partner now; a proposal arrives with a document.updated event.
+  rpc DetectDocumentDuplex(DetectDocumentDuplexRequest) returns (DetectDocumentDuplexResponse);
+  // The caller's scanner profile for the duplex pairing (defaults until saved).
+  rpc GetScanProfile(GetScanProfileRequest) returns (GetScanProfileResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Saves the caller's scanner profile (the counters are the server's; auto-merge needs five pairs
+  // merged as proposed).
+  rpc PutScanProfile(PutScanProfileRequest) returns (PutScanProfileResponse);
+  // Shares or unshares up to 200 of the caller's own documents and sets where their paper
+  // originals are kept, in one transaction (§9.57, «Деньги → Виды»). A document of the other
+  // member is counted and never changed: forbidden when it is shared, missing when it is private
+  // (as when it does not exist). Unset fields stay; at least one is set.
+  rpc BulkUpdateDocuments(BulkUpdateDocumentsRequest) returns (BulkUpdateDocumentsResponse);
+}
+
+enum Source {
+  SOURCE_UNSPECIFIED = 0;
+  SOURCE_UPLOAD = 1;
+  SOURCE_GMAIL = 2;
+  SOURCE_DRIVE = 3;
+  SOURCE_BROKER = 4;
+}
+
+// DocumentStatus: needs_password = a locked PDF waits for its owner's password; split / merged =
+// the source of a split or merge, kept but read by no module.
+enum DocumentStatus {
+  DOCUMENT_STATUS_UNSPECIFIED = 0;
+  DOCUMENT_STATUS_UPLOADED = 1;
+  DOCUMENT_STATUS_EXTRACTING = 2;
+  DOCUMENT_STATUS_EXTRACTED = 3;
+  DOCUMENT_STATUS_FAILED = 4;
+  DOCUMENT_STATUS_NEEDS_PASSWORD = 5;
+  DOCUMENT_STATUS_SPLIT = 6;
+  DOCUMENT_STATUS_MERGED = 7;
+}
+
+// Sort: relevance (default while searching), date (document date, newest first; default
+// otherwise), amount_desc, amount_asc, added (recently added).
+enum Sort {
+  SORT_UNSPECIFIED = 0;
+  SORT_RELEVANCE = 1;
+  SORT_DATE = 2;
+  SORT_AMOUNT_DESC = 3;
+  SORT_AMOUNT_ASC = 4;
+  SORT_ADDED = 5;
+}
+
+// DocTypeFilter is an extraction doc_type, or unknown for documents without one.
+enum DocTypeFilter {
+  DOC_TYPE_FILTER_UNSPECIFIED = 0;
+  DOC_TYPE_FILTER_RECEIPT = 1;
+  DOC_TYPE_FILTER_INVOICE = 2;
+  DOC_TYPE_FILTER_BANK_LETTER = 3;
+  DOC_TYPE_FILTER_TAX_NOTICE = 4;
+  DOC_TYPE_FILTER_INSURANCE = 5;
+  DOC_TYPE_FILTER_CONTRACT = 6;
+  DOC_TYPE_FILTER_PAYSLIP = 7;
+  DOC_TYPE_FILTER_BROKER_STATEMENT = 8;
+  DOC_TYPE_FILTER_OTHER = 9;
+  DOC_TYPE_FILTER_UNKNOWN = 10;
+}
+
+enum DateSource {
+  DATE_SOURCE_UNSPECIFIED = 0;
+  DATE_SOURCE_DOCUMENT = 1;
+  DATE_SOURCE_IMPORTED = 2;
+}
+
+enum PagesState {
+  PAGES_STATE_UNSPECIFIED = 0;
+  PAGES_STATE_PROPOSED = 1;
+  PAGES_STATE_ACCEPTED = 2;
+  PAGES_STATE_DISMISSED = 3;
+}
+
+enum PageProposalSource {
+  PAGE_PROPOSAL_SOURCE_UNSPECIFIED = 0;
+  PAGE_PROPOSAL_SOURCE_BLANK = 1;
+  PAGE_PROPOSAL_SOURCE_LLM = 2;
+}
+
+enum EpcFoundIn {
+  EPC_FOUND_IN_UNSPECIFIED = 0;
+  EPC_FOUND_IN_IMAGE = 1;
+  EPC_FOUND_IN_VECTOR = 2;
+  EPC_FOUND_IN_PHOTO = 3;
+}
+
+enum DuplexState {
+  DUPLEX_STATE_UNSPECIFIED = 0;
+  DUPLEX_STATE_PROPOSED = 1;
+  DUPLEX_STATE_MERGED = 2;
+  DUPLEX_STATE_DISMISSED = 3;
+  DUPLEX_STATE_UNDONE = 4;
+  DUPLEX_STATE_STALE = 5;
+}
+
+// DuplexOrder: reversed = the last back came first (a flipped face-down stack); same = backs in
+// sheet order.
+enum DuplexOrder {
+  DUPLEX_ORDER_UNSPECIFIED = 0;
+  DUPLEX_ORDER_REVERSED = 1;
+  DUPLEX_ORDER_SAME = 2;
+}
+
+enum DuplexRole {
+  DUPLEX_ROLE_UNSPECIFIED = 0;
+  DUPLEX_ROLE_FRONTS = 1;
+  DUPLEX_ROLE_BACKS = 2;
+  DUPLEX_ROLE_MERGED = 3;
+}
+
+enum DuplexConfidence {
+  DUPLEX_CONFIDENCE_UNSPECIFIED = 0;
+  DUPLEX_CONFIDENCE_HIGH = 1;
+  DUPLEX_CONFIDENCE_MEDIUM = 2;
+  DUPLEX_CONFIDENCE_LOW = 3;
+}
+
+enum DuplexOrigin {
+  DUPLEX_ORIGIN_UNSPECIFIED = 0;
+  DUPLEX_ORIGIN_AUTO = 1;
+  DUPLEX_ORIGIN_MANUAL = 2;
+  DUPLEX_ORIGIN_AGENT = 3;
+}
+
+// DuplexPageSrc: f = the fronts scan, b = the backs scan.
+enum DuplexPageSrc {
+  DUPLEX_PAGE_SRC_UNSPECIFIED = 0;
+  DUPLEX_PAGE_SRC_F = 1;
+  DUPLEX_PAGE_SRC_B = 2;
+}
+
+// VersionSource is how a version was linked to its predecessor (unset for the oldest).
+enum VersionSource {
+  VERSION_SOURCE_UNSPECIFIED = 0;
+  VERSION_SOURCE_AUTO = 1;
+  VERSION_SOURCE_MANUAL = 2;
+}
+
+// KeepOriginal is why the paper original matters for this kind of document (§2247 BGB; notarial
+// will / Erbvertrag §§2232, 2276 BGB, §34 BeurkG; §48 AufenthG, §82 AufenthG/§10 StAG, §149 SGB VI,
+// §416 ZPO).
+enum KeepOriginal {
+  KEEP_ORIGINAL_UNSPECIFIED = 0;
+  KEEP_ORIGINAL_TESTAMENT = 1;
+  KEEP_ORIGINAL_WILL_NOTARIAL = 2;
+  KEEP_ORIGINAL_RESIDENCE = 3;
+  KEEP_ORIGINAL_CIVIL_STATUS = 4;
+  KEEP_ORIGINAL_PENSION = 5;
+  KEEP_ORIGINAL_SIGNED_CONTRACT = 6;
+}
+
+enum LineageRole {
+  LINEAGE_ROLE_UNSPECIFIED = 0;
+  LINEAGE_ROLE_SPLIT_FROM = 1;
+  LINEAGE_ROLE_MERGED_FROM = 2;
+}
+
+message SnippetPart {
+  string text = 1;
+  // The words matched the search.
+  bool hit = 2;
+}
+
+message DocumentCopy {
+  string id = 1;
+  string title = 2;
+  string filename = 3;
+  Source source = 4;
+  int64 size_bytes = 5 [jstype = JS_NUMBER];
+  google.protobuf.Timestamp created_at = 6;
+  // The source's vocabulary key (documents.source, ADR 0002 §4): always set; source is
+  // SOURCE_UNSPECIFIED for a plugin's source, which only the key names.
+  string source_key = 7;
+}
+
+message PagePart {
+  repeated int32 pages = 1 [(buf.validate.field).repeated = {
+    min_items: 1
+    max_items: 500
+    items: {
+      int32: {gte: 1}
+    }
+  }];
+  optional string title = 2 [(buf.validate.field).string.max_len = 200];
+  optional string sender = 3 [(buf.validate.field).string.max_len = 200];
+  optional string date = 4 [(buf.validate.field).string.max_len = 10];
+}
+
+message PageProposal {
+  int32 pages = 1;
+  repeated PagePart parts = 2;
+  repeated int32 drop = 3;
+  repeated int32 blank = 4;
+  PageProposalSource source = 5;
+  optional string provider = 6;
+  optional string model = 7;
+  google.protobuf.Timestamp created_at = 8;
+}
+
+// Epc is a decoded EPC QR code (GiroCode, EPC069-12); exact, unlike the LLM's reading.
+message Epc {
+  string version = 1;
+  optional string bic = 2;
+  string name = 3;
+  string iban = 4;
+  // In EUR; unset when the payer chooses.
+  lifeholder.common.v1.Money amount = 5;
+  optional string purpose = 6;
+  // Structured creditor reference (RF…).
+  optional string reference = 7;
+  // Unstructured remittance information (Verwendungszweck).
+  optional string text = 8;
+  optional string info = 9;
+  optional int32 page = 10;
+  EpcFoundIn found_in = 11;
+}
+
+message DocumentDuplex {
+  string pair_id = 1;
+  DuplexRole role = 2;
+  DuplexState state = 3;
+}
+
+message Document {
+  string id = 1;
+  string owner_id = 2;
+  // The caller owns the document and may rename, share, unshare or delete it.
+  bool is_mine = 3;
+  lifeholder.common.v1.Visibility visibility = 4;
+  string title = 5;
+  // Name for lists: the person's own title, else the sender, else the extraction's short title,
+  // else the cleaned file name. The client adds amount and date.
+  string label = 6;
+  string filename = 7;
+  string mime_type = 8;
+  int64 size_bytes = 9 [jstype = JS_NUMBER];
+  // Hex SHA-256 of the content.
+  string sha256 = 10;
+  Source source = 11;
+  DocumentStatus status = 12;
+  // Extracted type (receipt, invoice, tax_notice, ...).
+  optional string doc_type = 13;
+  optional string issuer = 14;
+  // YYYY-MM-DD.
+  optional string document_date = 15;
+  optional string summary = 16;
+  // The extracted total in its currency (two decimals).
+  lifeholder.common.v1.Money total = 17;
+  optional string currency = 18;
+  // The extraction's tax_relevance.category (none is left out).
+  optional string tax_category = 19;
+  // YYYY-MM-DD: the document date, or the import date (household zone) when the extraction found
+  // none.
+  string effective_date = 20;
+  DateSource date_source = 21;
+  // How many copies of this purchase the owner holds (1 = no duplicates).
+  int32 copies = 22;
+  // The matching passage of the transcription (a list with q only).
+  repeated SnippetPart snippet = 23;
+  // The owner's other copies of the same purchase (GetDocument only).
+  repeated DocumentCopy duplicates = 24;
+  optional string extraction_provider = 25;
+  optional string extraction_model = 26;
+  // The full extraction (document_extraction v1); GetDocument only.
+  google.protobuf.Struct extracted = 27;
+  google.protobuf.Timestamp created_at = 28;
+  google.protobuf.Timestamp updated_at = 29;
+  google.protobuf.Timestamp extracted_at = 30;
+  // The older version this document replaces (§9.44).
+  optional string supersedes_id = 31;
+  // The newer version that replaces this document.
+  optional string superseded_by = 32;
+  // Where the paper original is kept («Ordner Versicherungen»).
+  optional string original_location = 33;
+  // The file was changed (decrypted, rotated, pages removed); the file as received is kept
+  // (GET /api/documents/{id}/original).
+  bool has_original = 34;
+  // Decrypted with one of the caller's stored PDF passwords (false for documents of others).
+  bool pdf_unlocked = 35;
+  optional int32 page_count = 36;
+  optional PagesState pages_state = 37;
+  // The proposed clean-up (owner only).
+  PageProposal pages_proposal = 38;
+  // The GiroCode (EPC QR) printed on the document.
+  Epc epc = 39;
+  // The caller's open or merged duplex pair of this document (GetDocument, owner only).
+  DocumentDuplex duplex = 40;
+  // The file over plain HTTP (ARCH-V2 §2.5): GET it for a download, with ?disposition=inline for
+  // the in-app viewer. Output only; not in REST's answer.
+  string content_url = 41;
+  // The source's vocabulary key (documents.source, ADR 0002 §4): always set; source is
+  // SOURCE_UNSPECIFIED for a plugin's source, which only the key names.
+  string source_key = 42;
+}
+
+message Facet {
+  string value = 1;
+  int32 count = 2;
+}
+
+message Related {
+  // Subject kind (transaction, tax_item, email, mail_extraction, …).
+  string kind = 1;
+  string id = 2;
+  string title = 3;
+  // In-app link.
+  string url = 4;
+  lifeholder.common.v1.Visibility visibility = 5;
+  // How it is linked (evidence, source, …).
+  string role = 6;
+}
+
+message Version {
+  string id = 1;
+  string title = 2;
+  string issuer = 3;
+  string doc_type = 4;
+  // YYYY-MM-DD.
+  optional string document_date = 5;
+  google.protobuf.Timestamp created_at = 6;
+  optional string original_location = 7;
+  optional VersionSource source = 8;
+  bool current = 9;
+}
+
+message PdfPassword {
+  string id = 1;
+  string label = 2;
+  optional string sender_match = 3;
+  int32 used_count = 4;
+  google.protobuf.Timestamp last_used_at = 5;
+  google.protobuf.Timestamp created_at = 6;
+}
+
+message LineageLink {
+  string id = 1;
+  string title = 2;
+  LineageRole role = 3;
+  DocumentStatus status = 4;
+  optional int32 page_count = 5;
+}
+
+message DuplexPairDoc {
+  string id = 1;
+  string title = 2;
+  string filename = 3;
+  int32 page_count = 4;
+  string sha256 = 5;
+  DocumentStatus status = 6;
+}
+
+message DuplexSignal {
+  string code = 1;
+  int32 points = 2;
+  optional DuplexOrder order = 3;
+}
+
+message DuplexPage {
+  DuplexPageSrc src = 1;
+  int32 page = 2;
+  // 180 for a back turned upside down; unset otherwise.
+  optional int32 rotate = 3;
+}
+
+message DuplexPair {
+  string id = 1;
+  DuplexPairDoc fronts = 2;
+  DuplexPairDoc backs = 3;
+  DuplexOrder order = 4;
+  DuplexConfidence confidence = 5;
+  repeated DuplexSignal signals = 6;
+  // Backs (backs file numbering) left out, the blank ones by default.
+  repeated int32 drop_backs = 7;
+  // Backs (backs file numbering) turned by 180°.
+  repeated int32 rotate_backs = 8;
+  // The merged page order the pair stands for.
+  repeated DuplexPage sequence = 9;
+  DuplexState state = 10;
+  DuplexOrigin origin = 11;
+  // Sheets (pages of each scan).
+  int32 pages = 12;
+  int32 pair_score = 13;
+  int32 order_score = 14;
+  optional string merged_id = 15;
+  google.protobuf.Timestamp created_at = 16;
+}
+
+message ScanProfile {
+  bool enabled = 1;
+  repeated Source sources = 2;
+  // A regular expression on the file name whose first group is the scan time.
+  string filename_pattern = 3;
+  // The time layout of that group (Go reference time, e.g. 20060102150405).
+  string ts_layout = 4;
+  int32 window_s = 5;
+  int32 created_window_s = 6;
+  DuplexOrder order_prior = 7;
+  bool auto_merge = 8;
+  // Pairs merged as proposed.
+  int32 accepted = 9;
+  // Pairs merged with the other back order.
+  int32 flipped = 10;
+  // Enough pairs were merged as proposed to allow auto-merge.
+  bool auto_merge_ready = 11;
+  bool stored = 12;
+  // The sources' vocabulary keys, in the same order (ADR 0002 §4).
+  repeated string source_keys = 13;
+}
+
+// PageNumbers is a list of 1-based page numbers a request may leave unset (unset is not empty).
+message PageNumbers {
+  repeated int32 pages = 1 [(buf.validate.field).repeated = {
+    max_items: 500
+    items: {
+      int32: {gte: 1}
+    }
+  }];
+}
+
+message ListDocumentsRequest {
+  // Search over title, file name, sender and the transcription.
+  string q = 1 [(buf.validate.field).string.max_len = 200];
+  DocTypeFilter type = 2 [(buf.validate.field).enum.defined_only = true];
+  // Sender exactly as GetDocumentFacets lists it (case-insensitive).
+  string merchant = 3 [(buf.validate.field).string.max_len = 200];
+  // YYYY-MM-DD; dates filter on the document's own date, or the import date without one.
+  string from = 4 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  string to = 5 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  // Decimal strings, at most two decimals.
+  optional string amount_min = 6 [(buf.validate.field).string = {
+    pattern: "^-?[0-9]{1,12}(\\.[0-9]{1,2})?$"
+    max_len: 16
+  }];
+  optional string amount_max = 7 [(buf.validate.field).string = {
+    pattern: "^-?[0-9]{1,12}(\\.[0-9]{1,2})?$"
+    max_len: 16
+  }];
+  // An extraction tax category, or relevant for any.
+  string tax = 8 [(buf.validate.field).string.max_len = 64];
+  lifeholder.common.v1.Visibility visibility = 9 [(buf.validate.field).enum.defined_only = true];
+  Sort sort = 10 [(buf.validate.field).enum.defined_only = true];
+  // Unspecified: all.
+  lifeholder.common.v1.ListScope scope = 11 [(buf.validate.field).enum.defined_only = true];
+  Source source = 12 [(buf.validate.field).enum.defined_only = true];
+  DocumentStatus status = 13 [(buf.validate.field).enum.defined_only = true];
+  // Leave out documents a newer version replaces (§9.44).
+  bool current_only = 14;
+  int32 page_size = 15 [(buf.validate.field).int32.(lifeholder.common.v1.page_size) = true];
+  string page_token = 16 [(buf.validate.field).string.(lifeholder.common.v1.page_token) = true];
+}
+
+message ListDocumentsResponse {
+  repeated Document items = 1;
+  lifeholder.common.v1.PageInfo page = 2;
+}
+
+message GetDocumentFacetsRequest {
+  // Unspecified: all.
+  lifeholder.common.v1.ListScope scope = 1 [(buf.validate.field).enum.defined_only = true];
+}
+
+message GetDocumentFacetsResponse {
+  repeated Facet merchants = 1;
+  repeated Facet types = 2;
+  repeated Facet tax_categories = 3;
+}
+
+message GetDocumentRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message GetDocumentResponse {
+  Document document = 1;
+}
+
+message UpdateDocumentRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  // Unset: unchanged.
+  optional string title = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 200
+  }];
+  optional lifeholder.common.v1.Visibility visibility = 3 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // Where the paper original is kept; empty clears it.
+  optional string original_location = 4 [(buf.validate.field).string.max_len = 200];
+}
+
+message UpdateDocumentResponse {
+  Document document = 1;
+}
+
+message BulkUpdateDocumentsRequest {
+  // Repeats count once.
+  repeated string ids = 1 [(buf.validate.field).repeated = {
+    min_items: 1
+    max_items: 200
+    items: {
+      string: {uuid: true}
+    }
+  }];
+  optional lifeholder.common.v1.Visibility visibility = 2 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // Where the paper originals are kept; empty clears it.
+  optional string original_location = 3 [(buf.validate.field).string.max_len = 200];
+}
+
+// What the bulk edit did, as REST's BulkResult: matched counts the distinct ids.
+message BulkUpdateDocumentsResponse {
+  int32 matched = 1;
+  int32 changed = 2;
+  int32 unchanged = 3;
+  // Shared documents of the other member.
+  int32 forbidden = 4;
+  // Unknown ids and private documents of the other member.
+  int32 missing = 5;
+}
+
+message DeleteDocumentRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message DeleteDocumentResponse {}
+
+message ListRelatedDocumentRecordsRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message ListRelatedDocumentRecordsResponse {
+  repeated Related items = 1;
+}
+
+message GetDocumentVersionsRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message GetDocumentVersionsResponse {
+  // Newest first.
+  repeated Version chain = 1;
+  // Own documents of the same type this one could replace (owner only).
+  repeated Version candidates = 2;
+  optional KeepOriginal keep_original = 3;
+}
+
+message DetectDocumentVersionsRequest {}
+
+message DetectDocumentVersionsResponse {
+  // How many links changed.
+  int32 changed = 1;
+}
+
+message SetDocumentSupersedesRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  // Unset: unlink.
+  optional string older_id = 2 [(buf.validate.field).string.uuid = true];
+}
+
+message SetDocumentSupersedesResponse {
+  Document document = 1;
+}
+
+message ListPdfPasswordsRequest {}
+
+message ListPdfPasswordsResponse {
+  // The server can store passwords (a sealing key is set).
+  bool configured = 1;
+  repeated PdfPassword items = 2;
+}
+
+message AddPdfPasswordRequest {
+  string label = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  // Part of the sender's address or name, or of the file name, tried first (empty = any).
+  string sender_match = 2 [(buf.validate.field).string.max_len = 200];
+  string password = 3 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 128
+  }];
+}
+
+message AddPdfPasswordResponse {
+  PdfPassword password = 1;
+  // The locked documents queued again.
+  int32 retried = 2;
+}
+
+message DeletePdfPasswordRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message DeletePdfPasswordResponse {}
+
+message DetectDocumentPagesRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message DetectDocumentPagesResponse {
+  Document document = 1;
+}
+
+message AcceptDocumentPagesRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  repeated PagePart parts = 2 [(buf.validate.field).repeated = {
+    min_items: 1
+    max_items: 40
+  }];
+  repeated int32 drop = 3 [(buf.validate.field).repeated = {
+    max_items: 500
+    items: {
+      int32: {gte: 1}
+    }
+  }];
+  // The sha256 of the file the caller looked at; a changed file answers stale.
+  string sha256 = 4 [(buf.validate.field).string.pattern = "^([0-9a-f]{64})?$"];
+}
+
+message AcceptDocumentPagesResponse {
+  Document source = 1;
+  repeated Document documents = 2;
+}
+
+message DismissDocumentPagesRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message DismissDocumentPagesResponse {
+  Document document = 1;
+}
+
+message RotateDocumentPagesRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  repeated int32 pages = 2 [(buf.validate.field).repeated = {
+    min_items: 1
+    max_items: 500
+    items: {
+      int32: {gte: 1}
+    }
+  }];
+  int32 degrees = 3 [(buf.validate.field).int32 = {
+    in: [
+      90,
+      180,
+      270
+    ]
+  }];
+  // The sha256 of the file the caller looked at; a changed file answers stale.
+  string sha256 = 4 [(buf.validate.field).string.pattern = "^([0-9a-f]{64})?$"];
+}
+
+message RotateDocumentPagesResponse {
+  Document document = 1;
+}
+
+message DeleteDocumentPagesRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  repeated int32 pages = 2 [(buf.validate.field).repeated = {
+    min_items: 1
+    max_items: 500
+    items: {
+      int32: {gte: 1}
+    }
+  }];
+  // The sha256 of the file the caller looked at; a changed file answers stale.
+  string sha256 = 3 [(buf.validate.field).string.pattern = "^([0-9a-f]{64})?$"];
+}
+
+message DeleteDocumentPagesResponse {
+  Document document = 1;
+}
+
+message MergeDocumentsRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  string other_id = 2 [(buf.validate.field).string.uuid = true];
+}
+
+message MergeDocumentsResponse {
+  Document document = 1;
+}
+
+message ReactivateDocumentRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message ReactivateDocumentResponse {
+  Document document = 1;
+}
+
+message RetryDocumentExtractionRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message RetryDocumentExtractionResponse {
+  Document document = 1;
+}
+
+message RestoreDocumentOriginalRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message RestoreDocumentOriginalResponse {
+  Document document = 1;
+}
+
+message GetDocumentLineageRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message GetDocumentLineageResponse {
+  // The scan or documents this one was made from.
+  repeated LineageLink from = 1;
+  // The documents made from this one.
+  repeated LineageLink made = 2;
+}
+
+message ListDuplexPairsRequest {
+  // Unspecified: proposed.
+  DuplexState state = 1 [(buf.validate.field).enum.defined_only = true];
+}
+
+message ListDuplexPairsResponse {
+  repeated DuplexPair items = 1;
+}
+
+message CreateDuplexPairRequest {
+  string fronts_id = 1 [(buf.validate.field).string.uuid = true];
+  string backs_id = 2 [(buf.validate.field).string.uuid = true];
+}
+
+message CreateDuplexPairResponse {
+  DuplexPair pair = 1;
+}
+
+message AcceptDuplexPairRequest {
+  // The pair.
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  DuplexOrder order = 2 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // Backs to leave out (backs file numbering); unset: as proposed.
+  PageNumbers drop_backs = 3;
+  // Backs to turn by 180°; unset: as proposed.
+  PageNumbers rotate_backs = 4;
+  // The sha256 of each scan the caller looked at; a changed file answers stale.
+  string fronts_sha256 = 5 [(buf.validate.field).string.pattern = "^([0-9a-f]{64})?$"];
+  string backs_sha256 = 6 [(buf.validate.field).string.pattern = "^([0-9a-f]{64})?$"];
+}
+
+message AcceptDuplexPairResponse {
+  // The merged document.
+  Document document = 1;
+  // False when the pair was merged before (REST's 200; true is its 201).
+  bool created = 2;
+}
+
+message DismissDuplexPairRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message DismissDuplexPairResponse {
+  DuplexPair pair = 1;
+}
+
+message UndoDuplexPairRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message UndoDuplexPairResponse {
+  // The two scans, live again.
+  repeated Document items = 1;
+}
+
+message DetectDocumentDuplexRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message DetectDocumentDuplexResponse {}
+
+message GetScanProfileRequest {}
+
+message GetScanProfileResponse {
+  ScanProfile profile = 1;
+}
+
+message PutScanProfileRequest {
+  bool enabled = 1;
+  repeated Source sources = 2 [(buf.validate.field).repeated = {
+    min_items: 1
+    max_items: 4
+    items: {
+      enum: {
+        defined_only: true
+        not_in: [0]
+      }
+    }
+  }];
+  string filename_pattern = 3 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 200
+  }];
+  string ts_layout = 4 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 40
+  }];
+  int32 window_s = 5 [(buf.validate.field).int32 = {
+    gte: 10
+    lte: 86400
+  }];
+  int32 created_window_s = 6 [(buf.validate.field).int32 = {
+    gte: 10
+    lte: 86400
+  }];
+  DuplexOrder order_prior = 7 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  bool auto_merge = 8;
+}
+
+message PutScanProfileResponse {
+  ScanProfile profile = 1;
+}

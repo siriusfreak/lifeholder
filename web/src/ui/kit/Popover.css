@@ -1,0 +1,44 @@
+/* Popover (Popover.tsx), the panel Menu, Select, ComboBox and the date pickers float in too:
+   ds.css .popover. React Aria positions it; data-placement says on which side. */
+.kit-popover {
+  z-index: var(--z-popover);
+  min-width: var(--pop-w-min);
+  max-width: min(var(--pop-w-max), calc(100vw - 2 * var(--space-4)));
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-pop);
+  outline: none;
+  overflow: auto;
+}
+
+.kit-popover[data-entering] {
+  animation: kit-popover-pop var(--dur-fast) var(--ease);
+}
+
+.kit-popover[data-width="trigger"] {
+  min-width: var(--trigger-width);
+}
+
+.kit-popover-dialog {
+  padding: var(--space-3) var(--space-4);
+  outline: none;
+  font-size: var(--fs-base);
+  color: var(--text-2);
+}
+
+.kit-popover-dialog[data-padding="none"] {
+  padding: 0;
+}
+
+@keyframes kit-popover-pop {
+  from {
+    opacity: 0;
+    transform: translateY(calc(-1 * var(--space-1)));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kit-popover[data-entering] {
+    animation: none;
+  }
+}

@@ -1,0 +1,336 @@
+openapi: 3.0.3
+info:
+  title: lifeholder forecast
+  version: 0.1.0
+  description: |
+    Cashflow forecast (roadmap #15, ARCHITECTURE.md §9.22): the projected balance of every bank account the
+    caller sees over the next days (salaries learnt from the payroll matches, next charges of confirmed
+    subscriptions, the caller's own invoices awaiting payment, Einkommensteuer-Vorauszahlungen, running Klarna
+    instalments), low-balance warnings, the yearly payments spread into a monthly set-aside, and the net-worth
+    timeline per month since the household's history start. Computed on request in the caller's scope; the
+    household scope keeps shared accounts and shared items only. Amounts are EUR decimal strings.
+servers:
+  - url: /api
+paths:
+  /forecast:
+    get:
+      operationId: getForecast
+      summary: The forecast for the next days.
+      parameters:
+        - $ref: '#/components/parameters/Scope'
+        - name: days
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 7
+            maximum: 180
+            default: 90
+      responses:
+        '200':
+          description: Forecast.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Forecast'
+        default:
+          $ref: '#/components/responses/Problem'
+  /forecast/networth:
+    get:
+      operationId: getNetWorth
+      summary: Bank balances plus broker valuations at the end of every month since the history start.
+      parameters:
+        - $ref: '#/components/parameters/Scope'
+      responses:
+        '200':
+          description: Timeline.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NetWorth'
+        default:
+          $ref: '#/components/responses/Problem'
+  /forecast/accounts/{id}/threshold:
+    put:
+      operationId: setForecastThreshold
+      summary: >-
+        Set the caller's own low-balance threshold for an account they see (null = the default: 0 € for checking
+        and savings accounts, no warning for cards, wallets and BNPL).
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            $ref: 'common.yaml#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ThresholdInput'
+      responses:
+        '204':
+          description: Saved.
+        default:
+          $ref: '#/components/responses/Problem'
+components:
+  parameters:
+    Scope:
+      name: scope
+      in: query
+      required: false
+      schema:
+        type: string
+        enum: [mine, household, all]
+        default: all
+  responses:
+    Problem:
+      description: Error.
+      content:
+        application/problem+json:
+          schema:
+            $ref: 'common.yaml#/components/schemas/Problem'
+  schemas:
+    Amount:
+      description: EUR amount as a decimal string.
+      type: string
+      pattern: '^-?[0-9]+(\.[0-9]+)?$'
+    ThresholdInput:
+      type: object
+      required: [low_balance]
+      properties:
+        low_balance:
+          allOf:
+            - $ref: '#/components/schemas/Amount'
+          nullable: true
+    Point:
+      type: object
+      required: [date, balance]
+      properties:
+        date:
+          type: string
+          format: date
+        balance:
+          $ref: '#/components/schemas/Amount'
+    ItemKind:
+      type: string
+      enum: [salary, subscription, invoice, tax_prepayment, klarna, receivable, budget, pot]
+    Item:
+      type: object
+      required: [date, amount, kind, label, is_shared, is_mine, estimated, amount_unknown, overdue]
+      properties:
+        date:
+          type: string
+          format: date
+        account_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        amount:
+          $ref: '#/components/schemas/Amount'
+        kind:
+          $ref: '#/components/schemas/ItemKind'
+        label:
+          type: string
+        source_kind:
+          type: string
+        source_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        is_shared:
+          type: boolean
+        is_mine:
+          type: boolean
+        estimated:
+          type: boolean
+        amount_unknown:
+          type: boolean
+        overdue:
+          type: boolean
+    AccountForecast:
+      type: object
+      required: [id, name, bank_name, iban_tail, kind, currency, is_shared, is_mine, threshold_set, end, min, min_on,
+        points]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        name:
+          type: string
+        bank_name:
+          type: string
+        iban_tail:
+          type: string
+        kind:
+          type: string
+        currency:
+          type: string
+        is_shared:
+          type: boolean
+        is_mine:
+          type: boolean
+        balance:
+          $ref: '#/components/schemas/Amount'
+        balance_at:
+          type: string
+          format: date
+        now:
+          description: >-
+            The money on the account before any expected item: the bank's balance carried to today by
+            the bookings after it; unset when the account is not projected. points[0] is the end of today.
+          allOf:
+            - $ref: '#/components/schemas/Amount'
+        feed_health:
+          type: string
+          enum: [stale, drift]
+          description: >-
+            Set while the bank feed is stale or drifting (finance feed guard, §9.24): the balance is not
+            projected from, points is empty and no warning is raised.
+        threshold:
+          $ref: '#/components/schemas/Amount'
+        threshold_set:
+          type: boolean
+        end:
+          $ref: '#/components/schemas/Amount'
+        min:
+          $ref: '#/components/schemas/Amount'
+        min_on:
+          type: string
+          format: date
+        points:
+          type: array
+          items:
+            $ref: '#/components/schemas/Point'
+    Warning:
+      type: object
+      required: [account_id, name, date, balance, threshold, min, min_on]
+      properties:
+        account_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        name:
+          type: string
+        date:
+          type: string
+          format: date
+        balance:
+          $ref: '#/components/schemas/Amount'
+        threshold:
+          $ref: '#/components/schemas/Amount'
+        min:
+          $ref: '#/components/schemas/Amount'
+        min_on:
+          type: string
+          format: date
+    YearlyPayment:
+      type: object
+      required: [subscription_id, name, category, cadence, is_shared, is_mine, amount, per_year, monthly, months_left,
+        needed]
+      properties:
+        subscription_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        name:
+          type: string
+        category:
+          type: string
+        cadence:
+          type: string
+          enum: [halfyearly, yearly]
+        account_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        is_shared:
+          type: boolean
+        is_mine:
+          type: boolean
+        amount:
+          $ref: '#/components/schemas/Amount'
+        per_year:
+          $ref: '#/components/schemas/Amount'
+        monthly:
+          $ref: '#/components/schemas/Amount'
+        next_charge:
+          type: string
+          format: date
+        months_left:
+          type: integer
+        needed:
+          $ref: '#/components/schemas/Amount'
+    Yearly:
+      type: object
+      required: [items, monthly, needed]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/YearlyPayment'
+        monthly:
+          $ref: '#/components/schemas/Amount'
+        needed:
+          $ref: '#/components/schemas/Amount'
+    Forecast:
+      type: object
+      required: [today, until, accounts, total, items, warnings, yearly, in, out, now, due_in, due_out]
+      properties:
+        today:
+          type: string
+          format: date
+        until:
+          type: string
+          format: date
+        accounts:
+          type: array
+          items:
+            $ref: '#/components/schemas/AccountForecast'
+        total:
+          type: array
+          description: Sum of the projected accounts per day plus the items without an account; an account with feed_health set is not in it.
+          items:
+            $ref: '#/components/schemas/Point'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Item'
+        warnings:
+          type: array
+          items:
+            $ref: '#/components/schemas/Warning'
+        yearly:
+          $ref: '#/components/schemas/Yearly'
+        in:
+          $ref: '#/components/schemas/Amount'
+        out:
+          $ref: '#/components/schemas/Amount'
+        now:
+          description: The money on the accounts in total before any expected item (the sum of their bank balances); total[0] is the end of today, now + due_in + due_out.
+          allOf:
+            - $ref: '#/components/schemas/Amount'
+        due_in:
+          description: What the items dated today or overdue (expected, not booked yet) bring in.
+          allOf:
+            - $ref: '#/components/schemas/Amount'
+        due_out:
+          description: What the items dated today or overdue (expected, not booked yet) take out (not positive).
+          allOf:
+            - $ref: '#/components/schemas/Amount'
+    NetWorthPoint:
+      type: object
+      required: [date, bank, broker, total]
+      properties:
+        date:
+          type: string
+          format: date
+        bank:
+          $ref: '#/components/schemas/Amount'
+        broker:
+          $ref: '#/components/schemas/Amount'
+        total:
+          $ref: '#/components/schemas/Amount'
+    NetWorth:
+      type: object
+      required: [points, bank_accounts, broker_accounts, estimated]
+      properties:
+        points:
+          type: array
+          items:
+            $ref: '#/components/schemas/NetWorthPoint'
+        bank_accounts:
+          type: integer
+        broker_accounts:
+          type: integer
+        estimated:
+          type: boolean

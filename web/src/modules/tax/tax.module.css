@@ -1,0 +1,879 @@
+/* «Бумаги и дела → Налоги» (papers/tax.html): the page head with the year, the disclaimer banner,
+   the views (Сводка's two columns, Расходы' menu, Декларация's sheet and findings, Год и Bescheid's
+   cards). Interactive pieces of our own are --ctl-h high, which is 44px on a touch screen; tables
+   have narrow columns and wrap, so nothing runs past a phone's width. */
+.page {
+  min-width: 0;
+}
+
+.view {
+  min-width: 0;
+  margin-top: var(--space-4);
+}
+
+.grow {
+  flex: 1;
+  min-width: 0;
+}
+
+.muted {
+  margin: 0;
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-sm);
+}
+
+.line {
+  margin: 0;
+  font-size: var(--fs-base);
+  overflow-wrap: anywhere;
+}
+
+.error {
+  margin: 0;
+  color: var(--danger);
+  font-size: var(--fs-sm);
+}
+
+.empty {
+  margin: 0;
+  padding: var(--space-5) var(--space-4);
+  color: var(--text-3);
+}
+
+.pad {
+  padding: var(--space-3) var(--space-4);
+}
+
+.r {
+  text-align: right;
+}
+
+.numCell {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.h2 {
+  margin: 0;
+  font-size: var(--fs-lg);
+  line-height: var(--lh-lg);
+  font-weight: var(--fw-semi);
+}
+
+.h3 {
+  margin: var(--space-4) 0 var(--space-2);
+  font-size: var(--fs-md);
+  line-height: var(--lh-md);
+  font-weight: var(--fw-semi);
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.stackTight {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin-bottom: var(--space-3);
+  min-width: 0;
+}
+
+/* ---- head ---- */
+
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-bottom: var(--space-3);
+}
+
+.headActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+.lead {
+  margin: 0;
+  color: var(--text-3);
+  font-size: var(--fs-base);
+}
+
+.kind {
+  color: var(--text-2);
+  font-weight: var(--fw-medium);
+}
+
+.export,
+.btnLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-height: var(--ctl-h);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius);
+  background: var(--surface-3);
+  color: var(--text);
+  font-size: var(--fs-base);
+  font-weight: var(--fw-medium);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.export:hover,
+.btnLink:hover {
+  background: var(--line-strong);
+}
+
+/* ---- the disclaimer banner (ds.css .banner--info) ---- */
+
+.banner {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2) var(--space-3);
+  margin-bottom: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius);
+  background: var(--info-bg);
+  color: var(--info);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-sm);
+}
+
+.bannerIcon {
+  flex: none;
+  display: inline-flex;
+  padding-top: var(--space-0);
+}
+
+.bannerText {
+  flex: 1;
+  min-width: 0;
+}
+
+.bannerText p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.bannerText p + p {
+  margin-top: var(--space-1);
+  color: var(--text-2);
+}
+
+.bannerToggle {
+  flex: none;
+  min-height: var(--ctl-h-sm);
+  margin: calc(-1 * var(--space-1)) 0;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: var(--fw-medium);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.bannerToggle:focus-visible {
+  outline: var(--tab-underline) solid var(--focus);
+}
+
+/* ---- Сводка ---- */
+
+.cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, var(--panel-w));
+  gap: var(--space-5);
+  align-items: start;
+  margin-top: var(--space-5);
+}
+
+@media (max-width: 1100px) {
+  .cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--line);
+}
+
+.row:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.rowMain {
+  flex: 1 1 calc(var(--space-9) * 4);
+  min-width: 0;
+}
+
+.rowTitle {
+  color: var(--text);
+  font-weight: var(--fw-medium);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+a.rowTitle:hover {
+  text-decoration: underline;
+}
+
+.rowSub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  margin-top: var(--space-0);
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-sm);
+  overflow-wrap: anywhere;
+}
+
+.rowAmt {
+  font-family: var(--font-mono);
+  white-space: nowrap;
+}
+
+.rowActions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.stamp {
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+}
+
+.footLink {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--ctl-h);
+  color: var(--accent);
+  font-weight: var(--fw-medium);
+  text-decoration: none;
+}
+
+.footLink:hover {
+  text-decoration: underline;
+}
+
+.calc {
+  margin: 0;
+  display: grid;
+  gap: calc(var(--space-1) + var(--space-0));
+  font-size: var(--fs-base);
+}
+
+.calcRow {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.calcRow dt {
+  color: var(--text-2);
+  min-width: 0;
+}
+
+.calcRow dd {
+  margin: 0;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.calcTotal {
+  margin-top: var(--space-1);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--line-strong);
+  font-weight: var(--fw-semi);
+}
+
+.calcTotal dt {
+  color: var(--text);
+}
+
+.miss {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.missRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--row-h);
+  padding: var(--space-2) var(--space-4);
+  border-top: 1px solid var(--line);
+}
+
+.missRow:first-child {
+  border-top: 0;
+}
+
+.missIcon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(var(--space-6) + var(--space-1));
+  height: calc(var(--space-6) + var(--space-1));
+  border-radius: var(--radius-pill);
+  background: var(--neutral-bg);
+  color: var(--text-3);
+}
+
+.missIcon[data-tone="warn"] {
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+
+.progRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.prog {
+  flex: none;
+  width: calc(var(--space-9) + var(--space-7));
+  height: calc(var(--space-1) + var(--space-0));
+  border-radius: var(--radius-pill);
+  background: var(--surface-3);
+  overflow: hidden;
+}
+
+.prog > div {
+  height: 100%;
+  background: var(--accent);
+}
+
+.kv {
+  margin: 0;
+  display: grid;
+  gap: var(--space-1);
+}
+
+.kv > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.kv dt {
+  color: var(--text-2);
+  min-width: 0;
+}
+
+.kv dd {
+  margin: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.dot {
+  display: inline-block;
+  width: var(--space-2);
+  height: var(--space-2);
+  margin-right: var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--text-4);
+  vertical-align: 1px;
+}
+
+.dot[data-state="ok"] {
+  background: var(--ok-dot);
+}
+
+.dot[data-state="failed"] {
+  background: var(--danger-dot);
+}
+
+/* ---- Расходы: the menu at the left (ds.css .sub-layout .subnav) ---- */
+
+.subLayout {
+  display: grid;
+  grid-template-columns: calc(var(--space-9) * 3.5) minmax(0, 1fr);
+  gap: var(--space-5);
+  align-items: start;
+}
+
+.subnav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0);
+  padding: var(--space-2);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+}
+
+.subnavItem {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--tab-h);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius);
+  color: var(--text-2);
+  font-weight: var(--fw-medium);
+  text-decoration: none;
+}
+
+.subnavItem:hover {
+  background: var(--hover);
+}
+
+.subnavItem[aria-current="page"] {
+  background: var(--selected);
+  color: var(--text);
+}
+
+.navCount {
+  color: var(--text-3);
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+}
+
+.chevron {
+  display: none;
+  color: var(--text-4);
+}
+
+.subContent {
+  min-width: 0;
+}
+
+.subHint {
+  margin: 0;
+  padding: var(--space-5) var(--space-4);
+  color: var(--text-3);
+}
+
+/* The way back to the menu of Расходы, on a phone only (where the menu gives way to the section). */
+.subBack {
+  display: none;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--target-min);
+  margin-bottom: var(--space-2);
+  color: var(--accent);
+  font-size: var(--fs-md);
+  text-decoration: none;
+}
+
+/* A phone: the menu is the page until a section is chosen (mobile: «Расходы · список → раздел»). */
+@media (max-width: 760px) {
+  .subLayout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .subLayout:not([data-section=""]) .subnav {
+    display: none;
+  }
+
+  .subBack {
+    display: inline-flex;
+  }
+
+  .subLayout[data-section=""] .subHint {
+    display: none;
+  }
+
+  .subnavItem {
+    min-height: var(--row-h);
+  }
+
+  .chevron {
+    display: inline-flex;
+  }
+}
+
+@media (pointer: coarse) {
+  .subnavItem {
+    min-height: var(--target-min);
+  }
+}
+
+/* ---- Декларация and Год: the second row of sections ---- */
+
+.subTabs {
+  margin-bottom: var(--space-4);
+}
+
+.drawerFoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+}
+
+.drawerPad {
+  padding: var(--space-4);
+}
+
+.kvDrawer {
+  margin: 0;
+  padding: var(--space-4);
+  display: grid;
+  gap: var(--space-2);
+}
+
+.kvDrawer > div {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: var(--space-3);
+}
+
+.kvDrawer dt {
+  color: var(--text-3);
+}
+
+.kvDrawer dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* the filing sheet: Kz · the field with its sources under it · the value */
+
+.sheet {
+  min-width: 0;
+}
+
+.anlagen {
+  display: flex;
+  gap: var(--space-1);
+  margin-bottom: var(--space-3);
+  padding-bottom: var(--space-0);
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.anlage {
+  flex: none;
+  min-height: var(--ctl-h);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--surface-3);
+  color: var(--text-2);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.anlage[aria-selected="true"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent-soft-border);
+}
+
+.anlage:focus-visible {
+  outline: var(--tab-underline) solid var(--focus);
+  outline-offset: 1px;
+}
+
+.sheetGroup + .sheetGroup {
+  margin-top: var(--space-4);
+}
+
+.sheetTable {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+  font-size: var(--fs-base);
+}
+
+.sheetTable th {
+  padding: var(--space-2) var(--cell-px);
+  border-bottom: 1px solid var(--line);
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+  text-align: left;
+}
+
+.sheetTable td {
+  padding: var(--space-2) var(--cell-px);
+  border-top: 1px solid var(--line);
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.sheetTable th.r,
+.sheetTable td.r {
+  text-align: right;
+}
+
+.sheetTable .kz {
+  width: calc(var(--space-9) + var(--space-2));
+  padding-right: var(--space-1);
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  color: var(--text-2);
+}
+
+.sheetTable th:last-child {
+  width: 30%;
+}
+
+.fieldCell {
+  min-width: 0;
+}
+
+.value {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.unverified {
+  margin-left: var(--space-0);
+  color: var(--warn);
+  text-decoration: none;
+  cursor: help;
+}
+
+.sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+}
+
+@media (max-width: 520px) {
+  .sheetTable th:last-child {
+    width: 38%;
+  }
+}
+
+/* findings */
+
+.findings {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.finding {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+  min-width: 0;
+}
+
+.finding[data-open] {
+  box-shadow: 0 0 0 var(--tab-underline) var(--accent);
+}
+
+.finding[data-dim] {
+  opacity: 0.75;
+}
+
+.findingHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.findingTitle {
+  flex: 1 1 calc(var(--space-9) * 3);
+  min-width: 0;
+  font-weight: var(--fw-semi);
+  overflow-wrap: anywhere;
+}
+
+.effect {
+  color: var(--positive);
+  white-space: nowrap;
+}
+
+.findingDetail {
+  margin: var(--space-1) 0 0;
+  color: var(--text-2);
+  font-size: var(--fs-base);
+  overflow-wrap: anywhere;
+}
+
+.findingMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin-top: var(--space-2);
+  font-size: var(--fs-sm);
+}
+
+.findingActions {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+/* ---- Год и Bescheid ---- */
+
+.persons {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.personRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--row-h);
+  padding: var(--space-2) var(--space-4);
+  border-top: 1px solid var(--line);
+}
+
+.personRow:first-child {
+  border-top: 0;
+}
+
+.paramList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.param {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  border-top: 1px solid var(--line);
+  min-width: 0;
+}
+
+.param:first-child {
+  border-top: 0;
+}
+
+.paramValue {
+  flex: none;
+  max-width: 45%;
+  font-family: var(--font-mono);
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+/* ---- shared by the views (parts.tsx): evidence chips, citations ---- */
+
+.evs,
+.citesRow {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.ev {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--chip-h);
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font: inherit;
+  font-size: var(--fs-sm);
+  text-decoration: none;
+  text-align: left;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.ev:hover {
+  text-decoration: underline;
+}
+
+.laws summary {
+  color: var(--text-3);
+  cursor: pointer;
+}
+
+.laws ul {
+  margin: var(--space-1) 0 0;
+  padding-left: var(--space-5);
+}
+
+@media (pointer: coarse) {
+  .ev,
+  .laws summary {
+    min-height: var(--target-min);
+  }
+}
+
+.loadError {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin-top: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius);
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.loadErrorText {
+  flex: 1 1 calc(var(--space-9) * 4);
+  margin: 0;
+}
+
+/* The status filter scrolls inside its own strip on a phone instead of widening the page. */
+.segScroll {
+  position: relative;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}

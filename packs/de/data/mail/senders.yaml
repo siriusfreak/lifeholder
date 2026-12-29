@@ -1,0 +1,29 @@
+# Known senders of German households' mail (internal/mail/rules.go): the key is the sender's domain, matched with
+# its subdomains. kind is what their mail is; final: a verified sender's mail (DMARC pass) needs no LLM. Carriers
+# need the LLM for tracking numbers and status; banks and the payroll portal send notifications (the data comes
+# from the bank and payroll modules). merchant names the sender on the mail.
+catalog: mail.senders
+schema: 1
+version: 2026-12-26
+entries:
+  - {key: dhl.de, kind: shipping, merchant: DHL}
+  - {key: dhl.com, kind: shipping, merchant: DHL}
+  - {key: deutschepost.de, kind: shipping, merchant: Deutsche Post}
+  - {key: hermesworld.com, kind: shipping, merchant: Hermes}
+  - {key: myhermes.de, kind: shipping, merchant: Hermes}
+  - {key: dpd.de, kind: shipping, merchant: DPD}
+  - {key: gls-pakete.de, kind: shipping, merchant: GLS}
+  - {key: gls-group.eu, kind: shipping, merchant: GLS}
+  - {key: ups.com, kind: shipping, merchant: UPS}
+  - {key: paypal.de, kind: receipt, merchant: PayPal}
+  - {key: paypal.com, kind: receipt, merchant: PayPal}
+  - {key: dkb.de, kind: bank, final: true, merchant: DKB}
+  - {key: ing.de, kind: bank, final: true, merchant: ING}
+  - {key: comdirect.de, kind: bank, final: true, merchant: comdirect}
+  - {key: consorsbank.de, kind: bank, final: true, merchant: Consorsbank}
+  - {key: n26.com, kind: bank, final: true, merchant: N26}
+  - {key: commerzbank.de, kind: bank, final: true, merchant: Commerzbank}
+  - {key: sparkasse.de, kind: bank, final: true, merchant: Sparkasse}
+  - {key: traderepublic.com, kind: bank, final: true, merchant: Trade Republic}
+  - {key: interactivebrokers.com, kind: bank, final: true, merchant: Interactive Brokers}
+  - {key: datev.de, kind: payslip_notice, final: true, merchant: DATEV}

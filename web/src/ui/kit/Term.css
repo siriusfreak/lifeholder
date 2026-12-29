@@ -1,0 +1,19 @@
+/* Term (Term.tsx): a legal term kept in the pack's language; with an explanation, a dotted
+   underline and the tooltip on hover and focus. */
+/* The term's own language hyphenates it (a German compound breaks between its parts). */
+.kit-term {
+  hyphens: auto;
+}
+
+.kit-term-explained {
+  text-decoration: underline dotted;
+  text-underline-offset: var(--space-0);
+  cursor: help;
+  outline: none;
+}
+
+.kit-term-explained[data-focus-visible],
+.kit-term-explained:focus-visible {
+  border-radius: var(--radius-sm);
+  box-shadow: var(--focus-ring);
+}

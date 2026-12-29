@@ -1,0 +1,23 @@
+# The German pack's fragments of the assistant's system prompt (internal/agent/prompt.go, task
+# agent.system): German income tax among the subjects, the rule that German tax and legal terms
+# stay German (the examples are glossary terms, glossary.yaml) and the legal basis of the
+# information it gives (§6 Nr. 2 StBerG, the framing of the tax pages' disclaimer). With them the
+# prompt of a German household is word for word the one of the releases before (the agent's prompt
+# snapshot). The line breaks are the prompt's.
+catalog: prompts
+schema: 1
+version: 2026-12-26
+task: agent.system
+entries:
+  - key: scope
+    text:
+      en: ", payslips and German\nincome tax"
+      ru: ", расчётных листках и\nнемецком подоходном налоге"
+  - key: legal_terms
+    text:
+      en: " German tax and legal terms (Anlage N,\n§35a, Freistellungsauftrag, Lohnsteuerbescheinigung) stay German."
+      ru: " Немецкие\nналоговые и юридические термины (Anlage N, §35a, Freistellungsauftrag, Lohnsteuerbescheinigung) оставляй\nпо-немецки."
+  - key: advice_basis
+    text:
+      en: " (§6 Nr. 2 StBerG)"
+      ru: " (§6 Nr. 2 StBerG)"

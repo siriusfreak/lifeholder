@@ -1,0 +1,50 @@
+name: Feature request
+description: Suggest a feature, an integration or a country-specific rule.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        lifeholder is self-help software for one's own household. Please describe the problem first;
+        the solution can be discussed. Do not include personal data.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What do you want to do, and what is missing or hard today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: How could lifeholder help? Screens, rules, data sources, agent tools.
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind
+      options:
+        - Improvement of an existing module
+        - New data source or integration
+        - Country-specific rule (tax, tenancy, deadlines, ...)
+        - New country
+        - Self-hosting or operations
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: sources
+    attributes:
+      label: Sources
+      description: |
+        For legal or tax rules: the statute, official form or guidance. For integrations: the
+        provider's API documentation and terms of use (official APIs only; no scraping of pages
+        whose terms forbid it).
+  - type: checkboxes
+    id: contribute
+    attributes:
+      label: Contribution
+      options:
+        - label: I would like to implement this myself (see CONTRIBUTING.md).

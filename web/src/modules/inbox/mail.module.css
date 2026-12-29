@@ -1,0 +1,550 @@
+/* «Входящие → Почта» (papers/inbox-mail.html): the two-pane list and message (.split), the list's
+   rows under day headings (.rlist .rrow) and the message (.mail, .mail-from, .attach). On a narrow
+   screen the panes stack and an open record takes the screen with a way back (mobile frames). */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.views {
+  /* The containing block of the radios' hidden inputs, so the scroller clips them too. */
+  position: relative;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.views::-webkit-scrollbar {
+  display: none;
+}
+
+.frame {
+  container-type: inline-size;
+  min-width: 0;
+}
+
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.listCol,
+.detailCol {
+  min-width: 0;
+}
+
+/* Narrow: the list, or the open record alone. */
+.split[data-open] .listCol {
+  display: none;
+}
+
+.split:not([data-open]) .detailCol {
+  display: none;
+}
+
+.back {
+  display: inline-flex;
+}
+
+@container (min-width: 880px) {
+  .split {
+    grid-template-columns: var(--panel-w) minmax(0, 1fr);
+  }
+
+  .split[data-open] .listCol,
+  .split:not([data-open]) .detailCol {
+    display: block;
+  }
+
+  .back {
+    display: none;
+  }
+
+  .detailCol {
+    position: sticky;
+    top: var(--space-4);
+  }
+}
+
+.pane {
+  min-width: 0;
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+}
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--line);
+}
+
+.months {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.select {
+  min-height: var(--target-min);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-sm);
+}
+
+.empty {
+  margin: 0;
+  padding: var(--space-5) var(--space-4);
+  color: var(--text-3);
+}
+
+.hint {
+  margin: 0;
+  padding: 0 var(--space-4) var(--space-5);
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+
+.foot {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border-top: 1px solid var(--line);
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+
+.days {
+  display: flex;
+  flex-direction: column;
+}
+
+.day {
+  min-width: 0;
+}
+
+.dayHead {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-sticky);
+  margin: 0;
+  padding: var(--space-2) var(--space-4) var(--space-1);
+  background: var(--surface);
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-sm);
+  font-weight: var(--fw-semi);
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--row-h-2);
+  padding: var(--space-2) var(--space-4);
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.row:hover {
+  background: var(--hover);
+}
+
+.row:focus-visible {
+  outline: none;
+  box-shadow: inset var(--focus-ring);
+}
+
+.row[aria-current="true"] {
+  background: var(--selected);
+  box-shadow: inset var(--selected-bar) 0 0 var(--accent-solid);
+}
+
+.ico {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--avatar);
+  height: var(--avatar);
+  border-radius: var(--radius);
+  background: var(--surface-3);
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-bold);
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.title {
+  overflow: hidden;
+  color: var(--text);
+  font-weight: var(--fw-medium);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.row[data-strong] .title {
+  font-weight: var(--fw-bold);
+}
+
+.meta,
+.sub {
+  overflow: hidden;
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-sm);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.meta {
+  color: var(--text-2);
+}
+
+.end {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-1);
+  max-width: 45%;
+}
+
+.when {
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.amt {
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.mail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+  padding: var(--space-5);
+}
+
+.subjRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-2) var(--space-3);
+}
+
+.subj {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--fs-xl);
+  line-height: var(--lh-xl);
+  font-weight: var(--fw-semi);
+  overflow-wrap: anywhere;
+}
+
+.extLink {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--target-min);
+  color: var(--accent);
+  font-size: var(--fs-sm);
+}
+
+.from {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+}
+
+.fromWho {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.who {
+  font-weight: var(--fw-semi);
+}
+
+.addr {
+  color: var(--text-3);
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+}
+
+.to {
+  min-width: 0;
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+  overflow-wrap: anywhere;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.attach {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--row-h-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+
+.attachName {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.thumb {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--space-0);
+  width: var(--avatar);
+  height: var(--state-ico-sm);
+  padding: var(--space-1);
+  border-radius: var(--radius-xs);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+}
+
+.thumb i {
+  display: block;
+  height: var(--space-0);
+  border-radius: 1px;
+  background: var(--line-strong);
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.sectionT {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-sm);
+  font-weight: var(--fw-semi);
+}
+
+.found {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  font-size: var(--fs-sm);
+}
+
+.fact {
+  display: contents;
+}
+
+.fact dt {
+  color: var(--text-3);
+}
+
+.fact dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.error {
+  margin: 0;
+  color: var(--danger);
+  font-size: var(--fs-sm);
+}
+
+.log {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-sm);
+}
+
+.log li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.bodyHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* A message's HTML (MailBody.tsx): a light page in both themes, as mail is designed for one; the
+   frame cannot be measured from here (no same origin), so it scrolls on its own, as tall as the
+   message's text suggests (--mail-frame-guess) within the bounds. */
+.htmlFrame {
+  display: block;
+  width: 100%;
+  height: clamp(
+    var(--mail-frame-h-min),
+    var(--mail-frame-guess, var(--mail-frame-h)),
+    var(--mail-frame-h)
+  );
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--mail-paper);
+  color-scheme: light;
+}
+
+.linkPage {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-width: var(--link-page-w);
+}
+
+.linkUrl {
+  padding: var(--space-3);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  overflow-wrap: anywhere;
+}
+
+.untrusted {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--chip-h);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--warn-bg);
+  color: var(--warn);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+}
+
+.stamp {
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+
+.notice {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+}
+
+.noticeTitle {
+  margin: 0;
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-semi);
+}
+
+.connect {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target-min);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius);
+  background: var(--accent-solid);
+  color: var(--on-accent);
+  font-weight: var(--fw-semi);
+  text-decoration: none;
+}
+
+.alert,
+.info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius);
+}
+
+.alert {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.info {
+  background: var(--info-bg);
+  color: var(--info);
+}
+
+@media (pointer: coarse) {
+  .row {
+    min-height: var(--target-min);
+  }
+}

@@ -1,0 +1,21 @@
+# docs/operations/allowlists/h3.yaml: H3, tasks by member id (docs/roadmap.md §3, ADR 0008 §4, ADR 0005 §3 R-3).
+#
+# Expected differences of `lifeholder verify` (ADR 0011 §3) between the build before H3 and H3's.
+# - migrations/20270204050000_tasks_rotation_members.sql, core ledger: expand only. It adds
+#   tasks.rotation_members (uuid[], NULL = every adult in member order) and rewrites no row; rotation =
+#   'alternate' and its CHECK stay.
+# Every existing task keeps NULL, so the stored task gains an empty turn order and nothing else changes: due
+# days, assignees, rotations, deadlines, the documents' to-dos and their appeal periods (the installation
+# default region DE-BE computes what frist did). In the rollback comparison (A against C) these rules
+# explain nothing: the old build does not read the column.
+allow:
+  - path: /households/*/members/*/tasks/open/*/rotation_members
+    kind: added
+    to: '^\[\]$'
+    reason: Task.RotationMembers, empty for every existing task (tasks.rotation_members NULL; H3, ADR 0008 §4)
+  - path: /households/*/members/*/tasks/deadlines/*/task/rotation_members
+    kind: added
+    to: '^\[\]$'
+    reason: the same field on the tasks of the deadlines list
+  - path: /ledgers/goose_db_version/**
+    reason: H3's migration 20270204050000_tasks_rotation_members (expand)

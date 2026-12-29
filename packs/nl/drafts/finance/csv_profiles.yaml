@@ -1,0 +1,99 @@
+# DRAFT (NL-R, 2026-12-25): not compiled until NL-0. Bank CSV profiles as data (ADR 0004 §2 "Bank formats": D,
+# CSV profiles in YAML; MT940 dialects stay small Go parsers). Field names mirror finance's csvProfile
+# (internal/finance/csvimport.go: id, bank, comma, signatures, cols, dates as Go layouts, decimal_comma); cols use
+# the csvCol names without the "col" prefix. Two needs are new and marked: a sign taken from a debit/credit column
+# (ING), and positional columns for a file without a header row (ABN AMRO TAB).
+#
+# Every layout here is [V]: no bank publishes its retail CSV layout as a specification that NL-R could read, and no
+# real export was used. NL-0 confirms each profile against a synthetic file. Notes and sources:
+# docs/research/nl/banking-formats.md §2.
+catalog: finance.csv_profiles
+schema: 1
+version: 2026-12-25
+entries:
+  - key: ing
+    bank: ING
+    comma: ","
+    comma_alternatives: [";"]
+    decimal_comma: true
+    dates: ["20060102"]
+    signatures:
+      - ["Datum", "Naam / Omschrijving", "Rekening", "Tegenrekening", "Af Bij", "Bedrag (EUR)"]
+    cols:
+      booking: ["Datum"]
+      counterparty: ["Naam / Omschrijving"]
+      own_iban: ["Rekening"]
+      iban: ["Tegenrekening"]
+      booking_text: ["Mutatiesoort", "MutatieSoort"]
+      amount: ["Bedrag (EUR)"]
+      purpose: ["Mededelingen"]
+    sign: {column: "Af Bij", debit: "Af", credit: "Bij"}   # new: amounts are unsigned
+    optional_cols: ["Code", "Saldo na mutatie", "Tag"]
+    status: final
+    source:
+      label: "Snelstart import, ING module (open source; header and Af/Bij mapping)"
+      url: https://hackage-content.haskell.org/package/snelstart-import-1.1.0/docs/src/SnelstartImport.ING.html
+      verified: false
+      checked: 2026-12-25
+      evidence: secondary
+    note: >-
+      The separator is a user choice in newer exports and "Saldo na mutatie" and "Tag" are reported but not
+      confirmed [V]. Older exports spell "MutatieSoort".
+  - key: abnamro_tab
+    bank: ABN AMRO
+    comma: "\t"
+    header: false                      # new: positional columns
+    decimal_comma: true
+    dates: ["20060102"]
+    positions:
+      own_iban: 0
+      currency: 1
+      booking: 2
+      balance_before: 3
+      balance_after: 4
+      value: 5
+      amount: 6
+      purpose: 7
+    filename_hints: ["TXT*.TAB"]
+    status: final
+    source:
+      label: "abn-amro-statement-parser, tsvparser.py (open source)"
+      url: https://github.com/denilsonsa/abn-amro-statement-parser
+      verified: false
+      checked: 2026-12-25
+      evidence: secondary
+    note: >-
+      No header row; amounts signed. The description column holds either the slash-coded SEPA fields (/TRTP/...,
+      the same dialect as the MT940 :86:) or fixed-width 32-character text; NL-0 parses it with the /TRTP/ Go parser.
+      The description of the same booking can change between downloads, so it must not be part of the duplicate key.
+  - key: rabobank
+    bank: Rabobank
+    comma: ","
+    decimal_comma: true
+    dates: ["2006-01-02"]
+    signatures:
+      - ["IBAN/BBAN", "Munt", "Volgnr", "Datum", "Bedrag", "Naam tegenpartij"]
+    cols:
+      own_iban: ["IBAN/BBAN"]
+      currency: ["Munt"]
+      booking: ["Datum"]
+      value: ["Rentedatum"]
+      amount: ["Bedrag"]
+      iban: ["Tegenrekening IBAN/BBAN"]
+      counterparty: ["Naam tegenpartij"]
+      booking_text: ["Code"]
+      end_to_end: ["Transactiereferentie"]
+      mandate: ["Machtigingskenmerk"]
+      creditor_id: ["Incassant ID"]
+      purpose: ["Omschrijving-1", "Omschrijving-2", "Omschrijving-3"]
+    status: final
+    source:
+      label: "Rabobank CSV export, column list from background knowledge; date format from a user forum"
+      url: https://forum.manager.io/t/import-bank-trxs/18089
+      verified: false
+      checked: 2026-12-25
+      evidence: background
+    note: >-
+      Only IBAN/BBAN, Munt, BIC and Volgnr (and the YYYY-MM-DD dates) are seen in the forum post, whose export had
+      English names for the next columns; everything else is background knowledge [V]. Amounts carry an explicit
+      sign (+/-) [V]. Purpose is the concatenation of the three description columns.

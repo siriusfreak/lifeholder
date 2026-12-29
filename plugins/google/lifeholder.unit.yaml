@@ -1,0 +1,23 @@
+# Google sign-in for linked accounts (ADR 0001 §4, roadmap X6): the OAuth client mail links Google
+# accounts with. The plugin is the identity provider's protocol (consent URL, code exchange with the
+# identity token check, token refresh, revocation); it contributes mail.AccountLink, and mail keeps
+# the linked accounts (google_accounts, core-owned, ADR 0003 §2), the sealed refresh tokens, the
+# signed state with its PKCE verifier (GOOGLE_OAUTH_STATE_KEY) and the redirect /api/google/callback
+# (GOOGLE_REDIRECT_URL, ADR 0001 §9). Gmail, Drive and Calendar are plugins of their own that use
+# the tokens. Without GOOGLE_CLIENT_ID the plugin is not configured and Google linking is off.
+id: google
+kind: plugin
+version: 1.0.0
+sdk: ">=0.1 <0.2"
+title: {en: "Google accounts (OAuth)", de: "Google-Konten (OAuth)", ru: "Аккаунты Google (OAuth)"}
+licence: MIT
+requires: [{unit: mail}]
+provides: [mail.AccountLink]
+activation: when_configured
+config:
+  - {key: GOOGLE_CLIENT_ID, type: string, required: true, doc: "Client id of the Google OAuth client (type Web application); unset turns Google linking off"}
+  - {key: GOOGLE_CLIENT_SECRET, type: string, secret: true, doc: "Its client secret; required with GOOGLE_CLIENT_ID"}
+  - {key: GOOGLE_OAUTH_AUTH_URL, type: url, default: "https://accounts.google.com/o/oauth2/auth", doc: "Test override of the consent page (the browser goes there, the server never dials it)"}
+  - {key: GOOGLE_OAUTH_TOKEN_URL, type: url, default: "https://oauth2.googleapis.com/token", doc: "Test override of the token endpoint; its host must be in the egress"}
+  - {key: GOOGLE_OAUTH_REVOKE_URL, type: url, default: "https://oauth2.googleapis.com/revoke", doc: "Test override of the revocation endpoint; its host must be in the egress"}
+egress: [oauth2.googleapis.com]

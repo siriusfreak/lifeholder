@@ -1,0 +1,468 @@
+syntax = "proto3";
+
+package lifeholder.tasks.v1;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+import "lifeholder/common/v1/ref.proto";
+import "lifeholder/common/v1/rules.proto";
+import "lifeholder/common/v1/scope.proto";
+
+// TaskService is the web app's to-dos and deadlines (ARCH-V2 R0.6 pilot), the operations of
+// api/tasks.yaml (/api/tasks, which stays until the web app has run on this for two weeks). Tasks
+// come from the UI, from task.create proposals (rules, chat, agent) and from other modules (tax
+// deadlines). Private to their owner unless shared; a shared task can be edited and completed by
+// every household member, only its owner changes who sees it or deletes it.
+//
+// Field names are the REST API's JSON names; enum values are its strings (the short names).
+service TaskService {
+  // Open tasks (due first) or finished ones (newest first) visible to the caller.
+  rpc ListTasks(ListTasksRequest) returns (ListTasksResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Creates a task by hand.
+  rpc CreateTask(CreateTaskRequest) returns (CreateTaskResponse);
+  // One task.
+  rpc GetTask(GetTaskRequest) returns (GetTaskResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Edits, completes, reopens or dismisses a task, or changes who sees it (owner only).
+  rpc UpdateTask(UpdateTaskRequest) returns (UpdateTaskResponse);
+  // Deletes a task (owner only).
+  rpc DeleteTask(DeleteTaskRequest) returns (DeleteTaskResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+  // One list of deadlines across modules: open tasks with a due date, an escalation or a source
+  // (documents, tax, subscriptions, invoices), snoozed ones included and marked, plus upcoming
+  // deadlines that are not tasks yet (a subscription's Kündigung date, a tax year's deadlines) up
+  // to the horizon. An upcoming deadline that a task already covers is left out. Everything is read
+  // in the caller's scope.
+  rpc ListDeadlines(ListDeadlinesRequest) returns (ListDeadlinesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Who did what in a month (household tasks only): the household tasks ticked off in the month
+  // (in the household's zone), with who did each one, and per member how many were done and how
+  // many due that month were assigned to them. Private tasks never count.
+  rpc GetActivity(GetActivityRequest) returns (GetActivityResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // The opt-in template pack (chores and yearly admin checks) with the caller's state.
+  rpc ListTemplates(ListTemplatesRequest) returns (ListTemplatesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Switches a template on (its first to-do is made) or off (its open to-dos are dismissed).
+  rpc SetTemplate(SetTemplateRequest) returns (SetTemplateResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+}
+
+enum TaskStatus {
+  TASK_STATUS_UNSPECIFIED = 0;
+  TASK_STATUS_OPEN = 1;
+  TASK_STATUS_DONE = 2;
+  TASK_STATUS_DISMISSED = 3;
+}
+
+// TaskState is what ListTasks lists.
+enum TaskState {
+  // Open.
+  TASK_STATE_UNSPECIFIED = 0;
+  TASK_STATE_OPEN = 1;
+  // Done and dismissed.
+  TASK_STATE_CLOSED = 2;
+}
+
+// TaskOrigin: user = created by hand; action = an approved proposal (rule, chat, agent); module =
+// another module (tax deadlines).
+enum TaskOrigin {
+  TASK_ORIGIN_UNSPECIFIED = 0;
+  TASK_ORIGIN_USER = 1;
+  TASK_ORIGIN_ACTION = 2;
+  TASK_ORIGIN_MODULE = 3;
+}
+
+// TaskPriority: high = escalated.
+enum TaskPriority {
+  TASK_PRIORITY_UNSPECIFIED = 0;
+  TASK_PRIORITY_NORMAL = 1;
+  TASK_PRIORITY_HIGH = 2;
+}
+
+// Recurrence: none = once; otherwise the next occurrence is created when the task is done. custom
+// = every recur_every recur_unit (set recur_every + recur_unit instead of a preset; one month comes
+// back as monthly, three months as quarterly, twelve months or one year as yearly).
+enum Recurrence {
+  RECURRENCE_UNSPECIFIED = 0;
+  RECURRENCE_NONE = 1;
+  RECURRENCE_MONTHLY = 2;
+  RECURRENCE_QUARTERLY = 3;
+  RECURRENCE_YEARLY = 4;
+  RECURRENCE_CUSTOM = 5;
+}
+
+enum RecurUnit {
+  RECUR_UNIT_UNSPECIFIED = 0;
+  RECUR_UNIT_DAY = 1;
+  RECUR_UNIT_WEEK = 2;
+  RECUR_UNIT_MONTH = 3;
+  RECUR_UNIT_YEAR = 4;
+}
+
+// RecurFrom: due = whole periods from the planned day; completion = one period after the day it
+// was done.
+enum RecurFrom {
+  RECUR_FROM_UNSPECIFIED = 0;
+  RECUR_FROM_DUE = 1;
+  RECUR_FROM_COMPLETION = 2;
+}
+
+// The aliases below are the names for households of any size (ADR 0008 §7); the old names stay.
+// Both parse. The old name is declared first, so JSON and the short names the REST API and the
+// tasks module use ("alternate", "partner") stay as before; the order flips in a later release.
+// The member-id fields exist and the tasks module reads the new short names too ("round_robin",
+// "other", "member"), so the flip changes nothing for it (ADR 0008 §4).
+
+// Rotation: round robin (alternate) = the next occurrence goes to the next member of the turn
+// order (Task.rotation_member_ids, or every adult of the household in member order), so for two
+// members to the other one (household tasks with an assignee).
+enum Rotation {
+  // buf:lint:ignore ENUM_NO_ALLOW_ALIAS
+  option allow_alias = true;
+  ROTATION_UNSPECIFIED = 0;
+  ROTATION_NONE = 1;
+  ROTATION_ALTERNATE = 2;
+  ROTATION_ROUND_ROBIN = 2;
+}
+
+// Assignee is who a household task is for, seen from the caller: the caller or another member
+// (which one: Task.assignee_member_id).
+enum Assignee {
+  // buf:lint:ignore ENUM_NO_ALLOW_ALIAS
+  option allow_alias = true;
+  ASSIGNEE_UNSPECIFIED = 0;
+  ASSIGNEE_ME = 1;
+  ASSIGNEE_PARTNER = 2;
+  ASSIGNEE_OTHER = 2;
+}
+
+// AssignTo sets the assignee; none clears it. member (partner) = the member assign_to_member_id
+// names, or without it the household's only other adult: with more than one other adult the call
+// fails with a field violation of rule tasks.ambiguous_member (ADR 0008 §4).
+enum AssignTo {
+  // buf:lint:ignore ENUM_NO_ALLOW_ALIAS
+  option allow_alias = true;
+  ASSIGN_TO_UNSPECIFIED = 0;
+  ASSIGN_TO_NONE = 1;
+  ASSIGN_TO_ME = 2;
+  ASSIGN_TO_PARTNER = 3;
+  ASSIGN_TO_MEMBER = 3;
+}
+
+// Category is what a deadline is about, from the task's source.
+enum Category {
+  CATEGORY_UNSPECIFIED = 0;
+  CATEGORY_DOCUMENT = 1;
+  CATEGORY_TAX = 2;
+  CATEGORY_SUBSCRIPTION = 3;
+  CATEGORY_INVOICE = 4;
+  CATEGORY_OTHER = 5;
+}
+
+message Task {
+  string id = 1;
+  string owner_id = 2;
+  bool is_mine = 3;
+  lifeholder.common.v1.Visibility visibility = 4;
+  string title = 5;
+  string notes = 6;
+  // YYYY-MM-DD.
+  optional string due = 7;
+  TaskStatus status = 8;
+  google.protobuf.Timestamp completed_at = 9;
+  lifeholder.common.v1.EvidenceRef source = 10;
+  TaskOrigin origin = 11;
+  TaskPriority priority = 12;
+  google.protobuf.Timestamp escalated_at = 13;
+  // Hidden from the open list until this day (YYYY-MM-DD).
+  optional string snoozed_until = 14;
+  Recurrence recurrence = 15;
+  // The interval of a custom recurrence.
+  optional int32 recur_every = 16;
+  optional RecurUnit recur_unit = 17;
+  RecurFrom recur_from = 18;
+  optional Assignee assignee = 19;
+  // Round robin (rotation_member_ids) or none.
+  Rotation rotation = 20;
+  // Set on a done task when it is known who ticked it off.
+  optional bool completed_by_me = 21;
+  Category category = 22;
+  google.protobuf.Timestamp created_at = 23;
+  google.protobuf.Timestamp updated_at = 24;
+  // The member (user id) a household task is for; set with assignee.
+  optional string assignee_member_id = 25;
+  // A round robin's turn order, member ids; empty = every adult of the household in member order
+  // (the order they joined).
+  repeated string rotation_member_ids = 26;
+}
+
+message ListTasksRequest {
+  // Default all.
+  lifeholder.common.v1.ListScope scope = 1 [(buf.validate.field).enum.defined_only = true];
+  // Default open.
+  TaskState state = 2 [(buf.validate.field).enum.defined_only = true];
+  // At most this many (default 50, at most 200; REST's limit). There is no next page: the list is
+  // the first page_size tasks.
+  int32 page_size = 3 [(buf.validate.field).int32.(lifeholder.common.v1.page_size) = true];
+}
+
+message ListTasksResponse {
+  repeated Task items = 1;
+}
+
+message CreateTaskRequest {
+  string title = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 300
+  }];
+  string notes = 2 [(buf.validate.field).string.max_len = 4000];
+  optional string due = 3 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  // Default private.
+  lifeholder.common.v1.Visibility visibility = 4 [(buf.validate.field).enum.defined_only = true];
+  // Default none.
+  Recurrence recurrence = 5 [(buf.validate.field).enum.defined_only = true];
+  // With recur_unit, any interval (every 2 weeks); overrides recurrence.
+  optional int32 recur_every = 6 [(buf.validate.field).int32 = {
+    gte: 1
+    lte: 999
+  }];
+  optional RecurUnit recur_unit = 7 [(buf.validate.field).enum.defined_only = true];
+  optional RecurFrom recur_from = 8 [(buf.validate.field).enum.defined_only = true];
+  optional Assignee assignee = 9 [(buf.validate.field).enum.defined_only = true];
+  optional Rotation rotation = 10 [(buf.validate.field).enum.defined_only = true];
+  // The member the household task is for: any member of the household, the caller too. With
+  // assignee unset or ASSIGNEE_OTHER.
+  optional string assign_to_member_id = 11 [(buf.validate.field).string.uuid = true];
+  // With rotation round robin: the members it goes round, in turn order (default every adult of
+  // the household in member order).
+  repeated string rotation_member_ids = 12 [(buf.validate.field).repeated = {
+    max_items: 20
+    unique: true
+    items: {
+      string: {uuid: true}
+    }
+  }];
+}
+
+message CreateTaskResponse {
+  Task task = 1;
+}
+
+message GetTaskRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message GetTaskResponse {
+  Task task = 1;
+}
+
+// UpdateTaskRequest changes the fields it sets (REST's PATCH body).
+message UpdateTaskRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  optional string title = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 300
+  }];
+  optional string notes = 3 [(buf.validate.field).string.max_len = 4000];
+  optional string due = 4 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  // Remove the due date.
+  bool clear_due = 5;
+  optional TaskStatus status = 6 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  optional lifeholder.common.v1.Visibility visibility = 7 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // Snooze until this day (hidden from the open list until then).
+  optional string snoozed_until = 8 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  // Show a snoozed task again.
+  bool clear_snooze = 9;
+  optional TaskPriority priority = 10 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  optional Recurrence recurrence = 11 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // With recur_unit, any interval (every 2 weeks); overrides recurrence.
+  optional int32 recur_every = 12 [(buf.validate.field).int32 = {
+    gte: 1
+    lte: 999
+  }];
+  optional RecurUnit recur_unit = 13 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  optional RecurFrom recur_from = 14 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  optional AssignTo assignee = 15 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  optional Rotation rotation = 16 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // Hand this occurrence of an assigned household task to the next member of its turn order (for
+  // two members the other one).
+  bool swap = 17;
+  // Skip this occurrence of a recurring task (dismissed, the next one is made; a rotation keeps
+  // the turn). Only its owner skips a document's to-do.
+  bool skip = 18;
+  // Assign to this member (any member of the household, the caller too); with assignee unset or
+  // ASSIGN_TO_MEMBER.
+  optional string assign_to_member_id = 19 [(buf.validate.field).string.uuid = true];
+  // Set a round robin's turn order (the task's rotation is or becomes round robin).
+  repeated string rotation_member_ids = 20 [(buf.validate.field).repeated = {
+    max_items: 20
+    unique: true
+    items: {
+      string: {uuid: true}
+    }
+  }];
+  // Make the turn order every adult of the household in member order again.
+  bool clear_rotation_members = 21;
+}
+
+message UpdateTaskResponse {
+  Task task = 1;
+}
+
+message DeleteTaskRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message DeleteTaskResponse {}
+
+message ListDeadlinesRequest {
+  // Default 120.
+  optional int32 horizon_days = 1 [(buf.validate.field).int32 = {
+    gte: 1
+    lte: 400
+  }];
+}
+
+message ListDeadlinesResponse {
+  // YYYY-MM-DD in the household's zone.
+  string today = 1;
+  // Overdue and due first.
+  repeated Deadline items = 2;
+}
+
+// Deadline is a task (task is set) or an upcoming deadline that is not a task yet (kind names it).
+message Deadline {
+  string key = 1;
+  Category category = 2;
+  // task for a task; otherwise the upcoming deadline's kind: cancel_by (subscription Kündigung),
+  // or a tax deadline kind (filing, advisor, voluntary, lst_ermaessigung, ...).
+  string kind = 3;
+  // The task title, or the subscription name / tax year for an upcoming deadline.
+  string label = 4;
+  // YYYY-MM-DD.
+  optional string due = 5;
+  // Tax year of a tax deadline.
+  optional int32 year = 6;
+  lifeholder.common.v1.EvidenceRef source = 7;
+  lifeholder.common.v1.Visibility visibility = 8;
+  // The caller's own, or the household's (an upcoming deadline without an owner, e.g. a tax
+  // year); false = another member's.
+  bool is_mine = 9;
+  Task task = 10;
+}
+
+message GetActivityRequest {
+  // YYYY-MM; default the current month.
+  string month = 1 [(buf.validate.field).string.(lifeholder.common.v1.iso_month) = true];
+}
+
+message GetActivityResponse {
+  // YYYY-MM.
+  string month = 1;
+  repeated MemberActivity members = 2;
+  repeated DoneItem items = 3;
+}
+
+message MemberActivity {
+  bool is_me = 1;
+  string name = 2;
+  int32 done = 3;
+  // Household tasks due in the month that were assigned to the member.
+  int32 assigned = 4;
+  // The member's user id.
+  string member_id = 5;
+}
+
+message DoneItem {
+  string task_id = 1;
+  string title = 2;
+  google.protobuf.Timestamp completed_at = 3;
+  bool by_me = 4;
+  bool recurring = 5;
+  // Who ticked it off (user id).
+  string by_member_id = 6;
+}
+
+message ListTemplatesRequest {}
+
+message ListTemplatesResponse {
+  repeated Template items = 1;
+}
+
+message Template {
+  // smoke_alarms, descaling, bike_service, elster_cert, schufa, rundfunk_check, dental_bonusheft.
+  string key = 1;
+  // One household series; otherwise private, one per member.
+  bool shared = 2;
+  bool enabled = 3;
+  // False for a household template another member switched on.
+  bool enabled_by_me = 4;
+  bool needs_cert_date = 5;
+  // YYYY-MM-DD.
+  optional string cert_expires_on = 6;
+  Recurrence recurrence = 7;
+  optional int32 recur_every = 8;
+  optional RecurUnit recur_unit = 9;
+  RecurFrom recur_from = 10;
+  Task next = 11;
+  RundfunkFinding rundfunk = 12;
+  // Who switched it on (user id), when it is on.
+  string enabled_by_member_id = 13;
+}
+
+// RundfunkFinding is the Rundfunkbeitrag debits in the household's shared bookings (private
+// accounts are never read).
+message RundfunkFinding {
+  // YYYY-MM-DD.
+  string since = 1;
+  int32 debits = 2;
+  int32 accounts = 3;
+  repeated string numbers = 4;
+  bool double = 5;
+}
+
+message SetTemplateRequest {
+  string key = 1 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9_]{0,40}$"];
+  bool enabled = 2;
+  // The first due day (default per template).
+  optional string first_due = 3 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  // ELSTER only; needed to switch it on, a new date replaces the open renewal to-do.
+  optional string cert_expires_on = 4 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+}
+
+message SetTemplateResponse {
+  Template template = 1;
+}

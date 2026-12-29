@@ -1,0 +1,155 @@
+syntax = "proto3";
+
+package lifeholder.prices.v1;
+
+import "buf/validate/validate.proto";
+import "lifeholder/common/v1/money.proto";
+import "lifeholder/common/v1/scope.proto";
+
+// PriceService is the price history of what the household bought (api/prices.yaml, which stays
+// until the web app has moved over): receipt lines from mail and documents, grouped by product,
+// with the change since the previous and the first purchase. Field names are the REST names, enum
+// values its strings; prices are EUR, percentages decimal strings with one decimal.
+service PriceService {
+  // Products the caller bought (repeated purchases by default), most recent first, and the
+  // period's summary per group.
+  rpc ListPriceProducts(ListPriceProductsRequest) returns (ListPriceProductsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // One product's purchases.
+  rpc GetPriceProduct(GetPriceProductRequest) returns (GetPriceProductResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+// ProductGroup: everyday = groceries, drugstore, household (the payment's finance category, else
+// the chain); other = every other product with a shelf price; services = subscriptions and
+// digital services. A product is in the group most of its purchases are.
+enum ProductGroup {
+  PRODUCT_GROUP_UNSPECIFIED = 0;
+  PRODUCT_GROUP_EVERYDAY = 1;
+  PRODUCT_GROUP_OTHER = 2;
+  PRODUCT_GROUP_SERVICES = 3;
+}
+
+enum BaseUnit {
+  BASE_UNIT_UNSPECIFIED = 0;
+  BASE_UNIT_KG = 1;
+  BASE_UNIT_L = 2;
+}
+
+enum PurchaseSourceKind {
+  PURCHASE_SOURCE_KIND_UNSPECIFIED = 0;
+  PURCHASE_SOURCE_KIND_MAIL_EXTRACTION = 1;
+  PURCHASE_SOURCE_KIND_DOCUMENT = 2;
+}
+
+message Purchase {
+  // YYYY-MM-DD.
+  string date = 1;
+  // As the receipt names it.
+  string merchant = 2;
+  // The chain the merchant collapses to («REWE Markt GmbH» → «REWE»).
+  string shop = 3;
+  string desc = 4;
+  // Decimal string.
+  string qty = 5;
+  // Per piece.
+  lifeholder.common.v1.Money unit_price = 6;
+  // Per kg or l when the name states a pack size.
+  lifeholder.common.v1.Money base_price = 7;
+  optional BaseUnit base_unit = 8;
+  lifeholder.common.v1.Money line_total = 9;
+  PurchaseSourceKind source_kind = 10;
+  string source_id = 11;
+  lifeholder.common.v1.Visibility visibility = 12;
+  bool is_mine = 13;
+}
+
+message Product {
+  string key = 1;
+  // The last line's text; printed in capitals it reads in sentence case.
+  string name = 2;
+  ProductGroup group = 3;
+  int32 purchases = 4;
+  // The chains it was bought at, in order of first purchase.
+  repeated string shops = 5;
+  Purchase last = 6;
+  Purchase previous = 7;
+  // Last vs the previous purchase (same shop when there is one), percent; positive = dearer.
+  optional string change_pct = 8;
+  // The price the period change is measured from (first purchase in the period at the last shop,
+  // else anywhere).
+  lifeholder.common.v1.Money first_price = 9;
+  // YYYY-MM-DD.
+  string first_date = 10;
+  // Last vs first_price, percent (per kg/l when both state a size); positive = dearer.
+  optional string period_change_pct = 11;
+  // Paid for it in the period.
+  lifeholder.common.v1.Money spend = 12;
+  // spend per twelve months of the period.
+  lifeholder.common.v1.Money yearly_spend = 13;
+  // period_change_pct applied to yearly_spend, per year (negative = saves).
+  lifeholder.common.v1.Money impact = 14;
+  // Every purchase is the caller's private one.
+  bool private = 15;
+  // Every purchase, oldest first (GetPriceProduct only).
+  repeated Purchase purchases_list = 16;
+}
+
+// Summary is the period over one group's goods bought more than once. A price moved when its
+// period change is beyond ±1 %. inflation_pct (everyday only) is the spend-weighted median period
+// change of the basket: everyday goods bought both in the first and the last third of the period;
+// unset with fewer than min_basket of them.
+message Summary {
+  // YYYY-MM-DD.
+  string from = 1;
+  int32 up = 2;
+  int32 down = 3;
+  int32 same = 4;
+  optional string inflation_pct = 5;
+  int32 basket = 6;
+  lifeholder.common.v1.Money basket_spend = 7;
+  // How many basket products the inflation needs.
+  int32 min_basket = 8;
+}
+
+message Summaries {
+  Summary everyday = 1;
+  Summary other = 2;
+}
+
+message ListPriceProductsRequest {
+  optional string q = 1 [(buf.validate.field).string.max_len = 100];
+  // Default 2 (repeated purchases).
+  optional int32 min_purchases = 2 [(buf.validate.field).int32 = {
+    gte: 1
+    lte: 100
+  }];
+  // How far back (default 24).
+  optional int32 months = 3 [(buf.validate.field).int32 = {
+    gte: 1
+    lte: 120
+  }];
+}
+
+message ListPriceProductsResponse {
+  repeated Product items = 1;
+  Summaries summaries = 2;
+}
+
+message GetPriceProductRequest {
+  string key = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 200
+  }];
+  // How far back (default 24).
+  optional int32 months = 2 [(buf.validate.field).int32 = {
+    gte: 1
+    lte: 120
+  }];
+}
+
+message GetPriceProductResponse {
+  Product product = 1;
+}

@@ -1,0 +1,50 @@
+/* Avatar (Avatar.tsx): ds.css .avatar. */
+.kit-avatar {
+  width: var(--avatar);
+  height: var(--avatar);
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semi);
+  line-height: 1;
+}
+
+.kit-avatar[data-size="sm"] {
+  width: var(--avatar-sm);
+  height: var(--avatar-sm);
+  font-size: var(--fs-xs);
+}
+
+.kit-avatar[data-tone="b"] {
+  background: var(--info-bg);
+  color: var(--info);
+}
+
+.kit-avatar[data-tone="c"] {
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+
+.kit-avatar[data-tone="d"] {
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+
+.kit-avatar[data-tone="e"] {
+  background: var(--neutral-bg);
+  color: var(--text);
+}
+
+.kit-avatar[data-tone="agent"] {
+  background: var(--agent-bg);
+  color: var(--agent);
+}
+
+.kit-avatar[data-tone="rule"] {
+  background: var(--neutral-bg);
+  color: var(--text-2);
+}

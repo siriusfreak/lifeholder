@@ -1,0 +1,15 @@
+/* PageHeader (PageHeader.tsx): the page title row (ds.css .page-head, .page-title). */
+.ui-page-header-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.ui-page-header-title {
+  margin: 0 auto 0 0;
+  font-size: var(--fs-2xl);
+  line-height: var(--lh-2xl);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--tracking-title);
+}

@@ -1,0 +1,105 @@
+/* Calendar of the DatePicker and the month grid of the MonthPicker (DatePicker.tsx): ds.css
+   .period-pop .month-grid. */
+.kit-dates-pop {
+  width: var(--pop-w-period);
+  padding: var(--space-3);
+  outline: none;
+}
+
+.kit-dates-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-bottom: var(--space-2);
+}
+
+.kit-dates-heading {
+  flex: 1;
+  margin: 0;
+  text-align: center;
+  font-size: var(--fs-base);
+  font-weight: var(--fw-semi);
+  color: var(--text);
+}
+
+.kit-dates-grid {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.kit-dates-weekday {
+  height: var(--cal-cell);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-medium);
+  color: var(--text-3);
+}
+
+.kit-dates-cell {
+  display: grid;
+  place-items: center;
+  height: var(--cal-cell);
+  border-radius: var(--radius-sm);
+  color: var(--text-2);
+  font-size: var(--fs-base);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  outline: none;
+}
+
+.kit-dates-cell[data-hovered],
+.kit-dates-month[data-hovered] {
+  background: var(--hover);
+}
+
+.kit-dates-cell[data-outside-month] {
+  visibility: hidden;
+}
+
+.kit-dates-today,
+.kit-dates-month[data-current] {
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.kit-dates-cell[data-selected],
+.kit-dates-month[data-selected] {
+  background: var(--accent-solid);
+  color: var(--on-accent);
+  font-weight: var(--fw-semi);
+}
+
+.kit-dates-cell[data-disabled],
+.kit-dates-cell[data-unavailable],
+.kit-dates-month[data-disabled] {
+  color: var(--text-4);
+  cursor: not-allowed;
+}
+
+.kit-dates-cell[data-focus-visible],
+.kit-dates-month[data-focus-visible] {
+  box-shadow: var(--focus);
+}
+
+.kit-dates-months {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-1);
+}
+
+.kit-dates-month {
+  display: grid;
+  place-items: center;
+  height: var(--cal-cell);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  border-radius: var(--radius-sm);
+  color: var(--text-2);
+  font-size: var(--fs-base);
+  cursor: pointer;
+  outline: none;
+}
+
+.kit-dates-trigger {
+  font-variant-numeric: tabular-nums;
+}

@@ -1,0 +1,33 @@
+# The American Express «Aktivität» download as a statement format of the amex plugin (roadmap X7), in
+# the schema of the packs' statement profiles (packs/de/data/finance/bank_csv.yaml explains every
+# field). Moved unchanged from the German pack's profiles, where it was the entry «amex».
+catalog: bank_csv
+schema: 1
+version: 2026-12-27
+source: {label: "lifeholder maintainers: the issuers' current export layouts (research banks.md)"}
+entries:
+  # The «Aktivität» download (German or English): purchases positive, payments negative; dates
+  # DD.MM.YYYY or, in the English layout, MM/DD/YYYY. Also read from XLSX.
+  - key: amex
+    bank: American Express
+    separators: [",", ";"]
+    xlsx: true
+    decimal: auto
+    invert: true
+    kind: card
+    account_prefix: "amex:"
+    dates: [DD.MM.YYYY, DD.MM.YY, YYYY-MM-DD, MM/DD/YYYY, MM/DD/YY]
+    day_first_headers: [Datum]
+    signatures: [[Datum, Beschreibung, Betrag, Karteninhaber], [Datum, Beschreibung, Betrag, Erscheint auf Ihrer Abrechnung als],
+                 [Date, Description, Amount, Card Member], [Date, Description, Amount, Appears On Your Statement As]]
+    # The download without «zusätzliche Transaktionsdetails»: three columns, told by the name.
+    weak_signatures: [[Datum, Beschreibung, Betrag], [Date, Description, Amount]]
+    filename_hints: [amex, american, aktivit, activity]
+    columns:
+      booking: [Datum, Date]
+      counterparty: [Beschreibung, Description]
+      amount: [Betrag, Amount]
+      card_account: ["Konto #", Konto, "Account #"]
+      details: [Weitere Details, Extended Details]
+      descriptor: [Erscheint auf Ihrer Abrechnung als, Appears On Your Statement As]
+      reference: [Betreff, Referenz, Reference]

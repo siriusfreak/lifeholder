@@ -1,0 +1,672 @@
+openapi: 3.0.3
+info:
+  title: lifeholder mail
+  version: 0.1.0
+  description: |
+    Google account linking (ARCHITECTURE.md §9.6) under /api/google and the inbox under /api/mail:
+    synced Gmail messages (always private to the mailbox owner, §9.11), their classification, and the
+    receipts, orders, offers and invoices extracted from them (shareable by the owner). Gmail changes
+    (lh/* labels, archive) are recorded as proposed actions and executed by the actions job (§9.3).
+servers:
+  - url: /api
+paths:
+  /google/account:
+    get:
+      operationId: getGoogleAccount
+      summary: The caller's Google connection (never the token).
+      responses:
+        '200':
+          description: Status; linked=false when no account is connected.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GoogleAccount'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: disconnectGoogle
+      summary: Unlink the account, revoke the grant and purge its mail (extracted entities stay).
+      responses:
+        '204':
+          description: Disconnected.
+        default:
+          $ref: '#/components/responses/Problem'
+  /google/connect:
+    get:
+      operationId: connectGoogle
+      summary: Start (incremental) Google consent for the given capabilities; a top-level navigation.
+      parameters:
+        - name: scopes
+          in: query
+          required: true
+          description: Comma-separated capabilities.
+          schema:
+            type: string
+            pattern: '^(gmail|drive|calendar)(,(gmail|drive|calendar)){0,2}$'
+      responses:
+        '302':
+          description: Redirect to Google's consent screen.
+          headers:
+            Location:
+              schema:
+                type: string
+        default:
+          $ref: '#/components/responses/Problem'
+  /google/callback:
+    get:
+      operationId: googleCallback
+      summary: OAuth redirect target; always redirects back to Settings with the outcome.
+      parameters:
+        - name: code
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 2048
+        - name: state
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 2048
+        - name: error
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 200
+      responses:
+        '302':
+          description: Redirect to /settings?google=linked|partial or ?google_error=<code>.
+          headers:
+            Location:
+              schema:
+                type: string
+        default:
+          $ref: '#/components/responses/Problem'
+  /google/sync:
+    post:
+      operationId: syncGoogle
+      summary: Queue a Gmail sync of the caller's account now.
+      responses:
+        '202':
+          description: Queued.
+        default:
+          $ref: '#/components/responses/Problem'
+  /mail/summary:
+    get:
+      operationId: getMailSummary
+      summary: Counters for the inbox tabs.
+      responses:
+        '200':
+          description: Counts.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MailSummary'
+        default:
+          $ref: '#/components/responses/Problem'
+  /mail/emails:
+    get:
+      operationId: listEmails
+      summary: The caller's own emails, newest first. triage = classified, not done, not personal mail.
+      parameters:
+        - name: view
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/EmailView'
+        - name: before
+          in: query
+          required: false
+          description: |
+            Only rows of days before this one (exclusive), in the household's zone (HOUSEHOLD_TZ):
+            the month jumper passes the first day of the next month. Combines with cursor.
+          schema:
+            type: string
+            format: date
+        - $ref: 'common.yaml#/components/parameters/Cursor'
+        - $ref: 'common.yaml#/components/parameters/Limit'
+      responses:
+        '200':
+          description: One page.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailList'
+        default:
+          $ref: '#/components/responses/Problem'
+  /mail/emails/months:
+    get:
+      operationId: listEmailMonths
+      summary: Months that have the caller's own emails in this view, with counts, newest first (at most 600).
+      parameters:
+        - name: view
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/EmailView'
+      responses:
+        '200':
+          description: Months.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MonthList'
+        default:
+          $ref: '#/components/responses/Problem'
+  /mail/emails/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+    get:
+      operationId: getEmail
+      summary: One of the caller's emails with text, attachments, extractions and Gmail actions.
+      responses:
+        '200':
+          description: The email.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailDetail'
+        default:
+          $ref: '#/components/responses/Problem'
+  /mail/emails/{id}/done:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+    post:
+      operationId: setEmailDone
+      summary: Mark an email handled ("Готово") or put it back into triage. Gmail is not changed.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DoneRequest'
+      responses:
+        '200':
+          description: The updated email.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailDetail'
+        default:
+          $ref: '#/components/responses/Problem'
+  /mail/emails/{id}/actions:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+    post:
+      operationId: requestEmailAction
+      summary: Propose a Gmail change (lh/* label or archive); approve=true when the owner clicked it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActionRequest'
+      responses:
+        '201':
+          description: The recorded proposal.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MailAction'
+        default:
+          $ref: '#/components/responses/Problem'
+  /mail/actions/{id}/revert:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+    post:
+      operationId: revertEmailAction
+      summary: Undo an executed Gmail change (runs as a job).
+      responses:
+        '202':
+          description: Queued.
+        default:
+          $ref: '#/components/responses/Problem'
+  /mail/extractions:
+    get:
+      operationId: listExtractions
+      summary: Receipts, orders, offers and invoices visible to the caller (own and shared), newest first.
+      parameters:
+        - name: kind
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/ExtractionKind'
+        - name: scope
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/ListScope'
+        - name: before
+          in: query
+          required: false
+          description: |
+            Only rows of days before this one (exclusive), in the household's zone (HOUSEHOLD_TZ):
+            the month jumper passes the first day of the next month. Combines with cursor.
+          schema:
+            type: string
+            format: date
+        - $ref: 'common.yaml#/components/parameters/Cursor'
+        - $ref: 'common.yaml#/components/parameters/Limit'
+      responses:
+        '200':
+          description: One page.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExtractionList'
+        default:
+          $ref: '#/components/responses/Problem'
+  /mail/extractions/months:
+    get:
+      operationId: listExtractionMonths
+      summary: Months with extractions visible to the caller (same kind and scope as the list), with counts, newest first (at most 600).
+      parameters:
+        - name: kind
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/ExtractionKind'
+        - name: scope
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/ListScope'
+      responses:
+        '200':
+          description: Months.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MonthList'
+        default:
+          $ref: '#/components/responses/Problem'
+  /mail/extractions/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+    get:
+      operationId: getExtraction
+      summary: One extraction; source is present only for the mailbox owner.
+      responses:
+        '200':
+          description: The extraction.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Extraction'
+        default:
+          $ref: '#/components/responses/Problem'
+    patch:
+      operationId: updateExtraction
+      summary: Share an extraction with the household or make it private again (owner only).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExtractionPatch'
+      responses:
+        '200':
+          description: The updated extraction.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Extraction'
+        default:
+          $ref: '#/components/responses/Problem'
+components:
+  responses:
+    Problem:
+      description: Error.
+      content:
+        application/problem+json:
+          schema:
+            $ref: 'common.yaml#/components/schemas/Problem'
+  schemas:
+    Capability:
+      type: string
+      enum: [gmail, drive, calendar]
+    AccountStatus:
+      type: string
+      enum: [active, needs_reauth]
+    BackfillStatus:
+      type: string
+      enum: [pending, running, done]
+    GoogleAccount:
+      type: object
+      required: [configured, linked, capabilities]
+      properties:
+        configured:
+          type: boolean
+          description: The server has a Google OAuth client; false = linking is unavailable.
+        linked:
+          type: boolean
+        email:
+          type: string
+        status:
+          $ref: '#/components/schemas/AccountStatus'
+        capabilities:
+          type: array
+          items:
+            $ref: '#/components/schemas/Capability'
+        backfill_status:
+          $ref: '#/components/schemas/BackfillStatus'
+        backfill_count:
+          type: integer
+        last_sync_at:
+          type: string
+          format: date-time
+        last_error:
+          type: string
+          description: Content-free reason of the last failed sync.
+    MailSummary:
+      type: object
+      required: [triage, receipts, orders, offers, invoices]
+      properties:
+        triage:
+          type: integer
+        receipts:
+          type: integer
+        orders:
+          type: integer
+        offers:
+          type: integer
+          description: Offers not expired yet.
+        invoices:
+          type: integer
+    EmailView:
+      type: string
+      enum: [triage, all]
+      default: triage
+    EmailKind:
+      type: string
+      enum: [receipt, order, shipping, offer, discount, invoice, newsletter, personal, bank, payslip_notice, other]
+    ExtractionKind:
+      type: string
+      enum: [receipt, order, offer, invoice]
+    ListScope:
+      type: string
+      enum: [mine, household, all]
+      default: all
+    EmailSummary:
+      type: object
+      required: [id, account_email, gmail_url, from_name, from_addr, subject, snippet, received_at, labels, in_inbox,
+        done, extractions]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        account_email:
+          type: string
+        gmail_url:
+          type: string
+          description: Opens the message in Gmail.
+        from_name:
+          type: string
+        from_addr:
+          type: string
+        subject:
+          type: string
+        snippet:
+          type: string
+        received_at:
+          type: string
+          format: date-time
+        kind:
+          $ref: '#/components/schemas/EmailKind'
+        classified_by:
+          type: string
+          enum: [rule, llm]
+        labels:
+          type: array
+          description: Gmail label ids (INBOX, CATEGORY_*, Label_*).
+          items:
+            type: string
+        in_inbox:
+          type: boolean
+        done:
+          type: boolean
+        extractions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Extraction'
+    EmailDetail:
+      allOf:
+        - $ref: '#/components/schemas/EmailSummary'
+        - type: object
+          required: [body_text, to, attachments, actions]
+          properties:
+            body_text:
+              type: string
+              description: Quote-stripped text (HTML converted); untrusted content.
+            to:
+              type: string
+            llm_model:
+              type: string
+            attachments:
+              type: array
+              items:
+                $ref: '#/components/schemas/Attachment'
+            actions:
+              type: array
+              items:
+                $ref: '#/components/schemas/MailAction'
+    EmailList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/EmailSummary'
+        next_cursor:
+          type: string
+          nullable: true
+    Attachment:
+      type: object
+      required: [id, filename, mime_type, size_bytes]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        filename:
+          type: string
+        mime_type:
+          type: string
+        size_bytes:
+          type: integer
+        document_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+    MailAction:
+      type: object
+      required: [id, kind, status, created_at]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        kind:
+          type: string
+          enum: [gmail.label, gmail.archive]
+        status:
+          type: string
+          enum: [proposed, approved, rejected, executed, reverted, failed]
+        add:
+          type: array
+          items:
+            type: string
+        remove:
+          type: array
+          items:
+            type: string
+        created_at:
+          type: string
+          format: date-time
+    DoneRequest:
+      type: object
+      required: [done]
+      additionalProperties: false
+      properties:
+        done:
+          type: boolean
+    ActionRequest:
+      type: object
+      required: [kind]
+      additionalProperties: false
+      properties:
+        kind:
+          type: string
+          enum: [gmail.label, gmail.archive]
+        add:
+          type: array
+          maxItems: 5
+          items:
+            type: string
+            pattern: '^lh/[a-z0-9][a-z0-9_/-]{0,48}$'
+        remove:
+          type: array
+          maxItems: 5
+          items:
+            type: string
+            pattern: '^lh/[a-z0-9][a-z0-9_/-]{0,48}$'
+        approve:
+          type: boolean
+          default: false
+    Item:
+      type: object
+      required: [desc]
+      properties:
+        desc:
+          type: string
+        qty:
+          type: number
+          nullable: true
+        amount:
+          type: string
+          nullable: true
+    EmailSource:
+      type: object
+      description: The source email, shown to the mailbox owner only.
+      required: [email_id, subject, from, received_at, documents]
+      properties:
+        email_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        subject:
+          type: string
+        from:
+          type: string
+        received_at:
+          type: string
+          format: date-time
+        documents:
+          type: array
+          description: Documents made from the email's attachments (PDF receipts, invoices), oldest part first.
+          items:
+            $ref: '#/components/schemas/SourceDocument'
+    SourceDocument:
+      type: object
+      required: [id, filename]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        filename:
+          type: string
+    Extraction:
+      type: object
+      required: [id, kind, merchant, order_ref, items, discount_code, discount_text, visibility, is_mine, owner_name,
+        created_at]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        kind:
+          $ref: '#/components/schemas/ExtractionKind'
+        merchant:
+          type: string
+        total:
+          type: string
+          description: Decimal string; absent when unknown.
+        currency:
+          type: string
+        occurred_on:
+          type: string
+          format: date
+        order_ref:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Item'
+        discount_code:
+          type: string
+        discount_text:
+          type: string
+        valid_until:
+          type: string
+          format: date
+        visibility:
+          $ref: 'common.yaml#/components/schemas/Visibility'
+        is_mine:
+          type: boolean
+        owner_name:
+          type: string
+          description: Display name of the mailbox owner ("from mail of <owner>").
+        source:
+          $ref: '#/components/schemas/EmailSource'
+        llm_model:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+    ExtractionList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Extraction'
+        next_cursor:
+          type: string
+          nullable: true
+    MonthCount:
+      type: object
+      required: [month, count]
+      properties:
+        month:
+          type: string
+          description: YYYY-MM in the household's zone; for extractions the document's date, else the mail's.
+          pattern: '^\d{4}-\d{2}$'
+        count:
+          type: integer
+    MonthList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/MonthCount'
+    ExtractionPatch:
+      type: object
+      required: [visibility]
+      additionalProperties: false
+      properties:
+        visibility:
+          $ref: 'common.yaml#/components/schemas/Visibility'

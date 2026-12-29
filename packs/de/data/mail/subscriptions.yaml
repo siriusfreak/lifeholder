@@ -1,0 +1,36 @@
+# The German pack's mail patterns: subscription news in the mailbox (internal/mail/subsignals.go).
+# German households receive German and English mail, so the patterns speak both. Every pattern is RE2
+# (Go regexp); {{key}} is replaced by the pattern of that key (date.name_dmy and date.name_mdy are the
+# core's named-date grammar over the English and German month names, data/lang/{en,de}/mail/months.yaml).
+# The keys and the capturing groups each reader expects are mailPatterns in internal/mail/rules.go.
+catalog: mail.patterns
+schema: 1
+version: 2026-12-26
+entries:
+  # The SQL pre-filter (a Postgres regular expression); the signal patterns decide.
+  - key: subscriptions.sql_words
+    pattern: '(abo|abonnement|mitglied|vertrag|tarif|probe|test|trial|subscription|membership|preis|beitrag|kündig|kuendig|cancel|renew|verlänger|verlaenger|premium|aktion|bonus|rabatt|promo|introductory)'
+  - key: subscriptions.signal.cancellation
+    pattern: '(?i)(kündigungsbestätigung|kuendigungsbestaetigung|bestätigung\s+(?:ihrer|deiner|der)\s+kündigung|kündigung\s+(?:ist\s+)?(?:bestätigt|eingegangen|erhalten|wirksam)|(?:abo|abonnement|mitgliedschaft|vertrag)\s+(?:wurde|ist)\s+(?:erfolgreich\s+)?gekündigt|subscription\s+(?:has\s+been\s+|was\s+|is\s+)?(?:cancel+ed|ended)|cancellation\s+confirm\w*|(?:we\s+have|we''ve)\s+cancel+ed\s+your)'
+  - key: subscriptions.signal.price_change
+    pattern: '(?i)(preisanpassung|preiserhöhung|preiserhoehung|preisänderung|preisaenderung|beitragsanpassung|beitragserhöhung|beitragserhoehung|tarifanpassung|neue[rn]?\s+(?:monats)?preis|änderung\s+(?:ihres|deines|des)\s+(?:preises|beitrags)|price\s+(?:increase|change|update)|new\s+price|your\s+price\s+(?:is\s+)?(?:changing|going\s+up))'
+  - key: subscriptions.signal.trial_end
+    pattern: '(?i)(probe(?:monat|zeitraum|abo|phase|mitgliedschaft)|testphase|testzeitraum|testmonat|gratismonat|kostenlose[nr]?\s+(?:test|probe)\w*|free\s+trial|trial\s+(?:period\s+)?(?:ends|ending|will\s+end|expires))'
+  - key: subscriptions.signal.renewal
+    pattern: '(?i)(verlängert\s+sich|verlaengert\s+sich|automatische\s+verlängerung|wird\s+(?:automatisch\s+)?verlängert|renews\s+(?:on|automatically)|auto-?renew\w*|renewal\s+(?:notice|reminder)|upcoming\s+renewal)'
+  - key: subscriptions.signal.confirmation
+    pattern: '(?i)(abo(?:nnement)?\s+(?:ist\s+)?(?:aktiv|bestätigt|abgeschlossen)|bestätigung\s+(?:ihres|deines)\s+(?:abos|abonnements|vertrags|vertrages|tarifs)|vertragsbestätigung|vertragsbestaetigung|willkommen\s+(?:bei|zu)\s+\S+\s+(?:premium|plus|pro)|subscription\s+(?:is\s+)?(?:confirm\w*|activated|started|active)|welcome\s+to\s+\S+\s+(?:premium|plus|pro)|mitgliedschaft\s+(?:ist\s+)?(?:bestätigt|aktiv)|thanks?\s+(?:you\s+)?for\s+subscribing|danke\s+für\s+(?:dein|ihr)\s+abo)'
+  # A trial signal needs the trial to be ending ...
+  - key: subscriptions.trial_ending
+    pattern: '(?i)(\bendet\b|\benden\b|läuft\s+(?:\S+\s+){0,4}?ab\b|laeuft\s+(?:\S+\s+){0,4}?ab\b|abläuft|ablaeuft|ausläuft|auslaeuft|zu\s+ende|\bends\b|\bending\b|will\s+end|\bexpires?\b|\bexpiring\b|is\s+over)'
+  # ... and not an advert inviting to start one.
+  - key: subscriptions.trial_promo
+    pattern: '(?i)(starte\w*\s+(?:jetzt|heute|noch)|jetzt\s+(?:\S+\s+){0,3}?(?:testen|starten|sichern|ausprobieren)|(?:kostenlos|gratis|unverbindlich)\s+(?:testen|ausprobieren)|teste\s+(?:jetzt|\S+\s+(?:kostenlos|gratis))|start\s+(?:your|a)\s+(?:free\s+)?trial|try\s+(?:\S+\s+){0,3}?(?:free|for\s+free)|angebot\s+(?:ist\s+)?gültig|aktion\s+(?:ist\s+)?gültig|offer\s+(?:ends|valid|expires)|nur\s+für\s+kurze\s+zeit|limited\s+time|neukunden|new\s+(?:customers|members)\s+only)'
+  - key: subscriptions.amount
+    pattern: '(?i)(?:€|eur)\s?(\d{1,5}(?:[.,]\d{2}))|(\d{1,5}(?:[.,]\d{2}))\s?(?:€|eur\b)'
+  - key: subscriptions.new_price
+    pattern: '(?i)(?:\bauf\b|\bto\b|neue[rn]?\s+(?:monats)?preis|new\s+price|künftig|kuenftig|ab\s+sofort|nur\s+noch)\D{0,25}?(?:€\s?(\d{1,5}[.,]\d{2})|(\d{1,5}[.,]\d{2})\s?(?:€|eur\b))'
+  - key: subscriptions.date_day_month
+    pattern: '(?i)\b(\d{1,2})\.?\s+(januar|jänner|februar|märz|maerz|april|mai|juni|juli|august|september|oktober|november|dezember)\s+(\d{4})\b'
+  - key: subscriptions.date_month_day
+    pattern: '(?i)\b(january|february|march|april|may|june|july|august|september|october|november|december)\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})\b'

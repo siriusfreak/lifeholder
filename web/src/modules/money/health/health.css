@@ -1,0 +1,26 @@
+/* Bank feed guard: the health chips under an account's name wrap on a phone. */
+.health-chips {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+}
+.health-chips .btn {
+  padding-block: 2px;
+}
+.health-error {
+  color: var(--red-text);
+}
+.health-hint {
+  margin-top: 0;
+}
+.health-debit-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.health-debit-amount {
+  font-weight: 600;
+}
+.health-debit-error {
+  flex-basis: 100%;
+}

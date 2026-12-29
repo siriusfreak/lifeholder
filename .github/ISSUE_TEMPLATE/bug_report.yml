@@ -1,0 +1,78 @@
+name: Bug report
+description: Something does not work as documented.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Before you post anything:
+
+        - **Security problems are reported privately**, never here: see SECURITY.md
+          (Security → Report a vulnerability).
+        - **Remove personal data** from logs, screenshots and examples: names, addresses, account
+          numbers, amounts, mail contents, tokens and keys. Describe a document instead of attaching it.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What did you do, what did you expect, and what happened instead?
+      placeholder: |
+        1. Imported a CAMT.053 statement on the Money page
+        2. Expected 12 bookings
+        3. Got 11; the one with a negative fee is missing
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The build shown in the system status, a release tag or a commit.
+      placeholder: v0.1.0 / 1a2b3c4
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      multiple: true
+      options:
+        - Installation or configuration
+        - Sign-in
+        - Mail (Gmail)
+        - Documents and scans
+        - Banks and bookings
+        - Brokers
+        - Payslips
+        - Tax
+        - Parcels
+        - Subscriptions and contracts
+        - Tasks and deadlines
+        - Search
+        - Agent or MCP
+        - Web app (layout, language, accessibility)
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: setup
+    attributes:
+      label: Setup
+      description: |
+        How you run it: container or binary, PostgreSQL version, object store, identity provider and
+        reverse proxy, and which integrations are configured (variable names only, no values).
+      placeholder: Docker on Debian, PostgreSQL 18.1 + pgvector 0.8.7, MinIO, Keycloak behind Envoy; EMBED_URL and GOOGLE_* set
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Relevant log lines (JSON is fine), with personal data removed.
+      render: shell
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I removed personal data and secrets from everything in this issue.
+          required: true
+        - label: I searched the existing issues for this problem.
+          required: true

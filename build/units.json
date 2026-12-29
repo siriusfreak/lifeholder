@@ -1,0 +1,179 @@
+{
+  "profile": "official",
+  "server": "github.com/siriusfreak/lifeholder/server",
+  "units": [
+    {
+      "id": "de",
+      "kind": "pack",
+      "version": "0.1.0",
+      "package": "github.com/siriusfreak/lifeholder/packs/de",
+      "locales": []
+    },
+    {
+      "id": "nl",
+      "kind": "pack",
+      "version": "0.1.0",
+      "package": "github.com/siriusfreak/lifeholder/packs/nl",
+      "locales": [
+        "de",
+        "nl"
+      ]
+    },
+    {
+      "id": "amex",
+      "kind": "plugin",
+      "version": "1.0.0",
+      "package": "github.com/siriusfreak/lifeholder/plugins/amex/register",
+      "locales": []
+    },
+    {
+      "id": "anthropic",
+      "kind": "plugin",
+      "version": "0.1.0",
+      "package": "github.com/siriusfreak/lifeholder/plugins/anthropic/register",
+      "locales": []
+    },
+    {
+      "id": "dhl",
+      "kind": "plugin",
+      "version": "1.0.0",
+      "package": "github.com/siriusfreak/lifeholder/plugins/dhl/register",
+      "locales": []
+    },
+    {
+      "id": "enablebanking",
+      "kind": "plugin",
+      "version": "1.0.0",
+      "package": "github.com/siriusfreak/lifeholder/plugins/enablebanking/register",
+      "web": "web/index.ts",
+      "locales": []
+    },
+    {
+      "id": "equateplus",
+      "kind": "plugin",
+      "version": "1.1.0",
+      "package": "github.com/siriusfreak/lifeholder/plugins/equateplus/register",
+      "locales": []
+    },
+    {
+      "id": "gcalendar",
+      "kind": "plugin",
+      "version": "1.0.0",
+      "package": "github.com/siriusfreak/lifeholder/plugins/gcalendar/register",
+      "locales": []
+    },
+    {
+      "id": "gdrive",
+      "kind": "plugin",
+      "version": "1.0.0",
+      "package": "github.com/siriusfreak/lifeholder/plugins/gdrive/register",
+      "locales": []
+    },
+    {
+      "id": "gls",
+      "kind": "plugin",
+      "version": "1.0.0",
+      "package": "github.com/siriusfreak/lifeholder/plugins/gls/register",
+      "locales": []
+    },
+    {
+      "id": "gmail",
+      "kind": "plugin",
+      "version": "1.0.0",
+      "package": "github.com/siriusfreak/lifeholder/plugins/gmail/register",
+      "locales": []
+    },
+    {
+      "id": "google",
+      "kind": "plugin",
+      "version": "1.0.0",
+      "package": "github.com/siriusfreak/lifeholder/plugins/google/register",
+      "locales": []
+    },
+    {
+      "id": "hibob",
+      "kind": "plugin",
+      "version": "1.0.0",
+      "package": "github.com/siriusfreak/lifeholder/plugins/hibob/register",
+      "locales": []
+    },
+    {
+      "id": "ibkr",
+      "kind": "plugin",
+      "version": "1.1.0",
+      "package": "github.com/siriusfreak/lifeholder/plugins/ibkr/register",
+      "web": "web/index.ts",
+      "locales": []
+    },
+    {
+      "id": "klarna",
+      "kind": "plugin",
+      "version": "1.0.0",
+      "package": "github.com/siriusfreak/lifeholder/plugins/klarna/register",
+      "locales": []
+    },
+    {
+      "id": "ntfy",
+      "kind": "plugin",
+      "version": "0.1.0",
+      "package": "github.com/siriusfreak/lifeholder/plugins/ntfy/register",
+      "locales": []
+    },
+    {
+      "id": "openaicompat",
+      "kind": "plugin",
+      "version": "0.1.0",
+      "package": "github.com/siriusfreak/lifeholder/plugins/openaicompat/register",
+      "locales": []
+    },
+    {
+      "id": "paypal",
+      "kind": "plugin",
+      "version": "1.0.0",
+      "package": "github.com/siriusfreak/lifeholder/plugins/paypal/register",
+      "locales": []
+    },
+    {
+      "id": "tavily",
+      "kind": "plugin",
+      "version": "0.1.0",
+      "package": "github.com/siriusfreak/lifeholder/plugins/tavily/register",
+      "locales": []
+    },
+    {
+      "id": "tei",
+      "kind": "plugin",
+      "version": "0.1.0",
+      "package": "github.com/siriusfreak/lifeholder/plugins/tei/register",
+      "locales": []
+    },
+    {
+      "id": "timeoff",
+      "kind": "plugin",
+      "version": "1.0.0",
+      "package": "github.com/siriusfreak/lifeholder/plugins/timeoff/register",
+      "locales": []
+    },
+    {
+      "id": "track17",
+      "kind": "plugin",
+      "version": "1.0.0",
+      "package": "github.com/siriusfreak/lifeholder/plugins/track17/register",
+      "locales": []
+    },
+    {
+      "id": "traderepublic",
+      "kind": "plugin",
+      "version": "1.0.0",
+      "package": "github.com/siriusfreak/lifeholder/plugins/traderepublic/register",
+      "locales": []
+    },
+    {
+      "id": "webhook",
+      "kind": "plugin",
+      "version": "0.1.0",
+      "package": "github.com/siriusfreak/lifeholder/plugins/webhook/register",
+      "locales": []
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+# docs/operations/allowlists/t1.yaml: T1, tax seam phase A (docs/roadmap.md §2, ADR 0006 §1-2).
+#
+# Expected differences of `lifeholder verify` (ADR 0011 §3) between the build before T1 and T1's.
+# - migrations/20270204010000_tax_years_jurisdiction.sql, core ledger: expand only. It adds
+#   tax_years.jurisdiction (default 'DE'), settings ('{}'), params_version and params_state and rewrites
+#   no value.
+# The German system computes exactly what the code before it did: estimates, findings, sheets, items and
+# deadlines are identical. Only the stored year gains the four new columns; verify never evaluates, so
+# params_version and params_state stay empty until the next evaluation writes them.
+allow:
+  - path: /households/*/members/*/tax/*/year/jurisdiction
+    kind: added
+    to: '^DE$'
+    reason: the compatibility default 'DE' of tax_years.jurisdiction (T1, ADR 0006 §2)
+  - path: /households/*/members/*/tax/*/year/settings
+    kind: added
+    to: '^\{\}$'
+    reason: tax_years.settings defaults to '{}'; German years keep assessment and advisor in their columns
+  - path: /households/*/members/*/tax/*/year/params_version
+    kind: added
+    to: '^(|de-[0-9]{4}-[0-9]{2}-[0-9]{2})$'
+    reason: empty until an evaluation records the German parameter version
+  - path: /households/*/members/*/tax/*/year/params_state
+    kind: added
+    to: '^(|proposal|provisional|final)$'
+    reason: empty until an evaluation records the parameters' state
+  - path: /ledgers/goose_db_version/**
+    reason: T1's migration 20270204010000_tax_years_jurisdiction (expand)

@@ -1,0 +1,14 @@
+/* Static layout of YearsView.tsx (moved out of inline styles). */
+.iyv-error-text {
+  flex: 1;
+}
+.iyv-intro {
+  margin-top: 0;
+}
+/* The year in its row's size: as specific as .btn.link, which sets the small size. */
+.btn.link.iyv-inline-link {
+  font-size: inherit;
+}
+.iyv-note {
+  margin-bottom: 0;
+}

@@ -1,0 +1,114 @@
+# The German pack's glossary (ADR 0009 §1, ADR 0004 §3): German legal and tax terms that stay German
+# in every interface language (the pack's legal language, Manifest.LegalTerms), each explained in
+# the reader's language. Prompts keep these terms German (the examples of the agent's legal-terms
+# rule are entries here) and the web's Term component shows the explanation as a tooltip. The
+# explanations say what a term is, not what it is worth this year: amounts and limits stay in the
+# tax system's parameters, which carry their own sources.
+catalog: glossary
+schema: 1
+version: 2026-12-27
+language: de
+source: {label: "lifeholder German pack, plain-language explanations", verified: false}
+entries:
+  - key: anlage-n
+    term: Anlage N
+    explain:
+      en: "The annex of the German income tax return for income from employment: wages, wage tax withheld and work-related expenses."
+      ru: "Приложение к немецкой налоговой декларации для доходов по найму: зарплата, удержанный налог и расходы, связанные с работой."
+      de: 'Die Anlage der Einkommensteuererklärung für Einkünfte aus nichtselbständiger Arbeit: Lohn, einbehaltene Lohnsteuer und Werbungskosten.'
+  - key: par-35a
+    term: "§35a"
+    explain:
+      en: "§35a of the German Income Tax Act: a tax reduction for household services and for the labour cost of tradespeople's work in one's home."
+      ru: "§35a Закона о подоходном налоге Германии: снижение налога за бытовые услуги и за стоимость работы мастеров в собственном жилье."
+      de: '§35a des Einkommensteuergesetzes: eine Steuerermäßigung für haushaltsnahe Dienstleistungen und für die Arbeitskosten von Handwerkerleistungen in der eigenen Wohnung.'
+  - key: freistellungsauftrag
+    term: Freistellungsauftrag
+    explain:
+      en: "An exemption order given to a German bank: up to the saver's allowance, capital income is paid out without withholding tax."
+      ru: "Поручение немецкому банку об освобождении: в пределах необлагаемой суммы доходы с капитала выплачиваются без удержания налога."
+      de: 'Ein Auftrag an eine deutsche Bank: Bis zum Sparer-Pauschbetrag werden Kapitalerträge ohne Abzug von Kapitalertragsteuer ausgezahlt.'
+  - key: lohnsteuerbescheinigung
+    term: Lohnsteuerbescheinigung
+    explain:
+      en: "The employer's annual wage tax certificate: gross pay, wage tax, solidarity surcharge, church tax and social contributions of a year."
+      ru: "Годовая справка работодателя о подоходном налоге: брутто-зарплата, налог, солидарный сбор, церковный налог и социальные взносы за год."
+      de: 'Die jährliche Bescheinigung des Arbeitgebers: Bruttolohn, Lohnsteuer, Solidaritätszuschlag, Kirchensteuer und Sozialversicherungsbeiträge eines Jahres.'
+  - key: werbungskosten
+    term: Werbungskosten
+    explain:
+      en: "Expenses incurred to earn income, such as work equipment, commuting or training; deductible from that income."
+      ru: "Расходы, понесённые ради получения дохода (рабочие принадлежности, дорога на работу, обучение); вычитаются из этого дохода."
+      de: 'Aufwendungen, um Einnahmen zu erzielen, etwa Arbeitsmittel, der Weg zur Arbeit oder Fortbildung; von diesen Einnahmen absetzbar.'
+  - key: sonderausgaben
+    term: Sonderausgaben
+    explain:
+      en: "Special expenses the law lets one deduct although they are private, such as donations, church tax or certain insurance contributions."
+      ru: "Особые расходы, которые закон разрешает вычесть, хотя они частные: пожертвования, церковный налог, некоторые страховые взносы."
+      de: 'Ausgaben, die das Gesetz trotz ihres privaten Charakters zum Abzug zulässt, etwa Spenden, Kirchensteuer oder bestimmte Versicherungsbeiträge.'
+  - key: vorsorgeaufwendungen
+    term: Vorsorgeaufwendungen
+    explain:
+      en: "Provision expenses: contributions to pension, health, long-term care and certain other insurances, deductible within limits."
+      ru: "Расходы на обеспечение: взносы на пенсию, медицинское и сестринское страхование и некоторые другие страховки, вычитаются в пределах лимитов."
+      de: 'Beiträge zur Renten-, Kranken-, Pflege- und bestimmten anderen Versicherungen, im Rahmen von Höchstbeträgen absetzbar.'
+  - key: aussergewoehnliche-belastungen
+    term: außergewöhnliche Belastungen
+    explain:
+      en: "Extraordinary burdens: unavoidable private costs such as medical expenses, deductible above a reasonable own share."
+      ru: "Чрезвычайные расходы: неизбежные частные затраты, например на лечение, вычитаются сверх разумной собственной доли."
+      de: 'Unvermeidbare private Kosten wie Krankheitskosten, absetzbar über einer zumutbaren Belastung.'
+  - key: kapitalertraege
+    term: Kapitalerträge
+    explain:
+      en: "Capital income: interest, dividends and gains from securities, taxed with the flat withholding tax (Anlage KAP)."
+      ru: "Доходы с капитала: проценты, дивиденды и прибыль от ценных бумаг, облагаются единым налогом у источника (Anlage KAP)."
+      de: 'Zinsen, Dividenden und Gewinne aus Wertpapieren, besteuert mit der Abgeltungsteuer (Anlage KAP).'
+  - key: steuerbescheid
+    term: Steuerbescheid
+    explain:
+      en: "The tax office's assessment notice: the tax it set for a year, with the deadline for an objection."
+      ru: "Налоговое уведомление (решение) финансового ведомства: начисленный за год налог и срок для возражения."
+      de: 'Der Bescheid des Finanzamts: die für ein Jahr festgesetzte Steuer, mit der Frist für einen Einspruch.'
+  - key: einspruch
+    term: Einspruch
+    explain:
+      en: "An objection against a tax notice or another decision of the tax office, filed within its deadline."
+      ru: "Возражение против налогового уведомления или другого решения финансового ведомства, подаётся в установленный срок."
+      de: 'Der Rechtsbehelf gegen einen Steuerbescheid oder eine andere Entscheidung des Finanzamts, innerhalb seiner Frist eingelegt.'
+  - key: steuer-id
+    term: Steuer-ID
+    explain:
+      en: "The personal tax identification number every resident of Germany gets for life (eleven digits)."
+      ru: "Личный налоговый идентификационный номер, который каждый житель Германии получает пожизненно (одиннадцать цифр)."
+      de: 'Die persönliche steuerliche Identifikationsnummer, die jede in Deutschland gemeldete Person lebenslang erhält (elf Ziffern).'
+  - key: kuendigungsfrist
+    term: Kündigungsfrist
+    explain:
+      en: "The notice period: how long before the end of a contract term a cancellation must reach the other party."
+      ru: "Срок уведомления о расторжении: за сколько до конца срока договора отказ должен дойти до другой стороны."
+      de: 'Wie lange vor dem Ende einer Vertragslaufzeit eine Kündigung der anderen Seite zugehen muss.'
+  - key: mindestlaufzeit
+    term: Mindestlaufzeit
+    explain:
+      en: "The minimum term of a contract, during which it cannot be cancelled with ordinary notice."
+      ru: "Минимальный срок договора, в течение которого его нельзя расторгнуть в обычном порядке."
+      de: 'Die Zeit, in der ein Vertrag nicht ordentlich gekündigt werden kann.'
+  - key: grundversorgung
+    term: Grundversorgung
+    explain:
+      en: "Basic supply: the default electricity or gas tariff of the local basic supplier, which can be left at short notice."
+      ru: "Базовое снабжение: стандартный тариф на электричество или газ местного базового поставщика, от которого можно отказаться с коротким уведомлением."
+      de: 'Der Standardtarif für Strom oder Gas des örtlichen Grundversorgers, der kurzfristig gekündigt werden kann.'
+  - key: ersatzversorgung
+    term: Ersatzversorgung
+    explain:
+      en: "Substitute supply: the basic supplier's energy when no contract covers a meter, for a limited time."
+      ru: "Замещающее снабжение: энергия базового поставщика, когда счётчик не покрыт договором, на ограниченный срок."
+      de: 'Die Energie des Grundversorgers, wenn kein Vertrag einen Zähler abdeckt, für eine begrenzte Zeit.'
+  - key: nebenkostenabrechnung
+    term: Nebenkostenabrechnung
+    explain:
+      en: "The landlord's yearly statement of the service charges (heating, water, waste, caretaker) against the advance payments."
+      ru: "Годовой расчёт арендодателя по коммунальным платежам (отопление, вода, мусор, обслуживание) за вычетом авансов."
+      de: 'Die jährliche Abrechnung des Vermieters über die Betriebskosten (Heizung, Wasser, Müll, Hauswart) gegenüber den Vorauszahlungen.'

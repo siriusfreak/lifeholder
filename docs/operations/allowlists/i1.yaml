@@ -1,0 +1,33 @@
+# docs/operations/allowlists/i1.yaml: I1, locale registry and server catalogue (ADR 0009 §1-3).
+#
+# Expected differences of `lifeholder verify` (ADR 0011 §3) between snapshot A (the build before I1)
+# and snapshot B (I1 migrated and started once).
+# - migrations/20270204060000_identity_locales.sql, core ledger: expand (users.locale CHECK widened to
+#   the shape of a locale; households.content_languages added, nullable, and filled once with de, en,
+#   ru for every existing household under a FORCE lift: a small SQL backfill, ADR 0011 §2).
+# - migrations/20270204061000_share_lang_shape.sql, 20270204062000_export_lang_shape.sql: expand
+#   (share_bundles.lang and export_runs.lang CHECKs widened to the shape of a locale; no data written).
+# Every existing household reads the content languages de, en, ru, and every member a locale_tag equal
+# to the locale it already had (en or ru); nothing else may change: tax estimates, findings, sheets,
+# wage summaries, ledger totals, retention decisions, due dates, settle balances, net worth, the
+# locale enum. In the rollback comparison (A against C) only the ledger rule explains anything: the
+# old build does not read the new column or field.
+allow:
+  - path: /households/*/members/*/identity/locale_tag
+    kind: added
+    to: '^(en|ru)$'
+    reason: Me.locale_tag (field 10), the member's stored locale as a BCP 47 tag (ADR 0009 §3)
+  - path: /households/*/members/*/identity/household/settings/content_languages/0
+    kind: added
+    to: '^de$'
+    reason: existing households are filled once with today's fixed set de, en, ru (ADR 0009 §1, owner decision 20)
+  - path: /households/*/members/*/identity/household/settings/content_languages/1
+    kind: added
+    to: '^en$'
+    reason: existing households are filled once with today's fixed set de, en, ru (ADR 0009 §1, owner decision 20)
+  - path: /households/*/members/*/identity/household/settings/content_languages/2
+    kind: added
+    to: '^ru$'
+    reason: existing households are filled once with today's fixed set de, en, ru, so search keeps Russian (ADR 0009 §1)
+  - path: /ledgers/goose_db_version/**
+    reason: I1's migrations 20270204060000_identity_locales, 20270204061000_share_lang_shape and 20270204062000_export_lang_shape (expand)

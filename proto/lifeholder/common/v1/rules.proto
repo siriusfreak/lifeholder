@@ -1,0 +1,42 @@
+// Predefined protovalidate rules of the API. They live in a proto2 file because proto3 may extend
+// only the descriptor options, and buf.validate.*Rules are ordinary messages.
+syntax = "proto2";
+
+package lifeholder.common.v1;
+
+import "buf/validate/validate.proto";
+
+// Calendar dates travel as ISO strings, not google.type.Date: hundreds of date fields stay plain
+// strings for the web app, agents and curl. These rules check the shape; the Go converter
+// (internal/platform/clock.ParseDate) also rejects days that do not exist (2026-02-30). An empty
+// string passes, so optional dates need no extra rule; add `required` where a date must be set.
+// Instants are google.protobuf.Timestamp.
+extend buf.validate.StringRules {
+  // YYYY-MM-DD.
+  optional bool iso_date = 80048952 [(buf.validate.predefined).cel = {
+    id: "lifeholder.iso_date"
+    message: "must be a date YYYY-MM-DD"
+    expression: "!rule || this == '' || this.matches('^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$')"
+  }];
+  // YYYY-MM.
+  optional bool iso_month = 80048953 [(buf.validate.predefined).cel = {
+    id: "lifeholder.iso_month"
+    message: "must be a month YYYY-MM"
+    expression: "!rule || this == '' || this.matches('^[0-9]{4}-(0[1-9]|1[0-2])$')"
+  }];
+  // An opaque page token the server handed out (page.proto); bounded so a forged one stays small.
+  optional bool page_token = 80048955 [(buf.validate.predefined).cel = {
+    id: "lifeholder.page_token"
+    message: "must be a page token from a previous response"
+    expression: "!rule || (this.size() <= 512 && this.matches('^[A-Za-z0-9_=-]*$'))"
+  }];
+}
+
+extend buf.validate.Int32Rules {
+  // A list's page_size (page.proto): 0 is the default (50), at most 200.
+  optional bool page_size = 80048954 [(buf.validate.predefined).cel = {
+    id: "lifeholder.page_size"
+    message: "must be between 0 and 200"
+    expression: "!rule || (this >= 0 && this <= 200)"
+  }];
+}

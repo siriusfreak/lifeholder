@@ -1,0 +1,4 @@
+/* The bar sticks to the bottom of the list it acts on: the wrapper leaves the layout to it. */
+.dock {
+  display: contents;
+}

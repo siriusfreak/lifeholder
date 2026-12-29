@@ -1,0 +1,12 @@
+# docs/operations/allowlists/t10.yaml: T10, the contract release (docs/roadmap.md §9, ADR 0011 §1), a rollback boundary.
+#
+# Expected differences of `lifeholder verify` (ADR 0011 §3) between the build before T10 and T10's.
+# - migrations 20270204230000..230600, core ledger: the contract. The rule ids a rollback left bare are qualified
+#   (verify reads them through the tax store, local, so nothing shows); the checks, constraints, columns and
+#   triggers of the contract change no figure. The legacy plans get the quorum the previous build read them with.
+# Only the ledger is expected to differ. The rollback steps of the rehearsal (old-reboot, verify-c, old-serves) pass,
+# but prove only that the previous build starts and reads: its plans and new tax years fail on the contracted schema,
+# so the rollback is the dump taken before the upgrade.
+allow:
+  - path: /ledgers/goose_db_version/**
+    reason: T10's migrations 20270204230000..20270204230600 (the contract release)

@@ -1,0 +1,15 @@
+rewrite pick {{module}}/cmd/lhcodemod/testdata/i18nfix.pick: 5 site(s); the helper is removed
+rewrite pick {{module}}/cmd/lhcodemod/testdata/i18nfix.tr: 1 site(s); the helper is removed
+rewrite pick {{module}}/cmd/lhcodemod/testdata/i18nfix.keep: 1 site(s); the helper stays: used at testdata/i18nfix/fix.go:36:14
+rewrite pick {{module}}/cmd/lhcodemod/testdata/i18nfix.tagged: 1 site(s); the helper stays: testdata/i18nfix/fix_tagged.go names it and this build does not compile that file (run with its build tags)
+rewrite texts {{module}}/cmd/lhcodemod/testdata/i18nfix.texts: 9 site(s)
+rewrite texts {{module}}/cmd/lhcodemod/testdata/i18nfix.phrase: 4 site(s)
+rewrite texts {{module}}/cmd/lhcodemod/testdata/i18nfix.partial: 3 site(s); reads stay indexed (a literal leaves a field out)
+rewrite bool testdata/i18nfix/fix.go:141: 1 site(s)
+rewrite bool testdata/i18nfix/fix.go:142: 1 site(s)
+rewrite bool testdata/i18nfix/fix.go:149: 1 site(s)
+skip pick {{module}}/cmd/lhcodemod/testdata/i18nfix.side: left alone: the call at testdata/i18nfix/fix.go:110:20 reads its locale with side effects next to calls; used at testdata/i18nfix/fix.go:110:20
+skip texts {{module}}/cmd/lhcodemod/testdata/i18nfix.written: left alone: a field written at testdata/i18nfix/fix.go:157:2 (a map would share what the struct copied); a field written at testdata/i18nfix/fix.go:158:2 (a map would share what the struct copied)
+skip texts {{module}}/cmd/lhcodemod/testdata/i18nfix.printed: left alone: a value is handed to an interface (fmt, json and reflection would see a map)
+file testdata/i18nfix/fix.go
+10 unit(s) rewritten, 3 left alone, 1 file(s) changed

@@ -1,0 +1,502 @@
+syntax = "proto3";
+
+package lifeholder.dunning.v1;
+
+import "buf/validate/validate.proto";
+import "lifeholder/common/v1/money.proto";
+import "lifeholder/common/v1/rules.proto";
+
+// DunningService is «Mahnungen» (ARCHITECTURE.md §9.42, Этап 4): payment reminders, Mahnungen,
+// Inkasso and lawyers' letters, Mahnbescheid and Vollstreckungsbescheid the caller received (read
+// from their own documents and mail or entered by hand) with the original invoice, the contract and
+// the payment linked, and the checks (paid already, Verjährung, Inkasso costs, Mahngebühren,
+// interest, court deadlines). Always private to the owner. Reply letters are built on request;
+// nothing is ever sent. The 11 operations of api/dunning.yaml, which stays until the web app has
+// moved over (ARCH-V2 §7.2). Field names are the REST API's JSON names, enum values its strings;
+// an amount is Money in the letter's (a booking's in its own) currency, the RVG fee check in euros,
+// and an amount a person sends a decimal string as REST takes it.
+service DunningService {
+  // The caller's letters, newest first, with counts.
+  rpc ListDunning(ListDunningRequest) returns (ListDunningResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Records a letter by hand (a paper letter that was not scanned).
+  rpc CreateDunning(CreateDunningRequest) returns (CreateDunningResponse);
+  // Queues the caller's run now (read documents and mail, link, check, to-dos).
+  rpc CheckDunning(CheckDunningRequest) returns (CheckDunningResponse);
+  // One letter with its checks.
+  rpc GetDunning(GetDunningRequest) returns (GetDunningResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Corrects what was read (the run then keeps the owner's figures).
+  rpc UpdateDunning(UpdateDunningRequest) returns (UpdateDunningResponse);
+  // Deletes one entered by hand; one read from a document or email is dismissed and never read
+  // again.
+  rpc DeleteDunning(DeleteDunningRequest) returns (DeleteDunningResponse);
+  // Records what the owner did (paid, disputed, resolved, not a dunning letter, reopen, archive).
+  rpc SetDunningStatus(SetDunningStatusRequest) returns (SetDunningStatusResponse);
+  // The caller's debits that may have paid the claim, surest first.
+  rpc ListDunningPaymentCandidates(ListDunningPaymentCandidatesRequest) returns (ListDunningPaymentCandidatesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Links the booking that paid the claim (kept by the automatic matching).
+  rpc SetDunningPayment(SetDunningPaymentRequest) returns (SetDunningPaymentResponse);
+  // Drops the payment link; the automatic matching decides again.
+  rpc ClearDunningPayment(ClearDunningPaymentRequest) returns (ClearDunningPaymentResponse);
+  // Builds a German reply letter to print (nothing is stored or sent).
+  rpc BuildDunningReply(BuildDunningReplyRequest) returns (BuildDunningReplyResponse);
+}
+
+enum Stage {
+  STAGE_UNSPECIFIED = 0;
+  STAGE_REMINDER = 1;
+  STAGE_MAHNUNG = 2;
+  STAGE_INKASSO = 3;
+  STAGE_LAWYER = 4;
+  STAGE_COURT_ORDER = 5;
+  STAGE_ENFORCEMENT_ORDER = 6;
+}
+
+enum LetterStatus {
+  LETTER_STATUS_UNSPECIFIED = 0;
+  LETTER_STATUS_OPEN = 1;
+  LETTER_STATUS_PAID = 2;
+  LETTER_STATUS_DISPUTED = 3;
+  LETTER_STATUS_RESOLVED = 4;
+  LETTER_STATUS_DISMISSED = 5;
+  LETTER_STATUS_STALE = 6;
+}
+
+// StatusGroup filters the list: active, closed, stale (archived) or all.
+enum StatusGroup {
+  STATUS_GROUP_UNSPECIFIED = 0;
+  STATUS_GROUP_ACTIVE = 1;
+  STATUS_GROUP_CLOSED = 2;
+  STATUS_GROUP_STALE = 3;
+  STATUS_GROUP_ALL = 4;
+}
+
+enum Severity {
+  SEVERITY_UNSPECIFIED = 0;
+  SEVERITY_CRITICAL = 1;
+  SEVERITY_WARN = 2;
+  SEVERITY_INFO = 3;
+}
+
+enum ReplyKind {
+  REPLY_KIND_UNSPECIFIED = 0;
+  REPLY_KIND_PAID = 1;
+  REPLY_KIND_TIME_BARRED = 2;
+  REPLY_KIND_DISPUTED = 3;
+  REPLY_KIND_FEES = 4;
+}
+
+enum FindingCode {
+  FINDING_CODE_UNSPECIFIED = 0;
+  FINDING_CODE_COURT_DEADLINE = 1;
+  FINDING_CODE_PAID_BEFORE = 2;
+  FINDING_CODE_PAID_AFTER = 3;
+  FINDING_CODE_TIME_BARRED = 4;
+  FINDING_CODE_TIME_BARRED_SOON = 5;
+  FINDING_CODE_CLAIM_DATE_UNKNOWN = 6;
+  FINDING_CODE_COLLECTION_OVER_MAX = 7;
+  FINDING_CODE_COLLECTION_HIGH = 8;
+  FINDING_CODE_COLLECTION_SIMPLE = 9;
+  FINDING_CODE_DOUBLE_COSTS = 10;
+  FINDING_CODE_DUNNING_FEE_FIRST = 11;
+  FINDING_CODE_DUNNING_FEE_HIGH = 12;
+  FINDING_CODE_FLAT_FEE_40 = 13;
+  FINDING_CODE_INTEREST_HIGH = 14;
+  FINDING_CODE_RDG_MISSING = 15;
+  FINDING_CODE_UNKNOWN_CLAIM = 16;
+  FINDING_CODE_NO_DEFAULT_SHOWN = 17;
+  FINDING_CODE_PUBLIC_LAW = 18;
+}
+
+enum LetterSource {
+  LETTER_SOURCE_UNSPECIFIED = 0;
+  LETTER_SOURCE_DOCUMENT = 1;
+  LETTER_SOURCE_MAIL = 2;
+  LETTER_SOURCE_MANUAL = 3;
+}
+
+// StaleReason is why a stale letter is archived.
+enum StaleReason {
+  STALE_REASON_UNSPECIFIED = 0;
+  STALE_REASON_TIME_BARRED = 1;
+  STALE_REASON_QUIET = 2;
+  STALE_REASON_MANUAL = 3;
+}
+
+enum DeadlineKind {
+  DEADLINE_KIND_UNSPECIFIED = 0;
+  DEADLINE_KIND_WIDERSPRUCH = 1;
+  DEADLINE_KIND_EINSPRUCH = 2;
+  DEADLINE_KIND_PAY_BY = 3;
+  DEADLINE_KIND_REPLY = 4;
+}
+
+// PaymentBasis is how a payment was found.
+enum PaymentBasis {
+  PAYMENT_BASIS_UNSPECIFIED = 0;
+  PAYMENT_BASIS_RECEIPT = 1;
+  PAYMENT_BASIS_REFERENCE = 2;
+  PAYMENT_BASIS_IBAN = 3;
+  PAYMENT_BASIS_NAME = 4;
+  PAYMENT_BASIS_REMINDER_DEBIT = 5;
+  PAYMENT_BASIS_INSTALMENTS = 6;
+  PAYMENT_BASIS_MANUAL = 7;
+}
+
+enum InvoiceKind {
+  INVOICE_KIND_UNSPECIFIED = 0;
+  INVOICE_KIND_DOCUMENT = 1;
+  INVOICE_KIND_MAIL_EXTRACTION = 2;
+}
+
+enum StatusAction {
+  STATUS_ACTION_UNSPECIFIED = 0;
+  STATUS_ACTION_PAID = 1;
+  STATUS_ACTION_DISPUTE = 2;
+  STATUS_ACTION_RESOLVE = 3;
+  STATUS_ACTION_DISMISS = 4;
+  STATUS_ACTION_REOPEN = 5;
+  STATUS_ACTION_ARCHIVE = 6;
+}
+
+// Source is a citation of a check or a reply.
+message Source {
+  string label = 1;
+  string url = 2;
+}
+
+message Finding {
+  FindingCode code = 1;
+  Severity severity = 2;
+  map<string, string> params = 3;
+  repeated Source sources = 4;
+}
+
+// FeeCheck is the RVG fee an Inkasso or lawyer may charge for the claim's value, in euros.
+message FeeCheck {
+  lifeholder.common.v1.Money value = 1;
+  lifeholder.common.v1.Money base_fee = 2;
+  lifeholder.common.v1.Money simple = 3;
+  lifeholder.common.v1.Money usual = 4;
+  lifeholder.common.v1.Money max = 5;
+  lifeholder.common.v1.Money simple_gross = 6;
+  lifeholder.common.v1.Money usual_gross = 7;
+  lifeholder.common.v1.Money max_gross = 8;
+  string table = 9;
+}
+
+message PaymentRef {
+  string transaction_id = 1;
+  // YYYY-MM-DD.
+  string date = 2;
+  lifeholder.common.v1.Money amount = 3;
+  string name = 4;
+  string account_name = 5;
+  bool manual = 6;
+  // Paid on or before the letter's day (it crossed the payment).
+  bool before_letter = 7;
+  // Unset for a snapshot from before this was recorded.
+  optional PaymentBasis basis = 8;
+  // The instalments the amount adds up (instalments only).
+  optional int32 count = 9;
+}
+
+message CaseStep {
+  string id = 1;
+  Stage stage = 2;
+  int32 level = 3;
+  // YYYY-MM-DD.
+  string date = 4;
+  LetterStatus status = 5;
+  lifeholder.common.v1.Money total = 6;
+  string sender = 7;
+}
+
+message InvoiceRef {
+  InvoiceKind kind = 1;
+  string id = 2;
+  string title = 3;
+  // YYYY-MM-DD.
+  optional string date = 4;
+  lifeholder.common.v1.Money total = 5;
+}
+
+message ContractRef {
+  string id = 1;
+  string name = 2;
+}
+
+message Letter {
+  string id = 1;
+  LetterSource source = 2;
+  optional string source_id = 3;
+  Stage stage = 4;
+  int32 level = 5;
+  string title = 6;
+  string creditor = 7;
+  string collector = 8;
+  string reference = 9;
+  repeated string invoice_refs = 10;
+  repeated string customer_refs = 11;
+  string iban = 12;
+  // YYYY-MM-DD.
+  optional string letter_date = 13;
+  optional string received_on = 14;
+  optional string claim_date = 15;
+  optional string due_date = 16;
+  optional string pay_by = 17;
+  lifeholder.common.v1.Money principal = 18;
+  lifeholder.common.v1.Money interest = 19;
+  // Per cent a year, a decimal string.
+  optional string interest_rate = 20;
+  lifeholder.common.v1.Money dunning_fees = 21;
+  lifeholder.common.v1.Money collection_fees = 22;
+  lifeholder.common.v1.Money other_fees = 23;
+  lifeholder.common.v1.Money total = 24;
+  bool flat_fee_40 = 25;
+  bool public_law = 26;
+  string currency = 27;
+  bool facts_manual = 28;
+  LetterStatus status = 29;
+  optional string status_on = 30;
+  bool status_auto = 31;
+  string note = 32;
+  string case_id = 33;
+  int32 case_size = 34;
+  // The newest letter of its case (only it carries the to-do).
+  bool latest = 35;
+  // The letters of the case, oldest first (reminder → Mahnung → Inkasso).
+  repeated CaseStep case_steps = 36;
+  // The owner reopened it; the run no longer pays or archives it by itself.
+  bool keep_open = 37;
+  optional StaleReason stale_reason = 38;
+  optional string deadline = 39;
+  optional DeadlineKind deadline_kind = 40;
+  optional string limitation_end = 41;
+  FeeCheck fees = 42;
+  repeated Finding findings = 43;
+  repeated ReplyKind replies = 44;
+  PaymentRef payment = 45;
+  InvoiceRef invoice = 46;
+  ContractRef contract = 47;
+}
+
+// Summary counts the cases; open_total adds what the open ones claim (each case once).
+message Summary {
+  int32 open = 1;
+  int32 court = 2;
+  int32 paid_before = 3;
+  int32 time_barred = 4;
+  // Archived cases (time-barred or quiet for 12 months), each case once.
+  int32 stale = 5;
+  lifeholder.common.v1.Money open_total = 6;
+  // YYYY-MM-DD.
+  optional string next_deadline = 7;
+}
+
+message Booking {
+  string id = 1;
+  // YYYY-MM-DD.
+  string date = 2;
+  lifeholder.common.v1.Money amount = 3;
+  string currency = 4;
+  string name = 5;
+  string purpose = 6;
+  string account_name = 7;
+  bool is_shared = 8;
+}
+
+message ListDunningRequest {
+  optional StatusGroup status = 1 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+}
+
+message ListDunningResponse {
+  repeated Letter items = 1;
+  Summary summary = 2;
+}
+
+message CreateDunningRequest {
+  Stage stage = 1 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  optional int32 level = 2 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 9
+  }];
+  optional string title = 3 [(buf.validate.field).string.max_len = 200];
+  optional string creditor = 4 [(buf.validate.field).string.max_len = 200];
+  optional string collector = 5 [(buf.validate.field).string.max_len = 200];
+  optional string reference = 6 [(buf.validate.field).string.max_len = 80];
+  repeated string invoice_refs = 7 [(buf.validate.field).repeated = {
+    max_items: 8
+    items: {
+      string: {max_len: 40}
+    }
+  }];
+  repeated string customer_refs = 8 [(buf.validate.field).repeated = {
+    max_items: 8
+    items: {
+      string: {max_len: 40}
+    }
+  }];
+  optional string iban = 9 [(buf.validate.field).string.max_len = 42];
+  // YYYY-MM-DD.
+  optional string letter_date = 10 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  optional string received_on = 11 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  optional string claim_date = 12 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  optional string due_date = 13 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  optional string pay_by = 14 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  // Decimal strings.
+  optional string principal = 15 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional string interest = 16 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional string interest_rate = 17 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional string dunning_fees = 18 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional string collection_fees = 19 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional string other_fees = 20 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional string total = 21 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  bool flat_fee_40 = 22;
+  bool public_law = 23;
+  optional string note = 24 [(buf.validate.field).string.max_len = 1000];
+}
+
+message CreateDunningResponse {
+  Letter letter = 1;
+}
+
+message CheckDunningRequest {}
+
+message CheckDunningResponse {}
+
+message GetDunningRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message GetDunningResponse {
+  Letter letter = 1;
+}
+
+// Replaces what a person enters (the fields of CreateDunningRequest).
+message UpdateDunningRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  Stage stage = 2 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  optional int32 level = 3 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 9
+  }];
+  optional string title = 4 [(buf.validate.field).string.max_len = 200];
+  optional string creditor = 5 [(buf.validate.field).string.max_len = 200];
+  optional string collector = 6 [(buf.validate.field).string.max_len = 200];
+  optional string reference = 7 [(buf.validate.field).string.max_len = 80];
+  repeated string invoice_refs = 8 [(buf.validate.field).repeated = {
+    max_items: 8
+    items: {
+      string: {max_len: 40}
+    }
+  }];
+  repeated string customer_refs = 9 [(buf.validate.field).repeated = {
+    max_items: 8
+    items: {
+      string: {max_len: 40}
+    }
+  }];
+  optional string iban = 10 [(buf.validate.field).string.max_len = 42];
+  optional string letter_date = 11 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  optional string received_on = 12 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  optional string claim_date = 13 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  optional string due_date = 14 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  optional string pay_by = 15 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  optional string principal = 16 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional string interest = 17 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional string interest_rate = 18 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional string dunning_fees = 19 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional string collection_fees = 20 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional string other_fees = 21 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional string total = 22 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  bool flat_fee_40 = 23;
+  bool public_law = 24;
+  optional string note = 25 [(buf.validate.field).string.max_len = 1000];
+}
+
+message UpdateDunningResponse {
+  Letter letter = 1;
+}
+
+message DeleteDunningRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message DeleteDunningResponse {}
+
+message SetDunningStatusRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  StatusAction action = 2 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // YYYY-MM-DD (default today).
+  optional string on = 3 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+}
+
+message SetDunningStatusResponse {
+  Letter letter = 1;
+}
+
+message ListDunningPaymentCandidatesRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message ListDunningPaymentCandidatesResponse {
+  repeated Booking items = 1;
+}
+
+message SetDunningPaymentRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  string transaction_id = 2 [(buf.validate.field).string.uuid = true];
+}
+
+message SetDunningPaymentResponse {
+  Letter letter = 1;
+}
+
+message ClearDunningPaymentRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message ClearDunningPaymentResponse {
+  Letter letter = 1;
+}
+
+message BuildDunningReplyRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  ReplyKind kind = 2 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  optional string sender_name = 3 [(buf.validate.field).string.max_len = 120];
+  // Lines separated by newlines.
+  optional string sender_address = 4 [(buf.validate.field).string.max_len = 400];
+  optional string place = 5 [(buf.validate.field).string.max_len = 80];
+}
+
+message BuildDunningReplyResponse {
+  ReplyKind kind = 1;
+  string sender = 2;
+  string recipient = 3;
+  string place_date = 4;
+  string subject = 5;
+  string body = 6;
+  repeated string law = 7;
+  repeated Source sources = 8;
+}

@@ -1,0 +1,22 @@
+# Mail sender domains that speak for a carrier (internal/shipments/detect.go): a sender hint ranks an ambiguous number.
+# Shops are not senders: an Amazon or Zalando mail usually carries another carrier's number.
+catalog: shipments.senders
+schema: 1
+version: 2026-12-26
+entries:
+  - {key: dhl.de, carrier: dhl}
+  - {key: dhl.com, carrier: dhl}
+  - {key: dhl.net, carrier: dhl}
+  - {key: deutschepost.de, carrier: deutsche_post}
+  - {key: hermesworld.com, carrier: hermes}
+  - {key: myhermes.de, carrier: hermes}
+  - {key: hermes-europe.de, carrier: hermes}
+  - {key: dpd.de, carrier: dpd}
+  - {key: dpd.com, carrier: dpd}
+  - {key: gls-pakete.de, carrier: gls}
+  - {key: gls-group.eu, carrier: gls}
+  - {key: gls-group.com, carrier: gls}
+  - {key: ups.com, carrier: ups}
+  - {key: fedex.com, carrier: fedex}
+  - {key: amazon.de, carrier: amazon_logistics}
+  - {key: amazon.com, carrier: amazon_logistics}

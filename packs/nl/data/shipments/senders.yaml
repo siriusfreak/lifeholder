@@ -1,0 +1,20 @@
+# Mail sender domains that speak for a carrier (internal/shipments/detect.go): a sender hint ranks an ambiguous number.
+# Carriers by mail only (roadmap §11): a Dutch household's parcels are found in the carriers' and shops' mails; no
+# Dutch carrier API. PostNL, the largest carrier, is not in the core's carrier list yet (shipments.carrier), so its
+# mails and «3S» barcodes are not recognised: a gap of docs/packs/nl.md. Every entry is [V].
+catalog: shipments.senders
+schema: 1
+version: 2026-12-27
+entries:
+  - {key: dhl.nl, carrier: dhl}
+  - {key: dhl.com, carrier: dhl}
+  - {key: dhlparcel.nl, carrier: dhl}
+  - {key: dpd.nl, carrier: dpd}
+  - {key: dpd.com, carrier: dpd}
+  - {key: gls-info.nl, carrier: gls}
+  - {key: gls-group.eu, carrier: gls}
+  - {key: gls-group.com, carrier: gls}
+  - {key: ups.com, carrier: ups}
+  - {key: fedex.com, carrier: fedex}
+  - {key: amazon.nl, carrier: amazon_logistics}
+  - {key: amazon.com, carrier: amazon_logistics}

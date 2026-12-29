@@ -1,0 +1,33 @@
+# The carriers' public tracking pages (internal/shipments/carrier.go): {number} is the tracking number, escaped as a
+# query value or (escape: path) as a path segment. DHL's tracking covers Deutsche Post letters (Einschreiben,
+# international) too.
+catalog: shipments.links
+schema: 1
+version: 2026-12-26
+entries:
+  - key: dhl
+    url: 'https://www.dhl.de/de/privatkunden/pakete-empfangen/verfolgen.html?piececode={number}'
+    source: {label: 'dhl tracking (www.dhl.de)', url: 'https://www.dhl.de/', verified: false, checked: 2026-11-21}
+  - key: deutsche_post
+    url: 'https://www.dhl.de/de/privatkunden/pakete-empfangen/verfolgen.html?piececode={number}'
+    source: {label: 'deutsche_post tracking (www.dhl.de)', url: 'https://www.dhl.de/', verified: false, checked: 2026-11-21}
+  - key: hermes
+    url: 'https://www.myhermes.de/empfangen/sendungsverfolgung/sendungsinformation/#{number}'
+    source: {label: 'hermes tracking (www.myhermes.de)', url: 'https://www.myhermes.de/', verified: false, checked: 2026-11-21}
+  - key: dpd
+    url: 'https://tracking.dpd.de/status/de_DE/parcel/{number}'
+    escape: path
+    source: {label: 'dpd tracking (tracking.dpd.de)', url: 'https://tracking.dpd.de/', verified: false, checked: 2026-11-21}
+  - key: gls
+    url: 'https://gls-group.com/DE/de/paketverfolgung?match={number}'
+    source: {label: 'gls tracking (gls-group.com)', url: 'https://gls-group.com/', verified: false, checked: 2026-11-21}
+  - key: ups
+    url: 'https://www.ups.com/track?loc=de_DE&tracknum={number}'
+    source: {label: 'ups tracking (www.ups.com)', url: 'https://www.ups.com/', verified: false, checked: 2026-11-21}
+  - key: amazon_logistics
+    url: 'https://track.amazon.de/tracking/{number}'
+    escape: path
+    source: {label: 'amazon_logistics tracking (track.amazon.de)', url: 'https://track.amazon.de/', verified: false, checked: 2026-11-21}
+  - key: fedex
+    url: 'https://www.fedex.com/fedextrack/?trknbr={number}'
+    source: {label: 'fedex tracking (www.fedex.com)', url: 'https://www.fedex.com/', verified: false, checked: 2026-11-21}

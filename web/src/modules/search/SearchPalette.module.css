@@ -1,0 +1,37 @@
+/* The context chips of «Спросить агента» (Ask the agent; the design system's .ctx-chip). */
+.contextLabel {
+  font-size: var(--fs-sm);
+  color: var(--text-3);
+}
+
+.contextChip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: var(--ctl-h-sm);
+  padding: 0 var(--space-0) 0 calc(var(--space-2) + var(--space-0));
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
+.contextRemove {
+  width: var(--ctl-h-sm);
+  height: var(--ctl-h-sm);
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text-3);
+  cursor: pointer;
+}
+
+.contextRemove:hover {
+  background: var(--hover);
+  color: var(--text);
+}

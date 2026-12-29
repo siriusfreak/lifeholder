@@ -1,0 +1,12 @@
+/* Untrusted (Untrusted.tsx): papers/inbox-mail.html .mail-body. Outside text with its line breaks,
+   long addresses wrapped anywhere. */
+.kit-untrusted {
+  padding: var(--space-4);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: var(--fs-md);
+  line-height: var(--lh-md);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}

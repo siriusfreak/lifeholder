@@ -1,0 +1,124 @@
+syntax = "proto3";
+
+package lifeholder.finance.v1;
+
+import "buf/validate/validate.proto";
+import "lifeholder/common/v1/money.proto";
+import "lifeholder/finance/v1/finance.proto";
+
+// LinkService is the review queue of links of api/finance.yaml («possible transfer», «possible
+// duplicate», a broker deposit, two bookings of one story): what the automatic pairing could not
+// decide, and the person's decisions on it.
+service LinkService {
+  // The queue, newest first: computed in the caller's scope over bookings the caller may pair (own
+  // ones, or two shared ones). At most 100 items.
+  rpc ListLinkSuggestions(ListLinkSuggestionsRequest) returns (ListLinkSuggestionsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Confirms a suggestion: pair = the two bookings are one movement, duplicate = a_id is b_id
+  // imported twice (owner only; a_id is hidden from every total), broker = booking a_id is broker
+  // event b_id, story = one story. The pairing re-runs at once. already_linked: a booking is
+  // linked already; rejected_by_other: the other member said they are not linked.
+  rpc ConfirmLink(ConfirmLinkRequest) returns (ConfirmLinkResponse);
+  // Rejects a suggestion or undoes a link: the caller's pair or link between the two goes; one the
+  // other member made goes only when the caller owns one of its bookings. The pairing never makes
+  // it again.
+  rpc RejectLink(RejectLinkRequest) returns (RejectLinkResponse);
+}
+
+// LinkKind: story = two bookings of one story (a refund, a reimbursement, money sent back).
+enum LinkKind {
+  LINK_KIND_UNSPECIFIED = 0;
+  LINK_KIND_PAIR = 1;
+  LINK_KIND_DUPLICATE = 2;
+  LINK_KIND_BROKER = 3;
+  LINK_KIND_STORY = 4;
+}
+
+// LinkReason: no_evidence = amount and date agree, nothing names the other side; tie = another
+// booking fits equally well; cross_source = the same booking from a statement file and the bank
+// sync; pending_booked = a pending row of an earlier file and its booked row; same_reference =
+// both carry the same end-to-end id or reference. Stories (a is the link's from side, b its to
+// side): refund_like = b looks refunded by a; reimbursement_like = a person's transfer b looks like
+// paying back purchase a; reversal_like = a sends back transfer b.
+enum LinkReason {
+  LINK_REASON_UNSPECIFIED = 0;
+  LINK_REASON_NO_EVIDENCE = 1;
+  LINK_REASON_TIE = 2;
+  LINK_REASON_CROSS_SOURCE = 3;
+  LINK_REASON_PENDING_BOOKED = 4;
+  LINK_REASON_SAME_REFERENCE = 5;
+  LINK_REASON_REFUND_LIKE = 6;
+  LINK_REASON_REIMBURSEMENT_LIKE = 7;
+  LINK_REASON_REVERSAL_LIKE = 8;
+}
+
+// TxBrief is one booking as the link queue and the stories show it.
+message TxBrief {
+  string id = 1;
+  string account_id = 2;
+  string account_name = 3;
+  // YYYY-MM-DD.
+  string booking_date = 4;
+  lifeholder.common.v1.Money amount = 5;
+  string name = 6;
+  TransactionSource source = 7;
+  bool shared = 8;
+  // The source's vocabulary key (transactions.source, ADR 0002 §4).
+  string source_key = 9;
+}
+
+// BrokerBrief is a broker deposit or withdrawal.
+message BrokerBrief {
+  string id = 1;
+  string account_id = 2;
+  Broker broker = 3;
+  string account_label = 4;
+  // YYYY-MM-DD.
+  string date = 5;
+  lifeholder.common.v1.Money amount = 6;
+  string description = 7;
+  // The broker's vocabulary key (broker_accounts.broker, ADR 0002 §4).
+  string broker_key = 8;
+}
+
+message LinkSuggestion {
+  LinkKind kind = 1;
+  // The kind a confirmed pair gets.
+  optional PairKind pair_kind = 2;
+  LinkReason reason = 3;
+  double confidence = 4;
+  TxBrief a = 5;
+  TxBrief b = 6;
+  // The broker event of kind broker.
+  BrokerBrief event = 7;
+}
+
+message ListLinkSuggestionsRequest {}
+
+message ListLinkSuggestionsResponse {
+  repeated LinkSuggestion suggestions = 1;
+}
+
+message ConfirmLinkRequest {
+  LinkKind kind = 1 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  string a_id = 2 [(buf.validate.field).string.uuid = true];
+  // The other booking (for a duplicate the copy that stays) or the broker event (broker).
+  string b_id = 3 [(buf.validate.field).string.uuid = true];
+}
+
+message ConfirmLinkResponse {}
+
+message RejectLinkRequest {
+  LinkKind kind = 1 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  string a_id = 2 [(buf.validate.field).string.uuid = true];
+  string b_id = 3 [(buf.validate.field).string.uuid = true];
+}
+
+message RejectLinkResponse {}

@@ -1,0 +1,180 @@
+syntax = "proto3";
+
+package lifeholder.history.v1;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/struct.proto";
+import "google/protobuf/timestamp.proto";
+
+// HistoryService is the change history (ARCHITECTURE.md §9.55): the runs of the agent, the rules and the people,
+// one record's changes, and the revert of a run. The 4 operations of api/history.yaml, which stays
+// until the web app has moved over (ARCH-V2 §7.2). Field names are the REST API's JSON names and
+// enum values its strings; every RPC runs the REST operation's handler, so both APIs answer with
+// the same data.
+service HistoryService {
+  // GET /api/history/runs: Recent runs that changed records the caller sees, newest first.
+  rpc ListHistoryRuns(ListHistoryRunsRequest) returns (ListHistoryRunsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // GET /api/history/runs/{run_id}: What a run changed (the rows the caller sees) and what a revert
+  // would do now.
+  rpc GetHistoryRun(GetHistoryRunRequest) returns (GetHistoryRunResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // POST /api/history/runs/{run_id}/revert: Restore the old values of the run's changed rows where
+  // the current value still equals the run's new value. Rows changed since, rows the caller may not
+  // change and created or deleted rows are listed, not touched. The revert is itself a run
+  // (revertable again).
+  rpc RevertHistoryRun(RevertHistoryRunRequest) returns (RevertHistoryRunResponse);
+  // GET /api/history/{table}/{id}: The changes of one record the caller sees, newest first.
+  rpc GetRecordHistory(GetRecordHistoryRequest) returns (GetRecordHistoryResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+enum ActorKind {
+  ACTOR_KIND_UNSPECIFIED = 0;
+  ACTOR_KIND_USER = 1;
+  ACTOR_KIND_AGENT = 2;
+  ACTOR_KIND_MCP = 3;
+  ACTOR_KIND_PIPELINE = 4;
+  ACTOR_KIND_CATEGORIZER = 5;
+  ACTOR_KIND_IMPORT = 6;
+  ACTOR_KIND_SYSTEM = 7;
+}
+
+message ListHistoryRunsRequest {
+  optional int32 days = 1 [(buf.validate.field).int32 = {
+    gte: 1
+    lte: 730
+  }];
+  optional ActorKind actor = 2 [(buf.validate.field).enum = {defined_only: true}];
+  optional int32 limit = 3 [(buf.validate.field).int32 = {
+    gte: 1
+    lte: 200
+  }];
+}
+
+// A record type with history.
+enum Table {
+  TABLE_UNSPECIFIED = 0;
+  TABLE_TRANSACTIONS = 1;
+  TABLE_FINANCE_TX_SPLITS = 2;
+  TABLE_FINANCE_TX_SPLIT_PARTS = 3;
+  TABLE_DOCUMENTS = 4;
+  TABLE_TAX_ITEMS = 5;
+  TABLE_SUBSCRIPTIONS = 6;
+}
+
+message RunSummary {
+  string run_id = 1;
+  ActorKind actor_kind = 2;
+  optional string actor_id = 3;
+  string label = 4;
+  google.protobuf.Timestamp started_at = 5;
+  google.protobuf.Timestamp ended_at = 6;
+  // Distinct records the run touched that the caller sees.
+  int32 rows = 7;
+  int32 updates = 8;
+  int32 inserts = 9;
+  int32 deletes = 10;
+  repeated Table tables = 11;
+}
+
+message ListHistoryRunsResponse {
+  repeated RunSummary items = 1;
+}
+
+message GetHistoryRunRequest {
+  string run_id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+enum Op {
+  OP_UNSPECIFIED = 0;
+  OP_INSERT = 1;
+  OP_UPDATE = 2;
+  OP_DELETE = 3;
+}
+
+message FieldChange {
+  string column = 1;
+  // The value before (any JSON value).
+  google.protobuf.Value old = 2;
+  // The value after (any JSON value).
+  google.protobuf.Value new = 3;
+}
+
+message Change {
+  int64 id = 1;
+  Table table = 2;
+  string row_id = 3;
+  Op op = 4;
+  // Changed columns (updates only), by name.
+  repeated FieldChange fields = 5;
+  ActorKind actor_kind = 6;
+  // The member in whose scope the change ran (the person, or the owner of the job).
+  optional string actor_id = 7;
+  optional string run_id = 8;
+  // Route pattern or job kind of the run.
+  optional string run_label = 9;
+  google.protobuf.Timestamp at = 10;
+}
+
+enum ConflictReason {
+  CONFLICT_REASON_UNSPECIFIED = 0;
+  CONFLICT_REASON_CHANGED_SINCE = 1;
+  CONFLICT_REASON_NOT_ALLOWED = 2;
+  CONFLICT_REASON_GONE = 3;
+  CONFLICT_REASON_NOT_REVERTABLE = 4;
+}
+
+message Conflict {
+  Table table = 1;
+  string row_id = 2;
+  ConflictReason reason = 3;
+  // For changed_since, the columns whose value moved on since the run.
+  repeated string columns = 4;
+}
+
+message RevertResult {
+  // Records whose old values were (or, in a preview, would be) restored.
+  int32 reverted = 1;
+  repeated Conflict conflicts = 2;
+  // Records the run created or deleted (not reverted).
+  int32 skipped = 3;
+}
+
+message GetHistoryRunResponse {
+  RunSummary run = 1;
+  repeated Change items = 2;
+  // The run has more changes than listed.
+  bool truncated = 3;
+  RevertResult preview = 4;
+  // The run updated more records than one revert handles; it is listed but cannot be reverted (the
+  // preview is empty).
+  bool too_large = 5;
+}
+
+message RevertHistoryRunRequest {
+  string run_id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message RevertHistoryRunResponse {
+  RevertResult revert_result = 1;
+}
+
+message GetRecordHistoryRequest {
+  Table table = 1 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  string id = 2 [(buf.validate.field).string.uuid = true];
+  optional int32 limit = 3 [(buf.validate.field).int32 = {
+    gte: 1
+    lte: 500
+  }];
+}
+
+message GetRecordHistoryResponse {
+  repeated Change items = 1;
+}

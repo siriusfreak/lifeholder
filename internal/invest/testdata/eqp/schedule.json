@@ -1,0 +1,44 @@
+{
+ "schedule": [
+  {
+   "Plan": "Restricted Stock",
+   "InstrumentType": "restricted stock unit",
+   "Date": "2026-08-15T00:00:00Z",
+   "Shares": "60",
+   "FileValue": "5400",
+   "FileCurrency": "EUR",
+   "ValueEUR": null,
+   "ValueSource": ""
+  },
+  {
+   "Plan": "Restricted Stock",
+   "InstrumentType": "restricted stock unit",
+   "Date": "2026-11-30T00:00:00Z",
+   "Shares": "60",
+   "FileValue": "5400",
+   "FileCurrency": "EUR",
+   "ValueEUR": null,
+   "ValueSource": ""
+  },
+  {
+   "Plan": "Restricted Stock",
+   "InstrumentType": "restricted stock unit",
+   "Date": "2027-02-15T00:00:00Z",
+   "Shares": "1050",
+   "FileValue": "94500",
+   "FileCurrency": "EUR",
+   "ValueEUR": null,
+   "ValueSource": ""
+  },
+  {
+   "Plan": "Restricted Stock",
+   "InstrumentType": "restricted stock unit",
+   "Date": "2027-05-15T00:00:00Z",
+   "Shares": "35",
+   "FileValue": "3150",
+   "FileCurrency": "EUR",
+   "ValueEUR": null,
+   "ValueSource": ""
+  }
+ ]
+}

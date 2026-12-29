@@ -1,0 +1,200 @@
+syntax = "proto3";
+
+package lifeholder.agent.v1;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/struct.proto";
+import "google/protobuf/timestamp.proto";
+import "lifeholder/agent/v1/options.proto";
+import "lifeholder/common/v1/money.proto";
+import "lifeholder/common/v1/page.proto";
+import "lifeholder/common/v1/rules.proto";
+
+// AgentCallService is the caller's call journal of agents («Система → Агенты → Журнал вызовов»,
+// AGENT-FIRST §3.5): every tool call of the caller's MCP clients and of the in-app assistant, with
+// a summary of its arguments (ids, numbers, dates and short values; free text only as its length),
+// how it ended, how long it took and the plans it made or acted on. Private to the caller: a
+// member never sees another's calls, arguments or tokens.
+service AgentCallService {
+  // The caller's calls, newest first.
+  rpc ListAgentCalls(ListAgentCallsRequest) returns (ListAgentCallsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // One of the caller's calls.
+  rpc GetAgentCall(GetAgentCallRequest) returns (GetAgentCallResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+// How a call ended.
+enum CallStatus {
+  CALL_STATUS_UNSPECIFIED = 0;
+  CALL_STATUS_OK = 1;
+  CALL_STATUS_ERROR = 2;
+  // apply_changes left a plan to the person in the app (needs_approval): nothing was applied.
+  CALL_STATUS_NEEDS_APPROVAL = 3;
+}
+
+message AgentCall {
+  string id = 1;
+  Surface surface = 2;
+  // The MCP token (TokenService) of an MCP call.
+  optional string token_id = 3;
+  // The token's name, or empty for the assistant.
+  string client_label = 4;
+  // The agent session (Помощник → Поручения) the call belongs to.
+  optional string session_id = 5;
+  string tool = 6;
+  // The tool's base class.
+  Risk risk = 7;
+  // The argument summary: free text is replaced by its length («‹text, 42 chars›»).
+  google.protobuf.Struct args = 8;
+  CallStatus status = 9;
+  // The error code of a failed call (invalid_argument, needs_approval, forbidden_scope, ...).
+  string error_code = 10;
+  int32 duration_ms = 11;
+  // The plans the call made or acted on (ActionsService.GetDecision, /decide/<id>).
+  repeated string plan_ids = 12;
+  // The size of the result the agent got.
+  int32 result_bytes = 13;
+  // The call ran for a mail token or session, or is a mail tool.
+  bool mail_taint = 14;
+  google.protobuf.Timestamp at = 15;
+  // What the token's masking hid in the result, per class (iban, amount, member_name, ...).
+  map<string, int32> masked = 16;
+}
+
+message ListAgentCallsRequest {
+  int32 page_size = 1 [(buf.validate.field).int32.(lifeholder.common.v1.page_size) = true];
+  string page_token = 2 [(buf.validate.field).string.(lifeholder.common.v1.page_token) = true];
+  optional Surface surface = 3 [(buf.validate.field).enum.defined_only = true];
+  optional string token_id = 4 [(buf.validate.field).string.uuid = true];
+  optional string session_id = 5 [(buf.validate.field).string.uuid = true];
+  optional string tool = 6 [(buf.validate.field).string = {
+    max_len: 64
+    pattern: "^[a-z][a-z0-9_]*$"
+  }];
+  optional CallStatus status = 7 [(buf.validate.field).enum.defined_only = true];
+}
+
+message ListAgentCallsResponse {
+  repeated AgentCall items = 1;
+  lifeholder.common.v1.PageInfo page = 2;
+}
+
+message GetAgentCallRequest {
+  string id = 1 [
+    (buf.validate.field).string.uuid = true,
+    (buf.validate.field).required = true
+  ];
+}
+
+message GetAgentCallResponse {
+  AgentCall call = 1;
+}
+
+// AgentPolicyService is the caller's autonomy policy («Система → Агенты → Автономия», ARCH-V2
+// §4.6, be-Q15): per action kind or risk class, surface and optionally MCP token, whether agents
+// may apply (after the person's "yes" in the conversation), only the person in the app, or nobody.
+// The server applies the strictest of the class ceiling, this policy (for a shared record also the
+// spouse's, never shown), the token's scopes and mode and the surface. Only the person changes it,
+// here; every change is logged. Private to the caller.
+service AgentPolicyService {
+  // Every action kind with its class, default, ceiling and effective mode per surface, the
+  // caller's rows and the latest changes. With token_id: as that MCP token sees it.
+  rpc GetAutonomy(GetAutonomyRequest) returns (GetAutonomyResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Set (or, with mode unspecified, remove) one row of the caller's policy.
+  rpc SetAgentPolicy(SetAgentPolicyRequest) returns (SetAgentPolicyResponse);
+}
+
+message GetAutonomyRequest {
+  optional string token_id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+// The mode of one surface for one kind.
+message SurfaceMode {
+  Surface surface = 1;
+  // The most any policy can allow here.
+  Mode ceiling = 2;
+  // What holds for a plan of the kind's class on the caller's own records in a clean session.
+  Mode effective = 3;
+}
+
+message KindAutonomy {
+  string action_kind = 1;
+  Risk risk = 2;
+  // The registry's default (proto method options), what holds without a row.
+  Mode default_mode = 3;
+  // A mail action: always only in the app.
+  bool mail = 4;
+  // An MCP client may apply this kind at all.
+  bool applicable = 5;
+  repeated SurfaceMode surfaces = 6;
+}
+
+message AgentPolicy {
+  string id = 1;
+  // An action kind, or a risk class (C1, C2, C3, X).
+  optional string action_kind = 2;
+  optional Risk risk = 3;
+  // Unset: every surface.
+  optional Surface surface = 4;
+  // Unset: every token.
+  optional string token_id = 5;
+  Mode mode = 6;
+  // A plan with a record above it goes to the app (EUR).
+  lifeholder.common.v1.Money max_amount = 7;
+  // A plan touching a shared record goes to the app.
+  bool only_own = 8;
+  // A plan without this confidence goes to the app (plans carry none yet: such a row always does).
+  optional double min_confidence = 9;
+  google.protobuf.Timestamp updated_at = 10;
+}
+
+message PolicyChange {
+  string id = 1;
+  optional string action_kind = 2;
+  optional Risk risk = 3;
+  optional Surface surface = 4;
+  optional string token_id = 5;
+  // Unspecified: the default.
+  Mode before = 6;
+  Mode after = 7;
+  // The conditions before and after ({max_amount, only_own, min_confidence}).
+  google.protobuf.Struct before_conditions = 8;
+  google.protobuf.Struct after_conditions = 9;
+  google.protobuf.Timestamp at = 10;
+}
+
+message GetAutonomyResponse {
+  repeated KindAutonomy kinds = 1;
+  repeated AgentPolicy policies = 2;
+  repeated PolicyChange changes = 3;
+}
+
+message SetAgentPolicyRequest {
+  // Exactly one of action_kind and risk (C1, C2, C3, X).
+  optional string action_kind = 1 [(buf.validate.field).string = {
+    max_len: 80
+    pattern: "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$"
+  }];
+  optional Risk risk = 2 [(buf.validate.field).enum.defined_only = true];
+  optional Surface surface = 3 [(buf.validate.field).enum.defined_only = true];
+  // An MCP token of the caller (surface MCP).
+  optional string token_id = 4 [(buf.validate.field).string.uuid = true];
+  // Unspecified removes the row (back to the default).
+  Mode mode = 5 [(buf.validate.field).enum.defined_only = true];
+  lifeholder.common.v1.Money max_amount = 6;
+  bool only_own = 7;
+  optional double min_confidence = 8 [(buf.validate.field).double = {
+    gte: 0
+    lte: 1
+  }];
+}
+
+message SetAgentPolicyResponse {
+  // Unset when the row was removed.
+  AgentPolicy policy = 1;
+}

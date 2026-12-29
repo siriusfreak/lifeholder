@@ -1,0 +1,189 @@
+syntax = "proto3";
+
+package lifeholder.mcp.v1;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+
+// TokenService is the caller's MCP connections (ARCHITECTURE.md §9.26, §9.67): personal tokens for MCP clients with their
+// rights. A token's secret is shown once, in the answer that creates it. The 4 operations of
+// api/mcp.yaml, which stays until the web app has moved over (ARCH-V2 §7.2). Field names are the
+// REST API's JSON names and enum values its strings; every RPC runs the REST operation's handler,
+// so both APIs answer with the same data.
+service TokenService {
+  // GET /api/mcp/tokens: The caller's tokens, newest first, revoked ones included.
+  rpc ListMcpTokens(ListMcpTokensRequest) returns (ListMcpTokensResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // POST /api/mcp/tokens: Create a token; the response carries the secret, which is never shown
+  // again.
+  rpc CreateMcpToken(CreateMcpTokenRequest) returns (CreateMcpTokenResponse);
+  // PATCH /api/mcp/tokens/{id}: Change a token's access (owner only): allow_write, allow_mail, and
+  // for an OAuth row enabled (false blocks the client, true lets it in again). A revoked personal
+  // token is not found.
+  rpc UpdateMcpToken(UpdateMcpTokenRequest) returns (UpdateMcpTokenResponse);
+  // DELETE /api/mcp/tokens/{id}: Revoke a token (idempotent); the next request with it gets 401.
+  // For an OAuth row: block that client for the member (403) until it is enabled again.
+  rpc RevokeMcpToken(RevokeMcpTokenRequest) returns (RevokeMcpTokenResponse);
+}
+
+message ListMcpTokensRequest {}
+
+enum McpTokenKind {
+  MCP_TOKEN_KIND_UNSPECIFIED = 0;
+  MCP_TOKEN_KIND_PERSONAL = 1;
+  MCP_TOKEN_KIND_OAUTH = 2;
+}
+
+message McpToken {
+  string id = 1;
+  // A personal bearer token, or a member's access for one OAuth client (§9.70).
+  McpTokenKind kind = 2;
+  // The OAuth client (azp) of an oauth row.
+  optional string client_id = 3;
+  // What the person called it, e.g. "Claude Code on the laptop"; the client id for an oauth row.
+  string name = 4;
+  // The token's last characters (empty for an oauth row).
+  string hint = 5;
+  // The token may search the owner's own mail.
+  bool allow_mail = 6;
+  // The token may plan and apply corrections and retry or run the owner's jobs.
+  bool allow_write = 7;
+  google.protobuf.Timestamp created_at = 8;
+  google.protobuf.Timestamp last_used_at = 9;
+  google.protobuf.Timestamp revoked_at = 10;
+  // The token's scopes (AGENT-FIRST §3.5): records:read (always), records:plan, records:apply,
+  // jobs:run, mail:read:self. allow_mail and allow_write are their summary.
+  repeated string scopes = 11;
+  McpTokenMode mode = 12;
+  // What the server hides in this token's tool results (McpTokenMasking.classes).
+  repeated string mask = 13;
+}
+
+// What the server masks in a token's tool results before they leave for the MCP client
+// (AGENT-FIRST §3.5): identifiers (iban, card, social_security, tax_id, id_document, phone, as the
+// LLM redaction finds them), amount (money fields), member_name (the other members' names) and
+// document_text (text read from scans). Plan arguments name records by id, so masking does not
+// break a plan.
+message McpTokenMasking {
+  repeated string classes = 1 [(buf.validate.field).repeated = {
+    max_items: 9
+    unique: true
+    items: {
+      string: {
+        in: [
+          "iban",
+          "card",
+          "social_security",
+          "tax_id",
+          "id_document",
+          "phone",
+          "amount",
+          "member_name",
+          "document_text"
+        ]
+      }
+    }
+  }];
+}
+
+// How a token may apply (AGENT-FIRST §3.5).
+enum McpTokenMode {
+  MCP_TOKEN_MODE_UNSPECIFIED = 0;
+  // A person sits in the client: a plan the policy lets agents apply may be applied after their
+  // "yes" in the conversation.
+  MCP_TOKEN_MODE_INTERACTIVE = 1;
+  // Headless (a cron, another agent): it plans, the person approves in the app.
+  MCP_TOKEN_MODE_AUTONOMOUS = 2;
+}
+
+message ListMcpTokensResponse {
+  repeated McpToken items = 1;
+  // Path of the MCP endpoint on this origin (/mcp).
+  string path = 2;
+  // Set when MCP clients may sign in with OAuth (§9.70) - the client id to give them.
+  optional string oauth_client_id = 3;
+  // Tools a token without mail access gets.
+  repeated string tools = 4;
+  // Tools added by allow_mail.
+  repeated string mail_tools = 5;
+  // Tools added by allow_write (corrections and operator tools).
+  repeated string write_tools = 6;
+}
+
+message CreateMcpTokenRequest {
+  string name = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 80
+  }];
+  optional bool allow_mail = 2;
+  optional bool allow_write = 3;
+  // The token's scopes instead of allow_write's (records:read is always added; mail:read:self
+  // only through allow_mail).
+  repeated string scopes = 4 [(buf.validate.field).repeated = {
+    max_items: 5
+    items: {
+      string: {
+        in: [
+          "records:read",
+          "records:plan",
+          "records:apply",
+          "jobs:run",
+          "mail:read:self"
+        ]
+      }
+    }
+  }];
+  optional McpTokenMode mode = 5 [(buf.validate.field).enum.defined_only = true];
+  // What to mask; absent: the identifiers (iban, card, social_security, tax_id, id_document).
+  optional McpTokenMasking masking = 6;
+}
+
+message CreateMcpTokenResponse {
+  McpToken token = 1;
+  // The bearer token. Shown once; only its hash is stored.
+  string secret = 2;
+}
+
+message UpdateMcpTokenRequest {
+  string id = 1 [
+    (buf.validate.field).string.uuid = true,
+    (buf.validate.field).required = true
+  ];
+  optional bool allow_write = 2;
+  optional bool allow_mail = 3;
+  // OAuth rows only - true lets a blocked client in again, false blocks it.
+  optional bool enabled = 4;
+  // Replace the token's scopes (records:read is kept, mail:read:self stays as it is); empty
+  // leaves them.
+  repeated string scopes = 5 [(buf.validate.field).repeated = {
+    max_items: 5
+    items: {
+      string: {
+        in: [
+          "records:read",
+          "records:plan",
+          "records:apply",
+          "jobs:run",
+          "mail:read:self"
+        ]
+      }
+    }
+  }];
+  optional McpTokenMode mode = 6 [(buf.validate.field).enum.defined_only = true];
+  // Replace what is masked (an empty list masks nothing); absent leaves it.
+  optional McpTokenMasking masking = 7;
+}
+
+message UpdateMcpTokenResponse {
+  McpToken mcp_token = 1;
+}
+
+message RevokeMcpTokenRequest {
+  string id = 1 [
+    (buf.validate.field).string.uuid = true,
+    (buf.validate.field).required = true
+  ];
+}
+
+message RevokeMcpTokenResponse {}

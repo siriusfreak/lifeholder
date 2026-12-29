@@ -1,0 +1,9 @@
+<FlexQueryResponse><FlexStatements count="1">
+<FlexStatement accountId="U7000001" fromDate="20240603" toDate="20240603" period="">
+<AccountInformation accountId="U7000001" currency="EUR" />
+<Trades>
+<Trade currency="USD" fxRateToBase="0.92" assetCategory="STK" subCategory="COMMON" symbol="AAPL" description="APPLE INC" isin="US0378331005" tradeID="7001" transactionID="7501" tradeDate="20240603" dateTime="20240603;153000" quantity="0.0063" tradePrice="80" proceeds="-0.504" ibCommission="0" ibCommissionCurrency="USD" buySell="BUY" levelOfDetail="EXECUTION" />
+</Trades><CashTransactions /><CorporateActions />
+<OpenPositions>
+<OpenPosition currency="USD" fxRateToBase="0.92" assetCategory="STK" subCategory="COMMON" symbol="AAPL" isin="US0378331005" reportDate="20240603" position="0.0063" markPrice="80" levelOfDetail="SUMMARY" />
+</OpenPositions></FlexStatement></FlexStatements></FlexQueryResponse>

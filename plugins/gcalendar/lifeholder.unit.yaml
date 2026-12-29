@@ -1,0 +1,15 @@
+# Google Calendar (ADR 0001 §4, roadmap X6): the calendar API the calendar module reads the
+# primary calendar with (calendar.events.readonly) and writes its own "Lifeholder" calendar
+# (calendar.app.created). The plugin is the Calendar v3 client; it contributes calendar.EventsLink,
+# and calendar keeps the events, the workday classification, the sync jobs and the approved
+# writes (CALENDAR_POLL_INTERVAL). It uses the tokens of the account linked through the google
+# plugin, so it runs only with that plugin.
+id: gcalendar
+kind: plugin
+version: 1.0.0
+sdk: ">=0.1 <0.2"
+title: {en: Google Calendar, de: Google Kalender, ru: Google Календарь}
+licence: MIT
+requires: [{unit: calendar}, {unit: google}]
+provides: [calendar.EventsLink]
+egress: [www.googleapis.com]

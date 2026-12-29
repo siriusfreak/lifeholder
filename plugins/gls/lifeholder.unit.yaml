@@ -1,0 +1,21 @@
+# GLS parcels through GLS' official Track & Trace V1 API (GLS Developer Portal, Basic auth): a
+# carrier adapter contributed to shipments (shipments.Adapter). Without credentials the plugin is
+# not configured and GLS is read from mail (or, in an overlay build, from its own adapter). The
+# SHIPMENTS_* names of the shipments module before wave 5 of R2 keep working as aliases.
+id: gls
+kind: plugin
+version: 1.0.0
+sdk: ">=0.1 <0.2"
+title: {en: GLS parcel tracking, de: GLS-Sendungsverfolgung, ru: Отслеживание посылок GLS}
+licence: MIT
+requires: [{unit: shipments}]
+provides: [shipments.Adapter]
+activation: when_configured
+config:
+  - {key: GLS_USER, type: string, aliases: [SHIPMENTS_GLS_USER],
+     doc: "User of the GLS Track & Trace API (GLS developer portal); set together with GLS_PASSWORD"}
+  - {key: GLS_PASSWORD, type: string, secret: true, aliases: [SHIPMENTS_GLS_PASSWORD],
+     doc: "Password of the GLS Track & Trace API; set together with GLS_USER"}
+  - {key: GLS_BASE_URL, type: url, default: "https://api.gls-group.eu/public/v1", aliases: [SHIPMENTS_GLS_BASE_URL],
+     doc: "The API's address; only a host the egress lists"}
+egress: [api.gls-group.eu]

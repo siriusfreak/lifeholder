@@ -1,0 +1,36 @@
+# Draft tax case of NL-R (2026-12-25), not run by any code. Shape after ADR 0006 §10 (unit, facts, expected
+# lines, source); NL-1 converts it to the case format of internal/platform/taxsys/taxtest (G2) and moves it to
+# packs/nl/tax/testdata/cases/2027/. Line keys are proposals for the NL catalogue. Amounts in euros.
+case: nl-2027-box3-second-home-single
+year: 2027
+jurisdiction: NL
+source:
+  kind: official
+  label: "Belastingdienst, Fiscale informatie 2027, Belastingberekening, rekenvoorbeeld box 3"
+  url: https://www.belastingdienst.nl/wps/wcm/connect/fisin/fisin2027/belastingberekening
+  verified: false
+  checked: 2026-12-25
+unit:
+  kind: nl:single
+  persons:
+    - {id: a, role: nl:taxpayer, attrs: {aow_age: false}}
+facts:
+  balances_at:
+    - {date: 2027-01-01, owner: a, class: nl:box3.bank, value: 350000}
+    - {date: 2027-01-01, owner: a, class: nl:box3.other, value: 250000}
+    - {date: 2027-01-01, owner: a, class: nl:box3.debt, value: 90000}
+expected:
+  tolerance_eur: 1
+  persons:
+    a:
+      nl:box3.debts_deductible: 86100
+      nl:box3.debt_return: 2454
+      nl:box3.return: 17941
+      nl:box3.base: 513900
+      nl:box3.savings_base: 453620
+      nl:box3.share: 0.8827
+      nl:box3.benefit: 15836
+notes: >-
+  The page prints the savings base as 600,000 - 86,100 - 60,280 = 454,443, which is the 2026 figure; the correct
+  difference is 453,620, and the page's own share 88.27 % and benefit 15,836 follow from 453,620. The expected
+  value here is the corrected one; report the typo to the reviewer.

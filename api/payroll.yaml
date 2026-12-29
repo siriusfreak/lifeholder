@@ -1,0 +1,528 @@
+openapi: 3.0.3
+info:
+  title: lifeholder payroll
+  version: 0.1.0
+  description: |
+    Payslips (DATEV Brutto/Netto-Abrechnung) and Lohnsteuerbescheinigungen read from documents (ARCHITECTURE.md
+    §9.10). DATEV offers no API for employees: the payslip notice mail becomes a to-do, the PDF arrives by upload
+    or through the Drive folder, and lifeholder reads it (DATEV layout first, LLM extraction as fallback).
+    Payslips have their document's owner and visibility; notices are private.
+servers:
+  - url: /api
+paths:
+  /payroll/payslips:
+    get:
+      operationId: listPayslips
+      summary: Payslips of a year visible to the caller, newest month first.
+      parameters:
+        - $ref: '#/components/parameters/Year'
+        - name: scope
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [mine, household, all]
+            default: all
+      responses:
+        '200':
+          description: Payslips.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Payslip'
+        default:
+          $ref: '#/components/responses/Problem'
+  /payroll/payslips/{id}:
+    put:
+      operationId: fixPayslip
+      summary: The owner's values for one of their payslips (fix a misread one, or confirm one under review).
+      description: |
+        The payslip becomes parser `manual`: no parser overwrites it and it counts for its month even when the
+        parsed values were implausible. Owner only (404 otherwise).
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            $ref: 'common.yaml#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PayslipFix'
+      responses:
+        '204':
+          description: Saved.
+        default:
+          $ref: '#/components/responses/Problem'
+  /payroll/summary:
+    get:
+      operationId: getWageSummary
+      summary: Annual wages per person and employer.
+      description: |
+        Every month counts once: Lohnsteuerbescheinigungen for the months they cover (distinct periods add up, a
+        corrected certificate replaces the one it corrects), the month's canonical payslip for months no certificate
+        covers. `basis` says which part comes from where.
+      parameters:
+        - $ref: '#/components/parameters/Year'
+      responses:
+        '200':
+          description: Summaries.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/WageSummary'
+        default:
+          $ref: '#/components/responses/Problem'
+  /payroll/notices:
+    get:
+      operationId: listPayslipNotices
+      summary: The caller's open "new payslip in DATEV Arbeitnehmer online" notices.
+      responses:
+        '200':
+          description: Open notices, newest first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Notice'
+        default:
+          $ref: '#/components/responses/Problem'
+  /payroll/notices/{id}/dismiss:
+    post:
+      operationId: dismissPayslipNotice
+      summary: Close a notice without a payslip.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            $ref: 'common.yaml#/components/schemas/Uuid'
+      responses:
+        '204':
+          description: Dismissed.
+        default:
+          $ref: '#/components/responses/Problem'
+  /payroll/documents/{id}/parse:
+    post:
+      operationId: parsePayrollDocument
+      summary: Read one of the caller's documents as a payslip or Lohnsteuerbescheinigung (again).
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            $ref: 'common.yaml#/components/schemas/Uuid'
+      responses:
+        '202':
+          description: Queued.
+        default:
+          $ref: '#/components/responses/Problem'
+  /payroll/salary:
+    get:
+      operationId: listSalaryMatches
+      summary: >-
+        The year's payslip ↔ salary credit matches visible to the caller (their own, and shared ones whose payslip and
+        booking are both shared), plus the caller's employer credits no payslip explains (status extra).
+      parameters:
+        - $ref: '#/components/parameters/Year'
+      responses:
+        '200':
+          description: Matches, newest month first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SalaryMatch'
+        default:
+          $ref: '#/components/responses/Problem'
+  /payroll/salary/check:
+    post:
+      operationId: checkSalary
+      summary: Queue matching the caller's payslips to their salary credits now.
+      responses:
+        '202':
+          description: Queued.
+        default:
+          $ref: '#/components/responses/Problem'
+  /payroll/salary/transactions/{id}:
+    get:
+      operationId: getTransactionSalary
+      summary: The payslips whose salary credit is this transaction (as the caller may see them).
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            $ref: 'common.yaml#/components/schemas/Uuid'
+      responses:
+        '200':
+          description: Matches pointing at the transaction (usually zero or one).
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SalaryMatch'
+        default:
+          $ref: '#/components/responses/Problem'
+  /payroll/payslips/{id}/salary:
+    put:
+      operationId: setPayslipSalary
+      summary: >-
+        The owner's decision on a payslip's salary credit: link a credit by hand, mark the difference (or the missing
+        credit) as fine, or hand it back to the matcher.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            $ref: 'common.yaml#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SalaryDecision'
+      responses:
+        '204':
+          description: Saved; the matcher ran again.
+        default:
+          $ref: '#/components/responses/Problem'
+components:
+  parameters:
+    Year:
+      name: year
+      in: query
+      required: true
+      schema:
+        type: integer
+        minimum: 2000
+        maximum: 2100
+  responses:
+    Problem:
+      description: Error.
+      content:
+        application/problem+json:
+          schema:
+            $ref: 'common.yaml#/components/schemas/Problem'
+  schemas:
+    Amount:
+      description: EUR amount as a decimal string.
+      type: string
+      pattern: '^-?[0-9]+(\.[0-9]+)?$'
+    Benefit:
+      type: object
+      required: [label, amount]
+      properties:
+        code:
+          type: string
+        label:
+          type: string
+        amount:
+          $ref: '#/components/schemas/Amount'
+    Payslip:
+      type: object
+      required: [id, owner_id, is_mine, visibility, document_id, employer, period, currency, gross, net, benefits, parser, created_at,
+        kind, review, status, canonical_id, copies, covered]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        owner_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        is_mine:
+          type: boolean
+        visibility:
+          $ref: 'common.yaml#/components/schemas/Visibility'
+        document_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        employer:
+          type: string
+        period:
+          type: string
+          description: YYYY-MM
+          pattern: '^[0-9]{4}-[0-9]{2}$'
+        currency:
+          type: string
+        gross:
+          $ref: '#/components/schemas/Amount'
+        tax_gross:
+          $ref: '#/components/schemas/Amount'
+        lohnsteuer:
+          $ref: '#/components/schemas/Amount'
+        soli:
+          $ref: '#/components/schemas/Amount'
+        kirchensteuer:
+          $ref: '#/components/schemas/Amount'
+        kv:
+          $ref: '#/components/schemas/Amount'
+        pv:
+          $ref: '#/components/schemas/Amount'
+        rv:
+          $ref: '#/components/schemas/Amount'
+        av:
+          $ref: '#/components/schemas/Amount'
+        net:
+          $ref: '#/components/schemas/Amount'
+        payout:
+          $ref: '#/components/schemas/Amount'
+        tax_class:
+          type: integer
+          minimum: 1
+          maximum: 6
+        faktor:
+          type: string
+        bav:
+          $ref: '#/components/schemas/Amount'
+        one_off:
+          $ref: '#/components/schemas/Amount'
+        benefits:
+          type: array
+          items:
+            $ref: '#/components/schemas/Benefit'
+        parser:
+          type: string
+          enum: [datev, llm, manual]
+        created_at:
+          type: string
+          format: date-time
+        kind:
+          type: string
+          enum: [regular, correction, supplement]
+          description: regular; correction (Korrektur-/Rückrechnung replacing the month); supplement (Sonderabrechnung).
+        issued_on:
+          type: string
+          format: date
+        equity:
+          $ref: '#/components/schemas/Amount'
+        ytd_tax_gross:
+          $ref: '#/components/schemas/Amount'
+        review:
+          type: array
+          description: Why the values look implausible; such a payslip feeds no tax until fixed or confirmed.
+          items:
+            type: string
+        status:
+          type: string
+          enum: [canonical, duplicate, replaced]
+          description: The payslip's place among the visible payslips of its month and employer.
+        canonical_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        copies:
+          type: integer
+          description: Canonical only, the duplicates and replaced payslips collapsed into it.
+        covered:
+          type: boolean
+          description: A Lohnsteuerbescheinigung covers the month; the payslip backs it up and is not summed.
+    PayslipFix:
+      type: object
+      required: [gross, net]
+      properties:
+        employer:
+          type: string
+          maxLength: 200
+          description: The employer as printed (fix a misread one; omitted = unchanged).
+        period:
+          type: string
+          description: YYYY-MM, the month the payslip is for (omitted = unchanged).
+          pattern: '^[0-9]{4}-[0-9]{2}$'
+        gross:
+          $ref: '#/components/schemas/Amount'
+        tax_gross:
+          $ref: '#/components/schemas/Amount'
+        lohnsteuer:
+          $ref: '#/components/schemas/Amount'
+        soli:
+          $ref: '#/components/schemas/Amount'
+        kirchensteuer:
+          $ref: '#/components/schemas/Amount'
+        net:
+          $ref: '#/components/schemas/Amount'
+        payout:
+          $ref: '#/components/schemas/Amount'
+    WageBasis:
+      type: object
+      required: [kind, from, to, months, gross]
+      properties:
+        kind:
+          type: string
+          enum: [certificate, payslips]
+        from:
+          type: integer
+          minimum: 1
+          maximum: 12
+        to:
+          type: integer
+          minimum: 1
+          maximum: 12
+        months:
+          type: array
+          description: payslips only, the months summed.
+          items:
+            type: integer
+        gross:
+          $ref: '#/components/schemas/Amount'
+        corrected:
+          type: boolean
+        period_from:
+          type: string
+          format: date
+          description: certificate only, line 1 von (the day; the year's first day when not printed).
+        period_to:
+          type: string
+          format: date
+          description: certificate only, line 1 bis.
+    WageSummary:
+      type: object
+      required: [person_id, is_mine, employer, certificate, months, gross, lohnsteuer, soli, kirchensteuer, rv_employee,
+        kv_employee, pv_employee, av_employee, bav, visibility, basis, payslip_months, needs_review, duplicates, payslip_ids]
+      properties:
+        payslip_ids:
+          type: array
+          description: Every payslip of this person and employer (copies and replaced ones included), for the months grid.
+          items:
+            $ref: 'common.yaml#/components/schemas/Uuid'
+        person_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        is_mine:
+          type: boolean
+        employer:
+          type: string
+        certificate:
+          type: boolean
+          description: True when at least one Lohnsteuerbescheinigung counts (payslip_months > 0 = not for every month).
+        months:
+          type: integer
+        payslip_months:
+          type: integer
+          description: Months summed from payslips because no certificate covers them.
+        basis:
+          type: array
+          items:
+            $ref: '#/components/schemas/WageBasis'
+        needs_review:
+          type: integer
+          description: Payslips and certificates left out for implausible values.
+        duplicates:
+          type: integer
+          description: Payslips not summed because another one counts for their month.
+        mismatch:
+          $ref: '#/components/schemas/Amount'
+        restated:
+          allOf:
+            - $ref: '#/components/schemas/Amount'
+          description: The payslips' months differ from line 3 by this, but their year-to-date totals match it (later payslips restated earlier months); information only.
+        uncovered:
+          allOf:
+            - $ref: '#/components/schemas/Amount'
+          description: Steuer-Brutto the latest payslip's year-to-date total shows that no counting certificate or payslip holds.
+        uncovered_before:
+          type: integer
+          description: The month (1..12) before which the uncovered wages show.
+        derived_months:
+          type: array
+          description: Payslip months whose missing Steuer-Brutto was derived from the neighbouring year-to-date totals.
+          items:
+            type: integer
+        gross:
+          $ref: '#/components/schemas/Amount'
+        lohnsteuer:
+          $ref: '#/components/schemas/Amount'
+        soli:
+          $ref: '#/components/schemas/Amount'
+        kirchensteuer:
+          $ref: '#/components/schemas/Amount'
+        rv_employee:
+          $ref: '#/components/schemas/Amount'
+        kv_employee:
+          $ref: '#/components/schemas/Amount'
+        pv_employee:
+          $ref: '#/components/schemas/Amount'
+        av_employee:
+          $ref: '#/components/schemas/Amount'
+        bav:
+          $ref: '#/components/schemas/Amount'
+        commute_tax_free:
+          $ref: '#/components/schemas/Amount'
+        commute_flat_taxed:
+          $ref: '#/components/schemas/Amount'
+        rv_employer:
+          $ref: '#/components/schemas/Amount'
+        kv_employer_free:
+          $ref: '#/components/schemas/Amount'
+        pkv_employer_free:
+          $ref: '#/components/schemas/Amount'
+        pv_employer_free:
+          $ref: '#/components/schemas/Amount'
+        pkv_reported:
+          $ref: '#/components/schemas/Amount'
+        kirchensteuer_oneoff:
+          $ref: '#/components/schemas/Amount'
+        tax_class:
+          type: integer
+        visibility:
+          $ref: 'common.yaml#/components/schemas/Visibility'
+    SalaryDecision:
+      type: object
+      required: [action]
+      properties:
+        action:
+          type: string
+          enum: [link, dismiss, auto]
+        transaction_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+    SalaryMatch:
+      type: object
+      required: [person_id, is_mine, employer, period, status, bonus, manual, visibility]
+      properties:
+        payslip_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        document_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        person_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        is_mine:
+          type: boolean
+        employer:
+          type: string
+        period:
+          type: string
+          description: YYYY-MM (the payslip's month; the credit's month for an extra credit)
+          pattern: '^[0-9]{4}-[0-9]{2}$'
+        status:
+          type: string
+          enum: [matched, differs, missing, pending, no_data, no_payout, superseded, dismissed, extra]
+        transaction_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        booking_date:
+          type: string
+          format: date
+        expected:
+          $ref: '#/components/schemas/Amount'
+        received:
+          $ref: '#/components/schemas/Amount'
+        difference:
+          $ref: '#/components/schemas/Amount'
+        bonus:
+          type: boolean
+          description: A month with Einmalbezüge or a payout well above the usual one; every extra credit.
+        manual:
+          type: boolean
+        visibility:
+          $ref: 'common.yaml#/components/schemas/Visibility'
+    Notice:
+      type: object
+      required: [id, received_at]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        received_at:
+          type: string
+          format: date-time

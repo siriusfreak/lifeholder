@@ -1,0 +1,2031 @@
+{
+  "chosen": "joint",
+  "drafts": [
+    {
+      "Cites": [
+        {
+          "Kind": "law",
+          "Label": "§46 Abs. 2 Nr. 8 EStG, §169 Abs. 2 AO",
+          "URL": "https://www.gesetze-im-internet.de/ao_1977/__169.html"
+        }
+      ],
+      "Deadline": "2029-12-31",
+      "Effect": "3068",
+      "Form": "main",
+      "Key": "filing",
+      "Params": {
+        "deadline": "2029-12-31"
+      },
+      "RuleID": "R001",
+      "Severity": "info",
+      "Variant": "voluntary"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "evidence",
+          "Label": "Spende Tafel Beispielstadt e.V.",
+          "Ref": "tax_item:item-1"
+        }
+      ],
+      "Form": "Sonderausgaben",
+      "Key": "item-1",
+      "Params": {
+        "amount_eur": "150.00",
+        "item": "Spende Tafel Beispielstadt e.V."
+      },
+      "Person": "anna",
+      "RuleID": "R005",
+      "Severity": "warn"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "evidence",
+          "Label": "Gewerkschaftsbeitrag 2025",
+          "Ref": "tax_item:item-2"
+        }
+      ],
+      "Form": "N",
+      "Key": "item-2",
+      "Params": {
+        "amount_eur": "216.00",
+        "item": "Gewerkschaftsbeitrag 2025"
+      },
+      "Person": "boris",
+      "RuleID": "R005",
+      "Severity": "warn"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "evidence",
+          "Label": "Privathaftpflicht Muster Versicherung AG (Beitragsbescheinigung)",
+          "Ref": "tax_item:item-3"
+        }
+      ],
+      "Form": "Vorsorgeaufwand",
+      "Key": "item-3",
+      "Params": {
+        "amount_eur": "66.00",
+        "item": "Privathaftpflicht Muster Versicherung AG (Beitragsbescheinigung)"
+      },
+      "Person": "anna",
+      "RuleID": "R005",
+      "Severity": "warn"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "param",
+          "Label": "Arbeitnehmer-Pauschbetrag = 1230 EUR (steuertipps – Pauschbeträge 2025/2026)",
+          "URL": "https://www.steuertipps.de/steuererklaerung-finanzamt/themen/pauschbetraege-freibetraege-und-hoechstbetraege-fuer-die-steuererklaerung",
+          "Verified": true
+        }
+      ],
+      "Form": "N",
+      "Key": "anna",
+      "Params": {
+        "actual_eur": "0.00",
+        "lump_eur": "1230.00",
+        "person": "Anna Beispiel"
+      },
+      "Person": "anna",
+      "RuleID": "R012",
+      "Severity": "info",
+      "Variant": "lump_sum"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "param",
+          "Label": "Arbeitnehmer-Pauschbetrag = 1230 EUR (steuertipps – Pauschbeträge 2025/2026)",
+          "URL": "https://www.steuertipps.de/steuererklaerung-finanzamt/themen/pauschbetraege-freibetraege-und-hoechstbetraege-fuer-die-steuererklaerung",
+          "Verified": true
+        }
+      ],
+      "Form": "N",
+      "Key": "boris",
+      "Params": {
+        "actual_eur": "216.00",
+        "lump_eur": "1230.00",
+        "person": "Boris Beispiel"
+      },
+      "Person": "boris",
+      "RuleID": "R012",
+      "Severity": "info",
+      "Variant": "lump_sum"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "param",
+          "Label": "GWG-Grenze (netto) = 800 EUR (§6 Abs. 2 EStG (GWG))",
+          "URL": "https://www.gesetze-im-internet.de/estg/__6.html",
+          "Verified": true
+        },
+        {
+          "Kind": "law",
+          "Label": "§9 Abs. 2 EStG",
+          "URL": "https://www.gesetze-im-internet.de/estg/__9.html"
+        },
+        {
+          "Kind": "evidence",
+          "Label": "Amazon",
+          "Ref": "transaction:2025/macbook.payment"
+        },
+        {
+          "Kind": "evidence",
+          "Label": "Amazon",
+          "Ref": "mail_extraction:2025/macbook.receipt"
+        },
+        {
+          "Kind": "evidence",
+          "Label": "Amazon",
+          "Ref": "transaction:2025/klarna-order.payment"
+        },
+        {
+          "Kind": "evidence",
+          "Label": "Amazon",
+          "Ref": "mail_extraction:2025/klarna-order.receipt"
+        },
+        {
+          "Kind": "evidence",
+          "Label": "Amazon",
+          "Ref": "transaction:2025/klarna-order.payment"
+        },
+        {
+          "Kind": "evidence",
+          "Label": "Amazon",
+          "Ref": "mail_extraction:2025/klarna-order.receipt"
+        },
+        {
+          "Kind": "evidence",
+          "Label": "IKEA",
+          "Ref": "transaction:2025/chair.payment"
+        },
+        {
+          "Kind": "evidence",
+          "Label": "IKEA",
+          "Ref": "mail_extraction:2025/chair.receipt"
+        }
+      ],
+      "Form": "N",
+      "Key": "anna",
+      "Params": {
+        "amount_eur": "1148.01",
+        "assets": "1",
+        "count": "4",
+        "over_gwg": "4",
+        "person": "Anna Beispiel"
+      },
+      "Person": "anna",
+      "Private": true,
+      "RuleID": "R013",
+      "Severity": "hint",
+      "Suggest": [
+        {
+          "Amount": "649.5",
+          "Category": "wk.arbeitsmittel",
+          "DedupeKey": "transaction:2025/macbook.payment#1",
+          "Description": "Amazon: Apple MacBook Air 13 M4, 16 GB, 512 GB (50 %)",
+          "Evidence": [
+            {
+              "ID": "2025/macbook.payment",
+              "Kind": "transaction",
+              "Role": "payment"
+            },
+            {
+              "ID": "2025/macbook.receipt",
+              "Kind": "mail_extraction",
+              "Role": "receipt"
+            }
+          ],
+          "Kz": "320",
+          "OriginKey": "purchase:2025/macbook:1",
+          "PaidOn": "2025-03-12",
+          "Person": "anna",
+          "Private": true,
+          "PurchaseLineID": "2025/macbook#1",
+          "Sync": true
+        },
+        {
+          "Amount": "119",
+          "Category": "wk.arbeitsmittel",
+          "DedupeKey": "transaction:2025/klarna-order.payment#1",
+          "Description": "Amazon: Logitech MX Keys Tastatur",
+          "Evidence": [
+            {
+              "ID": "2025/klarna-order.payment",
+              "Kind": "transaction",
+              "Role": "payment"
+            },
+            {
+              "ID": "2025/klarna-order.receipt",
+              "Kind": "mail_extraction",
+              "Role": "receipt"
+            }
+          ],
+          "Kz": "320",
+          "OriginKey": "purchase:2025/klarna-order:1",
+          "PaidOn": "2025-04-08",
+          "Person": "anna",
+          "Private": true,
+          "PurchaseLineID": "2025/klarna-order#1",
+          "Sync": true
+        },
+        {
+          "Amount": "349",
+          "Category": "wk.arbeitsmittel",
+          "DedupeKey": "transaction:2025/klarna-order.payment#3",
+          "Description": "Amazon: Dell 27 Monitor P2725H",
+          "Evidence": [
+            {
+              "ID": "2025/klarna-order.payment",
+              "Kind": "transaction",
+              "Role": "payment"
+            },
+            {
+              "ID": "2025/klarna-order.receipt",
+              "Kind": "mail_extraction",
+              "Role": "receipt"
+            }
+          ],
+          "Kz": "320",
+          "OriginKey": "purchase:2025/klarna-order:3",
+          "PaidOn": "2025-04-08",
+          "Person": "anna",
+          "Private": true,
+          "PurchaseLineID": "2025/klarna-order#3",
+          "Sync": true
+        },
+        {
+          "Amount": "30.51",
+          "Category": "wk.arbeitsmittel",
+          "DedupeKey": "transaction:2025/chair.payment#1",
+          "Description": "IKEA: MARKUS Bürostuhl ergonomisch",
+          "Evidence": [
+            {
+              "ID": "2025/chair.payment",
+              "Kind": "transaction",
+              "Role": "payment"
+            },
+            {
+              "ID": "2025/chair.receipt",
+              "Kind": "mail_extraction",
+              "Role": "receipt"
+            }
+          ],
+          "Kz": "320",
+          "OriginKey": "purchase:2025/chair:1",
+          "PaidOn": "2025-09-15",
+          "Person": "anna",
+          "Private": true,
+          "PurchaseLineID": "2025/chair#1",
+          "Sync": true
+        }
+      ]
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "param",
+          "Label": "GWG-Grenze (netto) = 800 EUR (§6 Abs. 2 EStG (GWG))",
+          "URL": "https://www.gesetze-im-internet.de/estg/__6.html",
+          "Verified": true
+        },
+        {
+          "Kind": "law",
+          "Label": "§9 Abs. 2 EStG",
+          "URL": "https://www.gesetze-im-internet.de/estg/__9.html"
+        },
+        {
+          "Kind": "evidence",
+          "Label": "DigitalOcean LLC",
+          "Ref": "transaction:2025/hosting-01.payment"
+        },
+        {
+          "Kind": "evidence",
+          "Label": "DigitalOcean LLC",
+          "Ref": "mail_extraction:2025/hosting-01.receipt"
+        },
+        {
+          "Kind": "evidence",
+          "Label": "DigitalOcean LLC",
+          "Ref": "transaction:2025/hosting-02.payment"
+        },
+        {
+          "Kind": "evidence",
+          "Label": "DigitalOcean LLC",
+          "Ref": "mail_extraction:2025/hosting-02.receipt"
+        },
+        {
+          "Kind": "evidence",
+          "Label": "DigitalOcean LLC",
+          "Ref": "transaction:2025/hosting-03.payment"
+        },
+        {
+          "Kind": "evidence",
+          "Label": "DigitalOcean LLC",
+          "Ref": "mail_extraction:2025/hosting-03.receipt"
+        },
+        {
+          "Kind": "evidence",
+          "Label": "DigitalOcean LLC",
+          "Ref": "transaction:2025/hosting-04.payment"
+        },
+        {
+          "Kind": "evidence",
+          "Label": "DigitalOcean LLC",
+          "Ref": "mail_extraction:2025/hosting-04.receipt"
+        },
+        {
+          "Kind": "evidence",
+          "Label": "DigitalOcean LLC",
+          "Ref": "transaction:2025/hosting-05.payment"
+        },
+        {
+          "Kind": "evidence",
+          "Label": "DigitalOcean LLC",
+          "Ref": "mail_extraction:2025/hosting-05.receipt"
+        },
+        {
+          "Kind": "evidence",
+          "Label": "DigitalOcean LLC",
+          "Ref": "transaction:2025/hosting-06.payment"
+        },
+        {
+          "Kind": "evidence",
+          "Label": "DigitalOcean LLC",
+          "Ref": "mail_extraction:2025/hosting-06.receipt"
+        },
+        {
+          "Kind": "evidence",
+          "Label": "DigitalOcean LLC",
+          "Ref": "transaction:2025/hosting-07.payment"
+        },
+        {
+          "Kind": "evidence",
+          "Label": "DigitalOcean LLC",
+          "Ref": "mail_extraction:2025/hosting-07.receipt"
+        },
+        {
+          "Kind": "evidence",
+          "Label": "DigitalOcean LLC",
+          "Ref": "transaction:2025/hosting-08.payment"
+        },
+        {
+          "Kind": "evidence",
+          "Label": "DigitalOcean LLC",
+          "Ref": "mail_extraction:2025/hosting-08.receipt"
+        },
+        {
+          "Kind": "evidence",
+          "Label": "DigitalOcean LLC",
+          "Ref": "transaction:2025/hosting-09.payment"
+        },
+        {
+          "Kind": "evidence",
+          "Label": "DigitalOcean LLC",
+          "Ref": "mail_extraction:2025/hosting-09.receipt"
+        },
+        {
+          "Kind": "evidence",
+          "Label": "DigitalOcean LLC",
+          "Ref": "transaction:2025/hosting-10.payment"
+        },
+        {
+          "Kind": "evidence",
+          "Label": "DigitalOcean LLC",
+          "Ref": "mail_extraction:2025/hosting-10.receipt"
+        }
+      ],
+      "Form": "N",
+      "Key": "boris",
+      "Params": {
+        "amount_eur": "67.20",
+        "assets": "0",
+        "count": "12",
+        "over_gwg": "0",
+        "person": "Boris Beispiel"
+      },
+      "Person": "boris",
+      "RuleID": "R013",
+      "Severity": "hint",
+      "Suggest": [
+        {
+          "Amount": "5.6",
+          "Category": "wk.other",
+          "DedupeKey": "transaction:2025/hosting-01.payment#1",
+          "Description": "DigitalOcean LLC: DigitalOcean Cloud Rechnung R202501",
+          "Evidence": [
+            {
+              "ID": "2025/hosting-01.payment",
+              "Kind": "transaction",
+              "Role": "payment"
+            },
+            {
+              "ID": "2025/hosting-01.receipt",
+              "Kind": "mail_extraction",
+              "Role": "receipt"
+            }
+          ],
+          "Kz": "380",
+          "OriginKey": "purchase:2025/hosting-01:1",
+          "PaidOn": "2025-01-02",
+          "Person": "boris",
+          "PurchaseLineID": "2025/hosting-01#1",
+          "Sync": true
+        },
+        {
+          "Amount": "5.6",
+          "Category": "wk.other",
+          "DedupeKey": "transaction:2025/hosting-02.payment#1",
+          "Description": "DigitalOcean LLC: DigitalOcean Cloud Rechnung R202502",
+          "Evidence": [
+            {
+              "ID": "2025/hosting-02.payment",
+              "Kind": "transaction",
+              "Role": "payment"
+            },
+            {
+              "ID": "2025/hosting-02.receipt",
+              "Kind": "mail_extraction",
+              "Role": "receipt"
+            }
+          ],
+          "Kz": "380",
+          "OriginKey": "purchase:2025/hosting-02:1",
+          "PaidOn": "2025-02-02",
+          "Person": "boris",
+          "PurchaseLineID": "2025/hosting-02#1",
+          "Sync": true
+        },
+        {
+          "Amount": "5.6",
+          "Category": "wk.other",
+          "DedupeKey": "transaction:2025/hosting-03.payment#1",
+          "Description": "DigitalOcean LLC: DigitalOcean Cloud Rechnung R202503",
+          "Evidence": [
+            {
+              "ID": "2025/hosting-03.payment",
+              "Kind": "transaction",
+              "Role": "payment"
+            },
+            {
+              "ID": "2025/hosting-03.receipt",
+              "Kind": "mail_extraction",
+              "Role": "receipt"
+            }
+          ],
+          "Kz": "380",
+          "OriginKey": "purchase:2025/hosting-03:1",
+          "PaidOn": "2025-03-02",
+          "Person": "boris",
+          "PurchaseLineID": "2025/hosting-03#1",
+          "Sync": true
+        },
+        {
+          "Amount": "5.6",
+          "Category": "wk.other",
+          "DedupeKey": "transaction:2025/hosting-04.payment#1",
+          "Description": "DigitalOcean LLC: DigitalOcean Cloud Rechnung R202504",
+          "Evidence": [
+            {
+              "ID": "2025/hosting-04.payment",
+              "Kind": "transaction",
+              "Role": "payment"
+            },
+            {
+              "ID": "2025/hosting-04.receipt",
+              "Kind": "mail_extraction",
+              "Role": "receipt"
+            }
+          ],
+          "Kz": "380",
+          "OriginKey": "purchase:2025/hosting-04:1",
+          "PaidOn": "2025-04-02",
+          "Person": "boris",
+          "PurchaseLineID": "2025/hosting-04#1",
+          "Sync": true
+        },
+        {
+          "Amount": "5.6",
+          "Category": "wk.other",
+          "DedupeKey": "transaction:2025/hosting-05.payment#1",
+          "Description": "DigitalOcean LLC: DigitalOcean Cloud Rechnung R202505",
+          "Evidence": [
+            {
+              "ID": "2025/hosting-05.payment",
+              "Kind": "transaction",
+              "Role": "payment"
+            },
+            {
+              "ID": "2025/hosting-05.receipt",
+              "Kind": "mail_extraction",
+              "Role": "receipt"
+            }
+          ],
+          "Kz": "380",
+          "OriginKey": "purchase:2025/hosting-05:1",
+          "PaidOn": "2025-05-02",
+          "Person": "boris",
+          "PurchaseLineID": "2025/hosting-05#1",
+          "Sync": true
+        },
+        {
+          "Amount": "5.6",
+          "Category": "wk.other",
+          "DedupeKey": "transaction:2025/hosting-06.payment#1",
+          "Description": "DigitalOcean LLC: DigitalOcean Cloud Rechnung R202506",
+          "Evidence": [
+            {
+              "ID": "2025/hosting-06.payment",
+              "Kind": "transaction",
+              "Role": "payment"
+            },
+            {
+              "ID": "2025/hosting-06.receipt",
+              "Kind": "mail_extraction",
+              "Role": "receipt"
+            }
+          ],
+          "Kz": "380",
+          "OriginKey": "purchase:2025/hosting-06:1",
+          "PaidOn": "2025-06-02",
+          "Person": "boris",
+          "PurchaseLineID": "2025/hosting-06#1",
+          "Sync": true
+        },
+        {
+          "Amount": "5.6",
+          "Category": "wk.other",
+          "DedupeKey": "transaction:2025/hosting-07.payment#1",
+          "Description": "DigitalOcean LLC: DigitalOcean Cloud Rechnung R202507",
+          "Evidence": [
+            {
+              "ID": "2025/hosting-07.payment",
+              "Kind": "transaction",
+              "Role": "payment"
+            },
+            {
+              "ID": "2025/hosting-07.receipt",
+              "Kind": "mail_extraction",
+              "Role": "receipt"
+            }
+          ],
+          "Kz": "380",
+          "OriginKey": "purchase:2025/hosting-07:1",
+          "PaidOn": "2025-07-02",
+          "Person": "boris",
+          "PurchaseLineID": "2025/hosting-07#1",
+          "Sync": true
+        },
+        {
+          "Amount": "5.6",
+          "Category": "wk.other",
+          "DedupeKey": "transaction:2025/hosting-08.payment#1",
+          "Description": "DigitalOcean LLC: DigitalOcean Cloud Rechnung R202508",
+          "Evidence": [
+            {
+              "ID": "2025/hosting-08.payment",
+              "Kind": "transaction",
+              "Role": "payment"
+            },
+            {
+              "ID": "2025/hosting-08.receipt",
+              "Kind": "mail_extraction",
+              "Role": "receipt"
+            }
+          ],
+          "Kz": "380",
+          "OriginKey": "purchase:2025/hosting-08:1",
+          "PaidOn": "2025-08-02",
+          "Person": "boris",
+          "PurchaseLineID": "2025/hosting-08#1",
+          "Sync": true
+        },
+        {
+          "Amount": "5.6",
+          "Category": "wk.other",
+          "DedupeKey": "transaction:2025/hosting-09.payment#1",
+          "Description": "DigitalOcean LLC: DigitalOcean Cloud Rechnung R202509",
+          "Evidence": [
+            {
+              "ID": "2025/hosting-09.payment",
+              "Kind": "transaction",
+              "Role": "payment"
+            },
+            {
+              "ID": "2025/hosting-09.receipt",
+              "Kind": "mail_extraction",
+              "Role": "receipt"
+            }
+          ],
+          "Kz": "380",
+          "OriginKey": "purchase:2025/hosting-09:1",
+          "PaidOn": "2025-09-02",
+          "Person": "boris",
+          "PurchaseLineID": "2025/hosting-09#1",
+          "Sync": true
+        },
+        {
+          "Amount": "5.6",
+          "Category": "wk.other",
+          "DedupeKey": "transaction:2025/hosting-10.payment#1",
+          "Description": "DigitalOcean LLC: DigitalOcean Cloud Rechnung R202510",
+          "Evidence": [
+            {
+              "ID": "2025/hosting-10.payment",
+              "Kind": "transaction",
+              "Role": "payment"
+            },
+            {
+              "ID": "2025/hosting-10.receipt",
+              "Kind": "mail_extraction",
+              "Role": "receipt"
+            }
+          ],
+          "Kz": "380",
+          "OriginKey": "purchase:2025/hosting-10:1",
+          "PaidOn": "2025-10-02",
+          "Person": "boris",
+          "PurchaseLineID": "2025/hosting-10#1",
+          "Sync": true
+        },
+        {
+          "Amount": "5.6",
+          "Category": "wk.other",
+          "DedupeKey": "transaction:2025/hosting-11.payment#1",
+          "Description": "DigitalOcean LLC: DigitalOcean Cloud Rechnung R202511",
+          "Evidence": [
+            {
+              "ID": "2025/hosting-11.payment",
+              "Kind": "transaction",
+              "Role": "payment"
+            },
+            {
+              "ID": "2025/hosting-11.receipt",
+              "Kind": "mail_extraction",
+              "Role": "receipt"
+            }
+          ],
+          "Kz": "380",
+          "OriginKey": "purchase:2025/hosting-11:1",
+          "PaidOn": "2025-11-02",
+          "Person": "boris",
+          "PurchaseLineID": "2025/hosting-11#1",
+          "Sync": true
+        },
+        {
+          "Amount": "5.6",
+          "Category": "wk.other",
+          "DedupeKey": "transaction:2025/hosting-12.payment#1",
+          "Description": "DigitalOcean LLC: DigitalOcean Cloud Rechnung R202512",
+          "Evidence": [
+            {
+              "ID": "2025/hosting-12.payment",
+              "Kind": "transaction",
+              "Role": "payment"
+            },
+            {
+              "ID": "2025/hosting-12.receipt",
+              "Kind": "mail_extraction",
+              "Role": "receipt"
+            }
+          ],
+          "Kz": "380",
+          "OriginKey": "purchase:2025/hosting-12:1",
+          "PaidOn": "2025-12-02",
+          "Person": "boris",
+          "PurchaseLineID": "2025/hosting-12#1",
+          "Sync": true
+        }
+      ]
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "evidence",
+          "Label": "Telekom MagentaZuhause",
+          "Ref": "subscription:2025/telekom"
+        }
+      ],
+      "Form": "N",
+      "Key": "subscription:2025/telekom",
+      "Params": {
+        "amount_eur": "99.12",
+        "count": "12",
+        "name": "Telekom MagentaZuhause",
+        "paid_eur": "495.60",
+        "person": "Anna Beispiel",
+        "share": "20"
+      },
+      "Person": "anna",
+      "Private": true,
+      "RuleID": "R014",
+      "Severity": "hint",
+      "Suggest": [
+        {
+          "Amount": "99.12",
+          "Category": "wk.other",
+          "Description": "Telekom MagentaZuhause (20 %)",
+          "Evidence": [
+            {
+              "ID": "2025/telekom",
+              "Kind": "subscription",
+              "Role": "contract"
+            },
+            {
+              "ID": "2025/telekom",
+              "Kind": "subscription",
+              "Role": "contract"
+            },
+            {
+              "ID": "2025/telekom.payment-01",
+              "Kind": "transaction",
+              "Role": "payment"
+            },
+            {
+              "ID": "2025/telekom.payment-02",
+              "Kind": "transaction",
+              "Role": "payment"
+            },
+            {
+              "ID": "2025/telekom.payment-03",
+              "Kind": "transaction",
+              "Role": "payment"
+            },
+            {
+              "ID": "2025/telekom.payment-04",
+              "Kind": "transaction",
+              "Role": "payment"
+            },
+            {
+              "ID": "2025/telekom.payment-05",
+              "Kind": "transaction",
+              "Role": "payment"
+            },
+            {
+              "ID": "2025/telekom.payment-06",
+              "Kind": "transaction",
+              "Role": "payment"
+            },
+            {
+              "ID": "2025/telekom.payment-07",
+              "Kind": "transaction",
+              "Role": "payment"
+            },
+            {
+              "ID": "2025/telekom.payment-08",
+              "Kind": "transaction",
+              "Role": "payment"
+            },
+            {
+              "ID": "2025/telekom.payment-09",
+              "Kind": "transaction",
+              "Role": "payment"
+            },
+            {
+              "ID": "2025/telekom.payment-10",
+              "Kind": "transaction",
+              "Role": "payment"
+            },
+            {
+              "ID": "2025/telekom.payment-11",
+              "Kind": "transaction",
+              "Role": "payment"
+            },
+            {
+              "ID": "2025/telekom.payment-12",
+              "Kind": "transaction",
+              "Role": "payment"
+            }
+          ],
+          "Kz": "380",
+          "OriginKey": "subscription:2025/telekom",
+          "PaidOn": "2025-12-05",
+          "Person": "anna",
+          "Private": true
+        }
+      ],
+      "Variant": "werbungskosten"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "param",
+          "Label": "Arbeitnehmer-Pauschbetrag = 1230 EUR (steuertipps – Pauschbeträge 2025/2026)",
+          "URL": "https://www.steuertipps.de/steuererklaerung-finanzamt/themen/pauschbetraege-freibetraege-und-hoechstbetraege-fuer-die-steuererklaerung",
+          "Verified": true
+        }
+      ],
+      "Form": "N",
+      "Key": "anna",
+      "Params": {
+        "actual_eur": "0.00",
+        "gain_eur": "0.00",
+        "gain_if_eur": "6.00",
+        "gap_eur": "1230.00",
+        "lump_eur": "1230.00",
+        "person": "Anna Beispiel",
+        "suggested_eur": "1247.13"
+      },
+      "Person": "anna",
+      "Private": true,
+      "RuleID": "R016",
+      "Severity": "info",
+      "Variant": "beats_if_accepted"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "param",
+          "Label": "Arbeitnehmer-Pauschbetrag = 1230 EUR (steuertipps – Pauschbeträge 2025/2026)",
+          "URL": "https://www.steuertipps.de/steuererklaerung-finanzamt/themen/pauschbetraege-freibetraege-und-hoechstbetraege-fuer-die-steuererklaerung",
+          "Verified": true
+        }
+      ],
+      "Form": "N",
+      "Key": "boris",
+      "Params": {
+        "actual_eur": "216.00",
+        "gain_eur": "0.00",
+        "gain_if_eur": "0.00",
+        "gap_eur": "1014.00",
+        "lump_eur": "1230.00",
+        "person": "Boris Beispiel",
+        "suggested_eur": "67.20"
+      },
+      "Person": "boris",
+      "RuleID": "R016",
+      "Severity": "info",
+      "Variant": "below"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "evidence",
+          "Label": "Udemy",
+          "Ref": "transaction:2025/udemy.payment"
+        },
+        {
+          "Kind": "evidence",
+          "Label": "Udemy",
+          "Ref": "mail_extraction:2025/udemy.receipt"
+        }
+      ],
+      "Form": "N",
+      "Key": "fx:2025/udemy#1",
+      "Params": {
+        "amount": "14.99 USD",
+        "date": "2025-07-07",
+        "line": "Udemy Kurs: Go Concurrency in Practice",
+        "merchant": "Udemy"
+      },
+      "Private": true,
+      "RuleID": "R019",
+      "Severity": "hint",
+      "Variant": "fx"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "param",
+          "Label": "bAV steuerfrei = 7728 EUR (§3 Nr. 63 EStG (8 % der BBG West))",
+          "URL": "https://www.gesetze-im-internet.de/estg/__3.html",
+          "Verified": false
+        }
+      ],
+      "Effect": "340",
+      "Form": "N",
+      "Key": "anna",
+      "Params": {
+        "cap_eur": "7728.00",
+        "person": "Anna Beispiel"
+      },
+      "Person": "anna",
+      "RuleID": "R035",
+      "Severity": "info"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "param",
+          "Label": "bAV steuerfrei = 7728 EUR (§3 Nr. 63 EStG (8 % der BBG West))",
+          "URL": "https://www.gesetze-im-internet.de/estg/__3.html",
+          "Verified": false
+        }
+      ],
+      "Effect": "340",
+      "Form": "N",
+      "Key": "boris",
+      "Params": {
+        "cap_eur": "7728.00",
+        "person": "Boris Beispiel"
+      },
+      "Person": "boris",
+      "RuleID": "R035",
+      "Severity": "info"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "evidence",
+          "Label": "Malermeister Schulz GmbH",
+          "Ref": "transaction:2025/painter.payment"
+        },
+        {
+          "Kind": "evidence",
+          "Label": "Malermeister Schulz GmbH",
+          "Ref": "mail_extraction:2025/painter.receipt"
+        },
+        {
+          "Kind": "law",
+          "Label": "§35a Abs. 5 Satz 3 EStG (unbare Zahlung)",
+          "URL": "https://www.gesetze-im-internet.de/estg/__35a.html"
+        }
+      ],
+      "Form": "Haushaltsnahe",
+      "Key": "purchase:2025/painter:1",
+      "Params": {
+        "amount_eur": "600.00",
+        "payee": "Malermeister Schulz GmbH"
+      },
+      "Private": true,
+      "RuleID": "R040",
+      "Severity": "hint",
+      "Suggest": [
+        {
+          "Amount": "600",
+          "Category": "35a.handwerker",
+          "DedupeKey": "transaction:2025/painter.payment#1",
+          "Description": "Malermeister Schulz GmbH: Arbeitskosten Malerarbeiten Wohnzimmer",
+          "Evidence": [
+            {
+              "ID": "2025/painter.payment",
+              "Kind": "transaction",
+              "Role": "payment"
+            },
+            {
+              "ID": "2025/painter.receipt",
+              "Kind": "mail_extraction",
+              "Role": "receipt"
+            }
+          ],
+          "Labour": "600",
+          "OriginKey": "purchase:2025/painter:1",
+          "PaidOn": "2025-10-20",
+          "Private": true,
+          "PurchaseLineID": "2025/painter#1",
+          "Sync": true
+        }
+      ],
+      "Variant": "suggest"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "param",
+          "Label": "Arbeitnehmer-Pauschbetrag = 1230 EUR (steuertipps – Pauschbeträge 2025/2026)",
+          "URL": "https://www.steuertipps.de/steuererklaerung-finanzamt/themen/pauschbetraege-freibetraege-und-hoechstbetraege-fuer-die-steuererklaerung",
+          "Verified": true
+        },
+        {
+          "Kind": "law",
+          "Label": "§9a Satz 1 Nr. 1 Buchst. a EStG",
+          "URL": "https://www.gesetze-im-internet.de/estg/__9a.html"
+        }
+      ],
+      "Form": "N",
+      "Key": "anna",
+      "Params": {
+        "actual_eur": "0.00",
+        "employer_eur": "0.00",
+        "entfernung_eur": "0.00",
+        "homeoffice_eur": "0.00",
+        "left_eur": "1230.00",
+        "lump_eur": "1230.00",
+        "other_eur": "0.00",
+        "person": "Anna Beispiel",
+        "union_eur": "0.00"
+      },
+      "Person": "anna",
+      "RuleID": "R060",
+      "Severity": "info",
+      "Variant": "gap"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "param",
+          "Label": "Arbeitnehmer-Pauschbetrag = 1230 EUR (steuertipps – Pauschbeträge 2025/2026)",
+          "URL": "https://www.steuertipps.de/steuererklaerung-finanzamt/themen/pauschbetraege-freibetraege-und-hoechstbetraege-fuer-die-steuererklaerung",
+          "Verified": true
+        },
+        {
+          "Kind": "law",
+          "Label": "§9a Satz 1 Nr. 1 Buchst. a EStG",
+          "URL": "https://www.gesetze-im-internet.de/estg/__9a.html"
+        }
+      ],
+      "Form": "N",
+      "Key": "boris",
+      "Params": {
+        "actual_eur": "216.00",
+        "employer_eur": "0.00",
+        "entfernung_eur": "0.00",
+        "homeoffice_eur": "0.00",
+        "left_eur": "1014.00",
+        "lump_eur": "1230.00",
+        "other_eur": "0.00",
+        "person": "Boris Beispiel",
+        "union_eur": "0.00"
+      },
+      "Person": "boris",
+      "RuleID": "R060",
+      "Severity": "info",
+      "Variant": "gap"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "law",
+          "Label": "§9 Abs. 2 EStG",
+          "URL": "https://www.gesetze-im-internet.de/estg/__9.html"
+        }
+      ],
+      "Form": "N",
+      "Key": "boris",
+      "Params": {
+        "amount_eur": "216.00",
+        "confirmed_eur": "216.00",
+        "person": "Boris Beispiel",
+        "unions": "Gewerkschaftsbeitrag 2025 ×1"
+      },
+      "Person": "boris",
+      "RuleID": "R064",
+      "Severity": "info",
+      "Variant": "in_wk"
+    },
+    {
+      "Cites": [
+        {
+          "Kind": "law",
+          "Label": "§26, §26a, §26b EStG",
+          "URL": "https://www.gesetze-im-internet.de/estg/__26.html"
+        }
+      ],
+      "Form": "main",
+      "Key": "assessment",
+      "Params": {
+        "diff_eur": "69.00",
+        "joint_eur": "18372.00",
+        "separate_eur": "18441.00"
+      },
+      "RuleID": "R070",
+      "Severity": "info",
+      "Variant": "joint"
+    }
+  ],
+  "estimate": {
+    "current": {
+      "Best": "joint",
+      "Note": "Self-help estimate for the own household (§6 Nr. 2 StBerG), not tax advice. Children, Progressionsvorbehalt and außergewöhnliche Belastungen are not modelled.",
+      "RuerupRoom": {
+        "Assessment": "joint",
+        "Cap": "58688.00",
+        "GRV": "21576.00",
+        "Persons": [
+          {
+            "GRV": "11904.00",
+            "OwnRoom": "17440.00",
+            "Person": "Anna Beispiel",
+            "Suggested": "17440.00"
+          },
+          {
+            "GRV": "9672.00",
+            "OwnRoom": "19672.00",
+            "Person": "Boris Beispiel",
+            "Suggested": "19672.00"
+          }
+        ],
+        "Room": "37112.00",
+        "Ruerup": "0.00",
+        "Scheduled": "0.00"
+      },
+      "Variants": [
+        {
+          "AltersvorsorgeCap": "58688.00",
+          "AltersvorsorgeDeductible": "10788.00",
+          "AltersvorsorgeGRV": "21576.00",
+          "Assessment": "joint",
+          "CapitalTax": "0.00",
+          "ChurchTax": "0.00",
+          "IncomeTax": "18372.00",
+          "MarginalRate": "0.3400",
+          "Refund": "3068.00",
+          "RuerupRoom": "37112.00",
+          "Soli": "0.00",
+          "Total": "18372.00",
+          "Withheld": "21440.00",
+          "ZvE": "91326.00"
+        },
+        {
+          "AltersvorsorgeCap": "58688.00",
+          "AltersvorsorgeDeductible": "10788.00",
+          "AltersvorsorgeGRV": "21576.00",
+          "Assessment": "separate",
+          "CapitalTax": "0.00",
+          "ChurchTax": "0.00",
+          "IncomeTax": "18441.00",
+          "MarginalRate": "0.3500",
+          "Refund": "2999.00",
+          "RuerupRoom": "37112.00",
+          "Soli": "0.00",
+          "Total": "18441.00",
+          "Withheld": "21440.00",
+          "ZvE": "91290.00"
+        }
+      ],
+      "Year": 2025
+    },
+    "what_if": {
+      "Best": "joint",
+      "Note": "Self-help estimate for the own household (§6 Nr. 2 StBerG), not tax advice. Children, Progressionsvorbehalt and außergewöhnliche Belastungen are not modelled.",
+      "RuerupRoom": {
+        "Assessment": "joint",
+        "Cap": "58688.00",
+        "GRV": "21576.00",
+        "Persons": [
+          {
+            "GRV": "11904.00",
+            "OwnRoom": "15440.00",
+            "Person": "Anna Beispiel",
+            "Suggested": "15440.00"
+          },
+          {
+            "GRV": "9672.00",
+            "OwnRoom": "19672.00",
+            "Person": "Boris Beispiel",
+            "Suggested": "19672.00"
+          }
+        ],
+        "Room": "35112.00",
+        "Ruerup": "2000.00",
+        "Scheduled": "0.00"
+      },
+      "Variants": [
+        {
+          "AltersvorsorgeCap": "58688.00",
+          "AltersvorsorgeDeductible": "12788.00",
+          "AltersvorsorgeGRV": "21576.00",
+          "Assessment": "joint",
+          "CapitalTax": "0.00",
+          "ChurchTax": "0.00",
+          "IncomeTax": "17562.00",
+          "MarginalRate": "0.3400",
+          "Refund": "3878.00",
+          "RuerupRoom": "35112.00",
+          "Soli": "0.00",
+          "Total": "17562.00",
+          "Withheld": "21440.00",
+          "ZvE": "89226.00"
+        },
+        {
+          "AltersvorsorgeCap": "58688.00",
+          "AltersvorsorgeDeductible": "12788.00",
+          "AltersvorsorgeGRV": "21576.00",
+          "Assessment": "separate",
+          "CapitalTax": "0.00",
+          "ChurchTax": "0.00",
+          "IncomeTax": "17613.00",
+          "MarginalRate": "0.3500",
+          "Refund": "3827.00",
+          "RuerupRoom": "35112.00",
+          "Soli": "0.00",
+          "Total": "17613.00",
+          "Withheld": "21440.00",
+          "ZvE": "89226.00"
+        }
+      ],
+      "Year": 2025
+    }
+  },
+  "persons": [
+    {
+      "Church": "none",
+      "CommuteKm": "14",
+      "CommuteMode": "auto",
+      "DisplayName": "Anna Beispiel",
+      "Employed": true,
+      "ID": "anna.person",
+      "Role": "owner",
+      "State": "BE",
+      "TaxClass": "IV",
+      "UserID": "anna"
+    },
+    {
+      "Church": "none",
+      "CommuteKm": "22",
+      "CommuteMode": "auto",
+      "DisplayName": "Boris Beispiel",
+      "Employed": true,
+      "ID": "boris.person",
+      "Role": "spouse",
+      "State": "BE",
+      "TaxClass": "IV",
+      "UserID": "boris"
+    }
+  ],
+  "result": {
+    "Joint": {
+      "AGB": {
+        "Gap": "6147.7",
+        "GdE": "113540",
+        "Zumutbar": "6147.7"
+      },
+      "Altersvorsorge": {
+        "Cap": "58688",
+        "Deductible": "10788",
+        "Employer": "10788",
+        "Room": "37112",
+        "Statutory": "21576"
+      },
+      "ESt": "18372",
+      "Kind": "joint",
+      "MarginalRate": "0.34",
+      "PerPerson": [
+        {
+          "ESt": "10824.64",
+          "MarginalRate": "0.34",
+          "UserID": "anna"
+        },
+        {
+          "ESt": "7547.36",
+          "MarginalRate": "0.34",
+          "UserID": "boris"
+        }
+      ],
+      "Refund": "3068",
+      "Total": "18372",
+      "Vorsorge": {
+        "Absorbed": true,
+        "Basis": "11275.2",
+        "Cap": "3800",
+        "Deductible": "11275.2",
+        "Other": "1574"
+      },
+      "Withheld": "21440",
+      "ZvE": "91326"
+    },
+    "Persons": [
+      {
+        "AllowanceLeft": "1000",
+        "Altersvorsorge": "5952",
+        "EinkuenfteN": "62770",
+        "LumpSum": true,
+        "SonstigeVors": "6220.8",
+        "UserID": "anna",
+        "VorsBasis": "6220.8",
+        "VorsCap": "1900",
+        "VorsOther": "898",
+        "WK": "1230"
+      },
+      {
+        "AllowanceLeft": "1000",
+        "Altersvorsorge": "4836",
+        "EinkuenfteN": "50770",
+        "LumpSum": true,
+        "SonstigeVors": "5054.4",
+        "UserID": "boris",
+        "VorsBasis": "5054.4",
+        "VorsCap": "1900",
+        "VorsOther": "676",
+        "WK": "1230",
+        "WKActual": "216"
+      }
+    ],
+    "Separate": {
+      "AGB": {
+        "Gap": "2892.8",
+        "GdE": "50770",
+        "Zumutbar": "2892.8"
+      },
+      "Altersvorsorge": {
+        "Cap": "58688",
+        "Deductible": "10788",
+        "Employer": "10788",
+        "Room": "37112",
+        "Statutory": "21576"
+      },
+      "ESt": "18441",
+      "Kind": "separate",
+      "MarginalRate": "0.35",
+      "PerPerson": [
+        {
+          "ESt": "10850",
+          "MarginalRate": "0.35",
+          "UserID": "anna",
+          "ZvE": "50447"
+        },
+        {
+          "ESt": "7591",
+          "MarginalRate": "0.32",
+          "UserID": "boris",
+          "ZvE": "40843"
+        }
+      ],
+      "Refund": "2999",
+      "Total": "18441",
+      "Vorsorge": {
+        "Absorbed": true,
+        "Basis": "11275.2",
+        "Cap": "3800",
+        "Deductible": "11275.2",
+        "Other": "1574"
+      },
+      "Withheld": "21440",
+      "ZvE": "91290"
+    }
+  },
+  "sheet": {
+    "Assessment": "joint",
+    "Forms": [
+      {
+        "Filled": 3,
+        "Form": "main",
+        "Total": 3
+      },
+      {
+        "Filled": 2,
+        "Form": "N",
+        "Pending": 3,
+        "Person": "anna",
+        "Total": 3
+      },
+      {
+        "Filled": 4,
+        "Form": "Vorsorgeaufwand",
+        "Pending": 1,
+        "Person": "anna",
+        "Total": 4
+      },
+      {
+        "Filled": 2,
+        "Form": "N",
+        "Pending": 2,
+        "Person": "boris",
+        "Total": 3
+      },
+      {
+        "Filled": 4,
+        "Form": "Vorsorgeaufwand",
+        "Person": "boris",
+        "Total": 4
+      },
+      {
+        "Form": "Sonderausgaben"
+      },
+      {
+        "Form": "Vorsorgeaufwand"
+      }
+    ],
+    "Lines": [
+      {
+        "Field": "veranlagungsart",
+        "Form": "main",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "law",
+            "Label": "§26, §26a, §26b EStG",
+            "URL": "https://www.gesetze-im-internet.de/estg/__26.html"
+          }
+        ],
+        "Unit": "text",
+        "Value": "Zusammenveranlagung"
+      },
+      {
+        "Field": "religion",
+        "Form": "main",
+        "Person": "anna",
+        "Required": true,
+        "Unit": "text",
+        "Value": "VD (keine)"
+      },
+      {
+        "Field": "religion",
+        "Form": "main",
+        "Person": "boris",
+        "Required": true,
+        "Unit": "text",
+        "Value": "VD (keine)"
+      },
+      {
+        "Field": "brutto",
+        "Form": "N",
+        "Kz": "110",
+        "KzVerified": true,
+        "Person": "anna",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "Beispiel Software GmbH",
+            "Ref": "document:2025/lstb-anna"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "64000.00"
+      },
+      {
+        "Field": "lohnsteuer",
+        "Form": "N",
+        "Kz": "140",
+        "KzVerified": true,
+        "Person": "anna",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "Beispiel Software GmbH",
+            "Ref": "document:2025/lstb-anna"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "12480.00"
+      },
+      {
+        "Field": "soli",
+        "Form": "N",
+        "Kz": "150",
+        "KzVerified": true,
+        "Person": "anna",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "Beispiel Software GmbH",
+            "Ref": "document:2025/lstb-anna"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "kist",
+        "Form": "N",
+        "Kz": "142",
+        "KzVerified": true,
+        "Person": "anna",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "Beispiel Software GmbH",
+            "Ref": "document:2025/lstb-anna"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "arbeitstage",
+        "Form": "N",
+        "Kz": "110",
+        "KzVerified": true,
+        "Person": "anna",
+        "Unit": "days",
+        "Value": "0"
+      },
+      {
+        "Field": "entfernung_km",
+        "Form": "N",
+        "Kz": "111",
+        "KzVerified": true,
+        "Person": "anna",
+        "Sources": [
+          {
+            "Kind": "param",
+            "Label": "Entfernungspauschale km 1–20 = 0.3 EUR/km (§9 Abs. 2 EStG)",
+            "URL": "https://www.gesetze-im-internet.de/estg/__9.html",
+            "Verified": true
+          }
+        ],
+        "Unit": "km",
+        "Value": "14"
+      },
+      {
+        "Field": "ag_fahrtkosten",
+        "Form": "N",
+        "Kz": "290",
+        "KzVerified": true,
+        "Person": "anna",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "Beispiel Software GmbH",
+            "Ref": "document:2025/lstb-anna"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "ag_fahrtkosten_pauschal",
+        "Form": "N",
+        "Kz": "295",
+        "KzVerified": true,
+        "Person": "anna",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "Beispiel Software GmbH",
+            "Ref": "document:2025/lstb-anna"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "homeoffice_tage",
+        "Form": "N",
+        "Kz": "335",
+        "KzVerified": true,
+        "Person": "anna",
+        "Sources": [
+          {
+            "Kind": "param",
+            "Label": "Homeoffice-Pauschale = 6 EUR/day (§4 Abs. 5 Satz 1 Nr. 6c EStG)",
+            "URL": "https://www.gesetze-im-internet.de/estg/__4.html",
+            "Verified": false
+          }
+        ],
+        "Unit": "days",
+        "Value": "0"
+      },
+      {
+        "Field": "gewerkschaft",
+        "Form": "N",
+        "Kz": "310",
+        "KzVerified": true,
+        "Person": "anna",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "arbeitsmittel",
+        "Form": "N",
+        "Kz": "320",
+        "KzVerified": true,
+        "Person": "anna",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "fortbildung",
+        "Form": "N",
+        "Kz": "330",
+        "KzVerified": true,
+        "Person": "anna",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "weitere_wk",
+        "Form": "N",
+        "Kz": "380",
+        "KzVerified": true,
+        "Person": "anna",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "rv_an",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "300",
+        "KzVerified": true,
+        "Person": "anna",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "Beispiel Software GmbH",
+            "Ref": "document:2025/lstb-anna"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "5952.00"
+      },
+      {
+        "Field": "rv_ag",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "304",
+        "KzVerified": true,
+        "Person": "anna",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "Beispiel Software GmbH",
+            "Ref": "document:2025/lstb-anna"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "5952.00"
+      },
+      {
+        "Field": "kv_an",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "320",
+        "KzVerified": true,
+        "Person": "anna",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "Beispiel Software GmbH",
+            "Ref": "document:2025/lstb-anna"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "5280.00"
+      },
+      {
+        "Field": "pv_an",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "323",
+        "KzVerified": true,
+        "Person": "anna",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "Beispiel Software GmbH",
+            "Ref": "document:2025/lstb-anna"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "1152.00"
+      },
+      {
+        "Field": "av_an",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "370",
+        "KzVerified": true,
+        "Person": "anna",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "Beispiel Software GmbH",
+            "Ref": "document:2025/lstb-anna"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "832.00"
+      },
+      {
+        "Field": "ruerup",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "303",
+        "KzVerified": true,
+        "Person": "anna",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "brutto",
+        "Form": "N",
+        "Kz": "110",
+        "KzVerified": true,
+        "Person": "boris",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "Muster Logistik AG",
+            "Ref": "document:2025/lstb-boris"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "52000.00"
+      },
+      {
+        "Field": "lohnsteuer",
+        "Form": "N",
+        "Kz": "140",
+        "KzVerified": true,
+        "Person": "boris",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "Muster Logistik AG",
+            "Ref": "document:2025/lstb-boris"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "8960.00"
+      },
+      {
+        "Field": "soli",
+        "Form": "N",
+        "Kz": "150",
+        "KzVerified": true,
+        "Person": "boris",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "Muster Logistik AG",
+            "Ref": "document:2025/lstb-boris"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "kist",
+        "Form": "N",
+        "Kz": "142",
+        "KzVerified": true,
+        "Person": "boris",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "Muster Logistik AG",
+            "Ref": "document:2025/lstb-boris"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "arbeitstage",
+        "Form": "N",
+        "Kz": "110",
+        "KzVerified": true,
+        "Person": "boris",
+        "Unit": "days",
+        "Value": "0"
+      },
+      {
+        "Field": "entfernung_km",
+        "Form": "N",
+        "Kz": "111",
+        "KzVerified": true,
+        "Person": "boris",
+        "Sources": [
+          {
+            "Kind": "param",
+            "Label": "Entfernungspauschale km 1–20 = 0.3 EUR/km (§9 Abs. 2 EStG)",
+            "URL": "https://www.gesetze-im-internet.de/estg/__9.html",
+            "Verified": true
+          }
+        ],
+        "Unit": "km",
+        "Value": "22"
+      },
+      {
+        "Field": "ag_fahrtkosten",
+        "Form": "N",
+        "Kz": "290",
+        "KzVerified": true,
+        "Person": "boris",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "Muster Logistik AG",
+            "Ref": "document:2025/lstb-boris"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "ag_fahrtkosten_pauschal",
+        "Form": "N",
+        "Kz": "295",
+        "KzVerified": true,
+        "Person": "boris",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "Muster Logistik AG",
+            "Ref": "document:2025/lstb-boris"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "homeoffice_tage",
+        "Form": "N",
+        "Kz": "335",
+        "KzVerified": true,
+        "Person": "boris",
+        "Sources": [
+          {
+            "Kind": "param",
+            "Label": "Homeoffice-Pauschale = 6 EUR/day (§4 Abs. 5 Satz 1 Nr. 6c EStG)",
+            "URL": "https://www.gesetze-im-internet.de/estg/__4.html",
+            "Verified": false
+          }
+        ],
+        "Unit": "days",
+        "Value": "0"
+      },
+      {
+        "Field": "gewerkschaft",
+        "Form": "N",
+        "Kz": "310",
+        "KzVerified": true,
+        "Person": "boris",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "Gewerkschaftsbeitrag 2025",
+            "Ref": "tax_item:item-2"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "216.00"
+      },
+      {
+        "Field": "arbeitsmittel",
+        "Form": "N",
+        "Kz": "320",
+        "KzVerified": true,
+        "Person": "boris",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "fortbildung",
+        "Form": "N",
+        "Kz": "330",
+        "KzVerified": true,
+        "Person": "boris",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "weitere_wk",
+        "Form": "N",
+        "Kz": "380",
+        "KzVerified": true,
+        "Person": "boris",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "rv_an",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "400",
+        "KzVerified": true,
+        "Person": "boris",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "Muster Logistik AG",
+            "Ref": "document:2025/lstb-boris"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "4836.00"
+      },
+      {
+        "Field": "rv_ag",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "404",
+        "KzVerified": true,
+        "Person": "boris",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "Muster Logistik AG",
+            "Ref": "document:2025/lstb-boris"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "4836.00"
+      },
+      {
+        "Field": "kv_an",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "420",
+        "KzVerified": true,
+        "Person": "boris",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "Muster Logistik AG",
+            "Ref": "document:2025/lstb-boris"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "4290.00"
+      },
+      {
+        "Field": "pv_an",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "423",
+        "KzVerified": true,
+        "Person": "boris",
+        "Required": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "Muster Logistik AG",
+            "Ref": "document:2025/lstb-boris"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "936.00"
+      },
+      {
+        "Field": "av_an",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "470",
+        "KzVerified": true,
+        "Person": "boris",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "Muster Logistik AG",
+            "Ref": "document:2025/lstb-boris"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "676.00"
+      },
+      {
+        "Field": "ruerup",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "403",
+        "KzVerified": true,
+        "Person": "boris",
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "kirchensteuer",
+        "Form": "Sonderausgaben",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "Beispiel Software GmbH",
+            "Ref": "document:2025/lstb-anna"
+          },
+          {
+            "Kind": "evidence",
+            "Label": "Muster Logistik AG",
+            "Ref": "document:2025/lstb-boris"
+          },
+          {
+            "Kind": "law",
+            "Label": "§10 Abs. 1 Nr. 4 EStG (Kirchensteuer als Sonderausgabe)",
+            "URL": "https://www.gesetze-im-internet.de/estg/__10.html"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "0.00"
+      },
+      {
+        "Field": "weitere_vers",
+        "Form": "Vorsorgeaufwand",
+        "Kz": "502",
+        "KzVerified": true,
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "Privathaftpflicht Muster Versicherung AG (Beitragsbescheinigung)",
+            "Ref": "tax_item:item-3"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "66.00"
+      },
+      {
+        "Field": "spenden",
+        "Form": "Sonderausgaben",
+        "Sources": [
+          {
+            "Kind": "evidence",
+            "Label": "Spende Tafel Beispielstadt e.V.",
+            "Ref": "tax_item:item-1"
+          }
+        ],
+        "Unit": "EUR",
+        "Value": "150.00"
+      }
+    ],
+    "Year": 2025
+  },
+  "today": "2026-11-20T10:00:00Z",
+  "viewer": "anna",
+  "year": 2025
+}

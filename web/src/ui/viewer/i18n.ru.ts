@@ -1,0 +1,38 @@
+import type { LocaleMessages } from '../../i18n/messages.ts'
+import type { viewerMessages } from './i18n.ts'
+
+// Russian of viewerMessages (i18n.ts), loaded when Russian is first used.
+export default {
+  'viewer.label': 'Просмотр документа',
+  'viewer.toolbar': 'Панель просмотра',
+  'viewer.loading': 'Открываем документ…',
+  'viewer.loadingPct': 'Открываем документ… {pct}%',
+  'viewer.error': 'Не удалось открыть документ: {reason}',
+  'viewer.cannotShow': 'Этот формат нельзя показать в браузере.',
+  'viewer.imageError': 'Браузер не умеет показывать это изображение (например, HEIC).',
+  'viewer.download': 'Скачать',
+  'viewer.prev': 'Предыдущая страница',
+  'viewer.next': 'Следующая страница',
+  'viewer.pageOf': 'Страница {page} из {pages}',
+  'viewer.pageInput': 'Номер страницы',
+  'viewer.zoomIn': 'Увеличить',
+  'viewer.zoomOut': 'Уменьшить',
+  'viewer.zoomLevel': 'Масштаб {pct}%',
+  'viewer.fitWidth': 'По ширине',
+  'viewer.fitPage': 'Страница целиком',
+  'viewer.rotate': 'Повернуть на 90°',
+  'viewer.thumbs': 'Миниатюры страниц',
+  'viewer.thumb': 'Страница {page}',
+  'viewer.search': 'Найти в документе',
+  'viewer.searchPrev': 'Предыдущее совпадение',
+  'viewer.searchNext': 'Следующее совпадение',
+  'viewer.matches': '{n} из {total}',
+  'viewer.noMatches': 'нет совпадений',
+  'viewer.searching': 'ищем…',
+  'viewer.copy': 'Копировать текст страницы',
+  'viewer.copied': 'Текст скопирован',
+  'viewer.copyFailed': 'Не удалось скопировать',
+  'viewer.fullscreen': 'Во весь экран',
+  'viewer.exitFullscreen': 'Выйти из полноэкранного режима',
+  'viewer.textTruncated': 'Показано начало файла; полностью — в скачанном файле.',
+} satisfies LocaleMessages<typeof viewerMessages>

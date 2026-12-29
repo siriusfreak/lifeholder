@@ -1,0 +1,85 @@
+syntax = "proto3";
+
+package lifeholder.shipments.v1;
+
+import "buf/validate/validate.proto";
+import "lifeholder/agent/v1/options.proto";
+import "lifeholder/agent/v1/plan.proto";
+import "lifeholder/common/v1/rules.proto";
+
+// ShipmentsAgentService is «Гарантии и возвраты»'s agent tools for the parcels that came with the
+// hub's move to protobuf (AGENT-FIRST §3.2, Этап 4): what a person settles about a parcel, as a
+// plan the person applies. list_shipments stays the hand-written, frozen read tool the agent finds
+// the parcels with. A plan never carries a tracking number: those go to their own carrier only.
+// Served in-process only, never on the public mux.
+service ShipmentsAgentService {
+  // Every plan tool answers lifeholder.agent.v1.Plan (a detached comment: the leading comment
+  // below is the tool's description).
+
+  // buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
+  // buf:lint:ignore RPC_REQUEST_RESPONSE_UNIQUE
+  //
+  // Plans what is settled about parcels (from list_shipments): received (it arrived though the
+  // carrier did not say so; its day starts the order's Widerruf and warranty), returned (it went
+  // back to the sender) or link (it belongs to an order of «Warranties» («Гарантии»), named by the shop's order
+  // number). Returns a plan whose preview shows each parcel before and after; nothing changes until
+  // it is applied, and revert_change undoes it. Only the parcel's owner may; the server computes
+  // the plan's risk class.
+  rpc PlanChange(ShipmentsAgentServicePlanChangeRequest) returns (lifeholder.agent.v1.Plan) {
+    option (lifeholder.agent.v1.tool) = {
+      name: "shipments_plan_change"
+      title: "Plan parcel changes"
+      kind: TOOL_KIND_PLAN
+      risk: RISK_C1
+      // Each call stores a new plan: not read-only, not idempotent.
+      surfaces: [
+        SURFACE_MCP,
+        SURFACE_CHAT,
+        SURFACE_SCHEDULE
+      ]
+      scopes: ["records:plan"]
+      untrusted_sources: [SOURCE_STATEMENT]
+      action_kind: "shipments.change"
+      default_mode: MODE_AGENT_APPLY
+    };
+  }
+}
+
+message ShipmentsAgentServicePlanChangeRequest {
+  // 1..20 parcels
+  repeated AgentShipmentChange changes = 1 [(buf.validate.field).repeated = {
+    min_items: 1
+    max_items: 20
+  }];
+}
+
+// ShipmentOp is what shipments_plan_change settles about a parcel.
+enum ShipmentOp {
+  SHIPMENT_OP_UNSPECIFIED = 0;
+  // it arrived
+  SHIPMENT_OP_RECEIVED = 1;
+  // it went back to the sender
+  SHIPMENT_OP_RETURNED = 2;
+  // it belongs to an order
+  SHIPMENT_OP_LINK = 3;
+}
+
+// AgentShipmentChange is one parcel of shipments_plan_change.
+message AgentShipmentChange {
+  // the parcel's ref from list_shipments (shipment:<id>) or its id
+  string shipment = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 64
+  }];
+  // received, returned or link
+  ShipmentOp op = 2 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // the day it arrived, YYYY-MM-DD (default today), for received
+  string on = 3 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  // the shop's order number as the order mail or list_shipments shows it, for link
+  string order_ref = 4 [(buf.validate.field).string.max_len = 64];
+  // the shop (amazon, zalando, ...), when two of the person's orders share the number, for link
+  string shop = 5 [(buf.validate.field).string.max_len = 64];
+}

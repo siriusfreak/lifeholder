@@ -1,0 +1,90 @@
+[
+ {
+  "AccountRef": "U7000001",
+  "From": "2026-11-10T00:00:00Z",
+  "To": "2026-11-10T00:00:00Z",
+  "Instruments": {
+   "IE00BK5BQT80": {
+    "ISIN": "IE00BK5BQT80",
+    "Symbol": "VWCE",
+    "Name": "",
+    "Currency": "EUR",
+    "Kind": "etf"
+   }
+  },
+  "Events": [
+   {
+    "Event": {
+     "ISIN": "IE00BK5BQT80",
+     "Kind": "buy",
+     "TradeDate": "2026-11-10T00:00:00Z",
+     "Quantity": "2",
+     "Price": "100",
+     "Currency": "EUR",
+     "Amount": "-200",
+     "Fee": "0",
+     "FXRate": "1",
+     "AmountEUR": "-200",
+     "FeeEUR": "0",
+     "TaxEUR": "0",
+     "KapEStEUR": null,
+     "SoliEUR": null,
+     "KiStEUR": null,
+     "Description": "",
+     "SourceID": "trade:9301",
+     "Raw": {
+      "buySell": "BUY",
+      "currency": "EUR",
+      "fxRateToBase": "1",
+      "ibCommission": "0",
+      "proceeds": "-200",
+      "quantity": "2",
+      "tradeDate": "20261110",
+      "tradeID": "8301",
+      "tradePrice": "100",
+      "transactionID": "9301"
+     }
+    },
+    "At": "20261110;100000"
+   }
+  ],
+  "Prices": [
+   {
+    "ISIN": "IE00BK5BQT80",
+    "AsOf": "2026-11-10T00:00:00Z",
+    "PriceEUR": "101"
+   }
+  ],
+  "Holdings": {
+   "Day": "2026-11-10T00:00:00Z",
+   "Positions": {
+    "IE00BK5BQT80": {
+     "ISIN": "IE00BK5BQT80",
+     "Quantity": "2",
+     "Currency": "EUR",
+     "FX": "1",
+     "MarkPrice": "101",
+     "CostMoney": "200",
+     "CostPrice": "0",
+     "OpenDate": "0001-01-01T00:00:00Z",
+     "Description": ""
+    }
+   },
+   "Unreadable": false
+  },
+  "Trades": {
+   "read": 1,
+   "skipped": 0
+  },
+  "Cash": {
+   "read": 0,
+   "skipped": 0
+  },
+  "Corporate": {
+   "read": 0,
+   "skipped": 0
+  },
+  "Positions": 1,
+  "UnreadablePositions": 0
+ }
+]

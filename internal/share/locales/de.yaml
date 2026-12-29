@@ -1,0 +1,6 @@
+# German of the share catalogue's member texts (texts_i18n.go, unit share.member): key: text.
+# %s and %d stay in the English order. The recipient's page is the document catalogue (texts.go).
+lifeholder_closed_the_link_s_on: "Lifeholder hat den Link «%s» am %s geschlossen: jemand hat %d-mal eine falsche PIN eingegeben. Braucht der Empfänger die Dokumente noch, erstellen Sie einen neuen Link mit neuer PIN; das Zugriffsprotokoll steht unter «Teilen»."
+lifeholder_closed_the_link_s_on_2: "Lifeholder hat den Link «%s» am %s geschlossen. %d-mal geöffnet, %d Downloads. Wird er noch gebraucht, erstellen Sie unter «Teilen» einen neuen Link."
+share_link_for_s_expired: "Freigabelink für «%s» abgelaufen"
+share_link_for_s_locked_after: "Freigabelink für «%s» nach %d falschen PINs gesperrt"

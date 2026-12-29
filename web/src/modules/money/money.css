@@ -1,0 +1,613 @@
+/* Money module (Money.dc.html). .money-page is a size container: the breakpoints below follow the
+   width the page really has (sidebar and a docked drawer take part of the viewport).
+   wide ≥ 1060px · medium 620–1059px · narrow < 620px. Tokens only, no colour values here. */
+
+.money-page {
+  container: money / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+/* ---- header row 2: «обновлено 06:00» and the add-data menu ---- */
+.money-sync-status {
+  white-space: nowrap;
+}
+.sync-problem {
+  color: var(--amber-text);
+}
+/* The sync state and the add-data menu sit at the end of the title row. */
+.money-header-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+/* The add-data button keeps its label down to the medium width (it is the only way to sync and
+   import from here); only phones get the bare «＋». The sync time moves into the menu header. */
+@container money (max-width: 1059px) {
+  .money-sync-status {
+    display: none;
+  }
+}
+@container money (max-width: 619px) {
+  .money-page .ui-menu-text {
+    display: none;
+  }
+  .money-page .ui-menu-button {
+    padding: 0 10px;
+  }
+}
+
+/* ---- KPIs: compact, 4 across, 2×2 below wide ---- */
+.money-kpis {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.money-kpis .kpi {
+  padding: 12px 16px;
+}
+.money-kpis .kpi .v {
+  font-size: 22px;
+  margin: 2px 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Medium: still one row of four (a 2×2 block pushed the table below the fold at 1000px); the
+   figures get smaller instead. Phones: one row that scrolls sideways, figures only. */
+@container money (max-width: 1059px) {
+  .money-kpis {
+    gap: 8px;
+  }
+  .money-kpis .kpi {
+    padding: 10px 12px;
+  }
+  .money-kpis .kpi .v {
+    font-size: 18px;
+  }
+  .money-kpis .kpi .label,
+  .money-kpis .kpi .sub {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+@container money (max-width: 619px) {
+  .money-kpis {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(150px, 44%);
+    overflow-x: auto;
+    scrollbar-width: none;
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: 16px;
+    margin: 0 -16px;
+    padding: 0 16px;
+  }
+  .money-kpis .kpi {
+    scroll-snap-align: start;
+    padding: 8px 12px;
+  }
+  .money-kpis .kpi .v {
+    font-size: 16px;
+    margin: 0;
+  }
+  .money-kpis .kpi .sub {
+    display: none;
+  }
+}
+
+/* ---- filter bar on a phone: the period and the search take a row each ---- */
+/* Only on a phone: beside a docked drawer the page is as narrow, and those two rows would push
+   the filter bar to four (TxFilterBar.stories.tsx). */
+@media (max-width: 760px) {
+  .money-page .ui-filter-bar-bar .ui-period-picker-period {
+    flex: 1 1 100%;
+  }
+  .money-page .ui-filter-bar-bar .ui-period-picker-trigger {
+    flex: 1;
+  }
+  .money-page .ui-filter-bar-search {
+    flex: 1 1 100%;
+    max-width: none;
+  }
+}
+
+/* ---- filter bar on narrow: chips wrap ---- */
+@container money (max-width: 619px) {
+  /* Chips wrap rather than scroll: a scrolling row would clip their popovers whenever the page
+     is narrow but the window is not (sidebar shown, or a docked drawer open). */
+  .money-page .ui-filter-bar-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .money-page .ui-filter-bar-help {
+    margin-left: 0;
+  }
+}
+
+/* ---- transactions table ---- */
+.money-table-card {
+  padding: 4px 8px;
+}
+.money-table-card .tblwrap {
+  overflow: visible;
+}
+.tx-table {
+  table-layout: fixed;
+}
+.tx-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--surface);
+}
+/* Fixed widths sized for IBM Plex Mono: «17.11» needs 72px with the cell padding, «17.11.2026»
+   108px, «−12 345,67 €» 136px. Never less, or the cells clip to «17.…». */
+.tx-table th.c-date {
+  width: 72px;
+}
+.tx-table.y th.c-date {
+  width: 108px;
+}
+.tx-table th.c-cat {
+  width: 210px;
+}
+.tx-table th.c-tag {
+  width: 130px;
+}
+.tx-table th.c-acc {
+  width: 130px;
+}
+.tx-table th.c-amt {
+  width: 136px;
+}
+.tx-table td.c-amt {
+  padding-left: 4px;
+}
+.tx-table .c-tag .chip {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: middle;
+}
+.tx-table td {
+  height: 52px;
+  padding: 6px 10px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tx-table tr.one td {
+  height: 44px;
+}
+.tx-table tbody tr {
+  cursor: pointer;
+}
+.tx-table tbody tr:hover td {
+  background: var(--surface-hover);
+}
+.tx-table tbody tr.sel td {
+  background: var(--row-selected);
+}
+.tx-table tbody tr[data-agent-changed] td {
+  background: var(--agent-bg);
+}
+.tx-table tbody tr.sel td:first-child {
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.tx-table .c-date {
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+/* The counterparty cell is the row's keyboard target: looks like text, two ellipsised lines. */
+.tx-pick {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  text-align: left;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.tx-pick:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+  border-radius: 4px;
+}
+/* The counterparty name of a picker row. */
+.tx-pick .who {
+  display: block;
+  padding: 0;
+  font-size: 14px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tx-sub {
+  display: block;
+  font-size: 12px;
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tx-extra-med,
+.tx-extra-narrow {
+  display: none;
+}
+.cat-name {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cat-guess {
+  font-size: 12px;
+}
+
+/* Long bank names ("Deutsche Kreditbank AG …2051") must not push the amount out of view. */
+.tx-account,
+.chip.tx-account {
+  display: inline-block;
+  max-width: 110px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.tx-empty {
+  padding: 16px 10px;
+}
+.tx-empty p {
+  margin: 0 0 10px;
+}
+
+/* Medium: tag and account columns go; account and tag move into the second line. */
+@container money (max-width: 1059px) {
+  .tx-table .c-tag,
+  .tx-table .c-acc {
+    display: none;
+  }
+  .tx-table th.c-cat {
+    width: 170px;
+  }
+  .tx-table th.c-amt {
+    width: 128px;
+  }
+  .tx-extra-med {
+    display: inline;
+  }
+}
+
+/* Narrow: two columns (who, amount); line 2 = category · date · account. */
+@container money (max-width: 619px) {
+  .tx-table thead,
+  .tx-table .c-date,
+  .tx-table .c-cat {
+    display: none;
+  }
+  .tx-table td.c-amt {
+    width: 124px;
+    font-size: 13px;
+  }
+  .tx-purpose,
+  .tx-extra-med {
+    display: none;
+  }
+  .tx-extra-narrow {
+    display: inline;
+  }
+  .tx-table tbody tr.sel td:first-child {
+    box-shadow: none;
+  }
+  .tx-table tbody tr.sel td.c-who {
+    box-shadow: inset 3px 0 0 var(--accent);
+  }
+}
+
+.drawer-title {
+  margin: 4px 0 2px;
+  font-size: 18px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.drawer-sec {
+  margin: 18px 0 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--divider);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.drawer-actions {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 16px -20px 0;
+  padding: 12px 20px;
+  background: var(--surface);
+  border-top: 1px solid var(--divider);
+}
+
+/* ---- review queue, accounts, rules ---- */
+.money-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.money-rows > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--divider);
+}
+.money-rows > li:first-child {
+  border-top: 0;
+}
+.money-rows .grow {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.money-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.cat-tree {
+  columns: 2 260px;
+  column-gap: 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+.cat-tree > li {
+  break-inside: avoid;
+  margin-bottom: 10px;
+}
+.cat-tree ul {
+  margin: 2px 0 0;
+  padding-left: 14px;
+  color: var(--text-2);
+}
+
+/* ---- receipts & invoices ---- */
+.rc-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 10px;
+}
+.rc-count {
+  cursor: pointer;
+  border: 1px solid transparent;
+  font: inherit;
+  font-size: 12px;
+}
+/* The drawer's «взять предложение» chip: a button that sets the suggested category. */
+.tx-take-suggestion {
+  cursor: pointer;
+}
+.tx-take-suggestion:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.rc-count.on {
+  border-color: currentColor;
+}
+.rc-count:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.rc-table {
+  table-layout: fixed;
+}
+.rc-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--surface);
+}
+.rc-table .rc-date {
+  width: 112px;
+}
+.rc-table .rc-amt {
+  width: 120px;
+}
+.rc-table .rc-st {
+  width: 130px;
+}
+/* The action menu's trigger (icon + caret) must fit whole: the cell clips overflow. */
+.rc-table .rc-act {
+  width: 76px;
+}
+.rc-cell.rc-act {
+  overflow: visible;
+  text-align: right;
+}
+.rc-cell {
+  padding: 6px 10px;
+  vertical-align: middle;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rc-cell.rc-date {
+  color: var(--text-muted);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.rc-name {
+  display: block;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rc-pay {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.rc-tx {
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rc-err {
+  display: block;
+  color: var(--red-text);
+}
+.rc-cands {
+  list-style: none;
+  margin: 8px 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.rc-cand {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.rc-cand:hover {
+  background: var(--surface-hover);
+}
+.rc-cand-who {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tx-receipt-chip {
+  margin-left: 6px;
+}
+
+.rc-st-narrow {
+  display: none;
+}
+/* Narrow: date and status move into the merchant cell, and each row becomes a small grid whose
+   payment line (booking link, due date or reason) spans the full width under merchant and amount:
+   as a fifth table column it squeezed merchant and payment to a few letters at phone width. */
+@container money (max-width: 759px) {
+  .rc-table .rc-date,
+  .rc-table .rc-st,
+  .rc-table thead {
+    display: none;
+  }
+  .rc-st-narrow {
+    display: inline;
+  }
+  .rc-table,
+  .rc-table tbody {
+    display: block;
+  }
+  .rc-table tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    border-bottom: 1px solid var(--divider);
+  }
+  .rc-table td.rc-cell {
+    border-bottom: 0;
+  }
+  .rc-table td.rc-who {
+    grid-area: 1 / 1;
+  }
+  .rc-table td.rc-amt {
+    grid-area: 1 / 2;
+  }
+  .rc-table td.rc-act {
+    grid-area: 1 / 3;
+  }
+  .rc-table td.rc-pay-col {
+    grid-area: 2 / 1 / 3 / -1;
+    padding-top: 0;
+  }
+  .rc-table .rc-pay-col .rc-tx {
+    white-space: normal;
+  }
+}
+
+/* Login data a bank asks for before the redirect (a login name, say). */
+.bank-creds {
+  border: 1px solid var(--divider);
+  border-radius: 8px;
+  margin: 10px 0 0;
+  padding: 8px 12px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.bank-creds .field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* The rules of «⚙ Настроить» (RulesPanel in the configure drawer): the cards in one column. */
+.rules-panel {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* Small layout helpers of the money cards (instead of inline styles). */
+.money-flush {
+  margin: 0;
+}
+.money-flush-top {
+  margin-top: 0;
+}
+.money-flush-bottom {
+  margin-bottom: 0;
+}
+.money-strong {
+  font-weight: 600;
+}
+.money-warn {
+  color: var(--amber-text);
+}
+.money-full {
+  flex-basis: 100%;
+}
+.money-gap-top {
+  margin-top: 10px;
+}
+.money-subhead {
+  margin-top: 14px;
+}
+.money-truncated {
+  padding: 10px;
+}

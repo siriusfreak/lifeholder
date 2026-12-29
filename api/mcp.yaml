@@ -1,0 +1,241 @@
+openapi: 3.0.3
+info:
+  title: lifeholder mcp
+  version: 0.1.0
+  description: |
+    Personal access tokens for the MCP endpoint /mcp (Streamable HTTP, outside /api), mounted under /api/mcp.
+    A token acts for its owner only: it sees what the owner sees in the app, and the owner's mail only when
+    allow_mail is set. Without allow_write its write tools only create proposals the owner approves in the
+    app; with allow_write (set by the owner here, off by default) it may also plan corrections and apply its
+    own plans, revert them, and retry or run the owner's jobs (ARCHITECTURE.md §9.67). The token is
+    returned once on creation and stored as a hash; revoking it takes effect on the next request. Tokens are
+    private to their owner.
+
+    With OAuth on (ARCHITECTURE.md §9.70) an MCP client may instead sign in with Keycloak; each member gets
+    one row of kind "oauth" per OAuth client, created read-only on the first call. It has no secret; the
+    owner changes its access here like a token's, and revoking it blocks that client for the member until
+    it is enabled again (PATCH enabled=true).
+servers:
+  - url: /api
+paths:
+  /mcp/tokens:
+    get:
+      operationId: listMcpTokens
+      summary: The caller's tokens, newest first, revoked ones included.
+      responses:
+        '200':
+          description: Tokens.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/McpTokenList'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: createMcpToken
+      summary: Create a token; the response carries the secret, which is never shown again.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/McpTokenInput'
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/McpTokenCreated'
+        default:
+          $ref: '#/components/responses/Problem'
+  /mcp/tokens/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    patch:
+      operationId: updateMcpToken
+      summary: >-
+        Change a token's access (owner only): allow_write, allow_mail, and for an OAuth row enabled (false
+        blocks the client, true lets it in again). A revoked personal token is not found.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/McpTokenPatch'
+      responses:
+        '200':
+          description: Updated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/McpToken'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: revokeMcpToken
+      summary: >-
+        Revoke a token (idempotent); the next request with it gets 401. For an OAuth row: block that client
+        for the member (403) until it is enabled again.
+      responses:
+        '204':
+          description: Revoked.
+        default:
+          $ref: '#/components/responses/Problem'
+components:
+  responses:
+    Problem:
+      description: Error.
+      content:
+        application/problem+json:
+          schema:
+            $ref: 'common.yaml#/components/schemas/Problem'
+  schemas:
+    McpToken:
+      type: object
+      required: [id, kind, name, hint, allow_mail, allow_write, scopes, mode, mask, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum: [personal, oauth]
+          description: A personal bearer token, or a member's access for one OAuth client (§9.70).
+        client_id:
+          type: string
+          description: The OAuth client (azp) of an oauth row.
+        name:
+          type: string
+          description: What the person called it, e.g. "Claude Code on the laptop"; the client id for an oauth row.
+        hint:
+          type: string
+          description: The token's last characters (empty for an oauth row).
+        allow_mail:
+          type: boolean
+          description: The token may search the owner's own mail.
+        allow_write:
+          type: boolean
+          description: The token may plan and apply corrections and retry or run the owner's jobs.
+        scopes:
+          type: array
+          description: "The token's scopes (AGENT-FIRST §3.5): records:read (always), records:plan, records:apply, jobs:run, mail:read:self. allow_mail and allow_write are their summary."
+          items:
+            type: string
+        mode:
+          type: string
+          enum: [interactive, autonomous]
+          description: "interactive: a person sits in the client and may agree to an apply in the conversation; autonomous: it plans, the person approves in the app."
+        mask:
+          type: array
+          description: What the server hides in this token's tool results (McpTokenMasking classes).
+          items:
+            type: string
+        created_at:
+          type: string
+          format: date-time
+        last_used_at:
+          type: string
+          format: date-time
+        revoked_at:
+          type: string
+          format: date-time
+    McpTokenList:
+      type: object
+      required: [items, path, tools, mail_tools, write_tools]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/McpToken'
+        path:
+          type: string
+          description: Path of the MCP endpoint on this origin (/mcp).
+        oauth_client_id:
+          type: string
+          description: Set when MCP clients may sign in with OAuth (§9.70) - the client id to give them.
+        tools:
+          type: array
+          description: Tools a token without mail access gets.
+          items:
+            type: string
+        mail_tools:
+          type: array
+          description: Tools added by allow_mail.
+          items:
+            type: string
+        write_tools:
+          type: array
+          description: Tools added by allow_write (corrections and operator tools).
+          items:
+            type: string
+    McpTokenInput:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        allow_mail:
+          type: boolean
+          default: false
+        allow_write:
+          type: boolean
+          default: false
+        scopes:
+          type: array
+          description: The token's scopes instead of allow_write's (records:read is always added; mail:read:self only through allow_mail).
+          items:
+            type: string
+        mode:
+          type: string
+          enum: [interactive, autonomous]
+        masking:
+          $ref: '#/components/schemas/McpTokenMasking'
+    McpTokenMasking:
+      type: object
+      required: [classes]
+      description: "What the server masks in a token's tool results (AGENT-FIRST §3.5): iban, card, social_security, tax_id, id_document, phone, amount, member_name, document_text."
+      properties:
+        classes:
+          type: array
+          maxItems: 9
+          items:
+            type: string
+            enum: [iban, card, social_security, tax_id, id_document, phone, amount, member_name, document_text]
+    McpTokenPatch:
+      type: object
+      properties:
+        allow_write:
+          type: boolean
+        allow_mail:
+          type: boolean
+        scopes:
+          type: array
+          description: Replace the token's scopes (records:read is kept, mail:read:self stays as it is); empty or absent leaves them.
+          items:
+            type: string
+        mode:
+          type: string
+          enum: [interactive, autonomous]
+        enabled:
+          type: boolean
+          description: OAuth rows only - true lets a blocked client in again, false blocks it.
+        masking:
+          $ref: '#/components/schemas/McpTokenMasking'
+          description: Replace what is masked (an empty list masks nothing); absent leaves it.
+    McpTokenCreated:
+      type: object
+      required: [token, secret]
+      properties:
+        token:
+          $ref: '#/components/schemas/McpToken'
+        secret:
+          type: string
+          description: The bearer token. Shown once; only its hash is stored.

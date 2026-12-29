@@ -1,0 +1,9 @@
+{"kind": "final_bill", "commodity": "electricity", "supplier": {"name": "Stadtwerke Musterstadt", "is_basic_supplier": true},
+ "tariff_type": "basic_supply", "customer_number": "7000001", "contract_number": null, "meter_number": "ZN-0000123456", "malo_id": null,
+ "supply_start": null, "supply_end": "2027-05-04", "prices": null, "previous_prices": null, "abschlag": null,
+ "min_term_months": null, "price_guarantee_until": null, "price_guarantee_months": null, "price_guarantee_scope": null,
+ "notice": null, "bonus": null, "price_change": null,
+ "bill": {"period_from": "2027-04-01", "period_to": "2027-05-04", "consumption_kwh": "300", "consumption_m3": null,
+   "paid_abschlaege": "100.00", "balance": "40.00", "balance_label": "nachzahlung", "due_or_refund_on": null},
+ "meter_readings": [], "reading_requested_for": null, "sepa_mandate_present": true, "delivery_address_present": false,
+ "letter_date": "2027-06-10", "quote": "Schlussrechnung Grundversorgung"}

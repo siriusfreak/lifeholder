@@ -1,0 +1,17 @@
+# English month names and abbreviations in dates of mails (internal/mail/forward.go, payables.go).
+catalog: mail.months
+schema: 1
+version: 2026-12-26
+entries:
+  - {key: january, month: 1, names: [january, jan]}
+  - {key: february, month: 2, names: [february, feb]}
+  - {key: march, month: 3, names: [march, mar]}
+  - {key: april, month: 4, names: [april, apr]}
+  - {key: may, month: 5, names: [may]}
+  - {key: june, month: 6, names: [june, jun]}
+  - {key: july, month: 7, names: [july, jul]}
+  - {key: august, month: 8, names: [august, aug]}
+  - {key: september, month: 9, names: [september, sep, sept]}
+  - {key: october, month: 10, names: [october, oct]}
+  - {key: november, month: 11, names: [november, nov]}
+  - {key: december, month: 12, names: [december, dec]}

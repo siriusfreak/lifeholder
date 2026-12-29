@@ -1,0 +1,354 @@
+/* «Налоги → Расходы» (papers/tax.html, papers/tax-trips.html): each section is a head with its
+   actions, the key figures, the decisions that wait, the records as a RecordTracker list whose rows
+   open a drawer, and cards for what is no list (a work claim, the Opfergrenze). Controls of our own
+   are --ctl-h high (44px on a touch screen); cards and tables wrap, so a phone never scrolls
+   sideways. */
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.headText {
+  flex: 1 1 calc(var(--space-9) * 4);
+  min-width: 0;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--fs-lg);
+  line-height: var(--lh-lg);
+  font-weight: var(--fw-semi);
+}
+
+.lead {
+  margin: var(--space-1) 0 0;
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-sm);
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.private {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--private-bg);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-sm);
+}
+
+.privateIcon {
+  display: inline-flex;
+  flex: none;
+  margin-top: var(--space-0);
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+  min-width: 0;
+}
+
+.cardHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  min-width: 0;
+}
+
+.cardTitle {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--fs-md);
+  line-height: var(--lh-md);
+  font-weight: var(--fw-semi);
+}
+
+.muted {
+  margin: 0;
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-sm);
+  overflow-wrap: anywhere;
+}
+
+.text {
+  margin: 0;
+  font-size: var(--fs-base);
+  overflow-wrap: anywhere;
+}
+
+.warn {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--warn-bg);
+  color: var(--warn);
+  font-size: var(--fs-sm);
+}
+
+.error {
+  margin: 0;
+  color: var(--danger);
+  font-size: var(--fs-sm);
+}
+
+.empty {
+  margin: 0;
+  padding: var(--space-5) var(--space-4);
+  color: var(--text-3);
+}
+
+.grow {
+  flex: 1;
+  min-width: 0;
+}
+
+/* a work claim (trips, Bewerbungskosten, a move): its state, the amount, the decision */
+.claim {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  min-width: 0;
+}
+
+/* A chip's wrapper (its test id) is no wider than the cell, so the chip's ellipsis shows. */
+.claim > span {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* the figures of a calculation, label at the left and the value at the right */
+.calc {
+  margin: 0;
+  display: grid;
+  gap: var(--space-1);
+  font-size: var(--fs-base);
+}
+
+.calc > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.calc dt {
+  min-width: 0;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+
+.calc dd {
+  margin: 0;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.calcTotal {
+  margin-top: var(--space-1);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--line-strong);
+  font-weight: var(--fw-semi);
+}
+
+.calcTotal dt {
+  color: var(--text);
+}
+
+.pad {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+}
+
+/* small lists inside a card or a drawer (costs, payments, mails, days) */
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+}
+
+.item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  min-height: var(--row-h);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--line);
+  min-width: 0;
+}
+
+.item:last-child {
+  border-bottom: 0;
+}
+
+.itemMain {
+  flex: 1 1 calc(var(--space-9) * 2.5);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.itemTitle {
+  margin: 0;
+  font-weight: var(--fw-medium);
+}
+
+.itemSub {
+  margin: 0;
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+
+.itemAmt {
+  white-space: nowrap;
+}
+
+.itemActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.dim {
+  opacity: 0.6;
+}
+
+.strike {
+  text-decoration: line-through;
+}
+
+/* a row of facts (deadlines, dates of a statement) */
+.facts {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(var(--space-9) * 2.25)), 1fr));
+  gap: var(--space-2) var(--space-3);
+  font-size: var(--fs-sm);
+}
+
+.facts dt {
+  color: var(--text-3);
+}
+
+.facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (pointer: coarse) {
+  .item {
+    min-height: var(--target-min);
+  }
+}
+
+/* a bar towards a threshold (the zumutbare Belastung, the Pauschbetrag) */
+.bar {
+  position: relative;
+  display: flex;
+  height: var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.barFill {
+  background: var(--accent);
+}
+
+.barGhost {
+  background: var(--accent-soft);
+}
+
+.barMarker {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: var(--space-0);
+  background: var(--text);
+}
+
+.letter {
+  margin: 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  min-width: 0;
+}
+
+/* The decision filter scrolls inside its own strip on a phone instead of widening the page: its
+   hidden radios are positioned inside it. */
+.segScroll {
+  position: relative;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(var(--space-9) * 4)), 1fr));
+  gap: var(--space-3);
+}
+
+/* A key figure that is words (Кабинет's chosen deduction): the strip's mono figure size cuts it. */
+.kpiWord {
+  display: block;
+  font-family: var(--font-sans);
+  font-size: var(--fs-md);
+  line-height: var(--lh-md);
+  letter-spacing: normal;
+  white-space: normal;
+}

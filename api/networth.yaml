@@ -1,0 +1,737 @@
+openapi: 3.0.3
+info:
+  title: lifeholder networth
+  version: 0.1.0
+  description: |
+    Net worth (ARCHITECTURE.md §9.30): "mine" (the caller's private items + their share of household items)
+    and "household" (household items + each member's private items the member opted in). The spouse's private
+    items never reach the caller, not even as a total, unless the spouse opted them in.
+servers:
+  - url: /api
+paths:
+  /networth:
+    get:
+      operationId: getNetWorth
+      summary: The net worth of a view today, its items and the monthly chart.
+      parameters:
+        - name: view
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/View'
+      responses:
+        '200':
+          description: Overview.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Overview'
+        default:
+          $ref: '#/components/responses/Problem'
+  /networth/rebuild:
+    post:
+      operationId: rebuildNetWorth
+      summary: Recompute every month of the caller's snapshots.
+      responses:
+        '202':
+          description: Queued.
+        default:
+          $ref: '#/components/responses/Problem'
+  /networth/shares/{kind}/{id}:
+    parameters:
+      - name: kind
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/ShareKind'
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+    put:
+      operationId: setNetWorthShares
+      summary: Set the ownership shares of a household item (one per member, adding up to 100).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SharesInput'
+      responses:
+        '204':
+          description: Saved.
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: resetNetWorthShares
+      summary: Back to the equal split.
+      responses:
+        '204':
+          description: Reset.
+        default:
+          $ref: '#/components/responses/Problem'
+  /networth/opt-in/{kind}/{id}:
+    parameters:
+      - name: kind
+        in: path
+        required: true
+        schema:
+          type: string
+          enum: [bank, broker]
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+    put:
+      operationId: setNetWorthOptIn
+      summary: Count one of the caller's private accounts in the household view (default off).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OptInInput'
+      responses:
+        '204':
+          description: Saved.
+        default:
+          $ref: '#/components/responses/Problem'
+  /networth/assets:
+    post:
+      operationId: createNetWorthAsset
+      summary: Add a manual asset.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssetInput'
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Asset'
+        default:
+          $ref: '#/components/responses/Problem'
+  /networth/assets/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+    put:
+      operationId: updateNetWorthAsset
+      summary: Change a manual asset.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssetInput'
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Asset'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: deleteNetWorthAsset
+      summary: Delete the caller's own asset.
+      responses:
+        '204':
+          description: Deleted.
+        default:
+          $ref: '#/components/responses/Problem'
+  /networth/liabilities:
+    post:
+      operationId: createNetWorthLiability
+      summary: Add a liability (instalment plan, loan).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LiabilityInput'
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Liability'
+        default:
+          $ref: '#/components/responses/Problem'
+  /networth/liabilities/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+    get:
+      operationId: getNetWorthLiability
+      summary: A liability with its schedule and the matched payments.
+      responses:
+        '200':
+          description: Liability.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LiabilityDetail'
+        default:
+          $ref: '#/components/responses/Problem'
+    put:
+      operationId: updateNetWorthLiability
+      summary: Change a liability.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LiabilityInput'
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Liability'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: deleteNetWorthLiability
+      summary: Delete the caller's own liability.
+      responses:
+        '204':
+          description: Deleted.
+        default:
+          $ref: '#/components/responses/Problem'
+  /networth/savings-terms/{account_id}:
+    parameters:
+      - name: account_id
+        in: path
+        required: true
+        schema:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+    put:
+      operationId: saveNetWorthSavingsTerm
+      summary: Set the rate, promo end and maturity of one of the caller's accounts (to-dos 21 days before).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SavingsTermInput'
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavingsTerm'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: deleteNetWorthSavingsTerm
+      summary: Remove the term and close its to-dos.
+      responses:
+        '204':
+          description: Deleted.
+        default:
+          $ref: '#/components/responses/Problem'
+components:
+  responses:
+    Problem:
+      description: Error.
+      content:
+        application/problem+json:
+          schema:
+            $ref: 'common.yaml#/components/schemas/Problem'
+  schemas:
+    Amount:
+      description: Decimal string.
+      type: string
+      pattern: '^-?[0-9]+(\.[0-9]+)?$'
+    View:
+      type: string
+      enum: [mine, household]
+    ShareKind:
+      type: string
+      enum: [bank, broker, asset, liability]
+    ItemKind:
+      type: string
+      enum: [bank, broker, asset, liability, receivable]
+    Class:
+      type: string
+      enum: [cash, savings, broker, assets, receivables, liabilities]
+    Totals:
+      type: object
+      required: [cash, savings, broker, assets, receivables, liabilities, assets_total, net]
+      properties:
+        cash:
+          $ref: '#/components/schemas/Amount'
+        savings:
+          $ref: '#/components/schemas/Amount'
+        broker:
+          $ref: '#/components/schemas/Amount'
+        assets:
+          $ref: '#/components/schemas/Amount'
+        receivables:
+          $ref: '#/components/schemas/Amount'
+        liabilities:
+          $ref: '#/components/schemas/Amount'
+        assets_total:
+          $ref: '#/components/schemas/Amount'
+        net:
+          $ref: '#/components/schemas/Amount'
+    Share:
+      type: object
+      required: [user_id, pct]
+      properties:
+        user_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        pct:
+          $ref: '#/components/schemas/Amount'
+    SharesInput:
+      type: object
+      required: [shares]
+      properties:
+        shares:
+          type: array
+          maxItems: 10
+          items:
+            $ref: '#/components/schemas/Share'
+    OptInInput:
+      type: object
+      required: [include_household]
+      properties:
+        include_household:
+          type: boolean
+    Item:
+      type: object
+      required: [kind, id, name, detail, sub_kind, mine, shared, include_household, covered, estimated, unreliable, held, value, class,
+        my_pct, my_value, shares]
+      properties:
+        kind:
+          $ref: '#/components/schemas/ItemKind'
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        name:
+          type: string
+        detail:
+          type: string
+        sub_kind:
+          type: string
+          description: Account kind, asset kind or liability kind.
+        mine:
+          type: boolean
+          description: The caller owns the item.
+        shared:
+          type: boolean
+        include_household:
+          type: boolean
+          description: A private item its owner counts in the household view.
+        covered:
+          type: boolean
+          description: A liability an own account already carries (shown, not counted).
+        estimated:
+          type: boolean
+        cash_unknown:
+          type: boolean
+          description: >-
+            A broker account whose cash is not counted: its records carry no deposits or withdrawals, so only the
+            securities are.
+        unreliable:
+          type: boolean
+          description: The bank feed is stale or drifting (§9.24).
+        held:
+          type: boolean
+          description: False before an asset was bought, after it was sold, or for a settled debt.
+        value:
+          $ref: '#/components/schemas/Amount'
+        class:
+          $ref: '#/components/schemas/Class'
+        my_pct:
+          $ref: '#/components/schemas/Amount'
+        my_value:
+          $ref: '#/components/schemas/Amount'
+        shares:
+          type: array
+          items:
+            $ref: '#/components/schemas/Share'
+        paid:
+          type: integer
+        behind:
+          type: integer
+        installments:
+          type: integer
+        debt_free_on:
+          type: string
+          format: date
+        effective_rate:
+          $ref: '#/components/schemas/Amount'
+        installment:
+          $ref: '#/components/schemas/Amount'
+        currency:
+          type: string
+          description: A non-EUR account's currency (§9.53); value is then the euro equivalent at the ECB rate.
+        native_value:
+          $ref: '#/components/schemas/Amount'
+        fx_rate:
+          description: Units of the currency per euro (the ECB fixing used).
+          type: string
+        fx_day:
+          description: Day of the ECB fixing used (a weekend falls back to Friday).
+          type: string
+          format: date
+    Exposure:
+      type: object
+      required: [currency, value, pct]
+      properties:
+        currency:
+          type: string
+        value:
+          $ref: '#/components/schemas/Amount'
+        pct:
+          $ref: '#/components/schemas/Amount'
+    MemberNet:
+      type: object
+      required: [user_id, name, me, shared, opt_in, opt_in_known, net]
+      properties:
+        user_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        name:
+          type: string
+        me:
+          type: boolean
+        shared:
+          $ref: '#/components/schemas/Amount'
+        opt_in:
+          $ref: '#/components/schemas/Amount'
+        opt_in_known:
+          type: boolean
+        net:
+          $ref: '#/components/schemas/Amount'
+    HistoryPoint:
+      type: object
+      required: [month, as_of, assets, liabilities, net, estimated]
+      properties:
+        month:
+          type: string
+          format: date
+        as_of:
+          type: string
+          format: date
+        assets:
+          $ref: '#/components/schemas/Amount'
+        liabilities:
+          $ref: '#/components/schemas/Amount'
+        net:
+          $ref: '#/components/schemas/Amount'
+        estimated:
+          type: boolean
+    SavingsTerm:
+      type: object
+      required: [account_id, rate, note, shared]
+      properties:
+        account_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        rate:
+          $ref: '#/components/schemas/Amount'
+        promo_until:
+          type: string
+          format: date
+        follow_rate:
+          $ref: '#/components/schemas/Amount'
+        matures_on:
+          type: string
+          format: date
+        note:
+          type: string
+        shared:
+          type: boolean
+    SavingsTermInput:
+      type: object
+      required: [rate]
+      properties:
+        rate:
+          $ref: '#/components/schemas/Amount'
+        promo_until:
+          type: string
+          format: date
+        follow_rate:
+          $ref: '#/components/schemas/Amount'
+        matures_on:
+          type: string
+          format: date
+        note:
+          type: string
+          maxLength: 500
+    TermView:
+      type: object
+      required: [term, account_name, balance, yearly_interest, mine]
+      properties:
+        term:
+          $ref: '#/components/schemas/SavingsTerm'
+        account_name:
+          type: string
+        balance:
+          $ref: '#/components/schemas/Amount'
+        yearly_interest:
+          $ref: '#/components/schemas/Amount'
+        promo_drop:
+          $ref: '#/components/schemas/Amount'
+        promo_task_due:
+          type: string
+          format: date
+        mature_task_due:
+          type: string
+          format: date
+        mine:
+          type: boolean
+    Suggestion:
+      type: object
+      required: [creditor, match_text, installment, first_paid, last_paid, paid, account_id, shared]
+      properties:
+        creditor:
+          type: string
+        match_text:
+          type: string
+        installment:
+          $ref: '#/components/schemas/Amount'
+        first_paid:
+          type: string
+          format: date
+        last_paid:
+          type: string
+          format: date
+        paid:
+          type: integer
+        account_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        shared:
+          type: boolean
+        covered_by:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+    Member:
+      type: object
+      required: [user_id, name, me]
+      properties:
+        user_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        name:
+          type: string
+        me:
+          type: boolean
+    Overview:
+      type: object
+      required: [view, as_of, totals, opt_in, partner_opt_in, members, household, items, history, terms, suggestions, excluded,
+        estimated, pending]
+      properties:
+        view:
+          $ref: '#/components/schemas/View'
+        as_of:
+          type: string
+          format: date
+        totals:
+          $ref: '#/components/schemas/Totals'
+        opt_in:
+          $ref: '#/components/schemas/Totals'
+        partner_opt_in:
+          $ref: '#/components/schemas/Amount'
+        members:
+          description: Household view only — each member's share of household items plus their opted-in total.
+          type: array
+          items:
+            $ref: '#/components/schemas/MemberNet'
+        household:
+          description: The household's members (for editing shares).
+          type: array
+          items:
+            $ref: '#/components/schemas/Member'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Item'
+        history:
+          type: array
+          items:
+            $ref: '#/components/schemas/HistoryPoint'
+        terms:
+          type: array
+          items:
+            $ref: '#/components/schemas/TermView'
+        suggestions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Suggestion'
+        exposure:
+          description: The view's assets by currency, in EUR (§9.53); broker accounts and manual assets count as EUR.
+          type: array
+          items:
+            $ref: '#/components/schemas/Exposure'
+        excluded:
+          type: integer
+          description: Accounts left out (no balance reported, or a currency without an ECB rate).
+        estimated:
+          type: boolean
+        pending:
+          type: boolean
+          description: No snapshot stored yet; the chart shows today only until the queued run finishes.
+    AssetKind:
+      type: string
+      enum: [car, deposit, bauspar, property, valuables, other]
+    Asset:
+      allOf:
+        - $ref: '#/components/schemas/AssetInput'
+        - type: object
+          required: [id, mine]
+          properties:
+            id:
+              $ref: 'common.yaml#/components/schemas/Uuid'
+            mine:
+              type: boolean
+    AssetInput:
+      type: object
+      required: [kind, name, value, shared]
+      properties:
+        kind:
+          $ref: '#/components/schemas/AssetKind'
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        value:
+          $ref: '#/components/schemas/Amount'
+        shared:
+          type: boolean
+        acquired_on:
+          type: string
+          format: date
+        disposed_on:
+          type: string
+          format: date
+        depreciation:
+          type: string
+          enum: [none, linear]
+        purchase_price:
+          $ref: '#/components/schemas/Amount'
+        depreciation_years:
+          type: integer
+          minimum: 1
+          maximum: 50
+        residual_value:
+          $ref: '#/components/schemas/Amount'
+        include_household:
+          type: boolean
+        note:
+          type: string
+          maxLength: 500
+    LiabilityKind:
+      type: string
+      enum: [installment, loan, card, other]
+    Liability:
+      allOf:
+        - $ref: '#/components/schemas/LiabilityInput'
+        - type: object
+          required: [id, mine]
+          properties:
+            id:
+              $ref: 'common.yaml#/components/schemas/Uuid'
+            mine:
+              type: boolean
+    LiabilityInput:
+      type: object
+      required: [kind, name, principal, installments, first_due, shared]
+      properties:
+        kind:
+          $ref: '#/components/schemas/LiabilityKind'
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        creditor:
+          type: string
+          maxLength: 120
+        match_text:
+          type: string
+          maxLength: 120
+          description: Words, creditor id or mandate a payment booking names; empty = paid on schedule.
+        principal:
+          $ref: '#/components/schemas/Amount'
+        annual_rate:
+          $ref: '#/components/schemas/Amount'
+        installments:
+          type: integer
+          minimum: 1
+          maximum: 600
+        installment_amount:
+          $ref: '#/components/schemas/Amount'
+        first_due:
+          type: string
+          format: date
+        opened_on:
+          type: string
+          format: date
+        closed_on:
+          type: string
+          format: date
+        account_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        shared:
+          type: boolean
+        include_household:
+          type: boolean
+        note:
+          type: string
+          maxLength: 500
+    ScheduleRow:
+      type: object
+      required: [n, due, payment, interest, principal, balance]
+      properties:
+        n:
+          type: integer
+        due:
+          type: string
+          format: date
+        payment:
+          $ref: '#/components/schemas/Amount'
+        interest:
+          $ref: '#/components/schemas/Amount'
+        principal:
+          $ref: '#/components/schemas/Amount'
+        balance:
+          $ref: '#/components/schemas/Amount'
+        paid_on:
+          type: string
+          format: date
+    LiabilityDetail:
+      type: object
+      required: [liability, installment, effective_rate, total_interest, debt_free_on, rows, matched]
+      properties:
+        liability:
+          $ref: '#/components/schemas/Liability'
+        installment:
+          $ref: '#/components/schemas/Amount'
+        effective_rate:
+          $ref: '#/components/schemas/Amount'
+        total_interest:
+          $ref: '#/components/schemas/Amount'
+        debt_free_on:
+          type: string
+          format: date
+        matched:
+          type: boolean
+          description: Payments are matched from bookings (the liability has a match text).
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/ScheduleRow'

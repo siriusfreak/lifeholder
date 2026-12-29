@@ -1,0 +1,365 @@
+[
+ {
+  "AccountRef": "U7000001",
+  "From": "2026-08-04T00:00:00Z",
+  "To": "2026-08-04T00:00:00Z",
+  "Instruments": null,
+  "Events": [
+   {
+    "Event": {
+     "ISIN": "",
+     "Kind": "deposit",
+     "TradeDate": "2026-08-04T00:00:00Z",
+     "Quantity": "0",
+     "Price": "0",
+     "Currency": "EUR",
+     "Amount": "250",
+     "Fee": "0",
+     "FXRate": "1",
+     "AmountEUR": "250",
+     "FeeEUR": "0",
+     "TaxEUR": "0",
+     "KapEStEUR": null,
+     "SoliEUR": null,
+     "KiStEUR": null,
+     "Description": "CASH RECEIPTS / ELECTRONIC FUND TRANSFERS",
+     "SourceID": "cash:9001",
+     "Raw": {
+      "amount": "250",
+      "currency": "EUR",
+      "dateTime": "20260804",
+      "fxRateToBase": "1",
+      "transactionID": "9001",
+      "type": "Deposits/Withdrawals"
+     }
+    },
+    "At": "20260804"
+   }
+  ],
+  "Prices": null,
+  "Holdings": {
+   "Day": "2026-08-04T00:00:00Z",
+   "Positions": {},
+   "Unreadable": false
+  },
+  "Trades": {
+   "read": 0,
+   "skipped": 0
+  },
+  "Cash": {
+   "read": 1,
+   "skipped": 0
+  },
+  "Corporate": {
+   "read": 0,
+   "skipped": 0
+  },
+  "Positions": 0,
+  "UnreadablePositions": 0
+ },
+ {
+  "AccountRef": "U7000001",
+  "From": "2026-08-05T00:00:00Z",
+  "To": "2026-08-05T00:00:00Z",
+  "Instruments": {
+   "US0378331005": {
+    "ISIN": "US0378331005",
+    "Symbol": "AAPL",
+    "Name": "APPLE INC",
+    "Currency": "USD",
+    "Kind": "stock"
+   }
+  },
+  "Events": null,
+  "Prices": [
+   {
+    "ISIN": "US0378331005",
+    "AsOf": "2026-08-05T00:00:00Z",
+    "PriceEUR": "82.08"
+   }
+  ],
+  "Holdings": {
+   "Day": "2026-08-05T00:00:00Z",
+   "Positions": {
+    "US0378331005": {
+     "ISIN": "US0378331005",
+     "Quantity": "0.0063",
+     "Currency": "USD",
+     "FX": "0.9",
+     "MarkPrice": "91.2",
+     "CostMoney": "0.567",
+     "CostPrice": "90",
+     "OpenDate": "0001-01-01T00:00:00Z",
+     "Description": "APPLE INC"
+    }
+   },
+   "Unreadable": false
+  },
+  "Trades": {
+   "read": 0,
+   "skipped": 0
+  },
+  "Cash": {
+   "read": 0,
+   "skipped": 0
+  },
+  "Corporate": {
+   "read": 0,
+   "skipped": 0
+  },
+  "Positions": 1,
+  "UnreadablePositions": 0
+ },
+ {
+  "AccountRef": "U7000001",
+  "From": "2026-08-06T00:00:00Z",
+  "To": "2026-08-06T00:00:00Z",
+  "Instruments": {
+   "IE00BK5BQT80": {
+    "ISIN": "IE00BK5BQT80",
+    "Symbol": "VWCE",
+    "Name": "VANGUARD FTSE ALL-WORLD ACC",
+    "Currency": "EUR",
+    "Kind": "etf"
+   },
+   "US0378331005": {
+    "ISIN": "US0378331005",
+    "Symbol": "AAPL",
+    "Name": "APPLE INC",
+    "Currency": "USD",
+    "Kind": "stock"
+   }
+  },
+  "Events": [
+   {
+    "Event": {
+     "ISIN": "IE00BK5BQT80",
+     "Kind": "buy",
+     "TradeDate": "2026-08-06T00:00:00Z",
+     "Quantity": "2",
+     "Price": "100",
+     "Currency": "EUR",
+     "Amount": "-200",
+     "Fee": "1",
+     "FXRate": "1",
+     "AmountEUR": "-200",
+     "FeeEUR": "1",
+     "TaxEUR": "0",
+     "KapEStEUR": null,
+     "SoliEUR": null,
+     "KiStEUR": null,
+     "Description": "VANGUARD FTSE ALL-WORLD ACC",
+     "SourceID": "trade:9101",
+     "Raw": {
+      "buySell": "BUY",
+      "currency": "EUR",
+      "fxRateToBase": "1",
+      "ibCommission": "-1",
+      "proceeds": "-200",
+      "quantity": "2",
+      "tradeDate": "20260806",
+      "tradeID": "8101",
+      "tradePrice": "100",
+      "transactionID": "9101"
+     }
+    },
+    "At": "20260806;100501"
+   },
+   {
+    "Event": {
+     "ISIN": "",
+     "Kind": "deposit",
+     "TradeDate": "2026-08-04T00:00:00Z",
+     "Quantity": "0",
+     "Price": "0",
+     "Currency": "EUR",
+     "Amount": "250",
+     "Fee": "0",
+     "FXRate": "1",
+     "AmountEUR": "250",
+     "FeeEUR": "0",
+     "TaxEUR": "0",
+     "KapEStEUR": null,
+     "SoliEUR": null,
+     "KiStEUR": null,
+     "Description": "CASH RECEIPTS / ELECTRONIC FUND TRANSFERS",
+     "SourceID": "cash:9001",
+     "Raw": {
+      "amount": "250",
+      "currency": "EUR",
+      "dateTime": "20260804",
+      "fxRateToBase": "1",
+      "transactionID": "9001",
+      "type": "Deposits/Withdrawals"
+     }
+    },
+    "At": "20260804"
+   }
+  ],
+  "Prices": [
+   {
+    "ISIN": "US0378331005",
+    "AsOf": "2026-08-06T00:00:00Z",
+    "PriceEUR": "83.72"
+   },
+   {
+    "ISIN": "IE00BK5BQT80",
+    "AsOf": "2026-08-06T00:00:00Z",
+    "PriceEUR": "101"
+   }
+  ],
+  "Holdings": {
+   "Day": "2026-08-06T00:00:00Z",
+   "Positions": {
+    "IE00BK5BQT80": {
+     "ISIN": "IE00BK5BQT80",
+     "Quantity": "2",
+     "Currency": "EUR",
+     "FX": "1",
+     "MarkPrice": "101",
+     "CostMoney": "201",
+     "CostPrice": "100.5",
+     "OpenDate": "2026-08-06T00:00:00Z",
+     "Description": "VANGUARD FTSE ALL-WORLD ACC"
+    },
+    "US0378331005": {
+     "ISIN": "US0378331005",
+     "Quantity": "0.0063",
+     "Currency": "USD",
+     "FX": "0.91",
+     "MarkPrice": "92",
+     "CostMoney": "0.567",
+     "CostPrice": "90",
+     "OpenDate": "0001-01-01T00:00:00Z",
+     "Description": "APPLE INC"
+    }
+   },
+   "Unreadable": false
+  },
+  "Trades": {
+   "read": 1,
+   "skipped": 0
+  },
+  "Cash": {
+   "read": 1,
+   "skipped": 0
+  },
+  "Corporate": {
+   "read": 0,
+   "skipped": 0
+  },
+  "Positions": 2,
+  "UnreadablePositions": 0
+ },
+ {
+  "AccountRef": "U7000001",
+  "From": "2026-08-06T00:00:00Z",
+  "To": "2026-08-06T00:00:00Z",
+  "Instruments": {
+   "IE00BK5BQT80": {
+    "ISIN": "IE00BK5BQT80",
+    "Symbol": "VWCE",
+    "Name": "VANGUARD FTSE ALL-WORLD ACC",
+    "Currency": "EUR",
+    "Kind": "etf"
+   },
+   "US0378331005": {
+    "ISIN": "US0378331005",
+    "Symbol": "AAPL",
+    "Name": "APPLE INC",
+    "Currency": "USD",
+    "Kind": "stock"
+   }
+  },
+  "Events": [
+   {
+    "Event": {
+     "ISIN": "IE00BK5BQT80",
+     "Kind": "buy",
+     "TradeDate": "2026-08-06T00:00:00Z",
+     "Quantity": "2",
+     "Price": "100",
+     "Currency": "EUR",
+     "Amount": "-200",
+     "Fee": "1",
+     "FXRate": "1",
+     "AmountEUR": "-200",
+     "FeeEUR": "1",
+     "TaxEUR": "0",
+     "KapEStEUR": null,
+     "SoliEUR": null,
+     "KiStEUR": null,
+     "Description": "VANGUARD FTSE ALL-WORLD ACC",
+     "SourceID": "trade:9101",
+     "Raw": {
+      "buySell": "BUY",
+      "currency": "EUR",
+      "fxRateToBase": "1",
+      "ibCommission": "-1",
+      "proceeds": "-200",
+      "quantity": "2",
+      "tradeDate": "20260806",
+      "tradeID": "8101",
+      "tradePrice": "100",
+      "transactionID": "9101"
+     }
+    },
+    "At": "20260806;100501"
+   }
+  ],
+  "Prices": [
+   {
+    "ISIN": "US0378331005",
+    "AsOf": "2026-08-06T00:00:00Z",
+    "PriceEUR": "83.72"
+   },
+   {
+    "ISIN": "IE00BK5BQT80",
+    "AsOf": "2026-08-06T00:00:00Z",
+    "PriceEUR": "102"
+   }
+  ],
+  "Holdings": {
+   "Day": "2026-08-06T00:00:00Z",
+   "Positions": {
+    "IE00BK5BQT80": {
+     "ISIN": "IE00BK5BQT80",
+     "Quantity": "2",
+     "Currency": "EUR",
+     "FX": "1",
+     "MarkPrice": "102",
+     "CostMoney": "201",
+     "CostPrice": "100.5",
+     "OpenDate": "2026-08-06T00:00:00Z",
+     "Description": "VANGUARD FTSE ALL-WORLD ACC"
+    },
+    "US0378331005": {
+     "ISIN": "US0378331005",
+     "Quantity": "0.0063",
+     "Currency": "USD",
+     "FX": "0.91",
+     "MarkPrice": "92",
+     "CostMoney": "0.567",
+     "CostPrice": "90",
+     "OpenDate": "0001-01-01T00:00:00Z",
+     "Description": "APPLE INC"
+    }
+   },
+   "Unreadable": false
+  },
+  "Trades": {
+   "read": 1,
+   "skipped": 0
+  },
+  "Cash": {
+   "read": 0,
+   "skipped": 0
+  },
+  "Corporate": {
+   "read": 0,
+   "skipped": 0
+  },
+  "Positions": 2,
+  "UnreadablePositions": 0
+ }
+]

@@ -1,0 +1,443 @@
+syntax = "proto3";
+
+package lifeholder.inventory.v1;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+import "lifeholder/common/v1/money.proto";
+import "lifeholder/common/v1/rules.proto";
+import "lifeholder/common/v1/scope.proto";
+
+// InventoryService is the home inventory (ARCHITECTURE.md §9.33, Этап 4): the household's things with
+// their Neuwert, receipts and photos, purchases offered for import, and the Hausrat check (insured
+// sum against the items and the living area, Unterversicherungsverzicht, the valuables cap).
+// Household by default. The 12 JSON operations of api/inventory.yaml, which stays until the web
+// app has moved over (ARCH-V2 §7.2); the claim pack (the printable list and the ZIP with the
+// receipts) stays a plain HTTP download (ARCH-V2 §2.5). Field names are the REST API's JSON names,
+// enum values its strings; an amount is Money in euros, a rate (per m², per cent, the living area,
+// the ratio) a decimal string as REST writes it, and an amount a person sends a decimal string as
+// REST takes it.
+service InventoryService {
+  // The items the caller sees, with the rooms in use and the sums.
+  rpc ListInventoryItems(ListInventoryItemsRequest) returns (ListInventoryItemsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Records an item.
+  rpc CreateInventoryItem(CreateInventoryItemRequest) returns (CreateInventoryItemResponse);
+  // Edits an item (either member on a household one).
+  rpc UpdateInventoryItem(UpdateInventoryItemRequest) returns (UpdateInventoryItemResponse);
+  // Deletes an item (owner).
+  rpc DeleteInventoryItem(DeleteInventoryItemRequest) returns (DeleteInventoryItemResponse);
+  // Shares or unshares an item (owner).
+  rpc SetInventoryItemVisibility(SetInventoryItemVisibilityRequest) returns (SetInventoryItemVisibilityResponse);
+  // Links a document the caller sees as a photo, receipt or manual.
+  rpc AddInventoryAttachment(AddInventoryAttachmentRequest) returns (AddInventoryAttachmentResponse);
+  // Unlinks a document (the document stays).
+  rpc DeleteInventoryAttachment(DeleteInventoryAttachmentRequest) returns (DeleteInventoryAttachmentResponse);
+  // Purchases not in the inventory yet (purchase register lines, shop orders, receipt documents),
+  // newest first.
+  rpc ListInventoryCandidates(ListInventoryCandidatesRequest) returns (ListInventoryCandidatesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Takes candidates over as items (one item per source in the household; repeats are skipped).
+  rpc ImportInventoryCandidates(ImportInventoryCandidatesRequest) returns (ImportInventoryCandidatesResponse);
+  // The Hausrat check.
+  rpc GetInventoryHausrat(GetInventoryHausratRequest) returns (GetInventoryHausratResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Saves the household's Hausrat settings.
+  rpc SaveInventoryHausrat(SaveInventoryHausratRequest) returns (SaveInventoryHausratResponse);
+  // Counts (or stops counting) the caller's private items in the household's sum.
+  rpc SetInventoryPrivateShare(SetInventoryPrivateShareRequest) returns (SetInventoryPrivateShareResponse);
+}
+
+enum Category {
+  CATEGORY_UNSPECIFIED = 0;
+  CATEGORY_ELECTRONICS = 1;
+  CATEGORY_COMPUTER = 2;
+  CATEGORY_PHONE = 3;
+  CATEGORY_APPLIANCE = 4;
+  CATEGORY_KITCHEN = 5;
+  CATEGORY_FURNITURE = 6;
+  CATEGORY_TEXTILES = 7;
+  CATEGORY_CLOTHING = 8;
+  CATEGORY_JEWELLERY = 9;
+  CATEGORY_WATCH = 10;
+  CATEGORY_ART = 11;
+  CATEGORY_BIKE = 12;
+  CATEGORY_SPORTS = 13;
+  CATEGORY_TOOLS = 14;
+  CATEGORY_MEDIA = 15;
+  CATEGORY_MUSIC = 16;
+  CATEGORY_BABY = 17;
+  CATEGORY_OTHER = 18;
+}
+
+enum SourceKind {
+  SOURCE_KIND_UNSPECIFIED = 0;
+  SOURCE_KIND_MANUAL = 1;
+  SOURCE_KIND_TAX_LINE = 2;
+  SOURCE_KIND_ORDER = 3;
+  SOURCE_KIND_DOCUMENT = 4;
+}
+
+enum AttachmentRole {
+  ATTACHMENT_ROLE_UNSPECIFIED = 0;
+  ATTACHMENT_ROLE_PHOTO = 1;
+  ATTACHMENT_ROLE_RECEIPT = 2;
+  ATTACHMENT_ROLE_MANUAL = 3;
+  ATTACHMENT_ROLE_OTHER = 4;
+}
+
+enum WarrantySource {
+  WARRANTY_SOURCE_UNSPECIFIED = 0;
+  WARRANTY_SOURCE_ORDER = 1;
+  WARRANTY_SOURCE_MANUAL = 2;
+}
+
+enum CandidateKind {
+  CANDIDATE_KIND_UNSPECIFIED = 0;
+  CANDIDATE_KIND_TAX_LINE = 1;
+  CANDIDATE_KIND_ORDER = 2;
+  CANDIDATE_KIND_DOCUMENT = 3;
+}
+
+enum FindingCode {
+  FINDING_CODE_UNSPECIFIED = 0;
+  FINDING_CODE_NO_SUM = 1;
+  FINDING_CODE_NO_AREA = 2;
+  FINDING_CODE_BELOW_ITEMS = 3;
+  FINDING_CODE_BELOW_ITEMS_WAIVED = 4;
+  FINDING_CODE_BELOW_RULE = 5;
+  FINDING_CODE_VERZICHT_VOID = 6;
+  FINDING_CODE_ASK_VERZICHT = 7;
+  FINDING_CODE_VALUABLES_CAP = 8;
+  FINDING_CODE_OK = 9;
+}
+
+enum FindingSeverity {
+  FINDING_SEVERITY_UNSPECIFIED = 0;
+  FINDING_SEVERITY_INFO = 1;
+  FINDING_SEVERITY_WARNING = 2;
+  FINDING_SEVERITY_CRITICAL = 3;
+  FINDING_SEVERITY_OK = 4;
+}
+
+enum PolicyKind {
+  POLICY_KIND_UNSPECIFIED = 0;
+  POLICY_KIND_CONTRACT = 1;
+  POLICY_KIND_INSURANCE = 2;
+}
+
+enum SuggestionField {
+  SUGGESTION_FIELD_UNSPECIFIED = 0;
+  SUGGESTION_FIELD_INSURED_SUM = 1;
+  SUGGESTION_FIELD_LIVING_AREA_M2 = 2;
+}
+
+message Attachment {
+  string id = 1;
+  string document_id = 2;
+  AttachmentRole role = 3;
+  string title = 4;
+  string mime_type = 5;
+  // Linked by the import from the item's purchase.
+  bool auto = 6;
+  bool mine = 7;
+}
+
+message Item {
+  string id = 1;
+  bool mine = 2;
+  lifeholder.common.v1.Visibility visibility = 3;
+  string name = 4;
+  string room = 5;
+  Category category = 6;
+  bool valuable = 7;
+  int32 quantity = 8;
+  string merchant = 9;
+  string brand = 10;
+  string model = 11;
+  string serial_no = 12;
+  // YYYY-MM-DD.
+  optional string purchased_on = 13;
+  lifeholder.common.v1.Money purchase_price = 14;
+  lifeholder.common.v1.Money replacement_value = 15;
+  // Neuwert per piece used in the sums (replacement value, else the purchase price; 0 when
+  // neither).
+  lifeholder.common.v1.Money value = 16;
+  // value × quantity.
+  lifeholder.common.v1.Money total = 17;
+  // YYYY-MM-DD.
+  optional string warranty_until = 18;
+  optional string garantie_until = 19;
+  optional WarrantySource warranty_source = 20;
+  bool warranty_active = 21;
+  string notes = 22;
+  SourceKind source_kind = 23;
+  // The shop order the item came from went back (in part) after the import; mark the item gone
+  // or correct its price.
+  bool order_returned = 24;
+  // YYYY-MM-DD.
+  optional string disposed_on = 25;
+  repeated Attachment attachments = 26;
+  google.protobuf.Timestamp created_at = 27;
+}
+
+// ItemFields is what a person enters for an item.
+message ItemFields {
+  string name = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 200
+  }];
+  optional string room = 2 [(buf.validate.field).string.max_len = 60];
+  optional Category category = 3 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // Wertsache; unset: from the category (jewellery, watch, art).
+  optional bool valuable = 4;
+  optional int32 quantity = 5 [(buf.validate.field).int32 = {
+    gte: 1
+    lte: 999
+  }];
+  optional string merchant = 6 [(buf.validate.field).string.max_len = 200];
+  optional string brand = 7 [(buf.validate.field).string.max_len = 100];
+  optional string model = 8 [(buf.validate.field).string.max_len = 100];
+  optional string serial_no = 9 [(buf.validate.field).string.max_len = 100];
+  // YYYY-MM-DD.
+  optional string purchased_on = 10 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  // Decimal strings in euros.
+  optional string purchase_price = 11 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional string replacement_value = 12 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional string warranty_until = 13 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  optional string garantie_until = 14 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  optional string notes = 15 [(buf.validate.field).string.max_len = 2000];
+  optional string disposed_on = 16 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  // Only on create (default household); change it later with SetInventoryItemVisibility.
+  optional lifeholder.common.v1.Visibility visibility = 17 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+}
+
+message Candidate {
+  string key = 1;
+  CandidateKind kind = 2;
+  string name = 3;
+  string merchant = 4;
+  // YYYY-MM-DD.
+  optional string purchased_on = 5;
+  lifeholder.common.v1.Money price = 6;
+  int32 quantity = 7;
+  lifeholder.common.v1.Visibility visibility = 8;
+  // Paid from a shared account; the import suggests a household item.
+  bool shared_payment = 9;
+  // YYYY-MM-DD.
+  optional string warranty_until = 10;
+  optional string garantie_until = 11;
+  optional Category category = 12;
+  // Receipts and invoices the import links.
+  int32 documents = 13;
+  bool mine = 14;
+}
+
+message Finding {
+  FindingCode code = 1;
+  FindingSeverity severity = 2;
+  lifeholder.common.v1.Money amount = 3;
+  lifeholder.common.v1.Money limit = 4;
+}
+
+message Policy {
+  string id = 1;
+  PolicyKind kind = 2;
+  string name = 3;
+  string insurer = 4;
+  lifeholder.common.v1.Money yearly = 5;
+  string number_tail = 6;
+  int32 documents = 7;
+  bool linked = 8;
+}
+
+message Suggestion {
+  SuggestionField field = 1;
+  // A decimal string: euros (two decimals) or m² (one).
+  string value = 2;
+  string document_id = 3;
+  // The policy or contract the document belongs to.
+  string source = 4;
+}
+
+message Hausrat {
+  bool configured = 1;
+  lifeholder.common.v1.Money insured_sum = 2;
+  optional string sum_document_id = 3;
+  // m², one decimal.
+  optional string living_area_m2 = 4;
+  optional string area_document_id = 5;
+  // Euros per m², a decimal string.
+  string per_m2 = 6;
+  bool verzicht = 7;
+  // Per cent, a decimal string.
+  string valuables_cap_pct = 8;
+  optional string contract_id = 9;
+  optional string insurance_id = 10;
+  // Household items counted (not gone).
+  int32 items_count = 11;
+  lifeholder.common.v1.Money household_total = 12;
+  lifeholder.common.v1.Money shared_private_total = 13;
+  int32 shared_private_members = 14;
+  lifeholder.common.v1.Money own_private_total = 15;
+  int32 own_private_count = 16;
+  bool own_share_private = 17;
+  // Household items plus the private amounts members chose to count.
+  lifeholder.common.v1.Money total = 18;
+  lifeholder.common.v1.Money valuables_total = 19;
+  // living area × per_m2 (the Unterversicherungsverzicht threshold).
+  lifeholder.common.v1.Money recommended_sum = 20;
+  // The larger of the items' total and the recommended sum, rounded up to 1 000 €.
+  lifeholder.common.v1.Money suggested_sum = 21;
+  // insured sum / items total when below 1 (the share an insurer pays under Unterversicherung,
+  // §75 VVG), four decimals.
+  optional string ratio = 22;
+  repeated Finding findings = 23;
+  repeated Policy policies = 24;
+  repeated Suggestion suggestions = 25;
+}
+
+message ListInventoryItemsRequest {
+  // Also the items that are gone.
+  bool disposed = 1;
+}
+
+message ListInventoryItemsResponse {
+  repeated Item items = 1;
+  repeated string rooms = 2;
+  int32 count = 3;
+  lifeholder.common.v1.Money total = 4;
+  lifeholder.common.v1.Money valuables_total = 5;
+  // Items (not gone) without any value.
+  int32 unvalued = 6;
+}
+
+message CreateInventoryItemRequest {
+  ItemFields item = 1 [(buf.validate.field).required = true];
+}
+
+message CreateInventoryItemResponse {
+  Item item = 1;
+}
+
+message UpdateInventoryItemRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  ItemFields item = 2 [(buf.validate.field).required = true];
+}
+
+message UpdateInventoryItemResponse {
+  Item item = 1;
+}
+
+message DeleteInventoryItemRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message DeleteInventoryItemResponse {}
+
+message SetInventoryItemVisibilityRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  lifeholder.common.v1.Visibility visibility = 2 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+}
+
+message SetInventoryItemVisibilityResponse {
+  Item item = 1;
+}
+
+message AddInventoryAttachmentRequest {
+  // The item.
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  string document_id = 2 [(buf.validate.field).string.uuid = true];
+  AttachmentRole role = 3 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+}
+
+message AddInventoryAttachmentResponse {
+  Item item = 1;
+}
+
+message DeleteInventoryAttachmentRequest {
+  // The item.
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  string attachment_id = 2 [(buf.validate.field).string.uuid = true];
+}
+
+message DeleteInventoryAttachmentResponse {}
+
+message ListInventoryCandidatesRequest {
+  // Smallest price per piece in euros (default 50).
+  optional int32 min = 1 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 100000
+  }];
+}
+
+message ListInventoryCandidatesResponse {
+  repeated Candidate items = 1;
+}
+
+message ImportChoice {
+  string key = 1 [(buf.validate.field).string.max_len = 60];
+  optional lifeholder.common.v1.Visibility visibility = 2 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  optional string room = 3 [(buf.validate.field).string.max_len = 60];
+}
+
+message ImportInventoryCandidatesRequest {
+  repeated ImportChoice items = 1 [(buf.validate.field).repeated = {
+    min_items: 1
+    max_items: 200
+  }];
+}
+
+message ImportInventoryCandidatesResponse {
+  int32 created = 1;
+  int32 skipped = 2;
+}
+
+message GetInventoryHausratRequest {}
+
+message GetInventoryHausratResponse {
+  Hausrat hausrat = 1;
+}
+
+message SaveInventoryHausratRequest {
+  // Decimal strings.
+  optional string insured_sum = 1 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional string sum_document_id = 2 [(buf.validate.field).string.uuid = true];
+  optional string living_area_m2 = 3 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional string area_document_id = 4 [(buf.validate.field).string.uuid = true];
+  optional string per_m2 = 5 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  bool verzicht = 6;
+  optional string valuables_cap_pct = 7 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional string contract_id = 8 [(buf.validate.field).string.uuid = true];
+  optional string insurance_id = 9 [(buf.validate.field).string.uuid = true];
+}
+
+message SaveInventoryHausratResponse {
+  Hausrat hausrat = 1;
+}
+
+message SetInventoryPrivateShareRequest {
+  bool share = 1;
+}
+
+message SetInventoryPrivateShareResponse {
+  Hausrat hausrat = 1;
+}

@@ -1,0 +1,436 @@
+openapi: 3.0.3
+info:
+  title: lifeholder comments
+  version: 0.1.0
+  description: |
+    «Что это за списание?» (ARCHITECTURE.md §9.63): comment threads on bookings, documents and contracts,
+    «спросить супруга» and review assignment on shared records, @mentions and the unread badge. A comment on
+    a shared record is seen by both members, one on a private record only by its owner; a record the caller
+    cannot see (the other member's private one) is 404, whatever its threads.
+servers:
+  - url: /api
+paths:
+  /comments:
+    get:
+      operationId: getCommentsInbox
+      summary: The caller's threads with activity, unread first (at most 100).
+      responses:
+        '200':
+          description: Inbox.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Inbox'
+        default:
+          $ref: '#/components/responses/Problem'
+  /comments/summary:
+    get:
+      operationId: getCommentsSummary
+      summary: The sidebar badge.
+      responses:
+        '200':
+          description: Counters.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Summary'
+        default:
+          $ref: '#/components/responses/Problem'
+  /comments/subjects/{kind}/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Kind'
+      - $ref: '#/components/parameters/Id'
+    get:
+      operationId: getSubjectComments
+      summary: A record's threads, comments, requests and household members.
+      responses:
+        '200':
+          description: Threads.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubjectView'
+        default:
+          $ref: '#/components/responses/Problem'
+  /comments/subjects/{kind}/{id}/comments:
+    parameters:
+      - $ref: '#/components/parameters/Kind'
+      - $ref: '#/components/parameters/Id'
+    post:
+      operationId: postComment
+      summary: Add a comment to the record's thread for its current audience; the caller's comment answers their open questions.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CommentInput'
+      responses:
+        '201':
+          description: Posted.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Comment'
+        default:
+          $ref: '#/components/responses/Problem'
+  /comments/subjects/{kind}/{id}/requests:
+    parameters:
+      - $ref: '#/components/parameters/Kind'
+      - $ref: '#/components/parameters/Id'
+    post:
+      operationId: postCommentRequest
+      summary: Ask the other member about a shared record, or assign its review to a member (a to-do and a push for them).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RequestInput'
+      responses:
+        '201':
+          description: Opened (or the equal open request).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Request'
+        default:
+          $ref: '#/components/responses/Problem'
+  /comments/subjects/{kind}/{id}/read:
+    parameters:
+      - $ref: '#/components/parameters/Kind'
+      - $ref: '#/components/parameters/Id'
+    post:
+      operationId: readSubjectComments
+      summary: Mark the record's threads read.
+      responses:
+        '204':
+          description: Marked.
+        default:
+          $ref: '#/components/responses/Problem'
+  /comments/items/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    patch:
+      operationId: editComment
+      summary: Change the caller's own comment.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CommentInput'
+      responses:
+        '200':
+          description: Changed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Comment'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: deleteComment
+      summary: Remove the caller's own comment.
+      responses:
+        '204':
+          description: Removed.
+        default:
+          $ref: '#/components/responses/Problem'
+  /comments/requests/{id}/close:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      operationId: closeCommentRequest
+      summary: Mark a request done (either member) or withdraw it (the asker); the to-do closes with it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CloseInput'
+      responses:
+        '200':
+          description: Closed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Request'
+        default:
+          $ref: '#/components/responses/Problem'
+  /comments/threads/{id}/resolved:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    put:
+      operationId: resolveCommentThread
+      summary: Mark a thread resolved (its open requests are done) or reopen it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResolveInput'
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ThreadHead'
+        default:
+          $ref: '#/components/responses/Problem'
+components:
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema:
+        $ref: 'common.yaml#/components/schemas/Uuid'
+    Kind:
+      name: kind
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/SubjectKind'
+  responses:
+    Problem:
+      description: Error.
+      content:
+        application/problem+json:
+          schema:
+            $ref: 'common.yaml#/components/schemas/Problem'
+  schemas:
+    SubjectKind:
+      type: string
+      enum: [transaction, document, subscription]
+    RequestKind:
+      type: string
+      enum: [question, review]
+    RequestStatus:
+      type: string
+      enum: [open, done, withdrawn]
+    Member:
+      type: object
+      required: [id, name, me]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        name:
+          type: string
+        me:
+          type: boolean
+    Subject:
+      type: object
+      required: [kind, id, title, url, visibility]
+      properties:
+        kind:
+          $ref: '#/components/schemas/SubjectKind'
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        title:
+          type: string
+        url:
+          type: string
+        visibility:
+          $ref: 'common.yaml#/components/schemas/Visibility'
+    Comment:
+      type: object
+      required: [id, thread_id, author_id, mine, body, mentions, created_at]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        thread_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        author_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        mine:
+          type: boolean
+        body:
+          type: string
+        mentions:
+          type: array
+          items:
+            $ref: 'common.yaml#/components/schemas/Uuid'
+        edited_at:
+          type: string
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+    Request:
+      type: object
+      required: [id, thread_id, kind, asker_id, assignee_id, status, created_at, for_me, mine]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        thread_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        kind:
+          $ref: '#/components/schemas/RequestKind'
+        asker_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        assignee_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        comment_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        status:
+          $ref: '#/components/schemas/RequestStatus'
+        closed_at:
+          type: string
+          format: date-time
+        closed_by:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        created_at:
+          type: string
+          format: date-time
+        for_me:
+          description: The caller is the one asked.
+          type: boolean
+        mine:
+          description: The caller asked.
+          type: boolean
+    ThreadHead:
+      type: object
+      required: [id, visibility, unread, mine]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        visibility:
+          $ref: 'common.yaml#/components/schemas/Visibility'
+        resolved_at:
+          type: string
+          format: date-time
+        resolved_by:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        read_at:
+          type: string
+          format: date-time
+        unread:
+          type: integer
+        mine:
+          description: The caller started the thread.
+          type: boolean
+    Thread:
+      allOf:
+        - $ref: '#/components/schemas/ThreadHead'
+        - type: object
+          required: [active, comments, requests]
+          properties:
+            active:
+              description: >-
+                New comments go here (its audience matches the record's sharing). A household thread on a record
+                made private again is read-only and only the record's owner still sees it.
+              type: boolean
+            comments:
+              type: array
+              items:
+                $ref: '#/components/schemas/Comment'
+            requests:
+              type: array
+              items:
+                $ref: '#/components/schemas/Request'
+    SubjectView:
+      type: object
+      required: [subject, audience, threads, members]
+      properties:
+        subject:
+          $ref: '#/components/schemas/Subject'
+        audience:
+          $ref: 'common.yaml#/components/schemas/Visibility'
+        threads:
+          type: array
+          items:
+            $ref: '#/components/schemas/Thread'
+        members:
+          type: array
+          items:
+            $ref: '#/components/schemas/Member'
+    InboxItem:
+      type: object
+      required: [thread, subject, count, unread, mentioned, for_me, by_me]
+      properties:
+        thread:
+          $ref: '#/components/schemas/ThreadHead'
+        subject:
+          $ref: '#/components/schemas/Subject'
+        last:
+          $ref: '#/components/schemas/Comment'
+        count:
+          type: integer
+        unread:
+          type: integer
+        mentioned:
+          description: An unread comment names the caller.
+          type: boolean
+        for_me:
+          type: array
+          items:
+            $ref: '#/components/schemas/Request'
+        by_me:
+          type: array
+          items:
+            $ref: '#/components/schemas/Request'
+    Inbox:
+      type: object
+      required: [items, members]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/InboxItem'
+        members:
+          type: array
+          items:
+            $ref: '#/components/schemas/Member'
+    Summary:
+      type: object
+      required: [threads, unread, for_me, mentioned]
+      properties:
+        threads:
+          description: Threads with unread comments or an open request for the caller (the badge).
+          type: integer
+        unread:
+          type: integer
+        for_me:
+          type: integer
+        mentioned:
+          type: integer
+    CommentInput:
+      type: object
+      required: [body]
+      properties:
+        body:
+          type: string
+          maxLength: 8000
+        mentions:
+          description: Members named in addition to the «@Name» found in the text.
+          type: array
+          maxItems: 10
+          items:
+            $ref: 'common.yaml#/components/schemas/Uuid'
+    RequestInput:
+      type: object
+      required: [kind, assignee_id]
+      properties:
+        kind:
+          $ref: '#/components/schemas/RequestKind'
+        assignee_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        body:
+          description: The question (required for a question), or a note for the review.
+          type: string
+          maxLength: 8000
+    CloseInput:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [done, withdrawn]
+    ResolveInput:
+      type: object
+      required: [resolved]
+      properties:
+        resolved:
+          type: boolean

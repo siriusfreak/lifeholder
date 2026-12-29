@@ -1,0 +1,22 @@
+# The carriers' public tracking pages (internal/shipments/carrier.go): {number} is the tracking number, escaped as a
+# query value or (escape: path) as a path segment. The international pages; the Dutch ones are [V].
+catalog: shipments.links
+schema: 1
+version: 2026-12-27
+entries:
+  - key: dhl
+    url: 'https://www.dhl.com/nl-nl/home/tracking.html?tracking-id={number}'
+    source: {label: 'dhl tracking (www.dhl.com)', url: 'https://www.dhl.com/', verified: false, checked: 2026-12-27}
+  - key: dpd
+    url: 'https://tracking.dpd.de/status/nl_NL/parcel/{number}'
+    escape: path
+    source: {label: 'dpd tracking (tracking.dpd.de)', url: 'https://tracking.dpd.de/', verified: false, checked: 2026-12-27}
+  - key: gls
+    url: 'https://gls-group.com/NL/nl/pakket-volgen?match={number}'
+    source: {label: 'gls tracking (gls-group.com)', url: 'https://gls-group.com/', verified: false, checked: 2026-12-27}
+  - key: ups
+    url: 'https://www.ups.com/track?loc=nl_NL&tracknum={number}'
+    source: {label: 'ups tracking (www.ups.com)', url: 'https://www.ups.com/', verified: false, checked: 2026-12-27}
+  - key: fedex
+    url: 'https://www.fedex.com/fedextrack/?trknbr={number}'
+    source: {label: 'fedex tracking (www.fedex.com)', url: 'https://www.fedex.com/', verified: false, checked: 2026-12-27}

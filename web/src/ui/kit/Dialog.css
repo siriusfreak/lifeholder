@@ -1,0 +1,144 @@
+/* Dialog, ConfirmDialog (Dialog.tsx): ds.css .dialog-layer .dialog. */
+.kit-dialog-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-dialog-scrim);
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+  background: var(--scrim);
+}
+
+.kit-dialog-overlay[data-entering] {
+  animation: kit-dialog-fade var(--dur) var(--ease);
+}
+
+.kit-dialog-overlay[data-exiting] {
+  animation: kit-dialog-fade var(--dur-fast) var(--ease) reverse;
+}
+
+.kit-dialog-modal {
+  z-index: var(--z-dialog);
+  width: min(var(--dialog-w), 100%);
+  max-height: calc(100dvh - 2 * var(--space-4));
+  display: flex;
+  outline: none;
+}
+
+.kit-dialog-modal[data-size="sm"] {
+  width: min(var(--dialog-w-sm), 100%);
+}
+
+.kit-dialog-modal[data-entering] {
+  animation: kit-dialog-rise var(--dur) var(--ease);
+}
+
+.kit-dialog {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-pop);
+  outline: none;
+}
+
+.kit-dialog-head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-5) var(--space-5) var(--space-2);
+}
+
+.kit-dialog-icon {
+  width: var(--dialog-ico);
+  height: var(--dialog-ico);
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.kit-dialog-icon[data-tone="danger"] {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.kit-dialog-titles {
+  flex: 1;
+  min-width: 0;
+}
+
+.kit-dialog-title {
+  margin: 0;
+  font-size: var(--fs-lg);
+  line-height: var(--lh-lg);
+  font-weight: var(--fw-semi);
+  color: var(--text);
+}
+
+.kit-dialog-description {
+  margin-top: var(--space-1);
+  color: var(--text-2);
+}
+
+.kit-dialog-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: 0 var(--space-5) var(--space-4);
+  color: var(--text-2);
+}
+
+.kit-dialog-foot {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-5);
+  border-radius: 0 0 var(--radius-card) var(--radius-card);
+  background: var(--surface-2);
+}
+
+.kit-dialog-error {
+  color: var(--danger);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-sm);
+}
+
+@keyframes kit-dialog-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes kit-dialog-rise {
+  from {
+    opacity: 0;
+    transform: translateY(var(--space-2));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kit-dialog-overlay[data-entering],
+  .kit-dialog-overlay[data-exiting],
+  .kit-dialog-modal[data-entering] {
+    animation: none;
+  }
+}
+
+/* phones: the dialog sits at the bottom, its buttons share the row */
+@media (max-width: 560px) {
+  .kit-dialog-overlay {
+    align-items: end;
+    padding: var(--space-3);
+  }
+
+  .kit-dialog-foot > * {
+    flex: 1;
+  }
+}

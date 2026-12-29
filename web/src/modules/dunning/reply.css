@@ -1,0 +1,54 @@
+/* The reply letter (ReplyForm.tsx): a paper sheet; printing shows only it (printReply copies it
+   under <body>). */
+.dun-letter-sheet {
+  margin: var(--space-3) 0;
+  padding: var(--space-6) var(--space-7);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: var(--fs-md);
+  line-height: var(--lh-md);
+  overflow-wrap: anywhere;
+}
+.dun-letter-sheet p {
+  margin: 0 0 var(--space-3);
+  white-space: pre-wrap;
+}
+.dun-letter-sender {
+  font-size: var(--fs-sm);
+}
+.dun-letter-recipient {
+  min-height: 5em;
+}
+.dun-letter-date {
+  text-align: right;
+}
+.dun-letter-subject {
+  font-weight: var(--fw-bold);
+}
+@media (max-width: 480px) {
+  .dun-letter-sheet {
+    padding: var(--space-4);
+  }
+}
+.dun-print-root {
+  display: none;
+}
+@media print {
+  body.dun-printing > :not(.dun-print-root) {
+    display: none;
+  }
+  body.dun-printing > .dun-print-root {
+    display: block;
+  }
+  body.dun-printing .dun-print-root .dun-letter-sheet {
+    margin: 0;
+    padding: 20mm 20mm 20mm 25mm;
+    border: 0;
+    border-radius: 0;
+    background: #fff;
+    color: #000;
+  }
+}

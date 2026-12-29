@@ -1,0 +1,401 @@
+syntax = "proto3";
+
+package lifeholder.calendar.v1;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+import "lifeholder/common/v1/rules.proto";
+
+// CalendarService is the caller's workday calendar (ARCHITECTURE.md §9.10, §9.73, Этап 6): Google
+// Calendar through the person's Google connection classifies days as office, home office, business
+// trip, vacation or sick, with Berlin public holidays, own mail, HiBob time off and the person's
+// corrections; the counts feed Entfernungspauschale and Homeoffice-Pauschale. Everything here is
+// private to the caller: the spouse never sees, counts or changes any of it. The 13 operations of
+// api/calendar.yaml, which stays until the web app has moved over (ARCH-V2 §7.2). A time-off export
+// goes up as a file to the generic upload endpoint (ADR 0001 §9): POST /api/uploads answers a token
+// and ImportHiBobFile names it (the calendar's own POST /api/calendar/sources/hibob-file/uploads and
+// its UploadResult id stay for one release). Field
+// names are the REST API's JSON names, enum values its strings; a distance is a decimal string in
+// km, a weekday ISO (1 = Monday … 7 = Sunday).
+service CalendarService {
+  // The caller's office days, commute distance, sync state and Google connection.
+  rpc GetCalendarSettings(GetCalendarSettingsRequest) returns (GetCalendarSettingsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Saves office days, distance, office address and the workplace flag; the workday log is
+  // rewritten and a sync is queued when on and connected.
+  rpc SaveCalendarSettings(SaveCalendarSettingsRequest) returns (SaveCalendarSettingsResponse);
+  // Reads calendar changes now.
+  rpc SyncCalendar(SyncCalendarRequest) returns (SyncCalendarResponse);
+  // Day counts of a year (up to today for the current year) with a monthly breakdown.
+  rpc GetWorkdays(GetWorkdaysRequest) returns (GetWorkdaysResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Every day of a month with its kind and why.
+  rpc ListDays(ListDaysRequest) returns (ListDaysResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Corrects how a day is classified; the correction wins over the calendar.
+  rpc SetDay(SetDayRequest) returns (SetDayResponse);
+  // Drops the correction; the day follows the calendar again.
+  rpc ResetDay(ResetDayRequest) returns (ResetDayResponse);
+  // The imported workday evidence (own mail, HiBob time off) and the import state (§9.73).
+  rpc GetWorkdaySources(GetWorkdaySourcesRequest) returns (GetWorkdaySourcesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Reads the mail evidence and the HiBob feed again now.
+  rpc RefreshWorkdaySources(RefreshWorkdaySourcesRequest) returns (RefreshWorkdaySourcesResponse);
+  // Stores the HiBob «Sync time off to calendar» feed URL (a credential: sealed, never returned or
+  // logged) and queues its first read; the feed is then read every six hours.
+  rpc SetHiBobFeed(SetHiBobFeedRequest) returns (SetHiBobFeedResponse);
+  // Forgets the feed URL; the days it imported go.
+  rpc RemoveHiBobFeed(RemoveHiBobFeedRequest) returns (RemoveHiBobFeedResponse);
+  // Imports an uploaded time-off export (by default HiBob's «My time off», CSV or XLSX: policy
+  // type, start date, end date, duration, status), read by the time-off source the request names. Approved leave becomes vacation / sick / business-trip / home-office
+  // days; re-importing is idempotent, a row now cancelled or declined removes its days. The upload
+  // is used up by a successful import.
+  rpc ImportHiBobFile(ImportHiBobFileRequest) returns (ImportHiBobFileResponse);
+  // Reads the person's time off now through a browser session they paste («Copy as cURL» of a
+  // request of their HR system, §9.73), where the server has a time-off session import
+  // (WorkdaySources.session_sync; otherwise `not_configured`). The session cookies in it are used
+  // for this one sync only: never stored, logged or returned. An expired session is
+  // `hibob_session_expired`; at most one sync per 20 s and 20 per hour (`rate_limited`).
+  rpc ImportHiBobCurl(ImportHiBobCurlRequest) returns (ImportHiBobCurlResponse);
+}
+
+enum SyncStatus {
+  SYNC_STATUS_UNSPECIFIED = 0;
+  SYNC_STATUS_PENDING = 1;
+  SYNC_STATUS_OK = 2;
+  SYNC_STATUS_NOT_CONNECTED = 3;
+  SYNC_STATUS_NEEDS_REAUTH = 4;
+  SYNC_STATUS_ERROR = 5;
+}
+
+enum Connection {
+  CONNECTION_UNSPECIFIED = 0;
+  CONNECTION_CONNECTED = 1;
+  CONNECTION_NOT_CONNECTED = 2;
+  CONNECTION_NEEDS_REAUTH = 3;
+}
+
+enum DayKind {
+  DAY_KIND_UNSPECIFIED = 0;
+  DAY_KIND_OFFICE = 1;
+  DAY_KIND_HOME_OFFICE = 2;
+  DAY_KIND_BUSINESS_TRIP = 3;
+  DAY_KIND_VACATION = 4;
+  DAY_KIND_SICK = 5;
+  DAY_KIND_HOLIDAY = 6;
+  DAY_KIND_WEEKEND = 7;
+  DAY_KIND_OFF = 8;
+}
+
+// DaySource: user correction, calendar marker, weekend/holiday rule, default weekday, own mail or
+// HiBob (§9.73).
+enum DaySource {
+  DAY_SOURCE_UNSPECIFIED = 0;
+  DAY_SOURCE_USER = 1;
+  DAY_SOURCE_CALENDAR = 2;
+  DAY_SOURCE_RULE = 3;
+  DAY_SOURCE_DEFAULT = 4;
+  DAY_SOURCE_MAIL = 5;
+  DAY_SOURCE_HIBOB = 6;
+}
+
+// DayConflict: the calendar shows both a trip and home office for the day (resolved by §4 Abs. 5
+// Nr. 6c EStG).
+enum DayConflict {
+  DAY_CONFLICT_UNSPECIFIED = 0;
+  DAY_CONFLICT_OFFICE_AND_HOME_OFFICE = 1;
+  DAY_CONFLICT_TRIP_AND_HOME_OFFICE = 2;
+}
+
+enum EvidenceSource {
+  EVIDENCE_SOURCE_UNSPECIFIED = 0;
+  EVIDENCE_SOURCE_MAIL = 1;
+  EVIDENCE_SOURCE_HIBOB = 2;
+}
+
+enum EvidenceOrigin {
+  EVIDENCE_ORIGIN_UNSPECIFIED = 0;
+  EVIDENCE_ORIGIN_MAIL = 1;
+  EVIDENCE_ORIGIN_ICS = 2;
+  EVIDENCE_ORIGIN_FILE = 3;
+}
+
+enum FeedStatus {
+  FEED_STATUS_UNSPECIFIED = 0;
+  FEED_STATUS_NONE = 1;
+  FEED_STATUS_PENDING = 2;
+  FEED_STATUS_OK = 3;
+  FEED_STATUS_ERROR = 4;
+}
+
+message CalendarSettings {
+  bool configured = 1;
+  bool enabled = 2;
+  repeated int32 office_days = 3;
+  // One-way distance in km, decimal string.
+  string commute_km = 4;
+  // The first place of work; an event located there is an office day.
+  string office_address = 5;
+  // No other workplace is permanently available (§4 Abs. 5 Satz 1 Nr. 6c Satz 3 EStG): the
+  // Homeoffice-Tagespauschale also counts on days with a trip to the office.
+  bool no_other_workplace = 6;
+  SyncStatus status = 7;
+  google.protobuf.Timestamp last_sync_at = 8;
+  optional string last_error = 9;
+  // Whether the app-created "Lifeholder" calendar exists.
+  bool lifeholder_calendar = 10;
+  Connection connection = 11;
+}
+
+message Day {
+  string date = 1;
+  DayKind kind = 2;
+  DaySource source = 3;
+  // The matching event's title or the holiday's name.
+  optional string reason = 4;
+  // The day earns the Homeoffice-Tagespauschale.
+  bool home_office = 5;
+  optional DayConflict conflict = 6;
+  // The source's vocabulary key (workday_log.source, ADR 0002 §4): always set; source is
+  // DAY_SOURCE_UNSPECIFIED for a source only the key names.
+  string source_key = 7;
+}
+
+message Trip {
+  string from = 1;
+  string to = 2;
+  int32 days = 3;
+}
+
+message MonthCounts {
+  int32 month = 1;
+  int32 office = 2;
+  int32 home_office = 3;
+  int32 business_trip = 4;
+  int32 vacation = 5;
+  int32 sick = 6;
+  int32 holiday = 7;
+  int32 off = 8;
+  int32 conflicts = 9;
+  // False for months after the last counted day.
+  bool counted = 10;
+}
+
+message WorkdaySummary {
+  int32 year = 1;
+  string through = 2;
+  bool configured = 3;
+  int32 office_days = 4;
+  int32 home_office_days = 5;
+  int32 business_trip_days = 6;
+  int32 vacation_days = 7;
+  int32 sick_days = 8;
+  int32 holiday_days = 9;
+  int32 off_days = 10;
+  string distance_km = 11;
+  string commute_km = 12;
+  int32 conflict_days = 13;
+  bool no_other_workplace = 14;
+  repeated Trip trips = 15;
+  repeated MonthCounts months = 16;
+}
+
+message WorkdayEvidence {
+  string id = 1;
+  EvidenceSource source = 2;
+  EvidenceOrigin origin = 3;
+  DayKind kind = 4;
+  string from = 5;
+  string to = 6;
+  // Half a day off; the day keeps its other kind.
+  bool half_day = 7;
+  // The HiBob policy or feed title, or the mail sender's domain.
+  string label = 8;
+  string location = 9;
+  // The vocabulary keys of source and origin (workday_evidence, ADR 0002 §4): always set; the
+  // enums are UNSPECIFIED for a value only the key names.
+  string source_key = 10;
+  string origin_key = 11;
+}
+
+message WorkdaySources {
+  bool feed_configured = 1;
+  string feed_host = 2;
+  FeedStatus feed_status = 3;
+  google.protobuf.Timestamp feed_fetched_at = 4;
+  // A content-free class (rejected, unreachable, timeout, not_a_feed, ...).
+  optional string feed_error = 5;
+  string file_name = 6;
+  google.protobuf.Timestamp file_at = 7;
+  google.protobuf.Timestamp mail_refreshed_at = 8;
+  // The last time-off session sync (ImportHiBobCurl).
+  google.protobuf.Timestamp api_synced_at = 9;
+  repeated WorkdayEvidence evidence = 10;
+  // The server has a time-off session import (ImportHiBobCurl); without one that RPC answers
+  // not_configured and the web hides it.
+  bool session_sync = 11;
+}
+
+message GetCalendarSettingsRequest {}
+
+message GetCalendarSettingsResponse {
+  CalendarSettings settings = 1;
+}
+
+message SaveCalendarSettingsRequest {
+  bool enabled = 1;
+  repeated int32 office_days = 2 [(buf.validate.field).repeated = {
+    max_items: 7
+    items: {
+      int32: {
+        gte: 1
+        lte: 7
+      }
+    }
+  }];
+  // A decimal comma is fine ("12,5").
+  string commute_km = 3 [(buf.validate.field).string.pattern = "^[0-9]{1,4}([.,][0-9]{1,2})?$"];
+  string office_address = 4 [(buf.validate.field).string.max_len = 300];
+  bool no_other_workplace = 5;
+}
+
+message SaveCalendarSettingsResponse {
+  CalendarSettings settings = 1;
+}
+
+message SyncCalendarRequest {}
+
+message SyncCalendarResponse {}
+
+message GetWorkdaysRequest {
+  int32 year = 1 [(buf.validate.field).int32 = {
+    gte: 2000
+    lte: 2100
+  }];
+}
+
+message GetWorkdaysResponse {
+  WorkdaySummary summary = 1;
+}
+
+message ListDaysRequest {
+  // YYYY-MM.
+  string month = 1 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(lifeholder.common.v1.iso_month) = true
+  ];
+}
+
+message ListDaysResponse {
+  // In order.
+  repeated Day items = 1;
+}
+
+message SetDayRequest {
+  string date = 1 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(lifeholder.common.v1.iso_date) = true
+  ];
+  DayKind kind = 2 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).enum.defined_only = true
+  ];
+}
+
+message SetDayResponse {
+  Day day = 1;
+}
+
+message ResetDayRequest {
+  string date = 1 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(lifeholder.common.v1.iso_date) = true
+  ];
+}
+
+message ResetDayResponse {
+  Day day = 1;
+}
+
+message GetWorkdaySourcesRequest {}
+
+message GetWorkdaySourcesResponse {
+  WorkdaySources sources = 1;
+}
+
+message RefreshWorkdaySourcesRequest {}
+
+message RefreshWorkdaySourcesResponse {}
+
+message SetHiBobFeedRequest {
+  string url = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 2000
+  }];
+}
+
+message SetHiBobFeedResponse {
+  WorkdaySources sources = 1;
+}
+
+message RemoveHiBobFeedRequest {}
+
+message RemoveHiBobFeedResponse {
+  WorkdaySources sources = 1;
+}
+
+message ImportHiBobFileRequest {
+  // The UploadResult id of POST /api/calendar/sources/hibob-file/uploads (deprecated: that path
+  // stays for one release; send upload_token instead). One of upload_id and upload_token.
+  string upload_id = 1 [
+    (buf.validate.field).string.uuid = true,
+    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE
+  ];
+  // The token of the generic upload endpoint POST /api/uploads (ADR 0001 §9).
+  string upload_token = 2 [(buf.validate.field).string.max_len = 4096];
+  // The time-off source whose export reader reads the file (its unit id: hibob, timeoff); empty =
+  // hibob. A source this server does not have is `not_configured`.
+  string source = 3 [(buf.validate.field).string = {
+    max_len: 40
+    pattern: "^([a-z][a-z0-9]*)?$"
+  }];
+}
+
+message ImportHiBobFileResponse {
+  int32 rows = 1;
+  int32 imported = 2;
+  int32 skipped = 3;
+  int32 removed = 4;
+  optional string from = 5;
+  optional string to = 6;
+}
+
+message ImportHiBobCurlRequest {
+  string curl = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 65536
+  }];
+}
+
+message ImportHiBobCurlResponse {
+  // Pages read.
+  int32 pages = 1;
+  // The policy types read (a type the company does not have is left out).
+  repeated string policies = 2;
+  // Distinct time-off requests read.
+  int32 requests = 3;
+  // Approved leave rows stored (new or unchanged).
+  int32 imported = 4;
+  // Earlier rows of requests now cancelled or declined.
+  int32 removed = 5;
+  // Pending, zero-day, unreadable or public-holiday requests.
+  int32 skipped = 6;
+  // The years the approved leave covers.
+  repeated int32 years = 7;
+  optional string from = 8;
+  optional string to = 9;
+}

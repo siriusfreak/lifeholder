@@ -1,0 +1,301 @@
+[
+ {
+  "AccountRef": "U1234567",
+  "From": "2025-01-01T00:00:00Z",
+  "To": "2026-11-19T00:00:00Z",
+  "Instruments": {
+   "IE00BK5BQT80": {
+    "ISIN": "IE00BK5BQT80",
+    "Symbol": "VWCE",
+    "Name": "VANGUARD FTSE ALL-WORLD ACC",
+    "Currency": "EUR",
+    "Kind": "etf"
+   },
+   "US0378331005": {
+    "ISIN": "US0378331005",
+    "Symbol": "AAPL",
+    "Name": "APPLE INC",
+    "Currency": "USD",
+    "Kind": "stock"
+   }
+  },
+  "Events": [
+   {
+    "Event": {
+     "ISIN": "IE00BK5BQT80",
+     "Kind": "buy",
+     "TradeDate": "2025-03-10T00:00:00Z",
+     "Quantity": "10",
+     "Price": "100",
+     "Currency": "EUR",
+     "Amount": "-1000",
+     "Fee": "1.25",
+     "FXRate": "1",
+     "AmountEUR": "-1000",
+     "FeeEUR": "1.25",
+     "TaxEUR": "0",
+     "KapEStEUR": null,
+     "SoliEUR": null,
+     "KiStEUR": null,
+     "Description": "VANGUARD FTSE ALL-WORLD ACC",
+     "SourceID": "trade:5001",
+     "Raw": {
+      "buySell": "BUY",
+      "currency": "EUR",
+      "fxRateToBase": "1",
+      "ibCommission": "-1.25",
+      "proceeds": "-1000",
+      "quantity": "10",
+      "tradeDate": "20250310",
+      "tradeID": "1001",
+      "tradePrice": "100",
+      "transactionID": "5001"
+     }
+    },
+    "At": "20250310;100501"
+   },
+   {
+    "Event": {
+     "ISIN": "US0378331005",
+     "Kind": "buy",
+     "TradeDate": "2025-04-01T00:00:00Z",
+     "Quantity": "10",
+     "Price": "200",
+     "Currency": "USD",
+     "Amount": "-2000",
+     "Fee": "1",
+     "FXRate": "0.9",
+     "AmountEUR": "-1800",
+     "FeeEUR": "0.9",
+     "TaxEUR": "0",
+     "KapEStEUR": null,
+     "SoliEUR": null,
+     "KiStEUR": null,
+     "Description": "APPLE INC",
+     "SourceID": "trade:5002",
+     "Raw": {
+      "buySell": "BUY",
+      "currency": "USD",
+      "fxRateToBase": "0.9",
+      "ibCommission": "-1",
+      "proceeds": "-2000",
+      "quantity": "10",
+      "tradeDate": "20250401",
+      "tradeID": "1002",
+      "tradePrice": "200",
+      "transactionID": "5002"
+     }
+    },
+    "At": "20250401;153000"
+   },
+   {
+    "Event": {
+     "ISIN": "US0378331005",
+     "Kind": "sell",
+     "TradeDate": "2026-02-02T00:00:00Z",
+     "Quantity": "5",
+     "Price": "220",
+     "Currency": "USD",
+     "Amount": "1100",
+     "Fee": "1",
+     "FXRate": "0.92",
+     "AmountEUR": "1012",
+     "FeeEUR": "0.92",
+     "TaxEUR": "0",
+     "KapEStEUR": null,
+     "SoliEUR": null,
+     "KiStEUR": null,
+     "Description": "APPLE INC",
+     "SourceID": "trade:5003",
+     "Raw": {
+      "buySell": "SELL",
+      "currency": "USD",
+      "fxRateToBase": "0.92",
+      "ibCommission": "-1",
+      "proceeds": "1100",
+      "quantity": "-5",
+      "tradeDate": "20260202",
+      "tradeID": "1003",
+      "tradePrice": "220",
+      "transactionID": "5003"
+     }
+    },
+    "At": "20260202;160000"
+   },
+   {
+    "Event": {
+     "ISIN": "US0378331005",
+     "Kind": "dividend",
+     "TradeDate": "2026-02-15T00:00:00Z",
+     "Quantity": "0",
+     "Price": "0",
+     "Currency": "USD",
+     "Amount": "2.5",
+     "Fee": "0",
+     "FXRate": "0.92",
+     "AmountEUR": "2.3",
+     "FeeEUR": "0",
+     "TaxEUR": "0",
+     "KapEStEUR": null,
+     "SoliEUR": null,
+     "KiStEUR": null,
+     "Description": "AAPL(US0378331005) CASH DIVIDEND USD 0.25 PER SHARE (Ordinary Dividend)",
+     "SourceID": "cash:6001",
+     "Raw": {
+      "amount": "2.5",
+      "currency": "USD",
+      "dateTime": "20260215;202000",
+      "fxRateToBase": "0.92",
+      "transactionID": "6001",
+      "type": "Dividends"
+     }
+    },
+    "At": "20260215;202000"
+   },
+   {
+    "Event": {
+     "ISIN": "US0378331005",
+     "Kind": "withholding",
+     "TradeDate": "2026-02-15T00:00:00Z",
+     "Quantity": "0",
+     "Price": "0",
+     "Currency": "USD",
+     "Amount": "-0.38",
+     "Fee": "0",
+     "FXRate": "0.92",
+     "AmountEUR": "-0.35",
+     "FeeEUR": "0",
+     "TaxEUR": "0",
+     "KapEStEUR": null,
+     "SoliEUR": null,
+     "KiStEUR": null,
+     "Description": "AAPL(US0378331005) CASH DIVIDEND USD 0.25 PER SHARE - US TAX",
+     "SourceID": "cash:6002",
+     "Raw": {
+      "amount": "-0.38",
+      "currency": "USD",
+      "dateTime": "20260215;202000",
+      "fxRateToBase": "0.92",
+      "transactionID": "6002",
+      "type": "Withholding Tax"
+     }
+    },
+    "At": "20260215;202000"
+   },
+   {
+    "Event": {
+     "ISIN": "",
+     "Kind": "interest",
+     "TradeDate": "2026-03-03T00:00:00Z",
+     "Quantity": "0",
+     "Price": "0",
+     "Currency": "EUR",
+     "Amount": "3.21",
+     "Fee": "0",
+     "FXRate": "1",
+     "AmountEUR": "3.21",
+     "FeeEUR": "0",
+     "TaxEUR": "0",
+     "KapEStEUR": null,
+     "SoliEUR": null,
+     "KiStEUR": null,
+     "Description": "EUR CREDIT INT FOR FEB-2026",
+     "SourceID": "cash:6003",
+     "Raw": {
+      "amount": "3.21",
+      "currency": "EUR",
+      "dateTime": "20260303",
+      "fxRateToBase": "1",
+      "transactionID": "6003",
+      "type": "Broker Interest Received"
+     }
+    },
+    "At": "20260303"
+   },
+   {
+    "Event": {
+     "ISIN": "",
+     "Kind": "deposit",
+     "TradeDate": "2025-03-01T00:00:00Z",
+     "Quantity": "0",
+     "Price": "0",
+     "Currency": "EUR",
+     "Amount": "5000",
+     "Fee": "0",
+     "FXRate": "1",
+     "AmountEUR": "5000",
+     "FeeEUR": "0",
+     "TaxEUR": "0",
+     "KapEStEUR": null,
+     "SoliEUR": null,
+     "KiStEUR": null,
+     "Description": "CASH RECEIPTS / ELECTRONIC FUND TRANSFERS",
+     "SourceID": "cash:6004",
+     "Raw": {
+      "amount": "5000",
+      "currency": "EUR",
+      "dateTime": "20250301",
+      "fxRateToBase": "1",
+      "transactionID": "6004",
+      "type": "Deposits/Withdrawals"
+     }
+    },
+    "At": "20250301"
+   }
+  ],
+  "Prices": [
+   {
+    "ISIN": "IE00BK5BQT80",
+    "AsOf": "2026-11-19T00:00:00Z",
+    "PriceEUR": "140.5"
+   },
+   {
+    "ISIN": "US0378331005",
+    "AsOf": "2026-11-19T00:00:00Z",
+    "PriceEUR": "213.9"
+   }
+  ],
+  "Holdings": {
+   "Day": "2026-11-19T00:00:00Z",
+   "Positions": {
+    "IE00BK5BQT80": {
+     "ISIN": "IE00BK5BQT80",
+     "Quantity": "10",
+     "Currency": "EUR",
+     "FX": "1",
+     "MarkPrice": "140.5",
+     "CostMoney": "0",
+     "CostPrice": "0",
+     "OpenDate": "0001-01-01T00:00:00Z",
+     "Description": "VANGUARD FTSE ALL-WORLD ACC"
+    },
+    "US0378331005": {
+     "ISIN": "US0378331005",
+     "Quantity": "5",
+     "Currency": "USD",
+     "FX": "0.93",
+     "MarkPrice": "230",
+     "CostMoney": "0",
+     "CostPrice": "0",
+     "OpenDate": "0001-01-01T00:00:00Z",
+     "Description": "APPLE INC"
+    }
+   },
+   "Unreadable": false
+  },
+  "Trades": {
+   "read": 3,
+   "skipped": 1
+  },
+  "Cash": {
+   "read": 4,
+   "skipped": 0
+  },
+  "Corporate": {
+   "read": 0,
+   "skipped": 0
+  },
+  "Positions": 2,
+  "UnreadablePositions": 0
+ }
+]

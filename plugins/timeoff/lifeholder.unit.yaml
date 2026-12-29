@@ -1,0 +1,19 @@
+# Generic time off (roadmap X8): the calendar's time-off source for any HR system that publishes a
+# calendar feed (ICS) or exports approved leave as CSV or XLSX (policy type, start date, end date,
+# and optionally duration, part of day and status). It reads both with the calendar's kit; its rows
+# are stored as source timeoff. Feeds only on the hosts the operator lists.
+id: timeoff
+kind: plugin
+version: 1.0.0
+sdk: ">=0.1 <0.2"
+title: {en: Time off from feeds and exports, de: Abwesenheiten aus Feeds und Exporten, ru: Отсутствия из календарей и выгрузок}
+licence: MIT
+requires: [{unit: calendar}]
+provides: [calendar.TimeOffSource]
+capabilities: [vocabulary]
+vocabulary:
+  workday_evidence.source: [timeoff]
+  workday_log.source: [timeoff]
+config:
+  - {key: TIMEOFF_FEED_HOSTS, type: list,
+     doc: "Hosts a time-off calendar feed of another HR system may be on, comma-separated (a host or a subdomain of it); none by default"}

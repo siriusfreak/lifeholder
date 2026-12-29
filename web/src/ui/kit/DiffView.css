@@ -1,0 +1,148 @@
+/* DiffView (DiffView.tsx): ds.css .diff. A real table; below 480px of its container the columns
+   stack. */
+.kit-diff-view-wrap {
+  container-type: inline-size;
+  min-width: 0;
+}
+
+.kit-diff-view-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: hidden;
+  border-radius: var(--radius);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-size: var(--fs-base);
+  table-layout: fixed;
+}
+
+.kit-diff-view-field-col {
+  width: var(--diff-field-w);
+}
+
+.kit-diff-view-th {
+  padding: calc(var(--space-1) + var(--space-0)) calc(var(--space-2) + var(--space-0));
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+  text-align: left;
+}
+
+.kit-diff-view-record {
+  padding: var(--space-2) calc(var(--space-2) + var(--space-0)) var(--space-1);
+  border-top: 1px solid var(--line);
+  color: var(--text);
+  font-weight: var(--fw-medium);
+  text-align: left;
+}
+
+.kit-diff-view-record-inner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.kit-diff-view-record-amount {
+  margin-left: auto;
+  color: var(--text-2);
+  font-weight: var(--fw-regular);
+}
+
+.kit-diff-view-tbody:first-of-type .kit-diff-view-record {
+  border-top: 0;
+}
+
+.kit-diff-view-cell {
+  min-width: 0;
+  padding: calc(var(--space-1) + 1px) calc(var(--space-2) + var(--space-0));
+  vertical-align: top;
+}
+
+.kit-diff-view-field {
+  color: var(--text-3);
+  font-weight: var(--fw-regular);
+  text-align: left;
+}
+
+.kit-diff-view-old {
+  display: inline-block;
+  max-width: 100%;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-xs);
+  background: var(--diff-old-bg);
+  color: var(--text-2);
+  text-decoration: line-through;
+  text-decoration-color: var(--danger-dot);
+  text-decoration-thickness: 1px;
+  overflow-wrap: anywhere;
+}
+
+.kit-diff-view-none {
+  color: var(--text-3);
+  font-style: italic;
+}
+
+.kit-diff-view-after {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.kit-diff-view-arrow {
+  display: inline-flex;
+  flex: none;
+  margin-top: var(--space-0);
+  color: var(--icon-faint);
+}
+
+.kit-diff-view-new {
+  min-width: 0;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-xs);
+  background: var(--diff-new-bg);
+  color: var(--text);
+  font-weight: var(--fw-medium);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.kit-diff-view-new[data-text] {
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-regular);
+  white-space: pre-wrap;
+}
+
+.kit-diff-view-more {
+  padding: calc(var(--space-1) + var(--space-0)) calc(var(--space-2) + var(--space-0));
+  border-top: 1px solid var(--line);
+  font-size: var(--fs-sm);
+  text-align: left;
+}
+
+@container (max-width: 480px) {
+  .kit-diff-view-table,
+  .kit-diff-view-tbody,
+  .kit-diff-view-tr,
+  .kit-diff-view-cell,
+  .kit-diff-view-record,
+  .kit-diff-view-more {
+    display: block;
+  }
+
+  .kit-diff-view-thead,
+  .kit-diff-view-colgroup {
+    display: none;
+  }
+
+  .kit-diff-view-field {
+    padding-bottom: 0;
+    font-size: var(--fs-sm);
+  }
+
+  .kit-diff-view-arrow {
+    display: none;
+  }
+}

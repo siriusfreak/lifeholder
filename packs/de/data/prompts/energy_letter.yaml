@@ -1,0 +1,12 @@
+# The German pack's fragments of reading an energy supplier's letter (internal/utilities/letters.go,
+# task energy_letter): the Marktlokation and the Grundversorgung and Ersatzversorgung of German
+# energy law. With them a German household's instruction is R1's word for word.
+catalog: prompts
+schema: 1
+version: 2026-12-26
+task: energy_letter
+entries:
+  - key: supply_point
+    text: {en: "Marktlokation"}
+  - key: basic_supply
+    text: {en: "Grundversorgung or Ersatzversorgung"}

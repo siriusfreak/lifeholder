@@ -1,0 +1,525 @@
+# Netherlands income tax parameters 2026: source table for packs/nl/tax (NL-1).
+#
+# DRAFT of work package NL-R (2026-12-25). Not read by any code. ADR 0004 §3 keeps tax parameter families as
+# typed Go inside the pack's tax package; NL-1 transcribes these entries into Go field by field and pins them in
+# tests. The fields follow the catalogue conventions of ADR 0004 §3 so that a value keeps its source on the way:
+#
+#   status   the law's state: proposal | provisional | final
+#   source   label, url, verified (our check, ADR 0004 §10: true only after a second reviewer), checked (the
+#            day the value was read at the URL), evidence (how strong the reading is, see README.md)
+#   note     anything a reviewer needs; "[V]" marks what must be checked before verified: true
+#
+# Money in whole euros unless the unit says otherwise; rates as decimal fractions (0.3575 = 35.75 %).
+# Formulas of the credit tables use: amount = base + rate * (income - from), clamped to [0, max].
+kind: nl.tax_params
+schema: 1
+version: 2026-12-25
+year: 2026
+entries:
+  # ---------------------------------------------------------------- box 1
+  - key: box1.brackets.below_aow
+    unit: EUR/rate
+    value:
+      - {upto: 38883, rate: 0.3575}
+      - {upto: 78426, rate: 0.3756}
+      - {upto: null, rate: 0.4950}
+    status: final
+    source:
+      label: "Belastingdienst, Fiscale informatie 2026, Belastingberekening (box 1)"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/fisin/fisin2026/belastingberekening
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+    note: >-
+      Same figures on the Belastingdienst page "Hoeveel inkomstenbelasting moet ik betalen?" (checked 2026-12-25).
+      Applies also to people at AOW age born on or after 1 January 1946 who reach AOW age later in the year
+      (bracket 1 then depends on the month, see box1.bracket1.aow_reached_in_year).
+  - key: box1.brackets.aow_born_before_1946
+    unit: EUR/rate
+    value:
+      - {upto: 41123, rate: 0.1785}
+      - {upto: 78426, rate: 0.3756}
+      - {upto: null, rate: 0.4950}
+    status: final
+    source:
+      label: "Belastingdienst, Fiscale informatie 2026, Belastingberekening (box 1, AOW-leeftijd, geboren voor 1946)"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/fisin/fisin2026/belastingberekening
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+  - key: box1.brackets.aow_born_1946_or_later
+    unit: EUR/rate
+    value:
+      - {upto: 38883, rate: 0.1785}
+      - {upto: 78426, rate: 0.3756}
+      - {upto: null, rate: 0.4950}
+    status: final
+    source:
+      label: "Belastingdienst, Fiscale informatie 2026, Belastingberekening (box 1, AOW-leeftijd, geboren op of na 1 januari 1946)"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/fisin/fisin2026/belastingberekening
+      verified: false
+      checked: 2026-12-25
+      evidence: conflict
+    note: >-
+      The page prints 35.75 % for bracket 1 in this table (read twice on 2026-12-25), which is the below-AOW rate.
+      The 2025 and 2027 pages print the AOW rate here (17.92 %, 17.94 %), and 17.85 % = tax part plus Anw and Wlz
+      (8.10 + 0.10 + 9.65). The value above is the derived 17.85 %. [V] a page error or a misreading.
+  - key: box1.bracket1.aow_reached_in_year
+    unit: rate
+    value: {jan: 0.1785, feb: 0.1934, mar: 0.2083, apr: 0.2232, may: 0.2381, jun: 0.2530,
+            jul: 0.2680, aug: 0.2829, sep: 0.2978, oct: 0.3127, nov: 0.3276, dec: 0.3425}
+    status: final
+    source:
+      label: "Belastingdienst, Fiscale informatie 2026, Belastingberekening (AOW-leeftijd bereikt in 2026)"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/fisin/fisin2026/belastingberekening
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+    note: Bracket-1 rate by the month in which AOW age is reached; brackets 2 and 3 unchanged.
+  - key: box1.bracket1.components
+    unit: rate
+    value: {tax: 0.0810, aow: 0.1790, anw: 0.0010, wlz: 0.0965, total: 0.3575}
+    status: final
+    source:
+      label: "Belastingdienst, Fiscale informatie 2026, Heffingskortingen (belastingdeel en premiedelen)"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/fisin/fisin2026/heffingskortingen
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+    note: >-
+      Bracket 1 = income tax 8.10 % + national-insurance premiums 27.65 %. The premium income cap equals the
+      bracket-1 bound (38,883). Every credit splits in the same proportion: tax share = 8.10 / 35.75, premium share =
+      27.65 / 35.75; a person insured for only some schemes counts only those percentages; a person not liable for
+      premiums gets only the tax share; part-year liability gives the time-proportional part.
+  - key: box1.deduction_rate_cap
+    unit: rate
+    value: 0.3756
+    status: final
+    source:
+      label: "Belastingdienst, Afbouw tarief aftrekposten bij hoog inkomen"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/nl/aftrek-en-kortingen/content/afbouw-tarief-aftrekposten-bij-hoog-inkomen
+      verified: false
+      checked: 2026-12-24
+      evidence: official
+    note: >-
+      Mortgage interest, personal deductions and entrepreneur deductions yield at most the bracket-2 rate for income
+      above 78,426. Taken from the research map of 2026-12-24, not re-read in NL-R; equals the bracket-2 rate.
+
+  # ---------------------------------------------------------------- credits
+  - key: credit.ahk.below_aow
+    unit: EUR
+    income: verzamelinkomen
+    value: {max: 3115, from: 29736, rate: -0.06398, zero_at: 78426}
+    status: final
+    source:
+      label: "Belastingdienst, Fiscale informatie 2026, Heffingskortingen (algemene heffingskorting)"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/fisin/fisin2026/heffingskortingen
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+    note: >-
+      The phase-out runs on the verzamelinkomen (boxes 1, 2 and 3 after personal deductions) since 2025, not on
+      box 1 alone. Consistency: 3,115 - 6.398 % x (78,426 - 29,736) = -0.19, i.e. zero at the bound.
+  - key: credit.ahk.full_year_aow
+    unit: EUR
+    income: verzamelinkomen
+    value: {max: 1556, from: 29736, rate: -0.03195, zero_at: 78426}
+    status: final
+    source:
+      label: "Belastingdienst, Fiscale informatie 2026, Heffingskortingen (algemene heffingskorting, AOW-leeftijd)"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/fisin/fisin2026/heffingskortingen
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+    note: The table cell prints "3,195" without the percent sign; the text says 3.195 %.
+  - key: credit.ahk.payout_non_earning_partner
+    unit: EUR
+    value: {born_before: 1963-01-01, max: 3115}
+    status: final
+    source:
+      label: "Belastingdienst, Heffingskortingen laten uitbetalen"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/nl/aftrek-en-kortingen/content/heffingskortingen-laten-uitbetalen
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+    note: >-
+      Only the lower-earning fiscal partner born before 1963 gets unused credits paid out, up to the full AHK and
+      never more than the other partner's tax and premiums. Born 1963 or later: no payout in 2026.
+  - key: credit.ak.below_aow
+    unit: EUR
+    income: arbeidsinkomen
+    value:
+      - {upto: 11965, base: 0, rate: 0.08324, from: 0}
+      - {upto: 25845, base: 996, rate: 0.31009, from: 11965}
+      - {upto: 45592, base: 5300, rate: 0.01950, from: 25845}
+      - {upto: 132920, base: 5685, rate: -0.06510, from: 45592}
+      - {upto: null, base: 0, rate: 0, from: 132920}
+    status: final
+    source:
+      label: "Belastingdienst, Fiscale informatie 2026, Heffingskortingen (arbeidskorting)"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/fisin/fisin2026/heffingskortingen
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+    note: >-
+      Maximum 5,685 (the 5,712 of a secondary source is not the law). Band edges are continuous to the euro:
+      996, 5,300, 5,685, 0.
+  - key: credit.ak.full_year_aow
+    unit: EUR
+    income: arbeidsinkomen
+    value:
+      - {upto: 11965, base: 0, rate: 0.04156, from: 0}
+      - {upto: 25845, base: 498, rate: 0.15483, from: 11965}
+      - {upto: 45592, base: 2647, rate: 0.00974, from: 25845}
+      - {upto: 132920, base: 2840, rate: -0.03250, from: 45592}
+      - {upto: null, base: 0, rate: 0, from: 132920}
+    status: final
+    source:
+      label: "Belastingdienst, Fiscale informatie 2026, Heffingskortingen (arbeidskorting, AOW-leeftijd)"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/fisin/fisin2026/heffingskortingen
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+  - key: credit.iack.below_aow
+    unit: EUR
+    income: arbeidsinkomen
+    value: {min_income: 6239, rate: 0.1145, max: 3032, max_from: 32711}
+    conditions:
+      child_born_after: 2013-12-31
+      child_under_12_on: 2026-01-01
+      child_in_household_months: 6
+      co_parenting_days: 156
+      partner: "no fiscal partner (or one for less than 6 months), or the lower arbeidsinkomen of the two; equal: the older one"
+    status: final
+    source:
+      label: "Belastingdienst, Fiscale informatie 2026, Heffingskortingen (IACK); Inkomensafhankelijke combinatiekorting"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/fisin/fisin2026/heffingskortingen
+      verified: false
+      checked: 2026-12-25
+      evidence: conflict
+    note: >-
+      max_from as printed on the fisin page (re-read in review, 2026-12-25): 11.45 % x (32,711 - 6,239) = 3,031.04,
+      so the maximum 3,032 is reached only at 6,239 + 3,032 / 0.1145 = 32,719. The fisin2027 page has the same
+      8-euro offset (31,891 printed, 31,899 on the provisional-assessment page and by arithmetic), and
+      params/tax-2027.yaml uses the arithmetic value; NL-1 should treat both years alike. Compute as
+      min(max, rate x (income - min_income)), which makes max_from informational. [V] Conditions also on
+      https://www.belastingdienst.nl/iack.
+  - key: credit.iack.full_year_aow
+    unit: EUR
+    income: arbeidsinkomen
+    value: {min_income: 6239, rate: 0.05717, max: 1514, max_from: 32711}
+    status: final
+    source:
+      label: "Belastingdienst, Fiscale informatie 2026, Heffingskortingen (IACK, AOW-leeftijd)"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/fisin/fisin2026/heffingskortingen
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+  - key: credit.ouderenkorting
+    unit: EUR
+    income: verzamelinkomen
+    value: {max: 2067, from: 46002, rate: -0.15, zero_at: 59782}
+    status: final
+    source:
+      label: "Belastingdienst, Fiscale informatie 2026, Heffingskortingen (ouderenkorting)"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/fisin/fisin2026/heffingskortingen
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+    note: Only at AOW age by the end of the year.
+  - key: credit.alleenstaande_ouderenkorting
+    unit: EUR
+    value: 540
+    status: final
+    source:
+      label: "Belastingdienst, Fiscale informatie 2026, Heffingskortingen (alleenstaandeouderenkorting)"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/fisin/fisin2026/heffingskortingen
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+  - key: credit.jonggehandicaptenkorting
+    unit: EUR
+    value: 923
+    status: final
+    source:
+      label: "Belastingdienst, Fiscale informatie 2026, Heffingskortingen (jonggehandicaptenkorting)"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/fisin/fisin2026/heffingskortingen
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+
+  # ---------------------------------------------------------------- box 2
+  - key: box2.brackets
+    unit: EUR/rate
+    value:
+      - {upto: 68843, rate: 0.245}
+      - {upto: null, rate: 0.31}
+    status: final
+    source:
+      label: "Belastingdienst, Fiscale informatie 2026, Belastingberekening (box 2)"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/fisin/fisin2026/belastingberekening
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+    note: Each fiscal partner has their own bracket; box 2 income is allocable between fiscal partners (art. 2.17).
+
+  # ---------------------------------------------------------------- box 3
+  - key: box3.return.bank
+    unit: rate
+    value: 0.0128
+    status: provisional
+    source:
+      label: "Belastingdienst, Hoe wordt het box 3-inkomen over 2026 berekend?"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/nl/box-3/content/berekening-box-3-inkomen-2026
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+    note: >-
+      "De percentages voor banktegoeden en schulden zijn nog voorlopig." The final rate is set by ministerial
+      regulation early in 2027 (for 2025 that was Stcrt. 2026, 3708 of 12 February 2026). Re-evaluate every 2026
+      year when it is published (core:PARAMS_FINAL).
+  - key: box3.return.other_assets
+    unit: rate
+    value: 0.0600
+    status: final
+    source:
+      label: "Belastingdienst, Hoe wordt het box 3-inkomen over 2026 berekend?"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/nl/box-3/content/berekening-box-3-inkomen-2026
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+    note: Fixed in advance (the 7.78 % proposal was dropped). Also on the fisin2026 Belastingberekening page.
+  - key: box3.return.debts
+    unit: rate
+    value: 0.0270
+    status: provisional
+    source:
+      label: "Belastingdienst, Hoe wordt het box 3-inkomen over 2026 berekend?"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/nl/box-3/content/berekening-box-3-inkomen-2026
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+    note: Provisional like the bank rate; final early 2027.
+  - key: box3.allowance
+    unit: EUR
+    value: {per_person: 59357, fiscal_partners: 118714}
+    status: final
+    source:
+      label: "Belastingdienst, Hoe wordt het box 3-inkomen over 2026 berekend? (rekenvoorbeelden)"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/nl/box-3/content/berekening-box-3-inkomen-2026
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+  - key: box3.debt_threshold
+    unit: EUR
+    value: {per_person: 3800, fiscal_partners: 7600}
+    status: final
+    source:
+      label: "Belastingdienst, Hoe wordt het box 3-inkomen over 2026 berekend? (rekenvoorbeelden 3 en 4)"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/nl/box-3/content/berekening-box-3-inkomen-2026
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+  - key: box3.rate
+    unit: rate
+    value: 0.36
+    status: final
+    source:
+      label: "Belastingdienst, Hoe wordt het box 3-inkomen over 2026 berekend?"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/nl/box-3/content/berekening-box-3-inkomen-2026
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+  - key: box3.green_investments_exemption
+    unit: EUR
+    value: {per_person: 26715, fiscal_partners: 53430}
+    status: final
+    source:
+      label: "Belastingdienst, Hoe wordt het box 3-inkomen over 2026 berekend? (rekenvoorbeeld groene beleggingen)"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/nl/box-3/content/berekening-box-3-inkomen-2026
+      verified: false
+      checked: 2026-12-25
+      evidence: derived
+    note: Read from a worked example, not from a rule statement. [V] against art. 5.13 Wet IB 2001.
+  - key: box3.rounding
+    unit: text
+    value: >-
+      Worked examples truncate the share (aandeel) to two decimals of a percent and round the benefit and the tax
+      down to whole euros; the box 3 page rounds the debt return up, the fisin2026 example rounds it down and uses
+      the unrounded share. The 2026 page states three decimals for the share while its examples use two.
+    status: final
+    source:
+      label: "Belastingdienst box 3 2026 and 2027 pages (examples); fisin2026 Belastingberekening"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/nl/box-3/content/berekening-box-3-inkomen-2026
+      verified: false
+      checked: 2026-12-25
+      evidence: conflict
+    note: "[V] the statutory rounding (art. 5.2/5.3 Wet IB 2001, Uitvoeringsregeling); cases allow a tolerance of 1 euro until then."
+
+  # ---------------------------------------------------------------- own home
+  - key: home.ewf
+    unit: EUR/rate
+    value:
+      - {upto: 12500, rate: 0}
+      - {upto: 25000, rate: 0.0010}
+      - {upto: 50000, rate: 0.0020}
+      - {upto: 75000, rate: 0.0025}
+      - {upto: 1350000, rate: 0.0035}
+      - {upto: null, base: 4725, rate: 0.0235, from: 1350000}
+    status: final
+    source:
+      label: "Belastingdienst, Hoe werkt het eigenwoningforfait?"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/nl/koopwoning/content/hoe-werkt-eigenwoningforfait
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+    note: Percent of the WOZ value (value date 1 January of the previous year). The secondary 1,340,000 bound is wrong.
+  - key: home.hillen_share
+    unit: rate
+    value: 0.71867
+    status: final
+    source:
+      label: "Belastingdienst, Hoe werkt het eigenwoningforfait? (aftrek wegens geen of geringe eigenwoningschuld)"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/nl/koopwoning/content/hoe-werkt-eigenwoningforfait
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+    note: Share of (forfait - deductible costs) still deducted; falls 4.8 points a year from 2026.
+
+  # ---------------------------------------------------------------- deductions
+  - key: deduction.medical.threshold
+    unit: EUR
+    income: drempelinkomen
+    value:
+      single:
+        - {upto: 9680, fixed: 166}
+        - {upto: 51411, rate: 0.0165}
+        - {upto: null, base: 848, rate: 0.0575, from: 51411}
+      fiscal_partners:
+        - {upto: 19360, fixed: 332}
+        - {upto: 51411, rate: 0.0165}
+        - {upto: null, base: 848, rate: 0.0575, from: 51411}
+    status: final
+    source:
+      label: "Belastingdienst, Fiscale informatie 2026, Aftrek specifieke zorgkosten"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/fisin/fisin2026/aftrek_specifieke_zorgkosten
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+    note: >-
+      The page has two unlabelled tables; the second, with doubled lower amounts, is read as the one for fiscal
+      partners on their joint drempelinkomen. [V] the labels.
+  - key: deduction.medical.uplift
+    unit: rate
+    value: {below_aow: 0.40, aow: 1.13, income_limit: 41123}
+    status: final
+    source:
+      label: "Belastingdienst, Fiscale informatie 2026, Aftrek specifieke zorgkosten (verhoging)"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/fisin/fisin2026/aftrek_specifieke_zorgkosten
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+    note: >-
+      Only when the (joint) drempelinkomen is at most 41,123; 113 % for both partners when one has AOW age at the
+      start of the year; not on medical treatment (genees- en heelkundige hulp) and sick-visit travel.
+  - key: deduction.medical.car_per_km
+    unit: EUR/km
+    value: 0.25
+    status: final
+    source:
+      label: "Belastingdienst, Fiscale informatie 2026, Aftrek specifieke zorgkosten (vervoer)"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/fisin/fisin2026/aftrek_specifieke_zorgkosten
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+  - key: deduction.gifts
+    unit: rate
+    value: {threshold_rate: 0.01, threshold_min: 60, cap_rate: 0.10, periodic_cap: 1500000,
+            cultural_uplift: 0.25, cultural_uplift_max: 1250}
+    status: final
+    source:
+      label: "Belastingdienst, Fiscale informatie 2026, Aftrek giften"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/fisin/fisin2026/aftrek_giften
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+    note: >-
+      Ordinary gifts: above 1 % of drempelinkomen (at least 60), at most 10 %; fiscal partners use their joint
+      drempelinkomen and may split the total freely. Periodic gifts (equal amounts at least yearly, notarial or private
+      deed, at least 5 years, no consideration): no threshold, cap 1.5 million for both partners together.
+  - key: deduction.public_transport
+    unit: EUR
+    value:
+      # one-way distance band (more than .. up to) -> yearly amount by days a week [4+, 3, 2, 1]
+      - {over: 10, upto: 15, amounts: [574, 431, 287, 144]}
+      - {over: 15, upto: 20, amounts: [762, 572, 381, 191]}
+      - {over: 20, upto: 30, amounts: [1268, 951, 634, 317]}
+      - {over: 30, upto: 40, amounts: [1572, 1179, 786, 393]}
+      - {over: 40, upto: 50, amounts: [2047, 1536, 1024, 512]}
+      - {over: 50, upto: 60, amounts: [2279, 1710, 1140, 570]}
+      - {over: 60, upto: 70, amounts: [2527, 1806, 1264, 632]}
+      - {over: 70, upto: 80, amounts: [2614, 1961, 1307, 653]}
+      - {over: 80, upto: 90, amounts: [2649, 1987, 1325, 663]}
+    over_90: {per_km_per_day: 0.29, max: 2649}
+    status: final
+    source:
+      label: "Belastingdienst, Fiscale informatie 2026, Reisaftrek openbaar vervoer"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/fisin/fisin2026/reisaftrek_openbaar_vervoer
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+    note: >-
+      Every other cell follows 3 days = ceil(0.75 x 4 days), 2 days = ceil(0.5 x ...), 1 day = ceil(0.25 x ...).
+      The 60-70 km cell for 3 days reads 1,806 twice, where the pattern gives 1,896. [V] typo on the page or in the
+      reading. Conditions: one-way public-transport distance over 10 km, paid by the person, at least 1 day a week
+      or 40 days a year to the same place, same-day return, an ov-verklaring or employer travel statement (anonymous
+      OV-chipkaart overviews are refused); the employer's travel allowance is subtracted.
+
+  # ---------------------------------------------------------------- expat ruling
+  - key: ruling.expat
+    unit: mixed
+    value:
+      max_allowance_rate: 0.30
+      max_allowance_eur: 78600
+      salary_norm: 48013
+      salary_norm_young_master: 36497
+      max_term_months: 60
+    status: final
+    source:
+      label: "Belastingdienst, Kan ik de expatregeling (30%-regeling) aanvragen als ik in Nederland kom werken?"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/nl/buitenland/content/ik-kom-in-nederland-werken-30-procent-regeling-aanvragen
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+    note: >-
+      78,600 = 30 % of a salary of 262,000 or more for a full year (the WNT norm, named so only by secondary
+      sources). The term is reduced by earlier periods of work or stay in the Netherlands.
+  - key: ruling.partial_non_resident
+    unit: text
+    value: >-
+      Abolished from the 2025 return; a person who used the expat ruling before 2024 may still opt for partial
+      non-resident status (boxes 2 and 3 taxed as for a non-resident) up to and including the 2026 return.
+    status: final
+    source:
+      label: "Belastingdienst, Kan ik de expatregeling (30%-regeling) aanvragen als ik in Nederland kom werken?"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/nl/buitenland/content/ik-kom-in-nederland-werken-30-procent-regeling-aanvragen
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+    note: >-
+      2026 is the last year. A Kennisgroep standpoint of 17 October 2025 on allocating common income items to a
+      partially non-resident taxpayer is not applied up to tax year 2026 (taxlive news of 24 November 2025,
+      secondary); [V] what it says before NL-1 lets the optimiser move box 3 to or from such a partner.
+
+  # ---------------------------------------------------------------- process
+  - key: process.interest_rate
+    unit: rate
+    value: 0.05
+    status: final
+    source:
+      label: "SRA, Voorkom belastingrente met tijdige aangifte of voorlopige aanslag (April 2026)"
+      url: https://www.sra.nl/nieuws/007901/2026/04/voorkom-belastingrente-met-tijdige-aangifte-of-voorlopige-aanslag
+      verified: false
+      checked: 2026-12-24
+      evidence: secondary
+    note: Belastingrente on income tax; for tax year 2026 it runs from 1 July 2027. Research map value, not re-read.

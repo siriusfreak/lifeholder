@@ -1,0 +1,70 @@
+# The Dutch pack's glossary (ADR 0009 §1, ADR 0004 §3): Dutch legal and tax terms that stay Dutch in every interface
+# language (the pack's legal language, Manifest.LegalTerms), each explained in the reader's language. Prompts keep
+# these terms Dutch (the examples of the agent's legal-terms rule are entries here). The explanations say what a term
+# is, not what it is worth this year. Every explanation is [V] until a second reviewer reads it.
+catalog: glossary
+schema: 1
+version: 2026-12-27
+language: nl
+source: {label: "lifeholder Dutch pack, plain-language explanations", verified: false}
+entries:
+  - key: aanslag
+    term: aanslag
+    explain:
+      en: "A tax assessment: the Belastingdienst's decision on how much tax is due. A provisional one (voorlopige aanslag) comes first, often as monthly instalments; the final one (definitieve aanslag) follows the return."
+      ru: "Налоговое извещение (решение Belastingdienst о сумме налога). Сначала приходит предварительное (voorlopige aanslag), часто с ежемесячными платежами, после декларации — окончательное (definitieve aanslag)."
+  - key: bezwaar
+    term: bezwaar
+    explain:
+      en: "An objection against a decision of a public body, filed with that body itself within six weeks of the date on the decision."
+      ru: "Возражение против решения государственного органа; подаётся в тот же орган в течение шести недель с даты на решении."
+  - key: toeslagen
+    term: toeslagen
+    explain:
+      en: "Income-dependent allowances paid in advance by the Belastingdienst (health care, rent, childcare, child budget); they are recalculated after the year and may have to be paid back."
+      ru: "Пособия, зависящие от дохода, которые Belastingdienst выплачивает авансом (на медстраховку, аренду, детский сад, на детей); после года их пересчитывают, и разницу может потребоваться вернуть."
+  - key: zorgverzekering
+    term: zorgverzekering
+    explain:
+      en: "The compulsory basic health insurance every resident takes out with an insurer of their choice; it can be switched once a year, at the turn of the year."
+      ru: "Обязательная базовая медицинская страховка, которую каждый житель оформляет у выбранного страховщика; сменить её можно раз в год, на рубеже года."
+  - key: eigen-risico
+    term: eigen risico
+    explain:
+      en: "The yearly compulsory excess of the basic health insurance: care costs up to this amount are paid by the insured person (GP visits excepted)."
+      ru: "Обязательная годовая франшиза базовой медстраховки: расходы на лечение до этой суммы оплачивает сам застрахованный (визиты к врачу общей практики — нет)."
+  - key: woz-waarde
+    term: WOZ-waarde
+    explain:
+      en: "The value the municipality sets for a home each year; it is the basis of municipal taxes and of several national rules, and can be objected to."
+      ru: "Стоимость жилья, которую муниципалитет устанавливает ежегодно; от неё зависят муниципальные налоги и ряд государственных правил; её можно оспорить."
+  - key: bsn
+    term: BSN
+    explain:
+      en: "The burgerservicenummer: the personal number for tax, social security and public services."
+      ru: "Burgerservicenummer — личный номер для налогов, социального страхования и госуслуг."
+  - key: digid
+    term: DigiD
+    explain:
+      en: "The government login with which a person signs in to the Belastingdienst, the municipality and other public bodies."
+      ru: "Государственный логин для входа в Belastingdienst, муниципалитет и другие органы."
+  - key: jaaropgaaf
+    term: jaaropgaaf
+    explain:
+      en: "The yearly statement of an employer or a bank: wages and tax withheld, or balances and interest, for the income tax return."
+      ru: "Годовая справка работодателя или банка: зарплата и удержанный налог либо остатки и проценты — для налоговой декларации."
+  - key: algemene-termijnenwet
+    term: Algemene termijnenwet
+    explain:
+      en: "The law that moves a statutory deadline ending on a weekend or public holiday to the next working day, and makes a term of three days or more contain at least two working days."
+      ru: "Закон, который переносит законный срок, истекающий в выходной или праздник, на следующий рабочий день, и обеспечивает, чтобы срок от трёх дней включал не меньше двух рабочих дней."
+  - key: verklaring-van-erfrecht
+    term: verklaring van erfrecht
+    explain:
+      en: "A notary's certificate naming the heirs and who may act for the estate; banks ask for it before releasing a deceased person's account."
+      ru: "Нотариальное свидетельство о наследниках и о том, кто действует от имени наследства; банки требуют его, прежде чем открыть счёт умершего."
+  - key: huurcommissie
+    term: Huurcommissie
+    explain:
+      en: "The public rent tribunal that settles disputes between tenants and landlords about rent levels, increases and service charges."
+      ru: "Государственная комиссия по аренде, разрешающая споры арендаторов и арендодателей о размере, повышении аренды и сервисных платежах."

@@ -1,0 +1,2445 @@
+openapi: 3.0.3
+info:
+  title: lifeholder invest
+  version: 0.1.0
+  description: |
+    Broker accounts, events, positions and capital income (ARCHITECTURE.md §5.4). Sources: IBKR Flex Web
+    Service (token sealed server-side, never returned), Trade Republic CSV Transaktionsexport, broker PDFs via
+    extraction. All amounts are EUR decimal strings. Mounted under /api/invest.
+servers:
+  - url: /api
+paths:
+  /invest/summary:
+    get:
+      operationId: getInvestSummary
+      summary: KPIs for a tax year over the accounts in the scope.
+      parameters:
+        - $ref: '#/components/parameters/ListScopeParam'
+        - $ref: '#/components/parameters/YearParam'
+      responses:
+        '200':
+          description: The summary.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Summary'
+        default:
+          $ref: '#/components/responses/Problem'
+  /invest/years:
+    get:
+      operationId: getInvestYears
+      summary: One row per calendar year from the first event in the scope to now, newest first.
+      description: |
+        Same replay and tax-year figures as /invest/summary and /invest/capital-income. A past year's value is what
+        was held on 31 December at that date's prices (a mark within the year-end window or a December trade);
+        positions without one count at cost (at_cost). The running year's value is today's, as in the summary.
+      parameters:
+        - $ref: '#/components/parameters/ListScopeParam'
+      responses:
+        '200':
+          description: The years.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvestYears'
+        default:
+          $ref: '#/components/responses/Problem'
+  /invest/accounts:
+    get:
+      operationId: listBrokerAccounts
+      summary: Broker accounts visible to the caller.
+      parameters:
+        - $ref: '#/components/parameters/ListScopeParam'
+      responses:
+        '200':
+          description: The accounts.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountList'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: createBrokerAccount
+      summary: Add an account by hand (Trade Republic, another domestic broker). IBKR accounts appear by sync.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewAccount'
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Account'
+        '200':
+          description: The caller already has this account.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Account'
+        default:
+          $ref: '#/components/responses/Problem'
+  /invest/accounts/{id}:
+    parameters:
+      - $ref: '#/components/parameters/IdParam'
+    patch:
+      operationId: updateBrokerAccount
+      summary: Rename an account or change who sees it with its events and positions (owner only).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccountPatch'
+      responses:
+        '200':
+          description: The updated account.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Account'
+        default:
+          $ref: '#/components/responses/Problem'
+  /invest/accounts/{id}/exemptions/{year}:
+    parameters:
+      - $ref: '#/components/parameters/IdParam'
+      - name: year
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 2000
+          maximum: 2100
+    put:
+      operationId: setExemptionOrder
+      summary: Record the Freistellungsauftrag filed with this account's broker for a year (owner only).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExemptionInput'
+      responses:
+        '204':
+          description: Saved.
+        default:
+          $ref: '#/components/responses/Problem'
+  /invest/positions:
+    get:
+      operationId: listPositions
+      summary: Open holdings (FIFO from the events) with cost and value.
+      parameters:
+        - $ref: '#/components/parameters/ListScopeParam'
+        - $ref: '#/components/parameters/AccountParam'
+      responses:
+        '200':
+          description: The positions.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PositionList'
+        default:
+          $ref: '#/components/responses/Problem'
+  /invest/events:
+    get:
+      operationId: listBrokerEvents
+      summary: Broker events, newest first.
+      parameters:
+        - $ref: '#/components/parameters/ListScopeParam'
+        - $ref: '#/components/parameters/AccountParam'
+        - name: kind
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/EventKind'
+        - name: year
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 2000
+            maximum: 2100
+        - $ref: 'common.yaml#/components/parameters/Cursor'
+        - $ref: 'common.yaml#/components/parameters/Limit'
+      responses:
+        '200':
+          description: One page of events.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventList'
+        default:
+          $ref: '#/components/responses/Problem'
+  /invest/income:
+    get:
+      operationId: getCapitalIncome
+      summary: Capital income of a tax year per account (Anlage KAP / KAP-INV figures).
+      parameters:
+        - $ref: '#/components/parameters/ListScopeParam'
+        - $ref: '#/components/parameters/YearParam'
+      responses:
+        '200':
+          description: The report.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IncomeReport'
+        default:
+          $ref: '#/components/responses/Problem'
+  /invest/imports:
+    get:
+      operationId: listImports
+      summary: The latest import runs.
+      parameters:
+        - $ref: '#/components/parameters/ListScopeParam'
+      responses:
+        '200':
+          description: The runs.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportList'
+        default:
+          $ref: '#/components/responses/Problem'
+  /invest/imports/tr-csv:
+    post:
+      operationId: importTradeRepublicCSV
+      summary: Import a Trade Republic Transaktionsexport. Re-importing the same rows adds nothing.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ImportUpload'
+      responses:
+        '201':
+          description: Imported.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Import'
+        default:
+          $ref: '#/components/responses/Problem'
+  /invest/imports/equateplus-csv:
+    post:
+      operationId: importEquatePlusCSV
+      summary: >-
+        Import an EquatePlus transaction history (CSV): vests as lots at the market value at vest (ECB rate of the
+        day for a plan currency), sell-to-cover and other sales. Re-importing the same rows adds nothing. An
+        «Allocations» download of one vest is matched to the owner's payslip vests and booked at the payslip's value
+        (422 vest_date_required when the day is not known or several vests fit, vest_unmatched when none does, 409
+        vest_already_booked when another file booked that payslip vest as a different vest — errors[0].message names
+        the file); one of a transfer is linked to the receiving IBKR transfer. The «Completed transactions» XLSX books
+        every executed order the same way (vests at the payslip's value with the plan's own sell-to-cover, transfers
+        out, sales); its order day moves a vest an allocations download booked on another day.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ImportUpload'
+      responses:
+        '201':
+          description: Imported.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Import'
+        default:
+          $ref: '#/components/responses/Problem'
+  /invest/upcoming-vests:
+    get:
+      operationId: getUpcomingVests
+      summary: >-
+        The caller's unvested RSU schedule from today on (§9.75), valued at the latest price of the employer's security
+        (else the plan's value in the file). Never part of the portfolio value. Private: only the owner's own.
+      responses:
+        '200':
+          description: The schedule (empty without an import).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UpcomingVests'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: importUpcomingVests
+      summary: >-
+        Replace the caller's schedule with an EquatePlus «Upcoming asset availability» CSV (a snapshot of every future
+        vest). 422 bad_broker_file for another file.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ImportUpload'
+      responses:
+        '200':
+          description: The new schedule.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UpcomingVests'
+        default:
+          $ref: '#/components/responses/Problem'
+  /invest/imports/equateplus-csv/preview:
+    post:
+      operationId: previewEquatePlusCSV
+      summary: |
+        What importing an EquatePlus «Allocations» download (a vest or a transfer out of the plan) would book
+        (§9.75): the payslip vest it matches, the day and where it comes from, the shares sold to cover, the
+        receiving broker's transfer. Nothing is stored. Other EquatePlus exports are not previewed (422).
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ImportUpload'
+      responses:
+        '200':
+          description: The preview.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EquatePlusPreview'
+        default:
+          $ref: '#/components/responses/Problem'
+  /invest/imports/pdf:
+    post:
+      operationId: importBrokerPDF
+      summary: >-
+        Store a broker PDF (Abrechnung, Dividende, Jahressteuerbescheinigung) and queue its extraction (202). An
+        EquatePlus «Confirmation of transfer» is read from its text layer and booked at once (201, status done).
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ImportUpload'
+      responses:
+        '201':
+          description: Read and booked at once (an EquatePlus confirmation of transfer).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Import'
+        '202':
+          description: Queued.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Import'
+        default:
+          $ref: '#/components/responses/Problem'
+  /invest/ibkr:
+    get:
+      operationId: getIBKRConnection
+      summary: >-
+        The caller's IBKR Flex connections (tokens are never returned): an overall state (connected when there is at
+        least one; status, error and last sync of the one that needs attention or synced last) and every connection.
+      responses:
+        '200':
+          description: The connection state.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IBKRConnection'
+        default:
+          $ref: '#/components/responses/Problem'
+  /invest/ibkr/sync:
+    post:
+      operationId: syncIBKR
+      summary: Queue a Flex sync of every connection now.
+      responses:
+        '202':
+          description: Queued, one run per connection.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportList'
+        default:
+          $ref: '#/components/responses/Problem'
+  /invest/ibkr/backfill:
+    post:
+      operationId: backfillIBKR
+      summary: Re-read the whole history of every connection from the household's "load data since" date (idempotent).
+      responses:
+        '202':
+          description: Queued, one run per connection.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportList'
+        default:
+          $ref: '#/components/responses/Problem'
+  /invest/ibkr/connections:
+    post:
+      operationId: addIBKRConnection
+      summary: >-
+        Add an IBKR login (Flex token, sealed, and query id) and queue its first sync. One login whose query covers
+        several accounts needs one connection; a second login gets its own (409 too_many_connections above 10).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IBKRInput'
+      responses:
+        '201':
+          description: Added.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IBKRConnectionItem'
+        default:
+          $ref: '#/components/responses/Problem'
+  /invest/ibkr/connections/{id}:
+    parameters:
+      - $ref: '#/components/parameters/IdParam'
+    patch:
+      operationId: updateIBKRConnection
+      summary: Rename a connection or replace its token / query id (then it is active again and syncs).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IBKRPatch'
+      responses:
+        '200':
+          description: The connection.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IBKRConnectionItem'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: deleteIBKRConnection
+      summary: Forget a connection's token; imported accounts and data stay.
+      responses:
+        '204':
+          description: Removed.
+        default:
+          $ref: '#/components/responses/Problem'
+  /invest/ibkr/connections/{id}/sync:
+    parameters:
+      - $ref: '#/components/parameters/IdParam'
+    post:
+      operationId: syncIBKRConnection
+      summary: Queue a Flex sync of one connection now.
+      responses:
+        '202':
+          description: Queued.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Import'
+        default:
+          $ref: '#/components/responses/Problem'
+  /invest/ibkr/connections/{id}/backfill:
+    parameters:
+      - $ref: '#/components/parameters/IdParam'
+    post:
+      operationId: backfillIBKRConnection
+      summary: Re-read one connection's whole history from the household's "load data since" date (idempotent).
+      responses:
+        '202':
+          description: Queued.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Import'
+        default:
+          $ref: '#/components/responses/Problem'
+  /invest/instruments/{id}:
+    parameters:
+      - $ref: '#/components/parameters/IdParam'
+    patch:
+      operationId: classifyInstrument
+      summary: Set a security's kind and InvStG fund category (owner only).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InstrumentPatch'
+      responses:
+        '200':
+          description: The instrument.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Instrument'
+        default:
+          $ref: '#/components/responses/Problem'
+  /invest/instruments/{id}/prices/{date}:
+    parameters:
+      - $ref: '#/components/parameters/IdParam'
+      - name: date
+        in: path
+        required: true
+        schema:
+          type: string
+          format: date
+    put:
+      operationId: setInstrumentPrice
+      summary: Record a unit price in EUR (e.g. year start/end for the Vorabpauschale; owner only).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PriceInput'
+      responses:
+        '204':
+          description: Saved.
+        default:
+          $ref: '#/components/responses/Problem'
+  /invest/transfers:
+    post:
+      operationId: createTransfer
+      summary: Enter units received from another broker (Depotübertrag) with their acquisition lots (account owner only).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewTransfer'
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Transfer'
+        default:
+          $ref: '#/components/responses/Problem'
+  /invest/transfers/{id}:
+    parameters:
+      - $ref: '#/components/parameters/IdParam'
+    get:
+      operationId: getTransfer
+      summary: An incoming transfer (event kind transfer_in) with its acquisition lots.
+      responses:
+        '200':
+          description: The transfer.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Transfer'
+        default:
+          $ref: '#/components/responses/Problem'
+  /invest/transfers/{id}/lots:
+    parameters:
+      - $ref: '#/components/parameters/IdParam'
+    put:
+      operationId: setTransferLots
+      summary: >-
+        Replace the acquisition lots of an incoming transfer (owner only). The lots must add up to the transferred
+        quantity (422 lots_quantity_mismatch), except for a transfer entered by hand, whose quantity they define
+        and may not shrink below what was sold from it since (422 lots_below_sold). Syncs never change or remove
+        lots.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LotsInput'
+      responses:
+        '200':
+          description: The transfer with its new lots.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Transfer'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: deleteTransferLots
+      summary: >-
+        Remove the lots (owner only): a synced transfer falls back to the cost the broker reported; a transfer
+        entered by hand is deleted with them.
+      responses:
+        '200':
+          description: Removed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LotsDeleted'
+        default:
+          $ref: '#/components/responses/Problem'
+  /invest/transfers/{id}/lot-suggestions:
+    parameters:
+      - $ref: '#/components/parameters/IdParam'
+    get:
+      operationId: suggestTransferLots
+      summary: >-
+        Acquisition lots proposed from the owner's payslips (RSU vest / ESPP: the geldwerter Vorteil taxed as wage
+        is the cost basis, §19 EStG). Owner only; nothing is stored until the lots are saved.
+      responses:
+        '200':
+          description: The suggestions.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LotSuggestions'
+        default:
+          $ref: '#/components/responses/Problem'
+  /invest/tax-statements/{id}/confirm:
+    parameters:
+      - $ref: '#/components/parameters/IdParam'
+    post:
+      operationId: confirmTaxStatement
+      summary: Confirm the extracted figures of a Jahressteuerbescheinigung (owner only).
+      responses:
+        '204':
+          description: Confirmed.
+        default:
+          $ref: '#/components/responses/Problem'
+  /invest/imports/tr-csv/preview:
+    post:
+      operationId: previewTradeRepublicCSV
+      summary: |
+        What importing a Trade Republic CSV would add (§9.66): new events, rows stored already, and new
+        events that may repeat a trade booked from another source (an Abrechnung PDF). Nothing is stored.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ImportUpload'
+      responses:
+        '200':
+          description: The preview.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BrokerPreview'
+        default:
+          $ref: '#/components/responses/Problem'
+components:
+  parameters:
+    IdParam:
+      name: id
+      in: path
+      required: true
+      schema:
+        $ref: 'common.yaml#/components/schemas/Uuid'
+    ListScopeParam:
+      name: scope
+      in: query
+      required: false
+      schema:
+        $ref: '#/components/schemas/ListScope'
+    YearParam:
+      name: year
+      in: query
+      required: false
+      description: Tax year; default the current year.
+      schema:
+        type: integer
+        minimum: 2000
+        maximum: 2100
+    AccountParam:
+      name: account_id
+      in: query
+      required: false
+      schema:
+        $ref: 'common.yaml#/components/schemas/Uuid'
+  responses:
+    Problem:
+      description: Error.
+      content:
+        application/problem+json:
+          schema:
+            $ref: 'common.yaml#/components/schemas/Problem'
+  schemas:
+    ListScope:
+      description: mine = rows I own; household = shared ones; all = everything I may see.
+      type: string
+      enum: [mine, household, all]
+      default: all
+    Decimal:
+      description: Exact decimal string (EUR amounts, quantities, rates), never a float.
+      type: string
+      pattern: '^-?[0-9]+(\.[0-9]+)?$'
+      example: "1234.56"
+    Broker:
+      type: string
+      enum: [ibkr, trade_republic, equateplus, other]
+    EventKind:
+      type: string
+      description: transfer_in / transfer_out move units without a trade (award, broker transfer, history before the import range).
+      enum: [buy, sell, dividend, interest, fee, tax, withholding, vorabpauschale, corporate_action, deposit, withdrawal, transfer_in, transfer_out]
+    InstrumentKind:
+      type: string
+      enum: [stock, etf, fund, bond, other]
+    FundCategory:
+      type: string
+      enum: [aktienfonds, mischfonds, immobilienfonds, auslands_immobilienfonds, sonstiger_fonds]
+    Source:
+      type: string
+      enum: [ibkr_flex, tr_csv, broker_pdf, manual, equateplus_csv]
+    Account:
+      type: object
+      required: [id, owner_id, is_mine, visibility, broker, account_ref, label, domestic, base_currency, created_at]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        owner_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        is_mine:
+          type: boolean
+        visibility:
+          $ref: 'common.yaml#/components/schemas/Visibility'
+        broker:
+          $ref: '#/components/schemas/Broker'
+        account_ref:
+          type: string
+        label:
+          type: string
+        domestic:
+          type: boolean
+          description: German broker withholding Abgeltungsteuer; false = foreign (Anlage KAP/KAP-INV self-declared).
+        base_currency:
+          type: string
+        last_import_at:
+          type: string
+          format: date-time
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+    AccountList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Account'
+    NewAccount:
+      type: object
+      additionalProperties: false
+      required: [broker]
+      properties:
+        broker:
+          $ref: '#/components/schemas/Broker'
+        account_ref:
+          type: string
+          maxLength: 64
+        label:
+          type: string
+          maxLength: 120
+        domestic:
+          type: boolean
+        visibility:
+          $ref: 'common.yaml#/components/schemas/Visibility'
+    AccountPatch:
+      type: object
+      additionalProperties: false
+      properties:
+        label:
+          type: string
+          minLength: 1
+          maxLength: 120
+        visibility:
+          $ref: 'common.yaml#/components/schemas/Visibility'
+    ExemptionInput:
+      type: object
+      additionalProperties: false
+      required: [amount]
+      properties:
+        amount:
+          $ref: '#/components/schemas/Decimal'
+        joint:
+          type: boolean
+          description: A joint order of spouses (up to 2 000 €).
+    Instrument:
+      type: object
+      required: [id, isin, name, kind, teilfreistellung, confirmed, is_mine]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        isin:
+          type: string
+        symbol:
+          type: string
+        name:
+          type: string
+        kind:
+          $ref: '#/components/schemas/InstrumentKind'
+        fund_category:
+          allOf:
+            - $ref: '#/components/schemas/FundCategory'
+          nullable: true
+        teilfreistellung:
+          $ref: '#/components/schemas/Decimal'
+        confirmed:
+          type: boolean
+          description: The owner set the classification; imports keep it.
+        is_mine:
+          type: boolean
+    InstrumentPatch:
+      type: object
+      additionalProperties: false
+      required: [kind]
+      properties:
+        kind:
+          $ref: '#/components/schemas/InstrumentKind'
+        fund_category:
+          allOf:
+            - $ref: '#/components/schemas/FundCategory'
+          nullable: true
+    PriceInput:
+      type: object
+      additionalProperties: false
+      required: [price_eur]
+      properties:
+        price_eur:
+          $ref: '#/components/schemas/Decimal'
+    Position:
+      type: object
+      required: [id, account_id, broker, account_label, is_mine, visibility, instrument, quantity, cost_eur,
+        unknown_cost_quantity, value_eur, lots, lot_notices]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        account_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        broker:
+          $ref: '#/components/schemas/Broker'
+        account_label:
+          type: string
+        is_mine:
+          type: boolean
+        visibility:
+          $ref: 'common.yaml#/components/schemas/Visibility'
+        instrument:
+          $ref: '#/components/schemas/Instrument'
+        quantity:
+          $ref: '#/components/schemas/Decimal'
+        cost_eur:
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+          description: Anschaffungskosten of the units of known cost.
+        unknown_cost_quantity:
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+          description: >-
+            Units whose purchase cost the owner marked unknown. While positive, cost_eur covers only the other units:
+            no gain against it is meaningful, and a value at cost (no price) is understated.
+        value_eur:
+          $ref: '#/components/schemas/Decimal'
+        price_eur:
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+          nullable: true
+        price_as_of:
+          type: string
+          format: date
+          nullable: true
+        price_source:
+          type: string
+          enum: [mark, trade]
+          nullable: true
+          description: mark = broker or user price; trade = last trade price; none = valued at cost.
+        lots:
+          type: array
+          description: Open FIFO lots, oldest acquisition first.
+          items:
+            $ref: '#/components/schemas/OpenLot'
+        lot_notices:
+          type: array
+          description: >-
+            Transfers from the share plan whose acquisition lots the owner entered differ by more than 2 % from the
+            cost the plan's vests give them (the owner's lots are kept).
+          items:
+            $ref: '#/components/schemas/LotNotice'
+    LotNotice:
+      type: object
+      required: [event_id, quantity, own_cost_eur, vest_cost_eur, own_from, own_to, vest_from, vest_to]
+      properties:
+        event_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        quantity:
+          $ref: '#/components/schemas/Decimal'
+        own_cost_eur:
+          $ref: '#/components/schemas/Decimal'
+        vest_cost_eur:
+          $ref: '#/components/schemas/Decimal'
+        own_from:
+          type: string
+          format: date
+        own_to:
+          type: string
+          format: date
+        vest_from:
+          type: string
+          format: date
+        vest_to:
+          type: string
+          format: date
+    LotsSummary:
+      type: object
+      description: The owner's acquisition lots of a transfer_in, summed.
+      required: [count, cost_eur, unknown_quantity, first_acquired_on, last_acquired_on]
+      properties:
+        count:
+          type: integer
+        cost_eur:
+          $ref: '#/components/schemas/Decimal'
+        unknown_quantity:
+          $ref: '#/components/schemas/Decimal'
+        first_acquired_on:
+          type: string
+          format: date
+        last_acquired_on:
+          type: string
+          format: date
+    LotInput:
+      type: object
+      additionalProperties: false
+      required: [acquired_on, quantity]
+      description: >-
+        One original acquisition. Known cost: exactly one of price (per unit) and total (excl. fees) in currency
+        (EUR or the security's currency); a foreign currency needs fx_rate (EUR per unit of currency) or cost_eur
+        (Anschaffungskosten in EUR incl. fees). unknown_cost = true marks an explicit remainder without amounts.
+      properties:
+        acquired_on:
+          type: string
+          format: date
+        quantity:
+          $ref: '#/components/schemas/Decimal'
+        unknown_cost:
+          type: boolean
+        currency:
+          type: string
+          pattern: '^[A-Z]{3}$'
+        price:
+          $ref: '#/components/schemas/Decimal'
+        total:
+          $ref: '#/components/schemas/Decimal'
+        fees:
+          $ref: '#/components/schemas/Decimal'
+        fx_rate:
+          $ref: '#/components/schemas/Decimal'
+        cost_eur:
+          $ref: '#/components/schemas/Decimal'
+        note:
+          type: string
+          maxLength: 200
+        payslip_id:
+          allOf:
+            - $ref: 'common.yaml#/components/schemas/Uuid'
+          nullable: true
+          description: >-
+            The lot was taken from this payslip's RSU/ESPP value (a lot suggestion); it must be one of the
+            caller's payslips with such a value (422 otherwise). Stored with the lot and linked as evidence.
+    LotsInput:
+      type: object
+      additionalProperties: false
+      required: [lots]
+      properties:
+        lots:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/LotInput'
+    TransferLot:
+      type: object
+      required: [id, acquired_on, quantity, cost_known, currency, fees, fx_rate, note, inherited]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        acquired_on:
+          type: string
+          format: date
+        quantity:
+          $ref: '#/components/schemas/Decimal'
+        cost_known:
+          type: boolean
+        currency:
+          type: string
+        price:
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+          nullable: true
+        total:
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+          nullable: true
+        fees:
+          $ref: '#/components/schemas/Decimal'
+        fx_rate:
+          $ref: '#/components/schemas/Decimal'
+        cost_eur:
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+          nullable: true
+        note:
+          type: string
+        inherited:
+          type: boolean
+          description: Copied from the sending account of an internal transfer (read-only).
+        origin_source:
+          type: string
+          enum: [trade, user, broker, vest, unknown]
+          nullable: true
+          description: For inherited lots, how the cost is known in the sending account.
+        source_payslip_id:
+          allOf:
+            - $ref: 'common.yaml#/components/schemas/Uuid'
+          nullable: true
+          description: The payslip whose RSU/ESPP value is this lot's cost (shown to the owner only).
+    LotSuggestion:
+      type: object
+      required: [payslip_id, document_id, period, acquired_on, employer, label, cost_eur, inferred, purchase, employer_match, note]
+      properties:
+        payslip_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        document_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        period:
+          type: string
+          format: date
+          description: First day of the payslip's month.
+        acquired_on:
+          type: string
+          format: date
+          description: The month's last day (the payslip names the month only), at most the transfer date.
+        employer:
+          type: string
+        label:
+          type: string
+          description: The payslip line; empty when the vest was inferred from a month with a huge gross and a small payout.
+        cost_eur:
+          $ref: '#/components/schemas/Decimal'
+        quantity:
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+          nullable: true
+          description: Whole shares estimated as value ÷ a price of the month (the delivered shares when delivered_eur is set; with one vest and no price, the transferred quantity, assuming the transfer holds all of them); null without a price.
+        price_eur:
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+          nullable: true
+        inferred:
+          type: boolean
+        purchase:
+          type: boolean
+          description: ESPP / employee share purchase — cost_eur is only the discount; the lot's cost is the market value at purchase per share.
+        employer_match:
+          type: boolean
+        note:
+          type: string
+        sold_to_cover:
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+          nullable: true
+          description: The payslip's «Sell to Cover» credit (shares sold at vest for the tax).
+        delivered_eur:
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+          nullable: true
+          description: cost_eur − sold_to_cover, the value of the shares that reached the broker (an estimate, fees aside); their cost.
+        taken_elsewhere:
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+          nullable: true
+          description: Shares the owner's other transfers' lots already took from this vest; null when none. Such a vest is offered but not added by itself, and not counted in estimated/unestimated.
+    LotSuggestions:
+      type: object
+      required: [available, transferred, lots, estimated, unestimated]
+      properties:
+        available:
+          type: boolean
+          description: False when payslips are not available at all.
+        transferred:
+          $ref: '#/components/schemas/Decimal'
+        lots:
+          type: array
+          items:
+            $ref: '#/components/schemas/LotSuggestion'
+        estimated:
+          $ref: '#/components/schemas/Decimal'
+        unestimated:
+          type: integer
+    Transfer:
+      type: object
+      required: [event, lots, editable, manual, currencies, internal]
+      properties:
+        event:
+          $ref: '#/components/schemas/BrokerEvent'
+        lots:
+          type: array
+          items:
+            $ref: '#/components/schemas/TransferLot'
+        editable:
+          type: boolean
+          description: The caller owns the transfer.
+        manual:
+          type: boolean
+          description: Entered by hand; deleting its lots deletes it.
+        currencies:
+          type: array
+          description: Currencies a lot may be entered in (EUR first).
+          items:
+            type: string
+        internal:
+          type: boolean
+          description: An internal transfer between the owner's IBKR accounts; its lots follow the sending account.
+        from_plan:
+          type: boolean
+          description: >-
+            The receiving side of a transfer out of a share plan (owner only): lots the owner entered win over the
+            vests' inherited ones and may be removed (DELETE …/lots), after which the vests' lots apply.
+    NewTransfer:
+      type: object
+      additionalProperties: false
+      required: [account_id, isin, received_on, lots]
+      properties:
+        account_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        isin:
+          type: string
+          pattern: '^[A-Za-z]{2}[A-Za-z0-9]{9}[0-9]$'
+        name:
+          type: string
+          maxLength: 200
+        received_on:
+          type: string
+          format: date
+          description: The day the units arrived in this depot.
+        from:
+          type: string
+          maxLength: 80
+          description: The previous broker.
+        lots:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/LotInput'
+    LotsDeleted:
+      type: object
+      required: [transfer_deleted]
+      properties:
+        transfer_deleted:
+          type: boolean
+    OpenLot:
+      type: object
+      required: [event_id, kind, acquired_on, quantity, cost_source, holding_days, note, internal]
+      properties:
+        event_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        kind:
+          type: string
+          enum: [buy, transfer_in]
+        acquired_on:
+          type: string
+          format: date
+          description: Original acquisition date (FIFO order, holding period).
+        received_on:
+          type: string
+          format: date
+          nullable: true
+          description: The transfer date, for units that arrived by transfer.
+        quantity:
+          $ref: '#/components/schemas/Decimal'
+        cost_eur:
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+          nullable: true
+        cost_source:
+          type: string
+          enum: [trade, user, broker, vest, unknown]
+          description: trade = a buy; user = acquisition lots the owner entered; broker = the cost the broker reported with a transfer; vest = a plan's vest or ESPP purchase at the value taxed as wage; unknown = Anschaffungskosten fehlen.
+        value_eur:
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+          nullable: true
+        unrealized_eur:
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+          nullable: true
+        holding_days:
+          type: integer
+        note:
+          type: string
+        internal:
+          type: boolean
+          description: >-
+            The units came over from another of the owner's IBKR accounts with their original purchase (event_id is
+            then the receiving transfer).
+        source_event_id:
+          allOf:
+            - $ref: 'common.yaml#/components/schemas/Uuid'
+          nullable: true
+          description: For internal lots (owner only) the event in the sending account that first acquired the units.
+    PositionList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Position'
+    BrokerEvent:
+      type: object
+      required: [id, account_id, is_mine, visibility, kind, trade_date, currency, amount, amount_eur, fee_eur, tax_eur, source, description]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        account_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        is_mine:
+          type: boolean
+        visibility:
+          $ref: 'common.yaml#/components/schemas/Visibility'
+        kind:
+          $ref: '#/components/schemas/EventKind'
+        trade_date:
+          type: string
+          format: date
+        instrument:
+          allOf:
+            - $ref: '#/components/schemas/Instrument'
+          nullable: true
+        quantity:
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+          nullable: true
+        price:
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+          nullable: true
+        currency:
+          type: string
+        amount:
+          $ref: '#/components/schemas/Decimal'
+        amount_eur:
+          $ref: '#/components/schemas/Decimal'
+        fee_eur:
+          $ref: '#/components/schemas/Decimal'
+        tax_eur:
+          $ref: '#/components/schemas/Decimal'
+        source:
+          $ref: '#/components/schemas/Source'
+        description:
+          type: string
+        lots_summary:
+          allOf:
+            - $ref: '#/components/schemas/LotsSummary'
+          nullable: true
+          description: transfer_in only; null while the owner has not entered the acquisition lots.
+        internal_transfer:
+          allOf:
+            - $ref: '#/components/schemas/InternalTransfer'
+          nullable: true
+          description: >-
+            Set when this transfer is one side of a move between two IBKR accounts of the same person and the caller
+            sees the other side: no sale, the receiving account inherits the sending account's lots.
+        inferred_transfer:
+          type: boolean
+          description: >-
+            A transfer out of the share plan the plan's own records do not show yet: booked because the owner's IBKR
+            account received the same shares (§9.75); the plan's confirmation or export replaces it.
+    InternalTransfer:
+      type: object
+      required: [counterpart_event_id, counterpart_account_id, counterpart_label]
+      properties:
+        counterpart_event_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        counterpart_account_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        counterpart_label:
+          type: string
+    EventList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/BrokerEvent'
+        next_cursor:
+          type: string
+          nullable: true
+    FundLines:
+      type: object
+      required: [category, distributions, vorabpauschale, sale_result, teilfreistellung, taxable_after_exemption]
+      properties:
+        category:
+          $ref: '#/components/schemas/FundCategory'
+        distributions:
+          $ref: '#/components/schemas/Decimal'
+        vorabpauschale:
+          $ref: '#/components/schemas/Decimal'
+        sale_result:
+          $ref: '#/components/schemas/Decimal'
+        teilfreistellung:
+          $ref: '#/components/schemas/Decimal'
+        taxable_after_exemption:
+          $ref: '#/components/schemas/Decimal'
+    VPDetail:
+      type: object
+      required: [isin, name, category, for_year, basiszins, price_start, price_end, distribution, per_unit, units, amount]
+      properties:
+        isin:
+          type: string
+        name:
+          type: string
+        category:
+          $ref: '#/components/schemas/FundCategory'
+        for_year:
+          type: integer
+          description: Calendar year of the Basiszins; accrues on 2 January of the next year.
+        basiszins:
+          $ref: '#/components/schemas/Decimal'
+        price_start:
+          $ref: '#/components/schemas/Decimal'
+        price_end:
+          $ref: '#/components/schemas/Decimal'
+        distribution:
+          $ref: '#/components/schemas/Decimal'
+        per_unit:
+          $ref: '#/components/schemas/Decimal'
+        units:
+          $ref: '#/components/schemas/Decimal'
+        amount:
+          $ref: '#/components/schemas/Decimal'
+    WithholdingReclaim:
+      type: object
+      required: [isin, name, country, payments, gross, withheld, rate, treaty_rate, reclaimable, form, authority]
+      properties:
+        isin:
+          type: string
+        name:
+          type: string
+        country:
+          type: string
+        payments:
+          type: integer
+        gross:
+          $ref: '#/components/schemas/Decimal'
+        withheld:
+          $ref: '#/components/schemas/Decimal'
+        rate:
+          $ref: '#/components/schemas/Decimal'
+        treaty_rate:
+          $ref: '#/components/schemas/Decimal'
+        reclaimable:
+          $ref: '#/components/schemas/Decimal'
+        form:
+          type: string
+          description: Refund form of the source country; empty when not known (check the treaty).
+        authority:
+          type: string
+        deadline:
+          type: string
+          format: date
+          nullable: true
+    VPCheck:
+      type: object
+      required: [isin, name, category, for_year, status, basiszins, basiszins_verified, computed, teilfreistellung, taxable, tax]
+      properties:
+        isin:
+          type: string
+        name:
+          type: string
+        category:
+          $ref: '#/components/schemas/FundCategory'
+        for_year:
+          type: integer
+        status:
+          type: string
+          enum: [self_declare, ok, mismatch, not_reported, forecast]
+        basiszins:
+          $ref: '#/components/schemas/Decimal'
+        basiszins_verified:
+          type: boolean
+        computed:
+          $ref: '#/components/schemas/Decimal'
+        reported:
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+          nullable: true
+        teilfreistellung:
+          $ref: '#/components/schemas/Decimal'
+        taxable:
+          $ref: '#/components/schemas/Decimal'
+        tax:
+          $ref: '#/components/schemas/Decimal'
+    LossCertificateHint:
+      type: object
+      required: [account_id, label, pot, loss, offsettable, tax_effect, deadline, deadline_passed, is_mine]
+      properties:
+        account_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        label:
+          type: string
+        pot:
+          type: string
+          enum: [stock, general]
+        loss:
+          $ref: '#/components/schemas/Decimal'
+        offsettable:
+          $ref: '#/components/schemas/Decimal'
+        tax_effect:
+          $ref: '#/components/schemas/Decimal'
+        deadline:
+          type: string
+          format: date
+        deadline_passed:
+          type: boolean
+        is_mine:
+          type: boolean
+    ExemptionAllocation:
+      type: object
+      required: [account_id, label, current, joint, used, withheld, expected, suggested, is_mine]
+      properties:
+        account_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        label:
+          type: string
+        current:
+          $ref: '#/components/schemas/Decimal'
+        joint:
+          type: boolean
+          description: The order filed is a joint one (kept as is when a suggestion is applied).
+        used:
+          $ref: '#/components/schemas/Decimal'
+        withheld:
+          $ref: '#/components/schemas/Decimal'
+        expected:
+          $ref: '#/components/schemas/Decimal'
+        suggested:
+          $ref: '#/components/schemas/Decimal'
+        is_mine:
+          type: boolean
+    ExemptionPlan:
+      type: object
+      required: [year, allowance, joint, ordered, used, tax_on_unused, accounts, needs_change, over_allowance, applicable]
+      properties:
+        year:
+          type: integer
+        allowance:
+          $ref: '#/components/schemas/Decimal'
+        joint:
+          type: boolean
+        ordered:
+          $ref: '#/components/schemas/Decimal'
+        used:
+          $ref: '#/components/schemas/Decimal'
+        tax_on_unused:
+          $ref: '#/components/schemas/Decimal'
+        accounts:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExemptionAllocation'
+        needs_change:
+          type: boolean
+        over_allowance:
+          type: boolean
+        applicable:
+          type: boolean
+          description: The plan's year is the running or next one, so orders may still be changed; a past year's orders are history and are never rewritten from a suggestion.
+    TaxStatement:
+      type: object
+      required: [id, capital_income, stock_gains, stock_losses, other_losses, exemption_used, kapest, soli, kist, foreign_tax_credited, confirmed]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        capital_income:
+          $ref: '#/components/schemas/Decimal'
+        stock_gains:
+          $ref: '#/components/schemas/Decimal'
+        stock_losses:
+          $ref: '#/components/schemas/Decimal'
+        other_losses:
+          $ref: '#/components/schemas/Decimal'
+        exemption_used:
+          $ref: '#/components/schemas/Decimal'
+        kapest:
+          $ref: '#/components/schemas/Decimal'
+        soli:
+          $ref: '#/components/schemas/Decimal'
+        kist:
+          $ref: '#/components/schemas/Decimal'
+        foreign_tax_credited:
+          $ref: '#/components/schemas/Decimal'
+        document_id:
+          allOf:
+            - $ref: 'common.yaml#/components/schemas/Uuid'
+          nullable: true
+        confirmed:
+          type: boolean
+    AccountIncome:
+      type: object
+      required: [account, dividends, interest, stock_gains, stock_losses, other_gains, other_losses, foreign_tax_paid,
+        foreign_tax_creditable, funds, withheld_total, withheld_kapest, withheld_soli, withheld_kist, withheld_split,
+        exemption_order, exemption_joint, exemption_used, exemption_used_estimated, realized, fees, vorabpauschale, warnings]
+      properties:
+        account:
+          $ref: '#/components/schemas/Account'
+        dividends:
+          $ref: '#/components/schemas/Decimal'
+        interest:
+          $ref: '#/components/schemas/Decimal'
+        stock_gains:
+          $ref: '#/components/schemas/Decimal'
+        stock_losses:
+          $ref: '#/components/schemas/Decimal'
+        other_gains:
+          $ref: '#/components/schemas/Decimal'
+        other_losses:
+          $ref: '#/components/schemas/Decimal'
+        foreign_tax_paid:
+          $ref: '#/components/schemas/Decimal'
+        foreign_tax_creditable:
+          $ref: '#/components/schemas/Decimal'
+        funds:
+          type: array
+          items:
+            $ref: '#/components/schemas/FundLines'
+        withheld_total:
+          $ref: '#/components/schemas/Decimal'
+        withheld_kapest:
+          $ref: '#/components/schemas/Decimal'
+        withheld_soli:
+          $ref: '#/components/schemas/Decimal'
+        withheld_kist:
+          $ref: '#/components/schemas/Decimal'
+        withheld_split:
+          type: boolean
+        exemption_order:
+          $ref: '#/components/schemas/Decimal'
+        exemption_joint:
+          type: boolean
+        exemption_used:
+          $ref: '#/components/schemas/Decimal'
+        exemption_used_estimated:
+          type: boolean
+        realized:
+          $ref: '#/components/schemas/Decimal'
+        fees:
+          $ref: '#/components/schemas/Decimal'
+        vorabpauschale:
+          type: array
+          items:
+            $ref: '#/components/schemas/VPDetail'
+        statement:
+          allOf:
+            - $ref: '#/components/schemas/TaxStatement'
+          nullable: true
+        warnings:
+          type: array
+          items:
+            type: string
+        withholding_reclaims:
+          type: array
+          description: Foreign tax above the treaty rate, refundable from the source country (T20).
+          items:
+            $ref: '#/components/schemas/WithholdingReclaim'
+        vp_checks:
+          type: array
+          description: Vorabpauschale per fund — to declare, checked against the broker, or forecast (T19).
+          items:
+            $ref: '#/components/schemas/VPCheck'
+    IncomeReport:
+      type: object
+      required: [year, accounts]
+      properties:
+        year:
+          type: integer
+        accounts:
+          type: array
+          items:
+            $ref: '#/components/schemas/AccountIncome'
+        loss_certificates:
+          type: array
+          description: Domestic loss pots gains elsewhere could absorb with a Verlustbescheinigung by 15 December (T21).
+          items:
+            $ref: '#/components/schemas/LossCertificateHint'
+        exemption:
+          allOf:
+            - $ref: '#/components/schemas/ExemptionPlan'
+          nullable: true
+          description: Freistellungsauftrag check and suggested split over the domestic brokers (T22).
+    BrokerValue:
+      type: object
+      required: [broker, value_eur]
+      properties:
+        broker:
+          $ref: '#/components/schemas/Broker'
+        value_eur:
+          $ref: '#/components/schemas/Decimal'
+    AccountLoss:
+      type: object
+      required: [account_id, label, broker, amount]
+      properties:
+        account_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        label:
+          type: string
+        broker:
+          $ref: '#/components/schemas/Broker'
+        amount:
+          $ref: '#/components/schemas/Decimal'
+    AccountValue:
+      type: object
+      required: [account, value_eur, positions]
+      properties:
+        account:
+          $ref: '#/components/schemas/Account'
+        value_eur:
+          $ref: '#/components/schemas/Decimal'
+        positions:
+          type: integer
+    Summary:
+      type: object
+      required: [year, value_eur, by_broker, by_account, valued_at_cost, dividends_eur, foreign_tax_paid, foreign_tax_creditable,
+        realized_eur, stock_losses, exemption_ordered, exemption_used, exemption_allowance, foreign_funds, vorabpauschale, warnings,
+        year_end, positions]
+      properties:
+        year:
+          type: integer
+        value_eur:
+          $ref: '#/components/schemas/Decimal'
+        year_end:
+          type: boolean
+          description: |
+            The value is what was held on 31 December of a past year (positions without a year-end price at cost,
+            counted in valued_at_cost), not today's value.
+        positions:
+          type: integer
+          description: Positions the value covers.
+        by_broker:
+          type: array
+          items:
+            $ref: '#/components/schemas/BrokerValue'
+        by_account:
+          type: array
+          description: Value per account (two IBKR accounts are listed apart; by_broker sums them).
+          items:
+            $ref: '#/components/schemas/AccountValue'
+        valued_at_cost:
+          type: integer
+          description: Positions without any price, counted at cost.
+        dividends_eur:
+          $ref: '#/components/schemas/Decimal'
+        foreign_tax_paid:
+          $ref: '#/components/schemas/Decimal'
+        foreign_tax_creditable:
+          $ref: '#/components/schemas/Decimal'
+        realized_eur:
+          $ref: '#/components/schemas/Decimal'
+        stock_losses:
+          type: array
+          items:
+            $ref: '#/components/schemas/AccountLoss'
+        exemption_ordered:
+          $ref: '#/components/schemas/Decimal'
+        exemption_used:
+          $ref: '#/components/schemas/Decimal'
+        exemption_allowance:
+          $ref: '#/components/schemas/Decimal'
+        foreign_funds:
+          type: integer
+        vorabpauschale:
+          type: array
+          items:
+            $ref: '#/components/schemas/VPDetail'
+        warnings:
+          type: array
+          items:
+            type: string
+    InvestYears:
+      type: object
+      required: [items, withholding]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/InvestYear'
+        withholding:
+          type: boolean
+          description: Some account in the scope is at a domestic broker, so German taxes withheld are known.
+    InvestYear:
+      type: object
+      required: [year, current, bought, sold, transfers_in, transfers_out, transfers_in_count, transfers_out_count,
+        transfers_at_market, transfers_unpriced, vested, vested_count, vest_sold_to_cover, vest_withheld, dividends, foreign_tax_paid, realized, vorabpauschale, withheld,
+        exemption_used, exemption_allowance, value_eur, cost_eur, positions, at_cost]
+      properties:
+        year:
+          type: integer
+        current:
+          type: boolean
+          description: The running year; its value is today's.
+        bought:
+          $ref: '#/components/schemas/Decimal'
+        sold:
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+          description: What the year's sales brought in (EUR, after fees), without the sell-to-cover sales at vest (vest_sold_to_cover).
+        transfers_in:
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+          description: >-
+            Value (EUR) of the units that came in without a trade (stock awards, ESPP shares, depot transfers):
+            the amount, unit price or lot cost recorded with the transfer, else the market price of its day.
+            Internal transfers between two accounts of the scope are left out.
+        transfers_out:
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+          description: Value (EUR) of the units that left without a trade, valued like transfers_in.
+        transfers_in_count:
+          type: integer
+        transfers_out_count:
+          type: integer
+        transfers_at_market:
+          type: integer
+          description: Transfers valued (in part) at the market price of their day, having no recorded value.
+        transfers_unpriced:
+          type: integer
+          description: Transfers with units of no known value, left out of transfers_in / transfers_out.
+        vested:
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+          description: >-
+            Gross value at vest (EUR) of the share plan's vests and ESPP purchases (taxed as wage, the shares' cost
+            basis), not in transfers_in.
+        vested_count:
+          type: integer
+        vest_sold_to_cover:
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+          description: What the sell-to-cover sales of the vests brought in (not in sold, that money paid the wage tax).
+        vest_withheld:
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+          description: Value of the shares the plan withheld for the tax instead of selling them (net settlement).
+        dividends:
+          $ref: '#/components/schemas/Decimal'
+        foreign_tax_paid:
+          $ref: '#/components/schemas/Decimal'
+        realized:
+          $ref: '#/components/schemas/Decimal'
+        vorabpauschale:
+          $ref: '#/components/schemas/Decimal'
+        withheld:
+          $ref: '#/components/schemas/Decimal'
+        exemption_used:
+          $ref: '#/components/schemas/Decimal'
+        exemption_allowance:
+          $ref: '#/components/schemas/Decimal'
+        value_eur:
+          $ref: '#/components/schemas/Decimal'
+        cost_eur:
+          $ref: '#/components/schemas/Decimal'
+        positions:
+          type: integer
+        at_cost:
+          type: integer
+          description: Positions without a price for that date, counted at cost in value_eur.
+    ImportStatus:
+      type: string
+      enum: [queued, running, done, failed]
+    Import:
+      type: object
+      required: [id, is_mine, visibility, source, status, filename, added, duplicates, skipped, created_at]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        is_mine:
+          type: boolean
+        visibility:
+          $ref: 'common.yaml#/components/schemas/Visibility'
+        account_id:
+          allOf:
+            - $ref: 'common.yaml#/components/schemas/Uuid'
+          nullable: true
+        source:
+          $ref: '#/components/schemas/Source'
+        status:
+          $ref: '#/components/schemas/ImportStatus'
+        filename:
+          type: string
+        document_id:
+          allOf:
+            - $ref: 'common.yaml#/components/schemas/Uuid'
+          nullable: true
+        added:
+          type: integer
+        duplicates:
+          type: integer
+        skipped:
+          type: integer
+        error_code:
+          type: string
+          nullable: true
+          description: Stable code (token_invalid, query_invalid, statement_pending, bad_file, extraction_failed, ...).
+        details:
+          $ref: '#/components/schemas/ImportDetails'
+        plan:
+          $ref: '#/components/schemas/PlanImportDetails'
+        finished_at:
+          type: string
+          format: date-time
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+    SectionCount:
+      type: object
+      required: [read, skipped]
+      properties:
+        read:
+          type: integer
+        skipped:
+          type: integer
+    PlanImportDetails:
+      description: What an EquatePlus allocations download or confirmation of transfer booked (§9.75).
+      type: object
+      required: [linked, notes]
+      properties:
+        vest:
+          $ref: '#/components/schemas/PlanVestDetails'
+        transfer:
+          $ref: '#/components/schemas/PlanTransferDetails'
+        vests:
+          type: array
+          description: The vests of a «Completed transactions» export, one per order.
+          items:
+            $ref: '#/components/schemas/PlanVestDetails'
+        transfers:
+          type: array
+          description: The transfers out of the plan of a «Completed transactions» export.
+          items:
+            $ref: '#/components/schemas/PlanTransferDetails'
+        linked:
+          type: integer
+          description: Transfers out of the plan linked to the receiving IBKR transfer by this import.
+        notes:
+          type: array
+          description: >-
+            vest_value_differs (the payslip's value is more than 2 % off the plan's at the ECB rate) | tax_differs
+            (the plan's tax is more than 2 % off the payslip's sell-to-cover) | tax_from_payroll (the payslip took the
+            tax from the wage: no share sold) | tax_paid_overridden | transfer_already_booked | transfer_not_received
+            (no IBKR transfer of these shares yet) | basis_plan_price (no payslip matched: the cost is the plan's value
+            at the ECB rate) | vest_ambiguous | vest_date_moved (a vest booked from another file took the plan record's
+            day) | vest_booked_elsewhere (another file booked that payslip vest as a different vest: not booked) |
+            vest_not_booked | currency_assumed (the export names no currency: US dollars) | no_rate.
+          items:
+            type: string
+    PlanVestDetails:
+      type: object
+      required: [date, date_source, shares, sold_shares, tax_paid]
+      properties:
+        month:
+          type: string
+          nullable: true
+          description: The matched payslip month, YYYY-MM.
+        date:
+          type: string
+          format: date
+        date_source:
+          $ref: '#/components/schemas/PlanDateSource'
+        shares:
+          $ref: '#/components/schemas/Decimal'
+        sold_shares:
+          $ref: '#/components/schemas/Decimal'
+        tax_paid:
+          type: string
+          enum: [sold, payroll]
+        basis:
+          type: string
+          enum: [payslip, plan]
+          nullable: true
+          description: >-
+            Where the cost basis comes from: the payslip's taxed value (§20 Abs. 4 S. 1 EStG) or, without a matched
+            payslip, the plan's value at the ECB rate of the day.
+        basis_eur:
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+          nullable: true
+        sale_eur:
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+          nullable: true
+          description: The sell-to-cover's proceeds at the ECB rate of the sale day.
+        moved_from:
+          type: string
+          format: date
+          nullable: true
+          description: The day the vest had, booked from another file, before the plan's own record moved it.
+        reference:
+          type: string
+          nullable: true
+          description: The plan's order reference.
+        notes:
+          type: array
+          items:
+            type: string
+    PlanTransferDetails:
+      type: object
+      required: [date, date_source, shares]
+      properties:
+        date:
+          type: string
+          format: date
+        date_source:
+          $ref: '#/components/schemas/PlanDateSource'
+        shares:
+          $ref: '#/components/schemas/Decimal'
+        destination:
+          type: string
+          nullable: true
+        destination_broker:
+          type: string
+          nullable: true
+        receiving:
+          type: string
+          nullable: true
+          description: Label of the IBKR account whose transfer received the shares.
+        reference:
+          type: string
+          nullable: true
+        duplicate:
+          type: boolean
+          description: Booked already from another file (nothing added).
+    PlanDateSource:
+      type: string
+      enum: [given, plan, lots, pattern, broker, none]
+      description: >-
+        Where a day comes from: given (the owner), plan (the plan's own record or confirmation), lots (acquisition
+        lots the owner entered for that vest), pattern (proposed from another vest's day; to be confirmed), broker
+        (the receiving IBKR transfer), none.
+    EquatePlusPreview:
+      type: object
+      required: [layout, events, bookable]
+      properties:
+        layout:
+          type: string
+          enum: [vest_allocations, transfer_allocations]
+        vest:
+          $ref: '#/components/schemas/VestAllocationPreview'
+        transfer:
+          $ref: '#/components/schemas/TransferAllocationPreview'
+        events:
+          type: array
+          description: What the import books; empty while the day is unknown.
+          items:
+            $ref: '#/components/schemas/BrokerPreviewEvent'
+        bookable:
+          type: boolean
+          description: The import would book with the same fields (else it needs the date or the ISIN).
+    VestAllocationPreview:
+      type: object
+      required: [shares, price, currency, tax_withheld, grants, isin, name, candidates, ambiguous, date_source,
+        sold_shares, notes]
+      properties:
+        shares:
+          $ref: '#/components/schemas/Decimal'
+        price:
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+          description: Market value per share at vest, in currency.
+        currency:
+          type: string
+        tax_withheld:
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+          description: The tax the plan reports withheld, in currency.
+        grants:
+          type: integer
+        isin:
+          type: string
+        name:
+          type: string
+        match:
+          $ref: '#/components/schemas/VestMatch'
+        candidates:
+          type: array
+          description: The closest payslip vests when none fits clearly.
+          items:
+            $ref: '#/components/schemas/VestMatch'
+        ambiguous:
+          type: boolean
+        date:
+          type: string
+          format: date
+          nullable: true
+        date_source:
+          $ref: '#/components/schemas/PlanDateSource'
+        tax_paid:
+          type: string
+          enum: [sold, payroll]
+          nullable: true
+        sold_shares:
+          $ref: '#/components/schemas/Decimal'
+        value_eur:
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+          nullable: true
+        tax_eur:
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+          nullable: true
+        basis_eur:
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+          nullable: true
+          description: The cost basis of the gross shares (the payslip's value, else value_eur).
+        basis_source:
+          type: string
+          enum: [payslip, plan]
+          nullable: true
+        sale_eur:
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+          nullable: true
+          description: The sell-to-cover's proceeds at the ECB rate of its day.
+        booked_from:
+          $ref: '#/components/schemas/VestBookedFrom'
+        notes:
+          type: array
+          items:
+            type: string
+    VestBookedFrom:
+      type: object
+      nullable: true
+      description: Another vest booked from another file for the same payslip vest (the import refuses, 409).
+      required: [filename, date, shares]
+      properties:
+        filename:
+          type: string
+        date:
+          type: string
+          format: date
+        shares:
+          $ref: '#/components/schemas/Decimal'
+    UpcomingVests:
+      type: object
+      required: [items, shares, value_eur, unvalued, past]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/UpcomingVest'
+        shares:
+          $ref: '#/components/schemas/Decimal'
+        value_eur:
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+          description: The items' value (those with one).
+        unvalued:
+          type: integer
+        isin:
+          type: string
+          nullable: true
+        name:
+          type: string
+          nullable: true
+        price_eur:
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+          nullable: true
+        price_date:
+          type: string
+          format: date
+          nullable: true
+        filename:
+          type: string
+          nullable: true
+        imported_at:
+          type: string
+          format: date-time
+          nullable: true
+        past:
+          type: integer
+          description: Vests of the file before today (not listed).
+    UpcomingVest:
+      type: object
+      required: [date, shares, plan, instrument_type]
+      properties:
+        date:
+          type: string
+          format: date
+        shares:
+          $ref: '#/components/schemas/Decimal'
+        plan:
+          type: string
+        instrument_type:
+          type: string
+        value_eur:
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+          nullable: true
+        value_source:
+          type: string
+          enum: [price, file]
+          nullable: true
+        file_value:
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+          nullable: true
+        file_currency:
+          type: string
+          nullable: true
+    VestMatch:
+      type: object
+      required: [payslip_id, month, value_eur, value_off, score]
+      properties:
+        payslip_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        month:
+          type: string
+          description: YYYY-MM of the payslip.
+        value_eur:
+          $ref: '#/components/schemas/Decimal'
+        sold_to_cover_eur:
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+          nullable: true
+        value_off:
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+          description: Relative deviation of the plan's value at the ECB rate from the payslip's (0.03 = 3 %).
+        tax_off:
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+          nullable: true
+        score:
+          $ref: '#/components/schemas/Decimal'
+    TransferAllocationPreview:
+      type: object
+      required: [shares, isin, name, date_source]
+      properties:
+        shares:
+          $ref: '#/components/schemas/Decimal'
+        isin:
+          type: string
+        name:
+          type: string
+        date:
+          type: string
+          format: date
+          nullable: true
+        date_source:
+          $ref: '#/components/schemas/PlanDateSource'
+        receiving_label:
+          type: string
+          nullable: true
+        receiving_date:
+          type: string
+          format: date
+          nullable: true
+        duplicate:
+          type: boolean
+    ImportDetails:
+      description: What an IBKR run received (counts, dates and codes only).
+      type: object
+      required: [windows, unavailable, statements, trades, cash, corporate, positions, prices, reconciled]
+      properties:
+        windows:
+          type: integer
+          description: Date ranges requested.
+        unavailable:
+          type: integer
+          description: Ranges IBKR had no statement for (before the account existed).
+        statements:
+          type: integer
+        from:
+          type: string
+          format: date
+          nullable: true
+        to:
+          type: string
+          format: date
+          nullable: true
+        trades:
+          $ref: '#/components/schemas/SectionCount'
+        cash:
+          $ref: '#/components/schemas/SectionCount'
+        corporate:
+          $ref: '#/components/schemas/SectionCount'
+        positions:
+          type: integer
+          description: Open-position rows read.
+        prices:
+          type: integer
+        reconciled:
+          type: integer
+          description: Transfers booked so holdings match IBKR's open positions.
+        notice:
+          type: string
+          nullable: true
+          description: >-
+            no_activity | statement_unavailable | positions_unchecked (holdings not compared with IBKR open positions) |
+            new_account (the query returned another account: the history is read again from the start)
+        accounts:
+          type: array
+          description: The run per IBKR account (a query may cover several), by account number.
+          items:
+            $ref: '#/components/schemas/AccountRunDetails'
+    AccountRunDetails:
+      type: object
+      required: [account_ref, statements, trades, cash, corporate, positions, prices, reconciled]
+      properties:
+        account_ref:
+          type: string
+        statements:
+          type: integer
+        from:
+          type: string
+          format: date
+          nullable: true
+        to:
+          type: string
+          format: date
+          nullable: true
+        trades:
+          $ref: '#/components/schemas/SectionCount'
+        cash:
+          $ref: '#/components/schemas/SectionCount'
+        corporate:
+          $ref: '#/components/schemas/SectionCount'
+        positions:
+          type: integer
+        prices:
+          type: integer
+        reconciled:
+          type: integer
+    ImportList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Import'
+    ImportUpload:
+      type: object
+      required: [file]
+      properties:
+        file:
+          type: string
+          format: binary
+        account_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        skip_rows:
+          type: string
+          description: Comma-separated event indices (BrokerPreviewEvent.index) to leave out (TR CSV, §9.66).
+        isin:
+          type: string
+          description: EquatePlus CSV only — the plan's security when the export names no ISIN.
+        name:
+          type: string
+          description: EquatePlus CSV only — the security's name when the export names none.
+        currency:
+          type: string
+          description: EquatePlus CSV only — ISO currency of rows that print none (default EUR).
+        date_order:
+          type: string
+          enum: [dmy, mdy]
+          description: >-
+            EquatePlus CSV only — day and month order of slash dates (03/04/2026) when neither the rows nor the
+            export's header settle it; a file with ambiguous slash dates and no order is rejected.
+        broker:
+          type: string
+          description: PDF only — equateplus files the PDF in the caller's EquatePlus account when no account_id is given.
+        date:
+          type: string
+          format: date
+          description: >-
+            EquatePlus allocations only — the day of the vest (or of the transfer out of the plan) when the owner gives
+            it; a vest is booked only on a day the owner gave or the records settle.
+        tax_paid:
+          type: string
+          enum: [sold, payroll]
+          description: >-
+            EquatePlus vest allocations only — how the vest's tax was paid (shares sold to cover it, or taken from the
+            wage); default from the matched payslip.
+    IBKRConnection:
+      type: object
+      required: [connected, schedule]
+      description: >-
+        Overall IBKR state. The flat fields describe the connection that needs attention (a token to renew, an
+        error) or else the one that synced last; connections lists them all.
+      properties:
+        connected:
+          type: boolean
+        query_id:
+          type: string
+          nullable: true
+        status:
+          type: string
+          enum: [active, needs_token, error]
+          nullable: true
+        error_code:
+          type: string
+          nullable: true
+        last_sync_at:
+          type: string
+          format: date-time
+          nullable: true
+        covered_from:
+          type: string
+          format: date
+          nullable: true
+          description: First day imported (the household's history start, or later when IBKR had nothing earlier).
+        covered_to:
+          type: string
+          format: date
+          nullable: true
+        last_run:
+          allOf:
+            - $ref: '#/components/schemas/Import'
+          nullable: true
+        schedule:
+          type: string
+          description: Daily sync time, Europe/Berlin (HH:MM).
+        connections:
+          type: array
+          items:
+            $ref: '#/components/schemas/IBKRConnectionItem'
+    IBKRConnectionItem:
+      type: object
+      required: [id, label, query_id, status, accounts, created_at]
+      description: One IBKR login (token + Flex query); private to its owner.
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        label:
+          type: string
+        query_id:
+          type: string
+        status:
+          type: string
+          enum: [active, needs_token, error]
+        error_code:
+          type: string
+          nullable: true
+        last_sync_at:
+          type: string
+          format: date-time
+          nullable: true
+        covered_from:
+          type: string
+          format: date
+          nullable: true
+        covered_to:
+          type: string
+          format: date
+          nullable: true
+        accounts:
+          type: array
+          description: IBKR accounts the query returned so far.
+          items:
+            $ref: '#/components/schemas/IBKRAccountRef'
+        last_run:
+          allOf:
+            - $ref: '#/components/schemas/Import'
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+    IBKRAccountRef:
+      type: object
+      required: [account_ref]
+      properties:
+        account_ref:
+          type: string
+        account_id:
+          allOf:
+            - $ref: 'common.yaml#/components/schemas/Uuid'
+          nullable: true
+        label:
+          type: string
+          nullable: true
+    IBKRInput:
+      type: object
+      additionalProperties: false
+      required: [token, query_id]
+      properties:
+        token:
+          type: string
+          minLength: 10
+          maxLength: 64
+          writeOnly: true
+        query_id:
+          type: string
+          pattern: '^[0-9]{1,20}$'
+        label:
+          type: string
+          maxLength: 80
+    IBKRPatch:
+      type: object
+      additionalProperties: false
+      properties:
+        label:
+          type: string
+          maxLength: 80
+        token:
+          type: string
+          minLength: 10
+          maxLength: 64
+          writeOnly: true
+        query_id:
+          type: string
+          pattern: '^[0-9]{1,20}$'
+    BrokerPreviewEvent:
+      type: object
+      required: [index, kind, trade_date, isin, name, quantity, amount_eur, status]
+      properties:
+        index:
+          type: integer
+        kind:
+          $ref: '#/components/schemas/EventKind'
+        trade_date:
+          type: string
+          format: date
+        isin:
+          type: string
+        name:
+          type: string
+        quantity:
+          type: string
+        amount_eur:
+          type: string
+        status:
+          type: string
+          enum: [new, duplicate, skipped]
+        match_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        match_source:
+          $ref: '#/components/schemas/Source'
+    BrokerPreview:
+      type: object
+      required: [account_label, events, new, duplicate, possible, skipped]
+      properties:
+        account_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        account_label:
+          type: string
+        events:
+          type: array
+          items:
+            $ref: '#/components/schemas/BrokerPreviewEvent'
+        new:
+          type: integer
+        duplicate:
+          type: integer
+        possible:
+          type: integer
+          description: New events that may repeat a trade booked from another source.
+        skipped:
+          type: integer

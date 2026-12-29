@@ -1,0 +1,309 @@
+syntax = "proto3";
+
+package lifeholder.receivables.v1;
+
+import "buf/validate/validate.proto";
+import "lifeholder/common/v1/money.proto";
+import "lifeholder/common/v1/rules.proto";
+import "lifeholder/common/v1/scope.proto";
+
+// ReceivableService is «Нам должны» (ARCHITECTURE.md §9.28, Этап 4): money owed to the household
+// or a member (Kaution, loans to people, train and flight compensation, reimbursements, insurance
+// payouts, bonuses) with the expected day, the last day to claim it and the credit that settled
+// it. Private by default; changes are the owner's only. The 10 operations of api/receivables.yaml,
+// which stays until the web app has moved over (ARCH-V2 §7.2). Field names are the REST API's JSON
+// names, enum values its strings; an amount is Money in the receivable's or booking's currency,
+// and an amount a person sends a decimal string as REST takes it.
+service ReceivableService {
+  // The receivables the caller sees, with counts.
+  rpc ListReceivables(ListReceivablesRequest) returns (ListReceivablesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Records a receivable by hand.
+  rpc CreateReceivable(CreateReceivableRequest) returns (CreateReceivableResponse);
+  // The caller's recent debits a receivable may start from (the loan, the Kaution, the purchase),
+  // newest first.
+  rpc ListReceivableOrigins(ListReceivableOriginsRequest) returns (ListReceivableOriginsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Queues the caller's check now (proposals, matching, to-dos).
+  rpc CheckReceivables(CheckReceivablesRequest) returns (CheckReceivablesResponse);
+  // Changes a receivable (owner).
+  rpc UpdateReceivable(UpdateReceivableRequest) returns (UpdateReceivableResponse);
+  // Deletes a receivable (owner).
+  rpc DeleteReceivable(DeleteReceivableRequest) returns (DeleteReceivableResponse);
+  // Confirms or dismisses a proposal, records the claim, the payment, a write-off, or reopens it
+  // (owner).
+  rpc SetReceivableStatus(SetReceivableStatusRequest) returns (SetReceivableStatusResponse);
+  // Credits that may settle it, surest first (owner).
+  rpc ListReceivableCandidates(ListReceivableCandidatesRequest) returns (ListReceivableCandidatesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Settles it with these credits by hand (owner); the matching keeps them.
+  rpc SettleReceivable(SettleReceivableRequest) returns (SettleReceivableResponse);
+  // Takes the settlement back; the matching may find a credit again (owner).
+  rpc UnsettleReceivable(UnsettleReceivableRequest) returns (UnsettleReceivableResponse);
+}
+
+enum ReceivableKind {
+  RECEIVABLE_KIND_UNSPECIFIED = 0;
+  RECEIVABLE_KIND_DEPOSIT = 1;
+  RECEIVABLE_KIND_LOAN_TO_PERSON = 2;
+  RECEIVABLE_KIND_RAIL_COMP = 3;
+  RECEIVABLE_KIND_FLIGHT_COMP = 4;
+  RECEIVABLE_KIND_REIMBURSEMENT = 5;
+  RECEIVABLE_KIND_INSURANCE_PAYOUT = 6;
+  RECEIVABLE_KIND_BONUS = 7;
+  RECEIVABLE_KIND_REFUND = 8;
+  RECEIVABLE_KIND_OTHER = 9;
+}
+
+enum ReceivableStatus {
+  RECEIVABLE_STATUS_UNSPECIFIED = 0;
+  RECEIVABLE_STATUS_PROPOSED = 1;
+  RECEIVABLE_STATUS_OPEN = 2;
+  RECEIVABLE_STATUS_CLAIMED = 3;
+  RECEIVABLE_STATUS_PAID = 4;
+  RECEIVABLE_STATUS_WRITTEN_OFF = 5;
+  RECEIVABLE_STATUS_DISMISSED = 6;
+}
+
+// StatusGroup filters the list: active = proposed, open and claimed; closed = the rest.
+enum StatusGroup {
+  STATUS_GROUP_UNSPECIFIED = 0;
+  STATUS_GROUP_ACTIVE = 1;
+  STATUS_GROUP_CLOSED = 2;
+  STATUS_GROUP_ALL = 3;
+}
+
+enum ReceivableSource {
+  RECEIVABLE_SOURCE_UNSPECIFIED = 0;
+  RECEIVABLE_SOURCE_MANUAL = 1;
+  RECEIVABLE_SOURCE_BOOKINGS = 2;
+  RECEIVABLE_SOURCE_CALENDAR = 3;
+  RECEIVABLE_SOURCE_MODULE = 4;
+}
+
+enum LinkRole {
+  LINK_ROLE_UNSPECIFIED = 0;
+  LINK_ROLE_SETTLES = 1;
+  LINK_ROLE_ORIGIN = 2;
+}
+
+enum StatusAction {
+  STATUS_ACTION_UNSPECIFIED = 0;
+  STATUS_ACTION_CONFIRM = 1;
+  STATUS_ACTION_DISMISS = 2;
+  STATUS_ACTION_CLAIM = 3;
+  STATUS_ACTION_UNCLAIM = 4;
+  STATUS_ACTION_PAID = 5;
+  STATUS_ACTION_WRITE_OFF = 6;
+  STATUS_ACTION_REOPEN = 7;
+}
+
+// Link is a booking linked to a receivable; its details only when the caller sees the booking.
+message Link {
+  string transaction_id = 1;
+  LinkRole role = 2;
+  bool manual = 3;
+  // False when the caller does not see the booking.
+  bool seen = 4;
+  // YYYY-MM-DD.
+  optional string date = 5;
+  lifeholder.common.v1.Money amount = 6;
+  optional string currency = 7;
+  optional string name = 8;
+  optional string account_name = 9;
+}
+
+message Receivable {
+  string id = 1;
+  ReceivableKind kind = 2;
+  ReceivableStatus status = 3;
+  string title = 4;
+  string counterparty = 5;
+  string counterparty_iban = 6;
+  string reference = 7;
+  // Unset: not known yet.
+  lifeholder.common.v1.Money amount = 8;
+  string currency = 9;
+  lifeholder.common.v1.Money received = 10;
+  // Unset when the amount is not known.
+  lifeholder.common.v1.Money outstanding = 11;
+  // YYYY-MM-DD.
+  optional string origin_on = 12;
+  // The move-out of a Kaution.
+  optional string event_on = 13;
+  // The move-out was inferred from the rent stopping.
+  bool event_estimated = 14;
+  optional string expected_by = 15;
+  optional string claim_deadline = 16;
+  bool dates_manual = 17;
+  optional string claimed_on = 18;
+  optional string paid_on = 19;
+  bool settle_manual = 20;
+  optional string contract_id = 21;
+  ReceivableSource source = 22;
+  string note = 23;
+  bool is_shared = 24;
+  bool is_mine = 25;
+  bool overdue = 26;
+  repeated Link links = 27;
+}
+
+// Summary counts what the list holds; outstanding adds the known amounts still expected.
+message Summary {
+  lifeholder.common.v1.Money outstanding = 1;
+  int32 expected = 2;
+  int32 unknown_amount = 3;
+  int32 overdue = 4;
+  int32 proposed = 5;
+  int32 claim_soon = 6;
+}
+
+message Booking {
+  string id = 1;
+  // YYYY-MM-DD.
+  string date = 2;
+  lifeholder.common.v1.Money amount = 3;
+  string currency = 4;
+  string name = 5;
+  string purpose = 6;
+  string iban = 7;
+  string account_name = 8;
+  bool is_shared = 9;
+}
+
+message Candidate {
+  Booking booking = 1;
+  // 3 IBAN, reference or story; 2 the name; 1 the wording; 0 only the amount.
+  int32 evidence = 2;
+  // The amount fits what is still outstanding.
+  bool fits = 3;
+}
+
+message ListReceivablesRequest {
+  lifeholder.common.v1.ListScope scope = 1 [(buf.validate.field).enum.defined_only = true];
+  optional StatusGroup status = 2 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+}
+
+message ListReceivablesResponse {
+  repeated Receivable items = 1;
+  Summary summary = 2;
+}
+
+message CreateReceivableRequest {
+  ReceivableKind kind = 1 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  optional string title = 2 [(buf.validate.field).string.max_len = 200];
+  optional string counterparty = 3 [(buf.validate.field).string.max_len = 200];
+  optional string counterparty_iban = 4 [(buf.validate.field).string.max_len = 42];
+  optional string reference = 5 [(buf.validate.field).string.max_len = 80];
+  optional string note = 6 [(buf.validate.field).string.max_len = 1000];
+  // A decimal string; unset: not known yet.
+  optional string amount = 7 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  // YYYY-MM-DD.
+  optional string origin_on = 8 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  optional string event_on = 9 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  optional string expected_by = 10 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  // Unset: the kind's default (rail 3 months, flight and others §§195, 199 BGB).
+  optional string claim_deadline = 11 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  bool is_shared = 12;
+  // The debit it started from.
+  optional string origin_tx_id = 13 [(buf.validate.field).string.uuid = true];
+}
+
+message CreateReceivableResponse {
+  Receivable receivable = 1;
+}
+
+message ListReceivableOriginsRequest {}
+
+message ListReceivableOriginsResponse {
+  repeated Booking items = 1;
+}
+
+message CheckReceivablesRequest {}
+
+message CheckReceivablesResponse {}
+
+// Replaces what a person enters (the fields of CreateReceivableRequest).
+message UpdateReceivableRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  ReceivableKind kind = 2 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  optional string title = 3 [(buf.validate.field).string.max_len = 200];
+  optional string counterparty = 4 [(buf.validate.field).string.max_len = 200];
+  optional string counterparty_iban = 5 [(buf.validate.field).string.max_len = 42];
+  optional string reference = 6 [(buf.validate.field).string.max_len = 80];
+  optional string note = 7 [(buf.validate.field).string.max_len = 1000];
+  optional string amount = 8 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional string origin_on = 9 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  optional string event_on = 10 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  optional string expected_by = 11 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  optional string claim_deadline = 12 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  bool is_shared = 13;
+  optional string origin_tx_id = 14 [(buf.validate.field).string.uuid = true];
+}
+
+message UpdateReceivableResponse {
+  Receivable receivable = 1;
+}
+
+message DeleteReceivableRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message DeleteReceivableResponse {}
+
+message SetReceivableStatusRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  StatusAction action = 2 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // YYYY-MM-DD: the claim's or the payment's day (default today).
+  optional string on = 3 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+}
+
+message SetReceivableStatusResponse {
+  Receivable receivable = 1;
+}
+
+message ListReceivableCandidatesRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message ListReceivableCandidatesResponse {
+  repeated Candidate items = 1;
+}
+
+message SettleReceivableRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  repeated string transaction_ids = 2 [(buf.validate.field).repeated = {
+    min_items: 1
+    max_items: 20
+    items: {
+      string: {uuid: true}
+    }
+  }];
+}
+
+message SettleReceivableResponse {
+  Receivable receivable = 1;
+}
+
+message UnsettleReceivableRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message UnsettleReceivableResponse {
+  Receivable receivable = 1;
+}

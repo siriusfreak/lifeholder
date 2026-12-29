@@ -1,0 +1,158 @@
+syntax = "proto3";
+
+package lifeholder.llmlog.v1;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+
+// LlmLogService is «Что видели модели» (ARCHITECTURE.md §9.62): the caller's own LLM calls with what was masked,
+// and the caller's redaction switches. The 4 operations of api/llmlog.yaml, which stays until the
+// web app has moved over (ARCH-V2 §7.2). Field names are the REST API's JSON names and enum values
+// its strings; every RPC runs the REST operation's handler, so both APIs answer with the same data.
+service LlmLogService {
+  // GET /api/llmlog/calls: The caller's LLM calls, newest first, with a 30-day summary.
+  rpc ListLlmCalls(ListLlmCallsRequest) returns (ListLlmCallsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // DELETE /api/llmlog/calls: Delete the caller's whole log.
+  rpc ClearLlmCalls(ClearLlmCallsRequest) returns (ClearLlmCallsResponse);
+  // GET /api/llmlog/settings: Which classes are masked for the caller, and which tasks keep which
+  // classes.
+  rpc GetRedactionSettings(GetRedactionSettingsRequest) returns (GetRedactionSettingsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // PUT /api/llmlog/settings: Switch masking off for the listed classes (all others are masked).
+  rpc PutRedactionSettings(PutRedactionSettingsRequest) returns (PutRedactionSettingsResponse);
+}
+
+message ListLlmCallsRequest {
+  optional string cursor = 1 [(buf.validate.field).string = {max_len: 2000}];
+  optional int32 limit = 2 [(buf.validate.field).int32 = {
+    gte: 1
+    lte: 500
+  }];
+  optional string task = 3 [(buf.validate.field).string = {max_len: 80}];
+}
+
+enum Outcome {
+  OUTCOME_UNSPECIFIED = 0;
+  OUTCOME_OK = 1;
+  OUTCOME_ERROR = 2;
+  OUTCOME_REFUSED = 3;
+}
+
+enum RedactionClass {
+  REDACTION_CLASS_UNSPECIFIED = 0;
+  REDACTION_CLASS_IBAN = 1;
+  REDACTION_CLASS_TAX_ID = 2;
+  REDACTION_CLASS_SOCIAL_SECURITY = 3;
+  REDACTION_CLASS_ID_DOCUMENT = 4;
+  REDACTION_CLASS_CARD = 5;
+  REDACTION_CLASS_PHONE = 6;
+}
+
+message ClassCount {
+  RedactionClass class = 1;
+  int32 n = 2;
+}
+
+enum KeptReason {
+  KEPT_REASON_UNSPECIFIED = 0;
+  KEPT_REASON_TASK = 1;
+  KEPT_REASON_SETTING = 2;
+}
+
+message KeptCount {
+  RedactionClass class = 1;
+  int32 n = 2;
+  KeptReason reason = 3;
+}
+
+message Call {
+  string id = 1;
+  string task = 2;
+  // anthropic, openai_compat (or fake in development).
+  string provider = 3;
+  string model = 4;
+  google.protobuf.Timestamp started_at = 5;
+  int32 duration_ms = 6;
+  Outcome outcome = 7;
+  int64 input_tokens = 8;
+  int64 output_tokens = 9;
+  int64 cache_read_tokens = 10;
+  int64 cache_write_tokens = 11;
+  // Distinct values masked per class.
+  repeated ClassCount masked = 12;
+  // Values sent as they are per class, with the reason.
+  repeated KeptCount kept = 13;
+  // Files (PDFs, images) sent as they are; their content cannot be masked.
+  int32 attachments = 14;
+}
+
+message ModelUse {
+  string provider = 1;
+  string model = 2;
+  int32 calls = 3;
+  // All prompt tokens, cached ones included (input + cache read + cache write), as each call row
+  // counts them.
+  int64 input_tokens = 4;
+  int64 output_tokens = 5;
+}
+
+message Summary {
+  // The window the summary covers (30).
+  int32 days = 1;
+  int32 calls = 2;
+  repeated ModelUse models = 3;
+  repeated ClassCount masked = 4;
+  repeated KeptCount kept = 5;
+  int32 attachments = 6;
+}
+
+message ListLlmCallsResponse {
+  repeated Call items = 1;
+  optional string next_cursor = 2;
+  Summary summary = 3;
+}
+
+message ClearLlmCallsRequest {}
+
+message ClearLlmCallsResponse {}
+
+message GetRedactionSettingsRequest {}
+
+message ClassSetting {
+  RedactionClass class = 1;
+  bool masked = 2;
+}
+
+message TaskKeep {
+  string task = 1;
+  repeated RedactionClass classes = 2;
+}
+
+message Settings {
+  repeated ClassSetting classes = 1;
+  // Tasks that must see a class as it is, whatever the switches say.
+  repeated TaskKeep task_keeps = 2;
+}
+
+message GetRedactionSettingsResponse {
+  Settings settings = 1;
+}
+
+message PutRedactionSettingsRequest {
+  repeated RedactionClass disabled = 1 [(buf.validate.field).repeated = {
+    max_items: 6
+    items: {
+      enum: {
+        defined_only: true
+        not_in: [0]
+      }
+    }
+  }];
+}
+
+message PutRedactionSettingsResponse {
+  Settings settings = 1;
+}

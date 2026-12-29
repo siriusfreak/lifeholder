@@ -1,0 +1,119 @@
+/* Category correction scope and the import preview (§9.66). */
+.cs-open {
+  align-self: flex-start;
+  margin-top: 4px;
+}
+.cs {
+  border: 1px solid var(--divider);
+  border-radius: 8px;
+  padding: 8px 10px;
+  margin: 6px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.cs legend {
+  padding: 0 4px;
+}
+.cs-option {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  cursor: pointer;
+  min-height: 32px;
+}
+.cs-option input {
+  margin-top: 3px;
+  flex: none;
+}
+.cs-hint {
+  display: block;
+}
+.cs-never {
+  border-top: 1px dashed var(--divider);
+  padding-top: 6px;
+}
+.cs-sample ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+
+.pv,
+.pv.notice {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  min-width: 0;
+}
+.pv-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.pv-table-wrap {
+  overflow-x: auto;
+  max-height: 420px;
+  overflow-y: auto;
+}
+.pv-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.pv-table th,
+.pv-table td {
+  text-align: left;
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--divider);
+  vertical-align: top;
+}
+.pv-table td.num {
+  text-align: right;
+  white-space: nowrap;
+}
+.pv-row-skip td {
+  opacity: 0.55;
+}
+.pv-why {
+  display: block;
+}
+.pv-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+@media (max-width: 640px) {
+  .pv-table .pv-col-status {
+    display: none;
+  }
+}
+.noauto-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.noauto-list li {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--divider);
+}
+
+.noauto-name {
+  flex: 1;
+  min-width: 0;
+}
+.pv-flush {
+  margin: 0;
+}
+.pv-overlap-text {
+  flex: 1 1 200px;
+}
+.pv-toggle {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+}

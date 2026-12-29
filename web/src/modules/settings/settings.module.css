@@ -1,0 +1,329 @@
+/* «Система → Настройки» (agents/settings.html): a sticky table of contents at the left, the
+   sections as cards; on a phone a list of the sections and one section at a time. */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.lead {
+  margin: 0;
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-sm);
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: calc(var(--pop-w-min) + var(--space-2)) minmax(0, 1fr);
+  gap: var(--space-7);
+  align-items: start;
+}
+
+.toc {
+  position: sticky;
+  top: calc(var(--header-h) + var(--space-4));
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.tocList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tocLink {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--ctl-h);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius);
+  color: var(--text-2);
+  font-weight: var(--fw-medium);
+  text-decoration: none;
+  box-shadow: inset var(--space-0) 0 0 transparent;
+}
+
+.tocLink > svg {
+  flex: none;
+  color: var(--text-3);
+}
+
+.tocLink:hover {
+  background: var(--hover);
+}
+
+.tocLink[aria-current="true"] {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow:
+    var(--shadow-1),
+    inset var(--space-0) 0 0 var(--accent-solid);
+}
+
+.tocLink[aria-current="true"] > svg {
+  color: var(--accent);
+}
+
+.tocText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.tocHint,
+.tocChevron {
+  display: none;
+}
+
+.tocNote {
+  margin: 0;
+  padding: 0 var(--space-2);
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-sm);
+}
+
+.sections {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-7);
+  min-width: 0;
+  max-width: calc(var(--space-9) * 13);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  scroll-margin-top: calc(var(--header-h) + var(--space-4));
+}
+
+.sectionTitle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--fs-lg);
+  line-height: var(--lh-lg);
+  font-weight: var(--fw-semi);
+}
+
+.sectionTitle .titleIcon {
+  display: inline-flex;
+  color: var(--text-3);
+}
+
+.back {
+  display: none;
+}
+
+.panel {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.inset {
+  padding: var(--space-3) var(--space-4);
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+/* label + hint at the left, the control at the right */
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, auto);
+  gap: var(--space-5);
+  align-items: center;
+  min-height: calc(var(--space-8) + var(--space-2));
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--line);
+}
+
+.row:first-child {
+  border-top: 0;
+}
+
+.rowLabel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0);
+  min-width: 0;
+}
+
+.rowName {
+  color: var(--text);
+  font-weight: var(--fw-medium);
+  overflow-wrap: anywhere;
+}
+
+.rowHint {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-sm);
+}
+
+.rowControl {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.switchRow {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.value {
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+
+.member {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.note {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-sm);
+}
+
+.stack > .note {
+  padding: 0;
+}
+
+.status {
+  color: var(--text-2);
+}
+
+.error {
+  color: var(--danger);
+}
+
+/* Phone: a list of the sections; ?section= shows one of them with the way back. */
+@media (max-width: 719px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+
+  .toc {
+    position: static;
+  }
+
+  .tocList {
+    gap: 0;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card);
+    background: var(--surface);
+    overflow: hidden;
+  }
+
+  .tocList > li + li {
+    border-top: 1px solid var(--line);
+  }
+
+  .tocLink,
+  .tocLink[aria-current="true"] {
+    min-height: calc(var(--target-min) + var(--space-3));
+    padding: var(--space-2) var(--space-4);
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .tocHint {
+    display: block;
+    color: var(--text-3);
+    font-size: var(--fs-sm);
+    font-weight: var(--fw-regular);
+    line-height: var(--lh-sm);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .tocChevron {
+    display: inline-flex;
+    color: var(--text-3);
+  }
+
+  .page[data-current=""] .sections {
+    display: none;
+  }
+
+  .page:not([data-current=""]) .toc,
+  .page:not([data-current=""]) .head {
+    display: none;
+  }
+
+  .page:not([data-current=""]) .section:not([data-current]) {
+    display: none;
+  }
+
+  .back {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    align-self: flex-start;
+    min-height: var(--target-min);
+    color: var(--accent);
+    font-weight: var(--fw-medium);
+    text-decoration: none;
+  }
+
+  .row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+  }
+
+  .rowControl,
+  .inline {
+    justify-content: flex-start;
+  }
+}

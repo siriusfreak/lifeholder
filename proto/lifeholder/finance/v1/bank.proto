@@ -1,0 +1,126 @@
+syntax = "proto3";
+
+package lifeholder.finance.v1;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+import "lifeholder/finance/v1/finance.proto";
+
+// BankService is linking banks through Enable Banking (api/finance.yaml's bank operations). The
+// bank redirects to /api/bank/callback, which stays plain HTTP (ARCH-V2 §2.5): the person finishes
+// on a device that reaches lifeholder.
+service BankService {
+  // Whether Enable Banking is configured, the caller's connections and recent link attempts.
+  rpc GetBankStatus(GetBankStatusRequest) returns (GetBankStatusResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Banks available through Enable Banking in a country.
+  rpc ListBanks(ListBanksRequest) returns (ListBanksResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Starts linking a bank: answers the bank's authorisation URL.
+  rpc StartBankLink(StartBankLinkRequest) returns (StartBankLinkResponse);
+  // Revokes a bank connection; its accounts and transactions stay.
+  rpc DeleteBankConnection(DeleteBankConnectionRequest) returns (DeleteBankConnectionResponse);
+}
+
+enum LinkAttemptStatus {
+  LINK_ATTEMPT_STATUS_UNSPECIFIED = 0;
+  LINK_ATTEMPT_STATUS_PENDING = 1;
+  LINK_ATTEMPT_STATUS_AUTHORIZED = 2;
+  LINK_ATTEMPT_STATUS_COMPLETED = 3;
+  LINK_ATTEMPT_STATUS_FAILED = 4;
+}
+
+message BankConnection {
+  string id = 1;
+  string bank_name = 2;
+  string country = 3;
+  ConnectionStatus status = 4;
+  google.protobuf.Timestamp valid_until = 5;
+  // Account names.
+  repeated string accounts = 6;
+  // Latest sync of the connection's accounts; unset before the first one.
+  google.protobuf.Timestamp last_synced_at = 7;
+  google.protobuf.Timestamp created_at = 8;
+}
+
+message LinkAttempt {
+  string id = 1;
+  string bank_name = 2;
+  string country = 3;
+  LinkAttemptStatus status = 4;
+  // Error code (bank_denied, exchange_failed, expired, not_linked_in_panel = the Enable Banking
+  // application is in restricted mode and the bank's accounts are not linked in its Control Panel).
+  optional string error = 5;
+  optional int32 tries = 6;
+  google.protobuf.Timestamp created_at = 7;
+}
+
+// BankCredential is a value the bank asks for before the redirect (some ask for a login name).
+message BankCredential {
+  string name = 1;
+  string title = 2;
+  bool required = 3;
+  optional string description = 4;
+  // Pattern the value must match.
+  optional string template = 5;
+}
+
+message Bank {
+  string name = 1;
+  string country = 2;
+  optional string logo = 3;
+  optional int32 max_consent_days = 4;
+  optional bool beta = 5;
+  repeated BankCredential credentials = 6;
+}
+
+message GetBankStatusRequest {}
+
+message GetBankStatusResponse {
+  // Enable Banking credentials are set up on the server.
+  bool configured = 1;
+  repeated BankConnection connections = 2;
+  // Recent link attempts (newest first) that did not end in a connection yet.
+  repeated LinkAttempt links = 3;
+}
+
+message ListBanksRequest {
+  // ISO 3166 country, default DE.
+  optional string country = 1 [(buf.validate.field).string.pattern = "^[A-Z]{2}$"];
+}
+
+message ListBanksResponse {
+  repeated Bank banks = 1;
+}
+
+message StartBankLinkRequest {
+  string bank_name = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 200
+  }];
+  // Default DE.
+  optional string country = 2 [(buf.validate.field).string.pattern = "^[A-Z]{2}$"];
+  // The failed attempt this one retries.
+  optional string retry_of = 3 [(buf.validate.field).string.uuid = true];
+  // The bank's credentials by name; passed to Enable Banking, never stored.
+  map<string, string> credentials = 4 [(buf.validate.field).map = {
+    max_pairs: 10
+    values: {
+      string: {max_len: 200}
+    }
+  }];
+}
+
+message StartBankLinkResponse {
+  string attempt_id = 1;
+  // The bank's authorisation page; open it in the browser.
+  string url = 2;
+}
+
+message DeleteBankConnectionRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message DeleteBankConnectionResponse {}

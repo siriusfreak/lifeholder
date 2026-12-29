@@ -1,0 +1,14 @@
+# How French mail clients write a forwarded message (internal/mail/forward.go): see en/mail/forward.yaml.
+catalog: mail.forward
+schema: 1
+version: 2026-12-26
+entries:
+  - key: marker.message-transfere
+    marker: message transféré
+    style: dashed
+  - key: subject.tr
+    subject_prefix: tr
+  - {key: header.de, header: de, field: from}
+  - {key: header.envoye, header: envoyé, field: date}
+  - {key: header.objet, header: objet, field: subject}
+  - {key: header.a, header: à, field: to}

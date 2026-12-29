@@ -1,0 +1,9 @@
+# docs/operations/allowlists/m1.yaml: M1, one migration ledger per source (ADR 0003).
+#
+# Expected differences of `lifeholder verify` (ADR 0011 §3) between the build before M1 and M1's: none.
+# M1 changes no schema and no computed value. Its binary runs the core ledger alone, exactly as the
+# single-ledger binary did: no file is pending, no ledger table is created, nothing is adopted, and
+# the only statements it issues on an up-to-date database are the same bookkeeping GRANT/REVOKE
+# (internal/platform/db TestMultiLedgerBinaryIsANoOpOnASingleLedgerDatabase checks that with an
+# event trigger). Snapshot A and B must be identical, ledger versions included.
+allow: []

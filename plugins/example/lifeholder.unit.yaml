@@ -1,0 +1,17 @@
+# The example plugin (ADR 0001 §12): a unit an author copies. It reads a member's notes from a
+# feed and keeps them in a table of its own, which reaches the member's export. Every field of the
+# manifest it fills is checked against its code at startup and by sdk/plugintest.
+id: example
+kind: plugin
+version: 0.1.0
+sdk: ">=0.1 <0.2"
+title: {en: Example notes, de: Beispielnotizen, ru: Пример заметок}
+licence: MIT
+activation: when_configured
+config:
+  - {key: EXAMPLE_FEED_URL, type: url, required: true, doc: "The feed of notes, https://feed.example.org/<member>.json"}
+capabilities: [event_kinds, jobs, migrations, export, callback_routes]
+egress: [feed.example.org]
+migrations: migrations/
+owns: [example_notes]
+export: {tables: [example_notes]}

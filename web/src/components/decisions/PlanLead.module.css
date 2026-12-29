@@ -1,0 +1,22 @@
+/* A plan's lead on a decision card (PlanLead.tsx): one line per record the plan touches, in the
+   kind's words, above the server's diff. */
+.lead {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  font-size: var(--fs-sm);
+}
+
+.list {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+
+.note {
+  margin: 0;
+  color: var(--text-3);
+}

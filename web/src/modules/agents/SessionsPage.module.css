@@ -1,0 +1,150 @@
+/* agents/agent-hub.html «Поручения»: the list and the chosen task beside it. */
+.layout {
+  container: sessions / inline-size;
+  display: grid;
+  gap: var(--space-4);
+}
+
+@container sessions (min-width: 1000px) {
+  .layout:has(.detail) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, var(--panel-w));
+  }
+}
+
+.main {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  align-content: start;
+}
+
+.tableWrap {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-cell);
+}
+
+.table th,
+.table td {
+  height: var(--row-h-2);
+  padding: 0 var(--cell-px);
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.table thead th {
+  color: var(--text-3);
+  font-weight: var(--fw-medium);
+}
+
+.table tr[aria-current="true"] {
+  background: var(--row-selected);
+}
+
+.table .num {
+  font-family: var(--font-mono);
+  text-align: right;
+}
+
+.when {
+  color: var(--text-3);
+  font-family: var(--font-mono);
+}
+
+.action {
+  text-align: right;
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.empty {
+  margin: 0;
+  color: var(--text-3);
+}
+
+.info {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius);
+  background: var(--info-bg);
+  color: var(--info);
+  font-size: var(--fs-sm);
+}
+
+.detail {
+  display: grid;
+  gap: var(--space-3);
+  align-content: start;
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.detailHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.detailTitle {
+  flex: 1;
+  margin: 0;
+  font-size: var(--fs-lg);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  font-size: var(--fs-sm);
+}
+
+.facts dt {
+  color: var(--text-3);
+}
+
+.facts dd {
+  margin: 0;
+}
+
+.marks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.detailSub {
+  margin: 0;
+  font-size: var(--fs-md);
+}
+
+.plans {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.detailFoot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}

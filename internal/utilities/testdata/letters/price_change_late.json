@@ -1,0 +1,9 @@
+{"kind": "price_change", "commodity": "electricity", "supplier": {"name": "Neustrom AG", "is_basic_supplier": false},
+ "tariff_type": null, "customer_number": null, "contract_number": "V-0000777", "meter_number": "ZN-0000123456", "malo_id": null,
+ "supply_start": null, "supply_end": null,
+ "prices": {"unit_price_ct": "34.00", "base_price_month": "13.00", "base_price_year": null, "valid_from": "2028-09-01", "gross": true},
+ "previous_prices": {"unit_price_ct": "30.00", "base_price_month": "12.00", "base_price_year": null, "valid_from": null, "gross": true},
+ "abschlag": null, "min_term_months": null, "price_guarantee_until": null, "price_guarantee_months": null, "price_guarantee_scope": null,
+ "notice": null, "bonus": null, "price_change": {"effective_on": "2028-09-01", "special_cancellation_until": "2028-08-31"},
+ "bill": null, "meter_readings": [], "reading_requested_for": null, "sepa_mandate_present": null, "delivery_address_present": false,
+ "letter_date": "2028-08-20", "quote": "Zum 01.09.2028 passen wir Ihre Preise an."}

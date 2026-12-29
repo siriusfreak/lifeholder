@@ -1,0 +1,13 @@
+# Klarna (roadmap X7): Klarna's lump debits split by the orders they paid (§9.98). Klarna pays shops
+# for its customer and later collects several orders with one SEPA debit that names no shop; the
+# owner's mailbox has a mail per order. The plugin knows Klarna's bookings and how its mails pair with
+# a debit, and contributes finance.LumpDebitSplitter; finance reads the owner's bookings and Klarna
+# mails, plans the split (finance.klarna_split, approved in the app), serves the review and applies it.
+id: klarna
+kind: plugin
+version: 1.0.0
+sdk: ">=0.1 <0.2"
+title: {en: "Klarna: lump debits split by order", de: "Klarna: Sammelabbuchungen nach Bestellungen aufteilen", ru: "Klarna: общие списания по заказам"}
+licence: MIT
+requires: [{unit: finance}]
+provides: [finance.LumpDebitSplitter]

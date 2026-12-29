@@ -1,0 +1,83 @@
+import type { LocaleMessages } from '../../../i18n/messages.ts'
+import type { catMessages } from './i18n.ts'
+
+// German of catMessages (i18n.ts), loaded when German is first used.
+export default {
+  'scope.open': 'Anwenden auf…',
+  'scope.close': 'Wie üblich',
+  'scope.legend': 'Kategorie anwenden auf',
+  'scope.loading': 'Wird gezählt…',
+  'scope.one': 'Nur diese Buchung',
+  'scope.oneHint': 'Für den Händler wird nichts gemerkt',
+  'scope.merchant': 'Alle von „{who}“ — ab jetzt',
+  'scope.merchantHint': 'Eine Regel; jetzt in der Prüfung: {n}',
+  'scope.retro': 'Alle von „{who}“ — auch rückwirkend',
+  'scope.retroHint': 'Buchungen, die sich ändern: {n}',
+  'scope.locked': 'durch einen Abgleich gesperrt: {n}',
+  'scope.protected': 'von Hand gesetzt: {n} (unverändert)',
+  'scope.shadowed': 'eine andere Regel gewinnt: {n}',
+  'scope.existing': 'Ihre Regel für „{who}“ ({category}) wird aktualisiert.',
+  'scope.intermediary':
+    '„{who}“ ist ein Zahlungsvermittler: viele Shops buchen unter seinem Namen, daher nur diese Buchung.',
+  'scope.noKey': 'Die Buchung nennt keinen Händler — nur diese Buchung.',
+  'scope.never': 'Für „{who}“ nie automatisch raten',
+  'scope.neverHint':
+    'Solche Buchungen gehen ohne Vorschlag in die Prüfung; Ihre Regeln gelten weiter. Jetzt automatisch geraten: {n}.',
+  'scope.done.one': 'Nur für diese Buchung gespeichert.',
+  'scope.done.merchant': 'Gespeichert, die Regel für „{who}“ ist an; außerdem geändert: {n}.',
+  'scope.done.locked': 'Wegen eines Abgleichs unverändert: {n}.',
+  'scope.sample': 'Was sich ändert',
+  'noauto.title': 'Nie automatisch raten',
+  'noauto.hint':
+    'Für diese Händler entscheiden nur Sie die Kategorie: per Regel oder von Hand. Nur Sie sehen diese Liste.',
+  'noauto.empty':
+    'Die Liste ist leer. Markieren Sie einen Händler in einer Buchung: „Anwenden auf…“.',
+  'noauto.remove': 'Entfernen',
+  'noauto.field.merchant': 'Händler',
+  'noauto.field.counterparty': 'Empfänger',
+  'pv.toggle': 'Erst zeigen, was hinzugefügt wird',
+  'pv.loading': '„{file}“ wird gelesen…',
+  'pv.title': 'Vorschau von „{file}“',
+  'pv.account': 'Konto: {name}',
+  'pv.accountNew': 'Ein neues Konto „{name}“ wird angelegt',
+  'pv.cards': 'Karten in der Datei: {cards}',
+  'pv.period': 'Zeitraum: {from} — {to}',
+  'pv.again': 'Diese Datei wurde am {date} importiert.',
+  'pv.excluded':
+    'Beim früheren Import ausgelassene Zeilen: {n}. Sie bleiben draußen, außer Sie haken sie wieder an.',
+  'pv.excludedRow': 'letztes Mal ausgelassen',
+  'pv.counts':
+    'Neu: {new} · bekannt: {dup} · aus einer anderen Quelle: {other} · vor dem Startdatum: {old}',
+  'pv.possible':
+    'Mögliche Dubletten: {n} — prüfen Sie sie und entfernen Sie die Haken bei denen, die dieselbe Buchung sind.',
+  'pv.pairs':
+    'Gegenseite einer Umbuchung zwischen eigenen Konten: {n} — verknüpft, einmal als Ausgabe gezählt.',
+  'pv.overlap':
+    'Das sieht nach demselben Konto aus wie „{name}“ ({source}): {n} Buchungen stimmen nach Tag und Betrag überein.',
+  'pv.overlapUse': 'In „{name}“ importieren',
+  'pv.commit': '{n} importieren',
+  'pv.cancel': 'Abbrechen',
+  'pv.more': 'Die ersten {shown} von {total} werden gezeigt.',
+  'pv.include': 'Zeile {n} importieren',
+  'pv.status.new': 'neu',
+  'pv.status.duplicate': 'bekannt',
+  'pv.status.other_source': 'aus einer anderen Quelle',
+  'pv.status.too_old': 'vor dem Startdatum',
+  'pv.reason.same_reference': 'gleiche Buchungsreferenz',
+  'pv.reason.same_booking': 'gleicher Tag, Betrag und Zweck',
+  'pv.reason.repeated_reference': 'Referenz in der Datei wiederholt',
+  'pv.reason.same_day_amount': 'gleicher Tag und Betrag',
+  'pv.reason.near_day_amount': 'gleicher Betrag innerhalb von 3 Tagen',
+  'pv.reason.own_account_pair': 'Gegenseite auf einem eigenen Konto',
+  'pv.matched': '{reason}: {name}, {date}, {account}',
+  'pv.source.enablebanking': 'Onlinebanking',
+  'pv.source.camt053': 'CAMT',
+  'pv.source.mt940': 'MT940',
+  'pv.source.csv': 'CSV',
+  'pv.source.cash': 'Bargeld',
+  'pv.source.file': 'Datei',
+  'pv.col.date': 'Datum',
+  'pv.col.name': 'Wer / Zweck',
+  'pv.col.amount': 'Betrag',
+  'pv.col.status': 'Was passiert',
+} satisfies LocaleMessages<typeof catMessages>

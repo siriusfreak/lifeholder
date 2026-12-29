@@ -1,0 +1,76 @@
+# docs/operations/allowlists/h4.yaml: H4, persons, relationships, N-member wording (docs/roadmap.md §4,
+# ADR 0008 §1, §6).
+#
+# Expected differences of `lifeholder verify` (ADR 0011 §3) between the build before H4 and H4's.
+# - migrations/20270204110000_identity_household_persons.sql, core ledger: expand only. Two new tables,
+#   household_persons and household_relationships, with RLS; no data written in SQL.
+# - identity.Service.FillPersons at every start: backfill in Go, idempotent, in the owner's scope. Every
+#   login gets an adult person; a household getting its first persons with exactly two users and at least
+#   one tax year gets a married relationship with source migrated, not yet confirmed (owner decision 10).
+# GetMe's household gains its persons and relationships; nothing else may change: tax estimates, findings
+# and sheets (the German tax code does not read relationships before the tax units, T8), wage summaries,
+# ledger totals, retention decisions, due dates, settle balances, net worth. In the rollback comparison
+# (A against C) none of these rules explains anything: the old build does not read the new tables.
+allow:
+  - path: /households/*/members/*/identity/household/persons/*/id
+    kind: added
+    to: '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+    reason: a person per login (household_persons, ADR 0008 §1)
+  - path: /households/*/members/*/identity/household/persons/*/user_id
+    kind: added
+    to: '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+    reason: every person the backfill makes is bound to a login
+  - path: /households/*/members/*/identity/household/persons/*/kind
+    kind: added
+    to: '^adult$'
+    reason: every login is an adult in R2 (owner decision 12)
+  - path: /households/*/members/*/identity/household/persons/*/display_name
+    kind: added
+    reason: the member's display name (else the part of the address before the @)
+  - path: /households/*/members/*/identity/household/persons/*/birth_date
+    kind: added
+    to: '^null$'
+    reason: unknown for the persons of logins
+  - path: /households/*/members/*/identity/household/persons
+    kind: added
+    to: '^\[\]$'
+    reason: a household whose logins got no person yet reads none (only before the first start of H4)
+  - path: /households/*/members/*/identity/household/relationships/*/kind
+    kind: added
+    to: '^married$'
+    reason: the one relationship the backfill assumes, for a household of two with tax years (ADR 0008 §1)
+  - path: /households/*/members/*/identity/household/relationships/*/source
+    kind: added
+    to: '^migrated$'
+    reason: assumed by the backfill, to confirm once (owner decision 10)
+  - path: /households/*/members/*/identity/household/relationships/*/id
+    kind: added
+    reason: the relationship's id
+  - path: /households/*/members/*/identity/household/relationships/*/person_a
+    kind: added
+    reason: the first person of the two, in member order
+  - path: /households/*/members/*/identity/household/relationships/*/person_b
+    kind: added
+    reason: the second person of the two
+  - path: /households/*/members/*/identity/household/relationships/*/valid_from
+    kind: added
+    to: '^null$'
+    reason: open until a member gives the date
+  - path: /households/*/members/*/identity/household/relationships/*/valid_to
+    kind: added
+    to: '^null$'
+    reason: open
+  - path: /households/*/members/*/identity/household/relationships/*/confirmed_at
+    kind: added
+    to: '^null$'
+    reason: nobody confirmed it yet
+  - path: /households/*/members/*/identity/household/relationships/*/confirmed_by
+    kind: added
+    to: '^00000000-0000-0000-0000-000000000000$'
+    reason: nobody confirmed it yet (uuid.Nil)
+  - path: /households/*/members/*/identity/household/relationships
+    kind: added
+    to: '^\[\]$'
+    reason: no relationship for one or three logins, or two without tax years (never assumed)
+  - path: /ledgers/goose_db_version/**
+    reason: H4's migration 20270204110000_identity_household_persons (expand)

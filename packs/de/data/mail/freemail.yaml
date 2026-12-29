@@ -1,0 +1,15 @@
+# German free mail providers (internal/mail/rules.go): a mail from one of them without List-Unsubscribe is a person
+# writing. The core knows the international ones (gmail.com, outlook.com, ...), data/lang the languages'.
+catalog: mail.freemail
+schema: 1
+version: 2026-12-26
+entries:
+  - {key: gmx.de}
+  - {key: gmx.net}
+  - {key: web.de}
+  - {key: t-online.de}
+  - {key: yahoo.de}
+  - {key: outlook.de}
+  - {key: hotmail.de}
+  - {key: posteo.de}
+  - {key: mailbox.org}

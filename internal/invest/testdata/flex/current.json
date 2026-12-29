@@ -1,0 +1,78 @@
+[
+ {
+  "AccountRef": "U7000001",
+  "From": "2026-11-19T00:00:00Z",
+  "To": "2026-11-19T00:00:00Z",
+  "Instruments": {
+   "IE00BK5BQT80": {
+    "ISIN": "IE00BK5BQT80",
+    "Symbol": "VWCE",
+    "Name": "",
+    "Currency": "EUR",
+    "Kind": "etf"
+   },
+   "US0378331005": {
+    "ISIN": "US0378331005",
+    "Symbol": "AAPL",
+    "Name": "",
+    "Currency": "USD",
+    "Kind": "stock"
+   }
+  },
+  "Events": null,
+  "Prices": [
+   {
+    "ISIN": "IE00BK5BQT80",
+    "AsOf": "2026-11-19T00:00:00Z",
+    "PriceEUR": "104"
+   },
+   {
+    "ISIN": "US0378331005",
+    "AsOf": "2026-11-19T00:00:00Z",
+    "PriceEUR": "85.56"
+   }
+  ],
+  "Holdings": {
+   "Day": "2026-11-19T00:00:00Z",
+   "Positions": {
+    "IE00BK5BQT80": {
+     "ISIN": "IE00BK5BQT80",
+     "Quantity": "2",
+     "Currency": "EUR",
+     "FX": "1",
+     "MarkPrice": "104",
+     "CostMoney": "201",
+     "CostPrice": "0",
+     "OpenDate": "0001-01-01T00:00:00Z",
+     "Description": ""
+    },
+    "US0378331005": {
+     "ISIN": "US0378331005",
+     "Quantity": "0.0063",
+     "Currency": "USD",
+     "FX": "0.92",
+     "MarkPrice": "93",
+     "CostMoney": "0.567",
+     "CostPrice": "0",
+     "OpenDate": "0001-01-01T00:00:00Z",
+     "Description": ""
+    }
+   },
+   "Unreadable": false
+  },
+  "Trades": {
+   "read": 0,
+   "skipped": 0
+  },
+  "Cash": {
+   "read": 0,
+   "skipped": 0
+  },
+  "Corporate": {
+   "read": 0,
+   "skipped": 0
+  },
+  "Positions": 2,
+  "UnreadablePositions": 0
+ }
+]

@@ -1,0 +1,38 @@
+import type { LocaleMessages } from '../../../i18n/messages.ts'
+import type { analysisMessages } from './messages.ts'
+
+// Russian of analysisMessages (messages.ts), loaded when Russian is first used.
+export default {
+  'page.label': 'Анализ',
+  'page.sub': 'Куда ушли деньги за месяц, сколько съели комиссии и что подорожало.',
+  'compare.label': 'Сравнить',
+  'compare.previous': 'к прошлому периоду',
+  'compare.lastYear': 'к прошлому году',
+  'flow.view': 'Вид',
+  'flow.scheme': 'Схема',
+  'flow.table': 'Таблица',
+  'flow.shares': 'Доли расходов',
+  'flow.allCategories': 'Все категории: {n}',
+  'spend.share': 'Доля расходов',
+  'spend.diff': 'Разница',
+  'spend.total': 'категорий: {n} · расходы',
+  'kpi.fees': 'Комиссии',
+  'kpi.feesSub': '{amount} за 12 месяцев',
+  'fees.title': 'Комиссии банков',
+  'fees.period': 'за 12 месяцев',
+  'fees.none': 'Комиссий не найдено.',
+  'fees.count': '{n} раз',
+  'fees.all': 'Все комиссии',
+  'fees.saving': 'можно сэкономить {amount} в год',
+  'prices.title': 'Цены',
+  'prices.period': 'за 12 месяцев',
+  'prices.none': 'Пока нет повторных покупок, чтобы сравнить цены.',
+  'prices.all': 'Вся история цен',
+  'prices.inflation': 'ваша корзина: {pct}%',
+  'fx.title': 'Курсы ЕЦБ',
+  'fx.latest': 'данные на {date}',
+  'fx.off': 'курсы ЕЦБ не загружаются',
+  'fx.none': 'курсов пока нет',
+  loading: 'Считаем…',
+  error: 'Не загрузилось: {reason}',
+} satisfies LocaleMessages<typeof analysisMessages>

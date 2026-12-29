@@ -1,0 +1,11 @@
+# Typical Ratenzuschlag of German insurers (internal/fees/detect.go): the surcharge on the yearly premium for paying
+# in instalments, per cadence, an estimate shown as such (the Versicherungsschein has the real figure).
+catalog: fees.instalments
+schema: 1
+version: 2026-12-26
+source: {label: 'typical Ratenzuschläge of German insurers (an estimate)', verified: false, checked: 2026-11-21}
+entries:
+  - {key: monthly, rate: "0.05"}
+  - {key: quarterly, rate: "0.03"}
+  - {key: halfyearly, rate: "0.02"}
+  - {key: half_yearly, rate: "0.02"}

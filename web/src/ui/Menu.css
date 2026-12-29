@@ -1,0 +1,72 @@
+/* Menu (Menu.tsx): a list of actions in a Popover. The trigger is a kit .btn. */
+.ui-menu-caret {
+  font-size: var(--fs-xs);
+  color: var(--text-4);
+}
+
+.ui-menu-header {
+  margin-bottom: var(--space-1);
+  padding: var(--space-1) calc(var(--space-2) + var(--space-0)) var(--space-2);
+  border-bottom: 1px solid var(--line);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-sm);
+  font-weight: var(--fw-medium);
+  color: var(--text-3);
+}
+
+.ui-menu-item {
+  display: flex;
+  align-items: flex-start;
+  gap: calc(var(--space-2) + var(--space-0));
+  width: 100%;
+  min-height: var(--ctl-h);
+  padding: var(--space-2) calc(var(--space-2) + var(--space-0));
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-base);
+  line-height: var(--lh-sm);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.ui-menu-item:focus-visible {
+  box-shadow: var(--focus-ring);
+}
+.ui-menu-item:disabled {
+  color: var(--text-4);
+  cursor: not-allowed;
+}
+.ui-menu-item:hover:not(:disabled) {
+  background: var(--hover);
+  color: var(--text);
+}
+.ui-menu-item[data-tone="amber"],
+.ui-menu-item[data-tone="amber"]:hover {
+  color: var(--warn);
+}
+
+.ui-menu-icon {
+  color: var(--text-3);
+}
+
+.ui-menu-label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0);
+}
+
+.ui-menu-hint {
+  font-size: var(--fs-sm);
+  line-height: var(--lh-sm);
+  color: var(--text-3);
+}
+
+@media (pointer: coarse) {
+  .ui-menu-item {
+    min-height: var(--target-min);
+    font-size: var(--fs-md);
+  }
+}

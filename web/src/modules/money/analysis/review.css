@@ -1,0 +1,311 @@
+/* «Обзор» (backlog item 10). Tokens only; every row wraps at phone width (390px). */
+.rv-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.rv-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.rv-period {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.rv-scope {
+  margin: 0;
+}
+.rv-partial {
+  margin: 0;
+}
+
+.rv-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.rv-h {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.rv-sub {
+  margin: 4px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.rv-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
+  gap: 12px;
+}
+.rv-wide {
+  grid-column: 1 / -1;
+}
+/* A table wider than its card scrolls sideways; edge shadows show there is more to the side
+   (the covers move with the content, the shadows stay at the edges). */
+.rv-scroll,
+.sk-figure.sk-scrolls {
+  overflow-x: auto;
+  max-width: 100%;
+  background:
+    linear-gradient(to right, var(--surface) 30%, transparent) left center / 24px 100% no-repeat
+    local,
+    linear-gradient(to left, var(--surface) 30%, transparent) right center / 24px 100% no-repeat
+    local,
+    radial-gradient(farthest-side at 0 50%, var(--border-strong), transparent) left center / 10px
+    100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, var(--border-strong), transparent) right center /
+    10px 100% no-repeat scroll;
+}
+.rv-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.rv-table th,
+.rv-table td {
+  text-align: left;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--divider);
+  vertical-align: top;
+}
+.rv-table .num,
+.rv-list .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.rv-bar {
+  height: 4px;
+  margin-top: 4px;
+  border-radius: 2px;
+  background: var(--text-faint);
+  max-width: 100%;
+}
+.rv-bar-in {
+  background: var(--accent);
+}
+.rv-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.rv-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--divider);
+  font-size: 13px;
+}
+.rv-grow {
+  flex: 1 1 160px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.rv-up {
+  color: var(--text);
+}
+.rv-down {
+  color: var(--text-muted);
+}
+
+/* Sankey */
+.sk-figure {
+  position: relative;
+  margin: 0;
+  min-width: 0;
+}
+.sk-figure svg {
+  display: block;
+  max-width: 100%;
+  overflow: visible;
+}
+/* Phone: the chart keeps its minimum width (Sankey MIN_W) and scrolls sideways in its card. */
+.sk-figure.sk-scrolls {
+  overflow-x: auto;
+}
+.sk-figure.sk-scrolls svg {
+  max-width: none;
+}
+.sk-hint {
+  margin: 0;
+}
+.sk-band {
+  fill-opacity: 0.32;
+  transition: fill-opacity 0.12s;
+}
+.sk-band:hover {
+  fill-opacity: 0.6;
+}
+.sk-dim {
+  fill-opacity: 0.1;
+}
+.sk-node {
+  fill-opacity: 0.95;
+}
+.sk-k-income,
+.sk-k-extra,
+.sk-k-gross,
+.sk-k-refunds {
+  fill: var(--accent);
+  color: var(--accent);
+}
+.sk-k-hub {
+  fill: var(--text-muted);
+  color: var(--text-muted);
+}
+.sk-k-category,
+.sk-k-income_back {
+  fill: var(--text-faint);
+  color: var(--text-faint);
+}
+.sk-k-invested,
+.sk-k-kept,
+.sk-k-shares {
+  fill: var(--positive);
+  color: var(--positive);
+}
+.sk-k-deduction {
+  fill: var(--blue-text);
+  color: var(--blue-text);
+}
+.sk-k-reserves {
+  fill: var(--amber-text);
+  color: var(--amber-text);
+}
+/* A middle column's node is a box its label sits in (money-analysis.html .sk-mid). */
+.sk-node.sk-mid {
+  fill: var(--surface);
+  fill-opacity: 1;
+  stroke: currentColor;
+  stroke-width: 1.5px;
+}
+.sk-mid-label {
+  font-weight: var(--fw-medium);
+}
+.sk-label {
+  font-size: 11px;
+  fill: var(--text);
+  pointer-events: none;
+}
+.sk-amount {
+  fill: var(--text-muted);
+}
+.sk-halo {
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+.sk-tip {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-pop);
+  padding: 6px 10px;
+  font-size: 12px;
+  max-width: 220px;
+}
+.sk-tip-title {
+  color: var(--text-muted);
+}
+.sk-tip-value {
+  font-variant-numeric: tabular-nums;
+}
+
+/* «Анализ» (money/money-analysis.html): the review with the fee and price cards beside it; the
+   page is the money container, so a phone (or a docked panel) stacks them and gets the spending
+   as shares instead of the diagram. */
+.rv-lead {
+  margin: 0;
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+.rv-fx {
+  margin-left: auto;
+}
+.rv-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 20rem);
+  align-items: start;
+  gap: var(--space-4);
+}
+.rv-main,
+.rv-side {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.rv-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.rv-flow-shares {
+  display: none;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rv-flow-shares li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-1) var(--space-2);
+  padding: var(--space-1) 0;
+}
+.rv-flow-shares .rv-bar {
+  grid-column: 1 / -1;
+}
+.rv-share {
+  white-space: nowrap;
+}
+.rv-note {
+  margin: var(--space-2) 0 0;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+.rv-table tfoot td {
+  border-top: 1px solid var(--line);
+  font-weight: var(--fw-semi);
+}
+@container money (max-width: 899px) {
+  .rv-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@container money (max-width: 619px) {
+  .rv-flow-scheme,
+  .rv-flow-view,
+  .rv-share {
+    display: none;
+  }
+  .rv-flow-shares {
+    display: block;
+  }
+  .rv-fx {
+    margin-left: 0;
+  }
+}
+
+/* «вложено …» under «Осталось» in the KPI strip: its own line. */
+.rv-kpi-invested {
+  display: block;
+}

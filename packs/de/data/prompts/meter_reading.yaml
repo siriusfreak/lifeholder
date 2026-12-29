@@ -1,0 +1,12 @@
+# The German pack's fragments of reading a meter photo (internal/utilities/scan.go, task
+# meter_reading): the German name of the meter number and where German meters print it. With them
+# a German household's instruction and schema are R1's word for word.
+catalog: prompts
+schema: 1
+version: 2026-12-26
+task: meter_reading
+entries:
+  - key: meter_number
+    text: {en: " (Zählernummer, often next to a barcode or 'Nr.')"}
+  - key: schema.meter_number
+    text: {en: " (Zählernummer)"}

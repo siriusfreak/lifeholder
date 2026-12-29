@@ -1,0 +1,40 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "vcs": { "enabled": false },
+  "files": {
+    "includes": [
+      "**",
+      "!src/api/gen",
+      "!src/gen",
+      "!node_modules",
+      "!playwright-report",
+      "!test-results",
+      "!dist",
+      "!storybook-static",
+      "!public/pdfjs",
+      "!**/*.module.css.d.ts",
+      "!**/__snapshots__"
+    ]
+  },
+  "css": { "parser": { "cssModules": true } },
+  "formatter": {
+    "enabled": true,
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineWidth": 100
+  },
+  "javascript": {
+    "formatter": {
+      "quoteStyle": "single",
+      "semicolons": "asNeeded",
+      "trailingCommas": "all"
+    }
+  },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "preset": "recommended"
+    }
+  },
+  "assist": { "actions": { "source": { "organizeImports": "on" } } }
+}

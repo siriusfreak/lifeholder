@@ -1,0 +1,13 @@
+# docs/operations/allowlists/t9.yaml: T9, unit facts and partner privacy (docs/roadmap.md §7, ADR 0006 §5).
+#
+# Expected differences of `lifeholder verify` (ADR 0011 §3) between the build before T9 and T9's.
+# - migrations/20270204200000_tax_unit_facts.sql, core ledger: expand only. New tables tax_unit_fact_shares (a
+#   member's opt-in for a tax unit) and tax_unit_facts (that member's aggregates without account ids), with
+#   lh_enable_rls, a guard trigger (a shared aggregate needs its owner's opt-in; units of the row's household) and the
+#   opt-out trigger that deletes the member's aggregates.
+# - No backfill: both tables start empty; nobody shares until a member opts in. The German system needs no unit
+#   fact, so nothing is written for German years even then.
+# In the rollback comparison (A against C) only the ledger differs: the old build ignores the tables.
+allow:
+  - path: /ledgers/goose_db_version/**
+    reason: T9's migration 20270204200000_tax_unit_facts (expand)

@@ -1,0 +1,514 @@
+syntax = "proto3";
+
+package lifeholder.networth.v1;
+
+import "buf/validate/validate.proto";
+import "lifeholder/common/v1/money.proto";
+import "lifeholder/common/v1/rules.proto";
+
+// NetWorthService is «План и капитал → Капитал» (ARCHITECTURE.md §9.30, Этап 5): "mine" (the
+// caller's private items and their share of household items) and "household" (household items and
+// each member's private items the member opted in), the monthly chart, manual assets, liabilities
+// with their schedule, and savings terms. The spouse's private items never reach the caller, not even
+// as a total, unless the spouse opted them in. The 14 operations of api/networth.yaml, which stays
+// until the web app has moved over (ARCH-V2 §7.2). Field names are the REST API's JSON names, enum
+// values its strings; a value is Money in euros (a non-EUR account's native value in its currency),
+// a share, a rate or a per cent a decimal string with REST's decimals, and an amount a person sends a
+// decimal string as REST takes it.
+service NetWorthService {
+  // The net worth of a view today, its items and the monthly chart.
+  rpc GetNetWorth(GetNetWorthRequest) returns (GetNetWorthResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Queues recomputing every month of the caller's snapshots.
+  rpc RebuildNetWorth(RebuildNetWorthRequest) returns (RebuildNetWorthResponse);
+  // Sets the ownership shares of a household item (one per member, adding up to 100).
+  rpc SetNetWorthShares(SetNetWorthSharesRequest) returns (SetNetWorthSharesResponse);
+  // Goes back to equal shares.
+  rpc ResetNetWorthShares(ResetNetWorthSharesRequest) returns (ResetNetWorthSharesResponse);
+  // Counts one of the caller's private items in the household view, or stops counting it.
+  rpc SetNetWorthOptIn(SetNetWorthOptInRequest) returns (SetNetWorthOptInResponse);
+  // Records a manual asset (car, Kaution, Bausparvertrag, property, valuables).
+  rpc CreateNetWorthAsset(CreateNetWorthAssetRequest) returns (CreateNetWorthAssetResponse);
+  // Replaces an asset's fields.
+  rpc UpdateNetWorthAsset(UpdateNetWorthAssetRequest) returns (UpdateNetWorthAssetResponse);
+  // Deletes an asset.
+  rpc DeleteNetWorthAsset(DeleteNetWorthAssetRequest) returns (DeleteNetWorthAssetResponse);
+  // Records a liability (instalment plan, loan, card, other).
+  rpc CreateNetWorthLiability(CreateNetWorthLiabilityRequest) returns (CreateNetWorthLiabilityResponse);
+  // A liability with its repayment schedule and the payments matched to it.
+  rpc GetNetWorthLiability(GetNetWorthLiabilityRequest) returns (GetNetWorthLiabilityResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Replaces a liability's fields.
+  rpc UpdateNetWorthLiability(UpdateNetWorthLiabilityRequest) returns (UpdateNetWorthLiabilityResponse);
+  // Deletes a liability.
+  rpc DeleteNetWorthLiability(DeleteNetWorthLiabilityRequest) returns (DeleteNetWorthLiabilityResponse);
+  // Sets the savings term (rate, promotion end, maturity) of one of the caller's accounts.
+  rpc SaveNetWorthSavingsTerm(SaveNetWorthSavingsTermRequest) returns (SaveNetWorthSavingsTermResponse);
+  // Removes an account's savings term.
+  rpc DeleteNetWorthSavingsTerm(DeleteNetWorthSavingsTermRequest) returns (DeleteNetWorthSavingsTermResponse);
+}
+
+enum View {
+  VIEW_UNSPECIFIED = 0;
+  VIEW_MINE = 1;
+  VIEW_HOUSEHOLD = 2;
+}
+
+// ShareKind is an item that can have shares or be opted in.
+enum ShareKind {
+  SHARE_KIND_UNSPECIFIED = 0;
+  SHARE_KIND_BANK = 1;
+  SHARE_KIND_BROKER = 2;
+  SHARE_KIND_ASSET = 3;
+  SHARE_KIND_LIABILITY = 4;
+}
+
+enum ItemKind {
+  ITEM_KIND_UNSPECIFIED = 0;
+  ITEM_KIND_BANK = 1;
+  ITEM_KIND_BROKER = 2;
+  ITEM_KIND_ASSET = 3;
+  ITEM_KIND_LIABILITY = 4;
+  ITEM_KIND_RECEIVABLE = 5;
+}
+
+enum Class {
+  CLASS_UNSPECIFIED = 0;
+  CLASS_CASH = 1;
+  CLASS_SAVINGS = 2;
+  CLASS_BROKER = 3;
+  CLASS_ASSETS = 4;
+  CLASS_RECEIVABLES = 5;
+  CLASS_LIABILITIES = 6;
+}
+
+enum AssetKind {
+  ASSET_KIND_UNSPECIFIED = 0;
+  ASSET_KIND_CAR = 1;
+  ASSET_KIND_DEPOSIT = 2;
+  ASSET_KIND_BAUSPAR = 3;
+  ASSET_KIND_PROPERTY = 4;
+  ASSET_KIND_VALUABLES = 5;
+  ASSET_KIND_OTHER = 6;
+}
+
+enum Depreciation {
+  DEPRECIATION_UNSPECIFIED = 0;
+  DEPRECIATION_NONE = 1;
+  DEPRECIATION_LINEAR = 2;
+}
+
+enum LiabilityKind {
+  LIABILITY_KIND_UNSPECIFIED = 0;
+  LIABILITY_KIND_INSTALLMENT = 1;
+  LIABILITY_KIND_LOAN = 2;
+  LIABILITY_KIND_CARD = 3;
+  LIABILITY_KIND_OTHER = 4;
+}
+
+message Totals {
+  lifeholder.common.v1.Money cash = 1;
+  lifeholder.common.v1.Money savings = 2;
+  lifeholder.common.v1.Money broker = 3;
+  lifeholder.common.v1.Money assets = 4;
+  lifeholder.common.v1.Money receivables = 5;
+  lifeholder.common.v1.Money liabilities = 6;
+  lifeholder.common.v1.Money assets_total = 7;
+  lifeholder.common.v1.Money net = 8;
+}
+
+message Share {
+  string user_id = 1;
+  // Per cent, two decimals.
+  string pct = 2;
+}
+
+message Item {
+  ItemKind kind = 1;
+  string id = 2;
+  string name = 3;
+  string detail = 4;
+  // The account kind, asset kind or liability kind.
+  string sub_kind = 5;
+  // The caller owns the item.
+  bool mine = 6;
+  bool shared = 7;
+  // A private item its owner counts in the household view.
+  bool include_household = 8;
+  // A liability an own account already carries (shown, not counted).
+  bool covered = 9;
+  bool estimated = 10;
+  // A broker account whose cash is not counted (its records carry no deposits or withdrawals).
+  optional bool cash_unknown = 11;
+  // The bank feed is stale or drifting.
+  bool unreliable = 12;
+  // False before an asset was bought, after it was sold, or for a settled debt.
+  bool held = 13;
+  lifeholder.common.v1.Money value = 14;
+  Class class = 15;
+  // Per cent, two decimals.
+  string my_pct = 16;
+  lifeholder.common.v1.Money my_value = 17;
+  repeated Share shares = 18;
+  optional int32 paid = 19;
+  optional int32 behind = 20;
+  optional int32 installments = 21;
+  // YYYY-MM-DD.
+  optional string debt_free_on = 22;
+  // Per cent a year, two decimals.
+  optional string effective_rate = 23;
+  lifeholder.common.v1.Money installment = 24;
+  // A non-EUR account's currency; value is then the euro equivalent at the ECB rate.
+  optional string currency = 25;
+  lifeholder.common.v1.Money native_value = 26;
+  // Units of the currency per euro (the ECB fixing used) and its day.
+  optional string fx_rate = 27;
+  optional string fx_day = 28;
+}
+
+message Exposure {
+  string currency = 1;
+  lifeholder.common.v1.Money value = 2;
+  // Per cent, one decimal.
+  string pct = 3;
+}
+
+message MemberNet {
+  string user_id = 1;
+  string name = 2;
+  bool me = 3;
+  lifeholder.common.v1.Money shared = 4;
+  lifeholder.common.v1.Money opt_in = 5;
+  bool opt_in_known = 6;
+  lifeholder.common.v1.Money net = 7;
+}
+
+message HistoryPoint {
+  // YYYY-MM-DD.
+  string month = 1;
+  string as_of = 2;
+  lifeholder.common.v1.Money assets = 3;
+  lifeholder.common.v1.Money liabilities = 4;
+  lifeholder.common.v1.Money net = 5;
+  bool estimated = 6;
+}
+
+message SavingsTerm {
+  string account_id = 1;
+  // Per cent a year, two decimals.
+  string rate = 2;
+  // YYYY-MM-DD.
+  optional string promo_until = 3;
+  optional string follow_rate = 4;
+  optional string matures_on = 5;
+  string note = 6;
+  bool shared = 7;
+}
+
+message TermView {
+  SavingsTerm term = 1;
+  string account_name = 2;
+  lifeholder.common.v1.Money balance = 3;
+  lifeholder.common.v1.Money yearly_interest = 4;
+  lifeholder.common.v1.Money promo_drop = 5;
+  // YYYY-MM-DD.
+  optional string promo_task_due = 6;
+  optional string mature_task_due = 7;
+  bool mine = 8;
+}
+
+// Suggestion is a liability the bookings suggest (instalments to one creditor).
+message Suggestion {
+  string creditor = 1;
+  string match_text = 2;
+  lifeholder.common.v1.Money installment = 3;
+  // YYYY-MM-DD.
+  string first_paid = 4;
+  string last_paid = 5;
+  int32 paid = 6;
+  string account_id = 7;
+  bool shared = 8;
+  // An own BNPL account of that creditor that already carries the debt.
+  optional string covered_by = 9;
+}
+
+message Member {
+  string user_id = 1;
+  string name = 2;
+  bool me = 3;
+}
+
+message Asset {
+  string id = 1;
+  bool mine = 2;
+  AssetKind kind = 3;
+  string name = 4;
+  lifeholder.common.v1.Money value = 5;
+  bool shared = 6;
+  // YYYY-MM-DD.
+  optional string acquired_on = 7;
+  optional string disposed_on = 8;
+  Depreciation depreciation = 9;
+  lifeholder.common.v1.Money purchase_price = 10;
+  optional int32 depreciation_years = 11;
+  lifeholder.common.v1.Money residual_value = 12;
+  bool include_household = 13;
+  string note = 14;
+}
+
+message Liability {
+  string id = 1;
+  bool mine = 2;
+  LiabilityKind kind = 3;
+  string name = 4;
+  string creditor = 5;
+  // Words, creditor id or mandate a payment booking names; empty: paid on schedule.
+  string match_text = 6;
+  lifeholder.common.v1.Money principal = 7;
+  // Per cent a year, three decimals.
+  optional string annual_rate = 8;
+  int32 installments = 9;
+  lifeholder.common.v1.Money installment_amount = 10;
+  // YYYY-MM-DD.
+  string first_due = 11;
+  optional string opened_on = 12;
+  optional string closed_on = 13;
+  optional string account_id = 14;
+  bool shared = 15;
+  bool include_household = 16;
+  string note = 17;
+}
+
+message ScheduleRow {
+  int32 n = 1;
+  // YYYY-MM-DD.
+  string due = 2;
+  lifeholder.common.v1.Money payment = 3;
+  lifeholder.common.v1.Money interest = 4;
+  lifeholder.common.v1.Money principal = 5;
+  lifeholder.common.v1.Money balance = 6;
+  optional string paid_on = 7;
+}
+
+message GetNetWorthRequest {
+  // Unspecified: mine.
+  View view = 1 [(buf.validate.field).enum.defined_only = true];
+}
+
+message GetNetWorthResponse {
+  View view = 1;
+  // YYYY-MM-DD.
+  string as_of = 2;
+  Totals totals = 3;
+  Totals opt_in = 4;
+  lifeholder.common.v1.Money partner_opt_in = 5;
+  // Household view only: each member's share of household items plus their opted-in total.
+  repeated MemberNet members = 6;
+  // The household's members (for editing shares).
+  repeated Member household = 7;
+  repeated Item items = 8;
+  repeated HistoryPoint history = 9;
+  repeated TermView terms = 10;
+  repeated Suggestion suggestions = 11;
+  // The view's assets by currency, in euros.
+  repeated Exposure exposure = 12;
+  // Accounts left out (no balance reported, or a currency without an ECB rate).
+  int32 excluded = 13;
+  bool estimated = 14;
+  // No snapshot stored yet; the chart shows today only until the queued run finishes.
+  bool pending = 15;
+  // The names of the accounts left out (excluded counts them).
+  repeated string excluded_names = 16;
+}
+
+message RebuildNetWorthRequest {}
+
+message RebuildNetWorthResponse {}
+
+message ShareInput {
+  string user_id = 1 [(buf.validate.field).string.uuid = true];
+  // Per cent, a decimal string.
+  string pct = 2 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+}
+
+message SetNetWorthSharesRequest {
+  ShareKind kind = 1 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  string id = 2 [(buf.validate.field).string.uuid = true];
+  repeated ShareInput shares = 3 [(buf.validate.field).repeated.max_items = 10];
+}
+
+message SetNetWorthSharesResponse {}
+
+message ResetNetWorthSharesRequest {
+  ShareKind kind = 1 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  string id = 2 [(buf.validate.field).string.uuid = true];
+}
+
+message ResetNetWorthSharesResponse {}
+
+message SetNetWorthOptInRequest {
+  ShareKind kind = 1 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  string id = 2 [(buf.validate.field).string.uuid = true];
+  bool include_household = 3;
+}
+
+message SetNetWorthOptInResponse {}
+
+// AssetInput is an asset as a person enters it.
+message AssetInput {
+  AssetKind kind = 1 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  string name = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 120
+  }];
+  // Decimal strings.
+  string value = 3 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  bool shared = 4;
+  // YYYY-MM-DD.
+  optional string acquired_on = 5 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  optional string disposed_on = 6 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  // Unset: none.
+  optional Depreciation depreciation = 7 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  optional string purchase_price = 8 [(buf.validate.field).string.pattern = "^(-?[0-9]+(\\.[0-9]+)?)?$"];
+  optional int32 depreciation_years = 9 [(buf.validate.field).int32 = {
+    gte: 1
+    lte: 50
+  }];
+  optional string residual_value = 10 [(buf.validate.field).string.pattern = "^(-?[0-9]+(\\.[0-9]+)?)?$"];
+  bool include_household = 11;
+  optional string note = 12 [(buf.validate.field).string.max_len = 500];
+}
+
+message CreateNetWorthAssetRequest {
+  AssetInput asset = 1 [(buf.validate.field).required = true];
+}
+
+message CreateNetWorthAssetResponse {
+  Asset asset = 1;
+}
+
+message UpdateNetWorthAssetRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  AssetInput asset = 2 [(buf.validate.field).required = true];
+}
+
+message UpdateNetWorthAssetResponse {
+  Asset asset = 1;
+}
+
+message DeleteNetWorthAssetRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message DeleteNetWorthAssetResponse {}
+
+// LiabilityInput is a liability as a person enters it.
+message LiabilityInput {
+  LiabilityKind kind = 1 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  string name = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 120
+  }];
+  optional string creditor = 3 [(buf.validate.field).string.max_len = 120];
+  optional string match_text = 4 [(buf.validate.field).string.max_len = 120];
+  // Decimal strings.
+  string principal = 5 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional string annual_rate = 6 [(buf.validate.field).string.pattern = "^(-?[0-9]+(\\.[0-9]+)?)?$"];
+  int32 installments = 7 [(buf.validate.field).int32 = {
+    gte: 1
+    lte: 600
+  }];
+  optional string installment_amount = 8 [(buf.validate.field).string.pattern = "^(-?[0-9]+(\\.[0-9]+)?)?$"];
+  // YYYY-MM-DD.
+  string first_due = 9 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(lifeholder.common.v1.iso_date) = true
+  ];
+  optional string opened_on = 10 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  optional string closed_on = 11 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  optional string account_id = 12 [(buf.validate.field).string.uuid = true];
+  bool shared = 13;
+  bool include_household = 14;
+  optional string note = 15 [(buf.validate.field).string.max_len = 500];
+}
+
+message CreateNetWorthLiabilityRequest {
+  LiabilityInput liability = 1 [(buf.validate.field).required = true];
+}
+
+message CreateNetWorthLiabilityResponse {
+  Liability liability = 1;
+}
+
+message GetNetWorthLiabilityRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message GetNetWorthLiabilityResponse {
+  Liability liability = 1;
+  lifeholder.common.v1.Money installment = 2;
+  // Per cent a year, two decimals.
+  string effective_rate = 3;
+  lifeholder.common.v1.Money total_interest = 4;
+  // YYYY-MM-DD.
+  string debt_free_on = 5;
+  // Payments are matched from bookings (the liability has a match text).
+  bool matched = 6;
+  repeated ScheduleRow rows = 7;
+}
+
+message UpdateNetWorthLiabilityRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  LiabilityInput liability = 2 [(buf.validate.field).required = true];
+}
+
+message UpdateNetWorthLiabilityResponse {
+  Liability liability = 1;
+}
+
+message DeleteNetWorthLiabilityRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message DeleteNetWorthLiabilityResponse {}
+
+message SaveNetWorthSavingsTermRequest {
+  string account_id = 1 [(buf.validate.field).string.uuid = true];
+  // Per cent a year, decimal strings.
+  string rate = 2 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  // YYYY-MM-DD.
+  optional string promo_until = 3 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  optional string follow_rate = 4 [(buf.validate.field).string.pattern = "^(-?[0-9]+(\\.[0-9]+)?)?$"];
+  optional string matures_on = 5 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  optional string note = 6 [(buf.validate.field).string.max_len = 500];
+}
+
+message SaveNetWorthSavingsTermResponse {
+  SavingsTerm term = 1;
+}
+
+message DeleteNetWorthSavingsTermRequest {
+  string account_id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message DeleteNetWorthSavingsTermResponse {}

@@ -1,0 +1,8 @@
+{"kind": "substitute_supply", "commodity": "gas", "supplier": {"name": "Gasversorgung Musterstadt", "is_basic_supplier": true},
+ "tariff_type": "substitute_supply", "customer_number": null, "contract_number": null, "meter_number": "GZ-0000555", "malo_id": "123",
+ "supply_start": "2027-02-01", "supply_end": null,
+ "prices": {"unit_price_ct": "14.00", "base_price_month": "10.00", "base_price_year": null, "valid_from": "2027-02-01", "gross": true},
+ "previous_prices": null, "abschlag": null, "min_term_months": null, "price_guarantee_until": null, "price_guarantee_months": null,
+ "price_guarantee_scope": null, "notice": null, "bonus": null, "price_change": null, "bill": null, "meter_readings": [],
+ "reading_requested_for": null, "sepa_mandate_present": null, "delivery_address_present": true, "letter_date": "2027-02-05",
+ "quote": "beliefern wir Sie seit dem 01.02.2027 in der Ersatzversorgung mit Erdgas"}

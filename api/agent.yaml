@@ -1,0 +1,282 @@
+openapi: 3.0.3
+info:
+  title: lifeholder agent
+  version: 0.1.0
+  description: |
+    Chat with the household agent (ARCHITECTURE.md §5.6, §9.3). Conversations are private to the person who
+    holds them. Answers cite records as refs; tools that would change something only create proposed actions,
+    decided through /api/actions/{id}/approve|reject.
+
+    A turn is sent with the hand-written streaming endpoint
+    `POST /api/agent/sessions/{id}/messages` (body `TurnRequest`, response `text/event-stream`). Its events are
+    named after the `TurnFrame*` schemas below: `user_message` (Message), `delta` (TurnFrameDelta),
+    `tool_call` and `tool_result` (ToolCall), `proposal` (ProposalCard) and finally `done` (Message, the stored
+    answer with resolved refs; status `failed` or `stopped` carries an error_code). Closing the request stops
+    the turn; what arrived is stored as `stopped`. 409 = a turn is already running in that session, 503 = no
+    language model configured.
+servers:
+  - url: /api
+paths:
+  /agent/info:
+    get:
+      operationId: getAgentInfo
+      summary: What the chat can do in this installation.
+      responses:
+        '200':
+          description: Model and capabilities.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentInfo'
+        default:
+          $ref: '#/components/responses/Problem'
+  /agent/sessions:
+    get:
+      operationId: listSessions
+      summary: The caller's conversations, most recent first.
+      responses:
+        '200':
+          description: Conversations.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionList'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: createSession
+      summary: Start an empty conversation.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewSession'
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        default:
+          $ref: '#/components/responses/Problem'
+  /agent/sessions/{id}:
+    parameters:
+      - $ref: '#/components/parameters/SessionId'
+    patch:
+      operationId: renameSession
+      summary: Rename a conversation.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SessionPatch'
+      responses:
+        '200':
+          description: Renamed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: deleteSession
+      summary: Delete a conversation and its messages (proposals stay in the action log).
+      responses:
+        '204':
+          description: Deleted.
+        default:
+          $ref: '#/components/responses/Problem'
+  /agent/sessions/{id}/messages:
+    parameters:
+      - $ref: '#/components/parameters/SessionId'
+    get:
+      operationId: listMessages
+      summary: A conversation's messages, oldest first, with refs resolved for the caller.
+      responses:
+        '200':
+          description: Messages.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageList'
+        default:
+          $ref: '#/components/responses/Problem'
+components:
+  parameters:
+    SessionId:
+      name: id
+      in: path
+      required: true
+      schema:
+        $ref: 'common.yaml#/components/schemas/Uuid'
+  responses:
+    Problem:
+      description: Error.
+      content:
+        application/problem+json:
+          schema:
+            $ref: 'common.yaml#/components/schemas/Problem'
+  schemas:
+    AgentInfo:
+      type: object
+      required: [available, model, web_search]
+      properties:
+        available:
+          description: A language model is configured.
+          type: boolean
+        model:
+          type: string
+        web_search:
+          description: Web search is configured; after a turn read private records it asks for confirmation.
+          type: boolean
+    NewSession:
+      type: object
+      properties:
+        title:
+          type: string
+          maxLength: 120
+    SessionPatch:
+      type: object
+      required: [title]
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 120
+    Session:
+      type: object
+      required: [id, title, created_at]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        title:
+          description: Empty until the first message names it.
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        last_message_at:
+          type: string
+          format: date-time
+    SessionList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Session'
+    MessageList:
+      type: object
+      required: [session, items]
+      properties:
+        session:
+          $ref: '#/components/schemas/Session'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Message'
+    Message:
+      type: object
+      required: [id, seq, role, content, tool_calls, refs, proposals, status, created_at]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        seq:
+          type: integer
+          format: int64
+        role:
+          description: user = typed by the person; assistant = the agent; web = results of an approved web search.
+          type: string
+          enum: [user, assistant, web]
+        content:
+          description: Markdown. Citations appear as [[kind:id]] markers; render those found in refs, drop the rest.
+          type: string
+        tool_calls:
+          type: array
+          items:
+            $ref: '#/components/schemas/ToolCall'
+        refs:
+          description: Cited records the caller may see, in order of first citation.
+          type: array
+          items:
+            $ref: '#/components/schemas/Ref'
+        proposals:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProposalCard'
+        status:
+          type: string
+          enum: [complete, stopped, failed]
+        error_code:
+          description: budget_exceeded, step_limit, llm_error or stopped.
+          type: string
+        model:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+    ToolCall:
+      type: object
+      required: [id, name, ok]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        label:
+          description: The query or name the agent passed, shortened.
+          type: string
+        ok:
+          type: boolean
+    Ref:
+      description: A cited record (kind, id, a title the viewer may see and an in-app link).
+      type: object
+      required: [kind, id, title, url, visibility]
+      properties:
+        kind:
+          type: string
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        title:
+          type: string
+        url:
+          type: string
+        visibility:
+          $ref: 'common.yaml#/components/schemas/Visibility'
+    ProposalCard:
+      description: A proposed action of the turn; decide it with POST /api/actions/{id}/approve or reject.
+      type: object
+      required: [id, status]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        summary:
+          type: string
+        kind:
+          type: string
+        params:
+          type: object
+          additionalProperties: true
+        status:
+          description: The proposal's status; unknown when it is not visible any more.
+          type: string
+          enum: [proposed, approved, rejected, executed, reverted, failed, unknown]
+    TurnRequest:
+      type: object
+      required: [content]
+      properties:
+        content:
+          type: string
+          minLength: 1
+          maxLength: 8000
+    TurnFrameDelta:
+      type: object
+      required: [text]
+      properties:
+        text:
+          type: string

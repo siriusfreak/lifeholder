@@ -1,0 +1,437 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.lead,
+.text {
+  margin: 0;
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-sm);
+}
+
+.journal {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.tab,
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+/* The matrix takes the page's width; what it means and its log sit side by side under it. */
+.aside {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+@media (min-width: 900px) {
+  .aside {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+.info {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  margin: 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-sm);
+}
+
+.error {
+  margin: 0;
+  color: var(--danger);
+  font-size: var(--fs-sm);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.tokenSelect {
+  min-width: calc(var(--space-9) * 3);
+}
+
+.muted {
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+
+.mono {
+  font-family: var(--font-mono);
+}
+
+.cluster {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  align-items: center;
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  margin: 0;
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+  line-height: var(--lh-sm);
+}
+
+.tableWrap {
+  overflow-x: auto;
+  display: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.matrix {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-sm);
+}
+
+.matrix th,
+.matrix td {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.matrix thead th {
+  color: var(--text-3);
+  font-weight: var(--fw-medium);
+  white-space: nowrap;
+}
+
+.groupHead {
+  background: var(--surface-2);
+  font-weight: var(--fw-medium);
+}
+
+.cellTitle {
+  display: block;
+  color: var(--text);
+}
+
+.cellKind {
+  display: block;
+  color: var(--text-3);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+}
+
+.modeCell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: calc(var(--space-9) * 2.5);
+}
+
+.effective {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+}
+
+.lock {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+  color: var(--text-2);
+}
+
+.can,
+.changes,
+.recent,
+.plans {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-sm);
+}
+
+.can li {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  color: var(--text-2);
+}
+
+.can li[data-tone="ok"] {
+  color: var(--text);
+}
+
+.can li[data-tone="no"] {
+  color: var(--danger);
+}
+
+.change {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.recentRow,
+.planRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.recentTool {
+  font-family: var(--font-mono);
+}
+
+.recentWho,
+.recentWhen {
+  color: var(--text-3);
+}
+
+.recentWhen {
+  margin-left: auto;
+}
+
+.planTitle {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  font-size: var(--fs-sm);
+}
+
+.facts dt {
+  color: var(--text-3);
+}
+
+.facts dd {
+  margin: 0;
+}
+
+.subhead {
+  margin: 0 0 var(--space-2);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+}
+
+.args {
+  margin: 0;
+  padding: var(--space-3);
+  overflow-x: auto;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* Автономия: the matrix where the tab is wide enough, the list of kinds on a phone. */
+.split {
+  container: agents-autonomy / inline-size;
+}
+
+.phoneList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+/* «Для:» the tokens: a select on a phone, a segment per token where the tab is wide. */
+.forSeg {
+  display: none;
+  min-width: 0;
+}
+
+.forSelect {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+@container agents-autonomy (min-width: 640px) {
+  .tableWrap {
+    display: block;
+  }
+
+  .phoneList {
+    display: none;
+  }
+
+  .forSeg {
+    display: block;
+  }
+
+  .forSelect {
+    display: none;
+  }
+}
+
+.phoneGroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.phoneHead {
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+  color: var(--text-3);
+}
+
+.phoneRows {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.phoneRows > li + li {
+  border-top: 1px solid var(--border);
+}
+
+.phoneRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--space-9);
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.phoneRow:hover {
+  background: var(--hover);
+}
+
+.phoneMain {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.phoneSurface {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.prompt {
+  white-space: pre-wrap;
+  color: var(--text-2);
+}
+
+.runs,
+.versions {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.run {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--border);
+}
+
+.runWhen {
+  font-variant-numeric: tabular-nums;
+}
+
+.version {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--border);
+}
+
+.run:first-child,
+.version:first-child {
+  border-top: 0;
+}
+
+.insText {
+  white-space: normal;
+}
+
+.days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.daysLegend {
+  width: 100%;
+  padding: 0;
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}

@@ -1,0 +1,20 @@
+# EquatePlus (roadmap X5, owner decision 11: a public plugin): the employee share plan platform
+# (RSU and ESPP plans) as a broker of invest's extension point (invest.BrokerSource with a
+# PlanReader). The plugin reads EquatePlus's files (the transaction history, the allocations
+# downloads, the «Completed transactions» workbook, the «Upcoming asset availability» schedule, the
+# confirmation of transfer, and release and sale confirmations through the LLM task
+# equateplus_pdf.v1); invest books their vests as acquisition lots. Without it those imports answer
+# not_configured and what was booked stays; nothing leaves the house.
+id: equateplus
+kind: plugin
+version: 1.1.0
+sdk: ">=0.1 <0.2"
+title: {en: EquatePlus (employee share plans), de: EquatePlus (Mitarbeiteraktienpläne), ru: EquatePlus (планы акций для сотрудников)}
+licence: MIT
+requires: [{unit: invest}]
+provides: [invest.BrokerSource]
+capabilities: [vocabulary]
+vocabulary:
+  broker_accounts.broker: [equateplus]
+  broker_imports.source: [equateplus_csv]
+  broker_events.source: [equateplus_csv]

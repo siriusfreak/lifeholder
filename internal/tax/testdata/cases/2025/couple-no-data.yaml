@@ -1,0 +1,34 @@
+description: >
+  Two employed spouses without any data (the tax fixtures' empty household): both variants are zero
+  and each spouse lacks a wage certificate (R002 missing).
+source:
+  kind: own
+  title: Edge case of the German tax golden (G2); the figures are the engine's own as of rules 2026.12.6
+  date: 2026-12-25
+unit:
+  kind: de:couple
+  members:
+    - {id: vera, role: de:taxpayer}
+    - {id: oleg, role: de:spouse}
+expect:
+  chosen: de:joint
+  variants:
+    - key: de:joint
+      total: 0
+      withheld: 0
+      refund: 0
+      lines:
+        de:zve: 0
+        de:est: 0
+    - key: de:separate
+      total: 0
+      withheld: 0
+      refund: 0
+      lines:
+        de:zve: 0
+        de:est: 0
+  findings:
+    - {rule: R001, key: filing, variant: voluntary, severity: info}
+    - {rule: R002, key: vera, variant: missing, severity: warn, person: vera}
+    - {rule: R002, key: oleg, variant: missing, severity: warn, person: oleg}
+  absent: [R012]

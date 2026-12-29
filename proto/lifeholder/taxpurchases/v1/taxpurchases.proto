@@ -1,0 +1,486 @@
+syntax = "proto3";
+
+package lifeholder.taxpurchases.v1;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+import "lifeholder/common/v1/money.proto";
+import "lifeholder/common/v1/scope.proto";
+
+// PurchaseService is the purchase register (§9.70): work purchases from mail, documents and
+// bookings, their classification and the person's decisions, the merchant preferences and the
+// backfill. The 8 operations of api/tax.yaml, which stays until the web app has moved over (ARCH-V2
+// §7.2). Field names are the REST API's JSON names, enum values its strings (a set of values that
+// are no identifiers, such as categories or tax classes, is a string); an amount in euros is Money,
+// a share, rate, area or distance a decimal string as REST writes it, and an amount a person sends
+// a decimal string as REST takes it. The answers are the REST views (internal/tax views), so both
+// APIs return the same.
+service PurchaseService {
+  // GET /api/tax/years/{year}/purchases/backfill: Cost estimate of building the caller's purchase
+  // register for the year (own sources only): how many receipts, documents and bookings, purchases
+  // and lines, how many lines need the LLM and what that costs.
+  rpc GetTaxPurchaseBackfill(GetTaxPurchaseBackfillRequest) returns (GetTaxPurchaseBackfillResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // POST /api/tax/years/{year}/purchases/backfill: Run the caller's backfill of the year after
+  // confirming the estimate (400 without confirm). Progress arrives as private
+  // tax.purchases_progress events.
+  rpc StartTaxPurchaseBackfill(StartTaxPurchaseBackfillRequest) returns (StartTaxPurchaseBackfillResponse);
+  // GET /api/tax/years/{year}/purchases: The year's purchase register in the caller's scope: lines
+  // grouped by category with their deductible amount this year, and per person whether itemising
+  // beats the Arbeitnehmer-Pauschbetrag.
+  rpc ListTaxPurchases(ListTaxPurchasesRequest) returns (ListTaxPurchasesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // POST /api/tax/years/{year}/purchases/bulk: Accept or reject every undecided line of one
+  // merchant in the year (the caller may decide); optionally remember the merchant. Items keep each
+  // line's visibility; lines that need a look are skipped.
+  rpc BulkTaxPurchases(BulkTaxPurchasesRequest) returns (BulkTaxPurchasesResponse);
+  // PATCH /api/tax/purchase-lines/{id}: Decide or edit a purchase line; its item (and asset) follow
+  // in the same transaction. 409 already_in_return when the payment already backs an item (detail =
+  // that item's id).
+  rpc UpdateTaxPurchaseLine(UpdateTaxPurchaseLineRequest) returns (UpdateTaxPurchaseLineResponse);
+  // POST /api/tax/purchase-lines/{id}/reclassify: Send one of the caller's undecided lines back to
+  // the classifier.
+  rpc ReclassifyTaxPurchaseLine(ReclassifyTaxPurchaseLineRequest) returns (ReclassifyTaxPurchaseLineResponse);
+  // GET /api/tax/purchase-prefs: The caller's merchant memory (always private).
+  rpc ListTaxPurchasePrefs(ListTaxPurchasePrefsRequest) returns (ListTaxPurchasePrefsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // DELETE /api/tax/purchase-prefs/{id}: Forget a merchant preference.
+  rpc DeleteTaxPurchasePref(DeleteTaxPurchasePrefRequest) returns (DeleteTaxPurchasePrefResponse);
+}
+
+message GetTaxPurchaseBackfillRequest {
+  int32 year = 1 [(buf.validate.field).int32 = {
+    gte: 2020
+    lte: 2100
+  }];
+}
+
+message PurchaseBackfillEstimateSources {
+  int32 mail = 1;
+  int32 documents = 2;
+  int32 transactions = 3;
+}
+
+message PurchaseBackfillEstimate {
+  int32 year = 1;
+  PurchaseBackfillEstimateSources sources = 2;
+  // Purchases the sources make for the year.
+  int32 purchases = 3;
+  int32 lines = 4;
+  // Purchases of the year already in the register.
+  int32 existing = 5;
+  // Distinct line texts the deterministic rules and earlier answers leave for the LLM.
+  int32 lines_needing_llm = 6;
+  int32 llm_calls = 7;
+  double est_usd = 8;
+  // What remains of today's LLM budget; null when there is no daily limit.
+  optional double budget_left_today_usd = 9;
+  // The LLM layer is on; when off, only the deterministic rules classify.
+  bool classify_enabled = 10;
+  // The caller ran a backfill before; new lines are then classified as they arrive.
+  bool confirmed = 11;
+}
+
+message GetTaxPurchaseBackfillResponse {
+  PurchaseBackfillEstimate estimate = 1;
+}
+
+message StartTaxPurchaseBackfillRequest {
+  int32 year = 1 [(buf.validate.field).int32 = {
+    gte: 2020
+    lte: 2100
+  }];
+  bool confirm = 2;
+}
+
+message PurchaseBackfillStarted {
+  int32 year = 1;
+  bool queued = 2;
+}
+
+message StartTaxPurchaseBackfillResponse {
+  PurchaseBackfillStarted started = 1;
+}
+
+enum ListTaxPurchasesRequestDecision {
+  LIST_TAX_PURCHASES_REQUEST_DECISION_UNSPECIFIED = 0;
+  LIST_TAX_PURCHASES_REQUEST_DECISION_PENDING = 1;
+  LIST_TAX_PURCHASES_REQUEST_DECISION_ACCEPTED = 2;
+  LIST_TAX_PURCHASES_REQUEST_DECISION_REJECTED = 3;
+  LIST_TAX_PURCHASES_REQUEST_DECISION_UNCERTAIN = 4;
+  LIST_TAX_PURCHASES_REQUEST_DECISION_ALL = 5;
+}
+
+message ListTaxPurchasesRequest {
+  int32 year = 1 [(buf.validate.field).int32 = {
+    gte: 2020
+    lte: 2100
+  }];
+  optional ListTaxPurchasesRequestDecision decision = 2 [(buf.validate.field).enum = {defined_only: true}];
+  optional string category = 3 [(buf.validate.field).string = {
+    in: [
+      "unclassified",
+      "none",
+      "wk.arbeitsmittel",
+      "wk.fortbildung",
+      "wk.gewerkschaft",
+      "wk.other",
+      "sa.spende",
+      "35a.haushaltsnah",
+      "35a.handwerker",
+      "agb.krankheit",
+      "insurance"
+    ]
+  }];
+  optional string person = 4 [(buf.validate.field).string.uuid = true];
+  optional string merchant = 5 [(buf.validate.field).string.max_len = 80];
+  optional string q = 6 [(buf.validate.field).string.max_len = 100];
+  optional double min_confidence = 7 [(buf.validate.field).double = {
+    gte: 0
+    lte: 1
+  }];
+  optional bool include_none = 8;
+}
+
+enum PurchaseLineFxSource {
+  PURCHASE_LINE_FX_SOURCE_UNSPECIFIED = 0;
+  PURCHASE_LINE_FX_SOURCE_BOOKING = 1;
+  PURCHASE_LINE_FX_SOURCE_ECB = 2;
+  PURCHASE_LINE_FX_SOURCE_USER = 3;
+}
+
+enum PurchaseLinePaymentChannel {
+  PURCHASE_LINE_PAYMENT_CHANNEL_UNSPECIFIED = 0;
+  PURCHASE_LINE_PAYMENT_CHANNEL_BANK = 1;
+  PURCHASE_LINE_PAYMENT_CHANNEL_CARD = 2;
+  PURCHASE_LINE_PAYMENT_CHANNEL_KLARNA = 3;
+  PURCHASE_LINE_PAYMENT_CHANNEL_PAYPAL = 4;
+  PURCHASE_LINE_PAYMENT_CHANNEL_AMAZON_PAY = 5;
+  PURCHASE_LINE_PAYMENT_CHANNEL_APPLE_PAY = 6;
+  PURCHASE_LINE_PAYMENT_CHANNEL_CASH = 7;
+  PURCHASE_LINE_PAYMENT_CHANNEL_UNKNOWN = 8;
+}
+
+enum PurchaseLinePurchaseStatus {
+  PURCHASE_LINE_PURCHASE_STATUS_UNSPECIFIED = 0;
+  PURCHASE_LINE_PURCHASE_STATUS_PAID = 1;
+  PURCHASE_LINE_PURCHASE_STATUS_UNPAID = 2;
+  PURCHASE_LINE_PURCHASE_STATUS_CANCELLED = 3;
+  PURCHASE_LINE_PURCHASE_STATUS_REFUNDED = 4;
+  PURCHASE_LINE_PURCHASE_STATUS_ORPHANED = 5;
+  PURCHASE_LINE_PURCHASE_STATUS_POSSIBLE_DUPLICATE = 6;
+}
+
+enum LineDecision {
+  LINE_DECISION_UNSPECIFIED = 0;
+  LINE_DECISION_PENDING = 1;
+  LINE_DECISION_ACCEPTED = 2;
+  LINE_DECISION_REJECTED = 3;
+  LINE_DECISION_PRIVATE = 4;
+  LINE_DECISION_REIMBURSED = 5;
+}
+
+enum Depreciation {
+  DEPRECIATION_UNSPECIFIED = 0;
+  DEPRECIATION_IMMEDIATE = 1;
+  DEPRECIATION_GWG = 2;
+  DEPRECIATION_ONE_YEAR = 3;
+  DEPRECIATION_LINEAR = 4;
+}
+
+message PurchaseLineGwgStatus {
+  lifeholder.common.v1.Money unit_net = 1;
+  Depreciation method = 2;
+}
+
+enum ItemStatus {
+  ITEM_STATUS_UNSPECIFIED = 0;
+  ITEM_STATUS_SUGGESTED = 1;
+  ITEM_STATUS_CONFIRMED = 2;
+  ITEM_STATUS_REJECTED = 3;
+}
+
+// A record backing an item or purchase line. A hidden entry (a record the caller may not see, e.g.
+// the spouse's private receipt) carries only kind, role, hidden=true and the owner's name: no id,
+// title or link.
+message Evidence {
+  optional string id = 1;
+  // document, transaction, mail_extraction, subscription, payslip, broker_event, …
+  string subject_kind = 2;
+  optional string subject_id = 3;
+  // receipt, order, invoice, payment, refund, certificate, contract or evidence.
+  string role = 4;
+  // The record's name (merchant, counterparty) without the date and amount, which come as date,
+  // amount and currency for the UI to format.
+  optional string title = 5;
+  // The record's date when its title carries one (a booking).
+  optional string date = 6;
+  // The record's amount as an exact decimal ("699.00"), in currency.
+  optional string amount = 7;
+  // ISO 4217 code of amount.
+  optional string currency = 8;
+  // In-app link (resolver URL).
+  optional string url = 9;
+  bool hidden = 10;
+  // Whose record it is (for a hidden entry «из почты <owner>»).
+  optional string owner_name = 11;
+}
+
+enum LineFlag {
+  LINE_FLAG_UNSPECIFIED = 0;
+  LINE_FLAG_NEEDS_FX = 1;
+  LINE_FLAG_ESTIMATED = 2;
+  LINE_FLAG_REFUNDED = 3;
+  LINE_FLAG_UNPAID = 4;
+  LINE_FLAG_KLARNA_CHECK = 5;
+  LINE_FLAG_LOW_CONFIDENCE = 6;
+  LINE_FLAG_NO_PAYMENT_PROOF = 7;
+  LINE_FLAG_PAYMENT_MISMATCH = 8;
+  LINE_FLAG_YEAR_BOUNDARY = 9;
+  LINE_FLAG_POSSIBLE_DUPLICATE = 10;
+  LINE_FLAG_IN_SUBSCRIPTION = 11;
+  LINE_FLAG_CASH_PAID = 12;
+}
+
+message PurchaseLine {
+  string id = 1;
+  string purchase_id = 2;
+  string merchant = 3;
+  string merchant_norm = 4;
+  string description = 5;
+  optional string qty = 6;
+  // The line's EUR amount after refunds; null while it waits for an EUR amount (needs_fx).
+  lifeholder.common.v1.Money amount_eur = 7;
+  optional string amount_orig = 8;
+  string currency = 9;
+  // Where the EUR amount of a foreign-currency purchase comes from: the linked EUR booking, the ECB
+  // reference rate (fx_rate, fx_rate_day; replaced by an EUR booking linked later) or an amount
+  // entered by hand. Null for EUR purchases and while it waits for an EUR amount (needs_fx).
+  optional PurchaseLineFxSource fx_source = 10;
+  // The ECB fixing used (units of the currency per euro); only with fx_source ecb.
+  optional string fx_rate = 11;
+  // The fixing's day (the purchase day, or the last earlier business day); only with fx_source ecb.
+  optional string fx_rate_day = 12;
+  string paid_on = 13;
+  string acquired_on = 14;
+  PurchaseLinePaymentChannel payment_channel = 15;
+  PurchaseLinePurchaseStatus purchase_status = 16;
+  string category = 17;
+  optional string subcategory = 18;
+  optional double confidence = 19;
+  // rule:<id>, pref, llm:<model> or user.
+  optional string classifier = 20;
+  // The classifier's reason code (rendered in the UI language).
+  optional string reason = 21;
+  LineDecision decision = 22;
+  optional string person_user_id = 23;
+  string work_share = 24;
+  // The share is the classifier's default, not set by a person.
+  bool work_share_default = 25;
+  // The default 100 % needs the «used almost only for work (≥ 90 %)» confirmation.
+  bool confirm_work_use = 26;
+  optional Depreciation depreciation = 27;
+  optional int32 useful_life_months = 28;
+  lifeholder.common.v1.Money labour_eur = 29;
+  lifeholder.common.v1.Money deductible_this_year_eur = 30;
+  int32 tax_year = 31;
+  PurchaseLineGwgStatus gwg_status = 32;
+  optional string item_id = 33;
+  optional ItemStatus item_status = 34;
+  optional lifeholder.common.v1.Visibility item_visibility = 35;
+  lifeholder.common.v1.Visibility visibility = 36;
+  bool is_mine = 37;
+  repeated Evidence evidence = 38;
+  repeated LineFlag flags = 39;
+}
+
+message PurchaseGroup {
+  string category = 1;
+  int32 count = 2;
+  lifeholder.common.v1.Money gross_eur = 3;
+  // Deductible this year of the lines not rejected.
+  lifeholder.common.v1.Money deductible_eur = 4;
+  repeated PurchaseLine lines = 5;
+}
+
+enum PurchasePersonItemizingBeats {
+  PURCHASE_PERSON_ITEMIZING_BEATS_UNSPECIFIED = 0;
+  PURCHASE_PERSON_ITEMIZING_BEATS_NONE = 1;
+  PURCHASE_PERSON_ITEMIZING_BEATS_IF_ACCEPTED = 2;
+  PURCHASE_PERSON_ITEMIZING_BEATS_YES = 3;
+}
+
+message PurchasePerson {
+  string user_id = 1;
+  lifeholder.common.v1.Money wk_confirmed_eur = 2;
+  lifeholder.common.v1.Money wk_suggested_eur = 3;
+  lifeholder.common.v1.Money commute_eur = 4;
+  lifeholder.common.v1.Money homeoffice_eur = 5;
+  lifeholder.common.v1.Money pauschbetrag_eur = 6;
+  PurchasePersonItemizingBeats itemizing_beats = 7;
+  lifeholder.common.v1.Money gain_eur = 8;
+  lifeholder.common.v1.Money gain_if_accepted_eur = 9;
+}
+
+enum PurchaseOverviewBackfillState {
+  PURCHASE_OVERVIEW_BACKFILL_STATE_UNSPECIFIED = 0;
+  PURCHASE_OVERVIEW_BACKFILL_STATE_NONE = 1;
+  PURCHASE_OVERVIEW_BACKFILL_STATE_PENDING = 2;
+  PURCHASE_OVERVIEW_BACKFILL_STATE_CLASSIFYING = 3;
+  PURCHASE_OVERVIEW_BACKFILL_STATE_READY = 4;
+}
+
+message PurchaseOverviewBackfill {
+  // none = the caller's register holds no purchase of the year yet; pending = it does, but its
+  // unclassified lines wait for the owner to confirm the backfill estimate (the LLM
+  // classification); classifying = the confirmed classification is running; ready = nothing waits.
+  PurchaseOverviewBackfillState state = 1;
+  int32 unclassified = 2;
+}
+
+message PurchaseOverview {
+  int32 year = 1;
+  repeated PurchaseGroup groups = 2;
+  repeated PurchasePerson persons = 3;
+  PurchaseOverviewBackfill backfill = 4;
+}
+
+message ListTaxPurchasesResponse {
+  PurchaseOverview overview = 1;
+}
+
+enum BulkTaxPurchasesRequestAction {
+  BULK_TAX_PURCHASES_REQUEST_ACTION_UNSPECIFIED = 0;
+  BULK_TAX_PURCHASES_REQUEST_ACTION_ACCEPT = 1;
+  BULK_TAX_PURCHASES_REQUEST_ACTION_REJECT = 2;
+  BULK_TAX_PURCHASES_REQUEST_ACTION_IGNORE_MERCHANT = 3;
+}
+
+message BulkTaxPurchasesRequest {
+  int32 year = 1 [(buf.validate.field).int32 = {
+    gte: 2020
+    lte: 2100
+  }];
+  string merchant_norm = 2 [
+    (buf.validate.field).string.max_len = 2000,
+    (buf.validate.field).string.pattern = "^[a-z0-9._-]{1,80}$"
+  ];
+  BulkTaxPurchasesRequestAction action = 3 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  optional string category = 4 [(buf.validate.field).string = {
+    in: [
+      "unclassified",
+      "none",
+      "wk.arbeitsmittel",
+      "wk.fortbildung",
+      "wk.gewerkschaft",
+      "wk.other",
+      "sa.spende",
+      "35a.haushaltsnah",
+      "35a.handwerker",
+      "agb.krankheit",
+      "insurance"
+    ]
+  }];
+  optional string subcategory = 5 [
+    (buf.validate.field).string.max_len = 2000,
+    (buf.validate.field).string.pattern = "^[a-z0-9_]{1,40}$"
+  ];
+  optional string work_share = 6 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional bool remember = 7;
+  optional bool auto_accept_future = 8;
+}
+
+message PurchaseBulkResult {
+  int32 changed = 1;
+  repeated string skipped = 2;
+}
+
+message BulkTaxPurchasesResponse {
+  PurchaseBulkResult result = 1;
+}
+
+message UpdateTaxPurchaseLineRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  optional LineDecision decision = 2 [(buf.validate.field).enum = {defined_only: true}];
+  optional string category = 3 [(buf.validate.field).string = {
+    in: [
+      "unclassified",
+      "none",
+      "wk.arbeitsmittel",
+      "wk.fortbildung",
+      "wk.gewerkschaft",
+      "wk.other",
+      "sa.spende",
+      "35a.haushaltsnah",
+      "35a.handwerker",
+      "agb.krankheit",
+      "insurance"
+    ]
+  }];
+  optional string subcategory = 4 [
+    (buf.validate.field).string.max_len = 2000,
+    (buf.validate.field).string.pattern = "^[a-z0-9_]{1,40}$"
+  ];
+  optional string work_share = 5 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional bool private_use = 6;
+  optional string person_user_id = 7 [(buf.validate.field).string.uuid = true];
+  // Owner only; for a line waiting for an EUR amount or with an estimated split.
+  optional string amount_eur = 8 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional string labour_eur = 9 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional Depreciation depreciation = 10 [(buf.validate.field).enum = {defined_only: true}];
+  optional int32 useful_life_months = 11 [(buf.validate.field).int32 = {
+    gte: 12
+    lte: 600
+  }];
+  // Owner only; puts the item (not the receipt) into the joint return, or takes it back.
+  optional bool share_to_household = 12;
+  // Owner only; also shares the receipt (mail's own share; the email stays private).
+  optional bool share_receipt = 13;
+}
+
+message UpdateTaxPurchaseLineResponse {
+  PurchaseLine line = 1;
+}
+
+message ReclassifyTaxPurchaseLineRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message ReclassifyTaxPurchaseLineResponse {
+  PurchaseLine line = 1;
+}
+
+message ListTaxPurchasePrefsRequest {}
+
+enum PurchasePrefAction {
+  PURCHASE_PREF_ACTION_UNSPECIFIED = 0;
+  PURCHASE_PREF_ACTION_CLASSIFY = 1;
+  PURCHASE_PREF_ACTION_IGNORE = 2;
+}
+
+message PurchasePref {
+  string id = 1;
+  string merchant_norm = 2;
+  PurchasePrefAction action = 3;
+  optional string category = 4;
+  optional string subcategory = 5;
+  optional string work_share = 6;
+  bool auto_accept = 7;
+  google.protobuf.Timestamp updated_at = 8;
+}
+
+message ListTaxPurchasePrefsResponse {
+  repeated PurchasePref prefs = 1;
+}
+
+message DeleteTaxPurchasePrefRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message DeleteTaxPurchasePrefResponse {}

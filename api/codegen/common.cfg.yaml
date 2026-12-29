@@ -1,0 +1,9 @@
+# oapi-codegen config for api/common.yaml -> sdk/apicommon.
+# skip-prune: common.yaml has no paths, so without it every schema would be pruned as unused.
+package: apicommon
+output: sdk/apicommon/gen.go
+generate:
+  models: true
+  embedded-spec: true
+output-options:
+  skip-prune: true

@@ -1,0 +1,134 @@
+syntax = "proto3";
+
+package lifeholder.networth.v1;
+
+import "buf/validate/validate.proto";
+import "lifeholder/agent/v1/options.proto";
+import "lifeholder/common/v1/money.proto";
+import "lifeholder/common/v1/scope.proto";
+import "lifeholder/networth/v1/networth.proto";
+
+// NetWorthAgentService is «План и капитал → Капитал»'s agent tool (AGENT-FIRST §3.2 money_plan_*,
+// Этап 5): the net worth as the page shows it for the global scope. Served in-process only, never on
+// the public mux.
+service NetWorthAgentService {
+  // Reads the net worth as «Net worth» («Капитал») shows it today: the totals by class (cash, savings, broker,
+  // assets, receivables, liabilities, net), each account, asset and debt with its value and the
+  // caller's part, the members' split, the monthly history and savings terms whose rate ends. whose
+  // mine or all (default) is everything the caller sees at their part (their private items and their
+  // share of household ones; the spouse's private items are never summed); household is the
+  // household's. Item names are a bank's or a person's text.
+  rpc NetWorthStatus(NetWorthAgentServiceNetWorthStatusRequest) returns (NetWorthAgentServiceNetWorthStatusResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+    option (lifeholder.agent.v1.tool) = {
+      name: "networth_status"
+      title: "Net worth"
+      kind: TOOL_KIND_READ
+      risk: RISK_R
+      read_only: true
+      surfaces: [
+        SURFACE_MCP,
+        SURFACE_CHAT,
+        SURFACE_SCHEDULE
+      ]
+      scopes: ["records:read"]
+      // Account names come from the bank, asset and debt names from a person.
+      untrusted_sources: [
+        SOURCE_STATEMENT,
+        SOURCE_USER
+      ]
+    };
+  }
+}
+
+message NetWorthAgentServiceNetWorthStatusRequest {
+  // mine, household or all (default; the caller's view, as mine)
+  lifeholder.common.v1.ListScope whose = 1 [(buf.validate.field).enum.defined_only = true];
+  // at most this many months of history, newest last (default 13, max 60)
+  int32 months = 2 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 60
+  }];
+}
+
+message NetWorthAgentServiceNetWorthStatusResponse {
+  // mine or household
+  View view = 1;
+  // YYYY-MM-DD
+  string as_of = 2;
+  Totals totals = 3;
+  // household view: each member's share of the household's items plus what they opted in
+  repeated AgentMemberNet members = 4;
+  repeated AgentNetWorthItem items = 5;
+  repeated AgentNetWorthMonth history = 6;
+  repeated AgentSavingsTerm terms = 7;
+  // a value is estimated (an old balance, a price missing)
+  bool estimated = 8;
+  // no monthly snapshot yet: the history has today only
+  bool pending = 9;
+  // items left out as unreliable
+  int32 excluded = 10;
+}
+
+// AgentMemberNet is one member's part of the household's net worth.
+message AgentMemberNet {
+  // the member's display name
+  string name = 1;
+  bool me = 2;
+  lifeholder.common.v1.Money net = 3;
+  lifeholder.common.v1.Money shared = 4;
+  lifeholder.common.v1.Money opt_in = 5;
+}
+
+// AgentNetWorthItem is one account, depot, asset, debt or claim.
+message AgentNetWorthItem {
+  // <kind>:<id>, the page's item (bank, broker, asset, liability or receivable)
+  string item = 1;
+  ItemKind kind = 2;
+  // the account kind, asset kind or debt kind
+  string sub_kind = 3;
+  // the account's, asset's or debt's name: a bank's or a person's text
+  string name = 4;
+  Class class = 5;
+  // the whole item's value (negative for a debt)
+  lifeholder.common.v1.Money value = 6;
+  // the caller's part of it and its per cent
+  lifeholder.common.v1.Money my_value = 7;
+  string my_pct = 8;
+  bool shared = 9;
+  bool mine = 10;
+  bool estimated = 11;
+  // a debt: instalments overdue against its schedule
+  int32 behind = 12;
+  // a debt: the day it is paid off, YYYY-MM-DD
+  string debt_free_on = 13;
+  // the page with the item open
+  string url = 14;
+}
+
+// AgentNetWorthMonth is one month of the history.
+message AgentNetWorthMonth {
+  // YYYY-MM
+  string month = 1;
+  lifeholder.common.v1.Money assets = 2;
+  lifeholder.common.v1.Money liabilities = 3;
+  lifeholder.common.v1.Money net = 4;
+  bool estimated = 5;
+}
+
+// AgentSavingsTerm is a savings account's rate and dates.
+message AgentSavingsTerm {
+  // the account's name: a bank's or a person's text
+  string name = 1;
+  lifeholder.common.v1.Money balance = 2;
+  // per cent a year
+  string rate = 3;
+  // YYYY-MM-DD the promotional rate ends
+  string promo_until = 4;
+  // per cent a year after it
+  string follow_rate = 5;
+  // YYYY-MM-DD a fixed term matures
+  string matures_on = 6;
+  lifeholder.common.v1.Money yearly_interest = 7;
+  bool mine = 8;
+}

@@ -1,0 +1,28 @@
+# How Dutch banks fill the free field :86: of SWIFT MT940 (ADR 0004 §3: an MT940 dialect is a small parser in
+# internal/finance over this data). The core reads the statement lines (:20:, :25:, :60F:, :61:, :62F:) of every
+# MT940 file.
+#
+#   text.slash  the slash-coded SEPA description of ABN AMRO (/TRTP/<type>/CSID/<creditor id>/NAME/<name>/MARF/
+#               <mandate>/REMI/<remittance>/IBAN/<iban>/BIC/<bic>/EREF/<end-to-end id>), keys in any order
+#
+# ING's structured MT940 (/EREF/…/CNTP/<account>/<BIC>/<name>/<city>/…/REMI/USTD//<text>/) has compound fields the
+# slash form does not split; such a file is read with :86: as the purpose. Rabobank ended MT940 on 15 November 2026.
+# :25: is read as an IBAN. Every value is [V]: no ABN AMRO format description was read
+# (docs/research/nl/banking-formats.md §3); the test vector is synthetic.
+catalog: mt940_dialects
+schema: 1
+version: 2026-12-28
+source:
+  label: "NL-R research (docs/research/nl/banking-formats.md §3): abn-amro-statement-parser README"
+  url: https://github.com/denilsonsa/abn-amro-statement-parser
+  verified: false
+  checked: 2026-12-25
+entries:
+  - key: trtp
+    name: Nederlandse banken (/TRTP/)
+    text:
+      slash:
+        keys: [TRTP, CSID, NAME, MARF, REMI, IBAN, BIC, EREF]
+        fields: {booking_text: TRTP, creditor_id: CSID, counterparty: NAME, mandate: MARF, purpose: REMI, iban: IBAN,
+          end_to_end: EREF}
+      no_value: [NOTPROVIDED]

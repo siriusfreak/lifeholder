@@ -1,0 +1,4671 @@
+openapi: 3.0.3
+info:
+  title: lifeholder tax
+  version: 0.1.0
+  description: |
+    Household income tax preparation (ARCHITECTURE.md §5 flow 5): years with settings, persons, a
+    deterministic estimate (joint vs separate), findings of the rules catalogue (R0xx), deductible items
+    with evidence and the filling sheet per Anlage. Self-help for the own household (§6 Nr. 2 StBerG), not
+    tax advice; nothing is submitted to ELSTER. Every response is computed in the caller's scope: the
+    spouse's private data never enters it.
+
+    Served over HTTP: only the filling sheet's downloads (sheet.csv, sheet.html). The other operations
+    are the internal schema of the views the lifeholder.tax*.v1 services run: their REST twin is
+    retired (ADR 0006 §6) and their paths answer 404.
+servers:
+  - url: /api
+paths:
+  /tax/years:
+    get:
+      operationId: listTaxYears
+      summary: Years with parameters, newest first, with their stored settings or the defaults.
+      responses:
+        '200':
+          description: Years.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TaxYear'
+        default:
+          $ref: '#/components/responses/Problem'
+  /tax/years/{year}:
+    parameters:
+      - $ref: '#/components/parameters/Year'
+    patch:
+      operationId: updateTaxYear
+      summary: Change the shared year settings (status, assessment choice, advisor).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaxYearPatch'
+      responses:
+        '200':
+          description: The updated year.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaxYear'
+        default:
+          $ref: '#/components/responses/Problem'
+  /tax/years/{year}/overview:
+    parameters:
+      - $ref: '#/components/parameters/Year'
+    get:
+      operationId: getTaxOverview
+      summary: Year summary - joint vs separate estimate, persons, sources, deadlines, Anlagen progress.
+      responses:
+        '200':
+          description: The overview.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaxOverview'
+        default:
+          $ref: '#/components/responses/Problem'
+  /tax/years/{year}/persons/{userId}:
+    parameters:
+      - $ref: '#/components/parameters/Year'
+      - name: userId
+        in: path
+        required: true
+        schema:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+    patch:
+      operationId: updateTaxPerson
+      summary: Change a household member's settings for the year (either spouse may).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaxPersonPatch'
+      responses:
+        '200':
+          description: The person.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaxPerson'
+        default:
+          $ref: '#/components/responses/Problem'
+  /tax/years/{year}/evaluate:
+    parameters:
+      - $ref: '#/components/parameters/Year'
+    post:
+      operationId: evaluateTaxYear
+      summary: Run the rules now (they also run nightly).
+      responses:
+        '200':
+          description: What changed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Evaluation'
+        default:
+          $ref: '#/components/responses/Problem'
+  /tax/years/{year}/findings:
+    parameters:
+      - $ref: '#/components/parameters/Year'
+    get:
+      operationId: listTaxFindings
+      summary: Findings in the caller's language, most urgent first.
+      parameters:
+        - name: all
+          in: query
+          required: false
+          description: Include dismissed and resolved findings.
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: Findings.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TaxFinding'
+        default:
+          $ref: '#/components/responses/Problem'
+  /tax/findings/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    patch:
+      operationId: updateTaxFinding
+      summary: Dismiss or re-open a finding.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [status]
+              properties:
+                status:
+                  type: string
+                  enum: [open, dismissed]
+      responses:
+        '200':
+          description: The finding.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaxFinding'
+        default:
+          $ref: '#/components/responses/Problem'
+  /tax/years/{year}/items:
+    parameters:
+      - $ref: '#/components/parameters/Year'
+    get:
+      operationId: listTaxItems
+      summary: Deductible items with evidence, newest first.
+      responses:
+        '200':
+          description: Items.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TaxItem'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: createTaxItem
+      summary: Add an item by hand (it is confirmed).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewTaxItem'
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaxItem'
+        default:
+          $ref: '#/components/responses/Problem'
+  /tax/items/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    patch:
+      operationId: updateTaxItem
+      summary: Confirm, reject or edit an item.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaxItemPatch'
+      responses:
+        '200':
+          description: The item.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaxItem'
+        default:
+          $ref: '#/components/responses/Problem'
+  /tax/years/{year}/sheet:
+    parameters:
+      - $ref: '#/components/parameters/Year'
+    get:
+      operationId: getTaxSheet
+      summary: The filling sheet per Anlage with Kennzahlen and sources.
+      responses:
+        '200':
+          description: The sheet.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaxSheet'
+        default:
+          $ref: '#/components/responses/Problem'
+  /tax/years/{year}/sheet.csv:
+    parameters:
+      - $ref: '#/components/parameters/Year'
+    get:
+      operationId: exportTaxSheetCsv
+      summary: The filling sheet as CSV (semicolon-separated, UTF-8 with BOM, for spreadsheets).
+      responses:
+        '200':
+          description: CSV download.
+          content:
+            text/csv:
+              schema:
+                type: string
+                format: binary
+        default:
+          $ref: '#/components/responses/Problem'
+  /tax/years/{year}/sheet.html:
+    parameters:
+      - $ref: '#/components/parameters/Year'
+    get:
+      operationId: exportTaxSheetHtml
+      summary: The filling sheet as a printable HTML page.
+      responses:
+        '200':
+          description: Printable page.
+          content:
+            text/html:
+              schema:
+                type: string
+        default:
+          $ref: '#/components/responses/Problem'
+  /tax/years/{year}/purchases/backfill:
+    parameters:
+      - $ref: '#/components/parameters/Year'
+    get:
+      operationId: getTaxPurchaseBackfill
+      summary: >-
+        Cost estimate of building the caller's purchase register for the year (own sources only): how many
+        receipts, documents and bookings, purchases and lines, how many lines need the LLM and what that costs.
+      responses:
+        '200':
+          description: Estimate.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchaseBackfillEstimate'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: startTaxPurchaseBackfill
+      summary: >-
+        Run the caller's backfill of the year after confirming the estimate (400 without confirm). Progress
+        arrives as private tax.purchases_progress events.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PurchaseBackfillRequest'
+      responses:
+        '202':
+          description: Queued.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchaseBackfillStarted'
+        default:
+          $ref: '#/components/responses/Problem'
+  /tax/years/{year}/purchases:
+    parameters:
+      - $ref: '#/components/parameters/Year'
+    get:
+      operationId: listTaxPurchases
+      summary: >-
+        The year's purchase register in the caller's scope: lines grouped by category with their deductible
+        amount this year, and per person whether itemising beats the Arbeitnehmer-Pauschbetrag.
+      parameters:
+        - name: decision
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [pending, accepted, rejected, uncertain, all]
+        - name: category
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/LineCategory'
+        - name: person
+          in: query
+          required: false
+          schema:
+            $ref: 'common.yaml#/components/schemas/Uuid'
+        - name: merchant
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 80
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 100
+        - name: min_confidence
+          in: query
+          required: false
+          schema:
+            type: number
+            format: double
+            minimum: 0
+            maximum: 1
+        - name: include_none
+          in: query
+          required: false
+          description: Also list lines that are not deductible (groceries, private, part of a subscription).
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: The register.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchaseOverview'
+        default:
+          $ref: '#/components/responses/Problem'
+  /tax/years/{year}/purchases/bulk:
+    parameters:
+      - $ref: '#/components/parameters/Year'
+    post:
+      operationId: bulkTaxPurchases
+      summary: >-
+        Accept or reject every undecided line of one merchant in the year (the caller may decide); optionally
+        remember the merchant. Items keep each line's visibility; lines that need a look are skipped.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PurchaseBulkRequest'
+      responses:
+        '200':
+          description: What changed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchaseBulkResult'
+        default:
+          $ref: '#/components/responses/Problem'
+  /tax/purchase-lines/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    patch:
+      operationId: updateTaxPurchaseLine
+      summary: >-
+        Decide or edit a purchase line; its item (and asset) follow in the same transaction. 409
+        already_in_return when the payment already backs an item (detail = that item's id).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PurchaseLinePatch'
+      responses:
+        '200':
+          description: The line.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchaseLine'
+        default:
+          $ref: '#/components/responses/Problem'
+  /tax/purchase-lines/{id}/reclassify:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      operationId: reclassifyTaxPurchaseLine
+      summary: Send one of the caller's undecided lines back to the classifier.
+      responses:
+        '200':
+          description: The line.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchaseLine'
+        default:
+          $ref: '#/components/responses/Problem'
+  /tax/purchase-prefs:
+    get:
+      operationId: listTaxPurchasePrefs
+      summary: The caller's merchant memory (always private).
+      responses:
+        '200':
+          description: Preferences.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PurchasePref'
+        default:
+          $ref: '#/components/responses/Problem'
+  /tax/purchase-prefs/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    delete:
+      operationId: deleteTaxPurchasePref
+      summary: Forget a merchant preference.
+      responses:
+        '204':
+          description: Deleted.
+        default:
+          $ref: '#/components/responses/Problem'
+  /tax/years/{year}/insurances:
+    parameters:
+      - $ref: '#/components/parameters/Year'
+    get:
+      operationId: listTaxInsurances
+      summary: >-
+        The insurance register of the year as the caller sees it: every policy with its type, pool, Kennzahl,
+        amounts, deductible part and marginal effect, plus the Vorsorge Höchstbetrag breakdown.
+      responses:
+        '200':
+          description: Register.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InsuranceOverview'
+        default:
+          $ref: '#/components/responses/Problem'
+  /tax/insurances:
+    post:
+      operationId: createTaxInsurance
+      summary: Add a policy by hand (status confirmed); returns it as seen in the given year.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewInsurance'
+      responses:
+        '201':
+          description: The policy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Insurance'
+        default:
+          $ref: '#/components/responses/Problem'
+  /tax/insurances/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    patch:
+      operationId: updateTaxInsurance
+      summary: >-
+        Edit a visible policy (type, name, Versicherungsnehmer, contract start, splits, status); visibility is
+        owner only. Returns it as seen in the given year, re-evaluated.
+      parameters:
+        - name: year
+          in: query
+          required: true
+          schema:
+            type: integer
+            format: int32
+            minimum: 2020
+            maximum: 2100
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InsurancePatch'
+      responses:
+        '200':
+          description: The policy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Insurance'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: deleteTaxInsurance
+      summary: Delete a policy added by hand (409 detected_insurance for a detected one; dismiss it instead).
+      responses:
+        '204':
+          description: Deleted.
+        default:
+          $ref: '#/components/responses/Problem'
+  /tax/insurances/{id}/years/{year}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+      - $ref: '#/components/parameters/Year'
+    put:
+      operationId: setTaxInsuranceYear
+      summary: >-
+        Set the amounts typed by hand for a year: a manual amount and/or the Beitragsbescheinigung figures with
+        the certificate document (null clears). Priority manual > certificate > bookings > estimate.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InsuranceYearInput'
+      responses:
+        '200':
+          description: The policy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Insurance'
+        default:
+          $ref: '#/components/responses/Problem'
+  /tax/years/{year}/params:
+    parameters:
+      - $ref: '#/components/parameters/Year'
+    get:
+      operationId: listTaxParams
+      summary: The year's parameters with their sources and verified flags.
+      responses:
+        '200':
+          description: Parameters.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaxParams'
+        default:
+          $ref: '#/components/responses/Problem'
+  /tax/nebenkosten:
+    get:
+      operationId: listTaxNebenkosten
+      summary: >-
+        The Neben-/Betriebskostenabrechnungen the caller sees (§9.34): parsed §35a lines, the allocation to tax
+        years (BMF 09.11.2016 Rn. 47/48) and the §556 Abs. 3 BGB deadlines.
+      responses:
+        '200':
+          description: Statements.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NebenkostenList'
+        default:
+          $ref: '#/components/responses/Problem'
+  /tax/nebenkosten/refresh:
+    post:
+      operationId: refreshTaxNebenkosten
+      summary: Re-read the caller's own statement documents now (the nightly and document events do it too).
+      responses:
+        '200':
+          description: Statements after the refresh.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NebenkostenList'
+        default:
+          $ref: '#/components/responses/Problem'
+  /tax/nebenkosten/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    patch:
+      operationId: updateTaxNebenkosten
+      summary: >-
+        Owner only: the allocation choice (abrechnung | vorauszahlung) and the day the statement actually
+        arrived (Zugang, for §556 Abs. 3 BGB). Re-evaluates the affected years.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NebenkostenPatch'
+      responses:
+        '200':
+          description: The statement.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NebenkostenStatement'
+        default:
+          $ref: '#/components/responses/Problem'
+  /tax/nebenkosten/{id}/letter:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      operationId: getTaxNebenkostenLetter
+      summary: The request to the landlord for the §35a Bescheinigung (German letter + explanation in the caller's language).
+      responses:
+        '200':
+          description: Letter.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NebenkostenLetter'
+        default:
+          $ref: '#/components/responses/Problem'
+  /tax/years/{year}/unterhalt:
+    parameters:
+      - $ref: '#/components/parameters/Year'
+    get:
+      operationId: getTaxUnterhalt
+      summary: >-
+        The caller's own Unterhalt §33a register of the year (strictly private: supported persons, transfers,
+        the calculation per household with Höchstbetrag, Ländergruppe, months, own income and Opfergrenze) and
+        the donation candidates found on the caller's bookings.
+      responses:
+        '200':
+          description: Register.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnterhaltOverview'
+        default:
+          $ref: '#/components/responses/Problem'
+  /tax/years/{year}/unterhalt/refresh:
+    parameters:
+      - $ref: '#/components/parameters/Year'
+    post:
+      operationId: refreshTaxUnterhalt
+      summary: Detect transfers abroad and donations on the caller's own bookings now ("check now").
+      responses:
+        '200':
+          description: Register after the refresh.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnterhaltOverview'
+        default:
+          $ref: '#/components/responses/Problem'
+  /tax/years/{year}/unterhalt/settings:
+    parameters:
+      - $ref: '#/components/parameters/Year'
+    put:
+      operationId: setTaxUnterhaltSettings
+      summary: The caller's Opfergrenze inputs (net income override, children).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UnterhaltSettingsInput'
+      responses:
+        '200':
+          description: Register.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnterhaltOverview'
+        default:
+          $ref: '#/components/responses/Problem'
+  /tax/years/{year}/unterhalt/recipients:
+    parameters:
+      - $ref: '#/components/parameters/Year'
+    post:
+      operationId: createTaxUnterhaltRecipient
+      summary: Add a supported person by hand (confirmed).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewUnterhaltRecipient'
+      responses:
+        '201':
+          description: Register.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnterhaltOverview'
+        default:
+          $ref: '#/components/responses/Problem'
+  /tax/years/{year}/unterhalt/recipients/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Year'
+      - $ref: '#/components/parameters/Id'
+    patch:
+      operationId: updateTaxUnterhaltRecipient
+      summary: Classify or edit a recipient (relation, country, Ländergruppe, year of birth, household, status).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UnterhaltRecipientPatch'
+      responses:
+        '200':
+          description: Register.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnterhaltOverview'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: deleteTaxUnterhaltRecipient
+      summary: Delete a recipient added by hand (a detected one is dismissed instead).
+      responses:
+        '200':
+          description: Register.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnterhaltOverview'
+        default:
+          $ref: '#/components/responses/Problem'
+  /tax/years/{year}/unterhalt/recipients/{id}/year:
+    parameters:
+      - $ref: '#/components/parameters/Year'
+      - $ref: '#/components/parameters/Id'
+    put:
+      operationId: setTaxUnterhaltYear
+      summary: The recipient's own income, KV/PV paid, other supporters and the checklist for the year.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UnterhaltYearInput'
+      responses:
+        '200':
+          description: Register.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnterhaltOverview'
+        default:
+          $ref: '#/components/responses/Problem'
+  /tax/years/{year}/unterhalt/recipients/{id}/accept:
+    parameters:
+      - $ref: '#/components/parameters/Year'
+      - $ref: '#/components/parameters/Id'
+    post:
+      operationId: acceptTaxUnterhalt
+      summary: >-
+        Move the deductible amount of the recipient's household into the joint return (owner only): one household
+        tax item ag.unterhalt with the amount only. 422 unterhalt_not_ready while facts are missing.
+      responses:
+        '200':
+          description: Register.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnterhaltOverview'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: withdrawTaxUnterhalt
+      summary: Take the amount out of the joint return again.
+      responses:
+        '200':
+          description: Register.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnterhaltOverview'
+        default:
+          $ref: '#/components/responses/Problem'
+  /tax/years/{year}/unterhalt/payments:
+    parameters:
+      - $ref: '#/components/parameters/Year'
+    post:
+      operationId: createTaxUnterhaltPayment
+      summary: Add a payment by hand (cash is kept but never counts from VZ 2025).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewUnterhaltPayment'
+      responses:
+        '201':
+          description: Register.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnterhaltOverview'
+        default:
+          $ref: '#/components/responses/Problem'
+  /tax/years/{year}/unterhalt/payments/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Year'
+      - $ref: '#/components/parameters/Id'
+    patch:
+      operationId: updateTaxUnterhaltPayment
+      summary: Move a payment to another recipient, set its channel or exclude it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UnterhaltPaymentPatch'
+      responses:
+        '200':
+          description: Register.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnterhaltOverview'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: deleteTaxUnterhaltPayment
+      summary: Delete a payment added by hand.
+      responses:
+        '200':
+          description: Register.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnterhaltOverview'
+        default:
+          $ref: '#/components/responses/Problem'
+  /tax/years/{year}/donations/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Year'
+      - $ref: '#/components/parameters/Id'
+    patch:
+      operationId: updateTaxDonation
+      summary: Dismiss a donation candidate or bring it back.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DonationPatch'
+      responses:
+        '200':
+          description: Register.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnterhaltOverview'
+        default:
+          $ref: '#/components/responses/Problem'
+  /tax/years/{year}/medical:
+    parameters:
+      - $ref: '#/components/parameters/Year'
+    get:
+      operationId: getTaxMedical
+      summary: >-
+        The caller's own medical costs of the year (ARCHITECTURE.md §9.36): Krankheitskosten lines of their register,
+        insurer reimbursements, the stepwise zumutbare Belastung of the chosen assessment, care entries
+        (Pflege-Pauschbetrag) and bonus payouts. Always private to the caller.
+      responses:
+        '200':
+          description: Medical view.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MedicalOverview'
+        default:
+          $ref: '#/components/responses/Problem'
+  /tax/years/{year}/medical/share:
+    parameters:
+      - $ref: '#/components/parameters/Year'
+    put:
+      operationId: shareTaxMedical
+      summary: >-
+        Move the caller's confirmed private Krankheitskosten for a person into the joint return as one total (share
+        true; updates an existing total) or remove that total (share false). Only the total is shared.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MedicalShareRequest'
+      responses:
+        '200':
+          description: Medical view after the change.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MedicalOverview'
+        default:
+          $ref: '#/components/responses/Problem'
+  /tax/years/{year}/care:
+    parameters:
+      - $ref: '#/components/parameters/Year'
+    post:
+      operationId: createTaxCare
+      summary: Confirm a Pflege-Pauschbetrag claim (§33b Abs. 6 EStG); private to the caller until shared.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CareInput'
+      responses:
+        '201':
+          description: The entry.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CareEntry'
+        default:
+          $ref: '#/components/responses/Problem'
+  /tax/care/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    put:
+      operationId: updateTaxCare
+      summary: Change the caller's care entry (shared moves the Pauschbetrag into the joint return).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CareInput'
+      responses:
+        '200':
+          description: The entry.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CareEntry'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: deleteTaxCare
+      summary: Delete the caller's care entry and its Pauschbetrag item.
+      responses:
+        '204':
+          description: Deleted.
+        default:
+          $ref: '#/components/responses/Problem'
+  /tax/years/{year}/notices:
+    parameters:
+      - $ref: '#/components/parameters/Year'
+    get:
+      operationId: listTaxNotices
+      summary: >-
+        Steuerbescheide and Vorauszahlungsbescheide of the year the caller sees (§9.37), each assessment
+        compared with the caller's calculation of the year, with the bank verdict of every payment it expects.
+      responses:
+        '200':
+          description: Notices.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaxNoticeList'
+        default:
+          $ref: '#/components/responses/Problem'
+  /tax/notices/refresh:
+    post:
+      operationId: refreshTaxNotices
+      summary: Re-read the caller's own notice documents and rematch their payments now (it also runs daily).
+      responses:
+        '202':
+          description: Queued.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaxNoticeRefresh'
+        default:
+          $ref: '#/components/responses/Problem'
+  /tax/notices/{id}/einspruch:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      operationId: getTaxEinspruchDraft
+      summary: >-
+        A German Einspruch draft against a visible assessment naming each figure that departs from the
+        return to the household's disadvantage. A draft to check and sign; nothing is sent.
+      responses:
+        '200':
+          description: Draft.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaxEinspruchDraft'
+        default:
+          $ref: '#/components/responses/Problem'
+  /tax/years/{year}/simulate:
+    parameters:
+      - $ref: '#/components/parameters/Year'
+    post:
+      operationId: simulateTaxYear
+      summary: >-
+        Veranlagung and Steuerklassen simulator on the caller's view of the year: joint vs separate,
+        III/V vs IV/IV vs IV/IV with Faktor (Lohnsteuer approximated with the §32a tariff), the
+        Günstigerprüfung (§32d Abs. 6) and the Pflichtveranlagung (§46 Abs. 2 Nr. 3a). Nothing is stored.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaxSimulationRequest'
+      responses:
+        '200':
+          description: Simulation.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaxSimulation'
+        default:
+          $ref: '#/components/responses/Problem'
+  /tax/years/{year}/trips:
+    parameters:
+      - $ref: '#/components/parameters/Year'
+    get:
+      operationId: listTaxTrips
+      summary: >-
+        The caller's trips register of the year (ARCHITECTURE.md §9.38): business and interview trips with
+        their costs and the Reisekosten calculation, the Bewerbungskosten from application mails and detected
+        moves. Always the caller's own, private data; only accepted amounts reach the return as items.
+      responses:
+        '200':
+          description: Register.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TripOverview'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: createTaxTrip
+      summary: Add a trip by hand (accepted). start_on and end_on are required.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TripInput'
+      responses:
+        '201':
+          description: The register.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TripOverview'
+        default:
+          $ref: '#/components/responses/Problem'
+  /tax/years/{year}/trips/refresh:
+    parameters:
+      - $ref: '#/components/parameters/Year'
+    post:
+      operationId: refreshTaxTrips
+      summary: Rebuild the register now from the calendar, receipts, bookings, application mails and moves.
+      responses:
+        '200':
+          description: The register.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TripOverview'
+        default:
+          $ref: '#/components/responses/Problem'
+  /tax/trips/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    patch:
+      operationId: updateTaxTrip
+      summary: Change a trip (status, place, meals provided, car km, reimbursements; dates of manual trips only).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TripInput'
+      responses:
+        '200':
+          description: The register.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TripOverview'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: deleteTaxTrip
+      summary: Delete a trip added by hand (a calendar trip is excluded instead).
+      responses:
+        '200':
+          description: The register.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TripOverview'
+        default:
+          $ref: '#/components/responses/Problem'
+  /tax/trip-costs:
+    post:
+      operationId: addTaxTripCost
+      summary: Add a cost by hand to a trip (trip_id) or to a move (claim_id).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TripCostInput'
+      responses:
+        '201':
+          description: The register.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TripOverview'
+        default:
+          $ref: '#/components/responses/Problem'
+  /tax/trip-costs/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    patch:
+      operationId: updateTaxTripCost
+      summary: Link, exclude or edit a cost (the amount of a receipt or booking stays as it is).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TripCostInput'
+      responses:
+        '200':
+          description: The register.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TripOverview'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: deleteTaxTripCost
+      summary: Delete a cost added by hand.
+      responses:
+        '200':
+          description: The register.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TripOverview'
+        default:
+          $ref: '#/components/responses/Problem'
+  /tax/years/{year}/work-claims/{kind}:
+    parameters:
+      - $ref: '#/components/parameters/Year'
+      - name: kind
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/WorkClaimKind'
+      - name: key
+        in: query
+        required: false
+        description: The moving day (YYYY-MM-DD) of a move; a new day adds a move by hand.
+        schema:
+          type: string
+          format: date
+    put:
+      operationId: setTaxWorkClaim
+      summary: >-
+        The owner's decision on the year's trips, Bewerbungskosten or a move: accept (the amount becomes a
+        confirmed item), dismiss, share into the joint return, and the figures the owner corrects.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkClaimInput'
+      responses:
+        '200':
+          description: The register.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TripOverview'
+        default:
+          $ref: '#/components/responses/Problem'
+  /tax/trip-applications/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    patch:
+      operationId: setTaxTripApplication
+      summary: Leave an application mail out of the count (or take it back in).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [excluded]
+              properties:
+                excluded:
+                  type: boolean
+      responses:
+        '200':
+          description: The register.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TripOverview'
+        default:
+          $ref: '#/components/responses/Problem'
+  /tax/years/{year}/checks:
+    parameters:
+      - $ref: '#/components/parameters/Year'
+    get:
+      operationId: getTaxChecks
+      summary: >-
+        The small checks of the year as the caller sees them (§9.64): the bAV employer subsidy per employer
+        (§1a Abs. 1a BetrAVG), the projected §39a Freibetrag with its deadline, the Freistellungsauftrag split,
+        church tax against the denomination, and the caller's own ELSTER notice mails (private, never the spouse's).
+      responses:
+        '200':
+          description: Checks.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaxChecks'
+        default:
+          $ref: '#/components/responses/Problem'
+  /tax/years/{year}/arbeitszimmer:
+    parameters:
+      - $ref: '#/components/parameters/Year'
+    get:
+      operationId: getTaxArbeitszimmer
+      summary: >-
+        The caller's own häusliches Arbeitszimmer of the year (ARCHITECTURE.md §9.74): the setup (periods, the
+        questionnaire, typed costs, include/exclude decisions), the cost lines found in the caller's bookings,
+        tenancies, Betriebskosten statements and Hausrat policies, the Mittelpunkt evidence from the workdays, and
+        the comparison of the actual costs, the pro-rata Jahrespauschale and the Tagespauschale. Always private.
+      responses:
+        '200':
+          description: Arbeitszimmer view.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ArbeitszimmerStatus'
+        default:
+          $ref: '#/components/responses/Problem'
+    put:
+      operationId: putTaxArbeitszimmer
+      summary: Create or replace the caller's Arbeitszimmer setup of the year (private); the year is re-evaluated.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ArbeitszimmerSetup'
+      responses:
+        '200':
+          description: Arbeitszimmer view after the change.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ArbeitszimmerStatus'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: deleteTaxArbeitszimmer
+      summary: Remove the caller's Arbeitszimmer setup of the year (the Tagespauschale counts again).
+      responses:
+        '204':
+          description: Deleted.
+        default:
+          $ref: '#/components/responses/Problem'
+components:
+  parameters:
+    Year:
+      name: year
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int32
+        minimum: 2020
+        maximum: 2100
+    Id:
+      name: id
+      in: path
+      required: true
+      schema:
+        $ref: 'common.yaml#/components/schemas/Uuid'
+  responses:
+    Problem:
+      description: Error.
+      content:
+        application/problem+json:
+          schema:
+            $ref: 'common.yaml#/components/schemas/Problem'
+  schemas:
+    Decimal:
+      description: Exact euro amount as a decimal string.
+      type: string
+      pattern: '^-?[0-9]+(\.[0-9]+)?$'
+      example: "1234.50"
+    YearStatus:
+      type: string
+      enum: [open, filed, assessed, final]
+    AssessmentChoice:
+      description: auto = whichever assessment is cheaper.
+      type: string
+      enum: [auto, joint, separate]
+    Assessment:
+      type: string
+      enum: [joint, separate]
+    Form:
+      type: string
+      enum: [main, N, KAP, KAP-INV, Vorsorgeaufwand, Sonderausgaben, Haushaltsnahe, AV, Unterhalt, AgB]
+    Severity:
+      type: string
+      enum: [info, hint, warn, action]
+    Category:
+      type: string
+      enum: [wk.arbeitsmittel, wk.fortbildung, wk.gewerkschaft, wk.other, sa.spende, vors.ruerup, vors.versicherung,
+        vors.pkv_basis, vors.ppv_basis, vors.gkv_basis_self, vors.kv_refund, vors.kv_zusatz, vors.pflege_zusatz, vors.bu,
+        vors.kapital_lv_alt, vors.rente_alt, 35a.haushaltsnah, 35a.handwerker, 35a.minijob, ag.unterhalt,
+        agb.krankheit, agb.pflege]
+    ItemStatus:
+      type: string
+      enum: [suggested, confirmed, rejected]
+    TaxClass:
+      type: string
+      enum: [I, II, III, IV, IV_F, V, VI]
+    Church:
+      type: string
+      enum: [none, ev, rk, other]
+    State:
+      type: string
+      enum: [BW, BY, BE, BB, HB, HH, HE, MV, NI, NW, RP, SL, SN, ST, SH, TH]
+    Source:
+      type: object
+      required: [label, url, verified]
+      properties:
+        label:
+          type: string
+        url:
+          type: string
+        verified:
+          type: boolean
+    Citation:
+      type: object
+      required: [kind, label]
+      properties:
+        kind:
+          type: string
+          enum: [law, param, evidence, source]
+        label:
+          type: string
+        url:
+          type: string
+        ref:
+          type: string
+          description: Evidence record as "<subject_kind>:<uuid>".
+        verified:
+          type: boolean
+    TaxYear:
+      type: object
+      required: [year, status, assessment, with_advisor, stored]
+      properties:
+        year:
+          type: integer
+          format: int32
+        status:
+          $ref: '#/components/schemas/YearStatus'
+        assessment:
+          $ref: '#/components/schemas/AssessmentChoice'
+        with_advisor:
+          type: boolean
+        stored:
+          type: boolean
+          description: false = defaults, nothing saved for this year yet.
+        evaluated_at:
+          type: string
+          format: date-time
+          nullable: true
+    TaxYearPatch:
+      type: object
+      additionalProperties: false
+      properties:
+        status:
+          $ref: '#/components/schemas/YearStatus'
+        assessment:
+          $ref: '#/components/schemas/AssessmentChoice'
+        with_advisor:
+          type: boolean
+    TaxPerson:
+      type: object
+      required: [user_id, role, display_name, church, employed, is_me, commute_mode]
+      properties:
+        user_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        role:
+          type: string
+          enum: [owner, spouse]
+        display_name:
+          type: string
+        is_me:
+          type: boolean
+        tax_class:
+          allOf:
+            - $ref: '#/components/schemas/TaxClass'
+          nullable: true
+        church:
+          $ref: '#/components/schemas/Church'
+        state:
+          allOf:
+            - $ref: '#/components/schemas/State'
+          nullable: true
+        commute_km:
+          type: integer
+          format: int32
+          nullable: true
+        commute_mode:
+          $ref: '#/components/schemas/CommuteMode'
+        employed:
+          type: boolean
+    CommuteMode:
+      type: string
+      description: >-
+        How the commute is claimed (R010): auto lets the year's public-transport pass costs replace the
+        Entfernungspauschale when higher (§9 Abs. 2 S. 2 EStG); pauschale claims the Entfernungspauschale only.
+      enum: [auto, pauschale]
+    TaxPersonPatch:
+      type: object
+      additionalProperties: false
+      properties:
+        tax_class:
+          type: string
+          description: A Steuerklasse, or "" to clear it.
+          enum: ['', I, II, III, IV, IV_F, V, VI]
+        church:
+          $ref: '#/components/schemas/Church'
+        state:
+          type: string
+          description: A Bundesland code, or "" to clear it.
+          enum: ['', BW, BY, BE, BB, HB, HH, HE, MV, NI, NW, RP, SL, SN, ST, SH, TH]
+        commute_km:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 1000
+        commute_mode:
+          $ref: '#/components/schemas/CommuteMode'
+        employed:
+          type: boolean
+    PersonTax:
+      type: object
+      required: [user_id, zve, est, soli, kist, marginal_rate]
+      properties:
+        user_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        zve:
+          $ref: '#/components/schemas/Decimal'
+        est:
+          $ref: '#/components/schemas/Decimal'
+        soli:
+          $ref: '#/components/schemas/Decimal'
+        kist:
+          $ref: '#/components/schemas/Decimal'
+        marginal_rate:
+          $ref: '#/components/schemas/Decimal'
+    Variant:
+      type: object
+      required: [kind, zve, est, credit_35a, soli, kist, capital_tax, total, withheld, refund, marginal_rate, per_person]
+      properties:
+        kind:
+          $ref: '#/components/schemas/Assessment'
+        zve:
+          $ref: '#/components/schemas/Decimal'
+        est:
+          $ref: '#/components/schemas/Decimal'
+        credit_35a:
+          $ref: '#/components/schemas/Decimal'
+        soli:
+          $ref: '#/components/schemas/Decimal'
+        kist:
+          $ref: '#/components/schemas/Decimal'
+        capital_tax:
+          $ref: '#/components/schemas/Decimal'
+        total:
+          $ref: '#/components/schemas/Decimal'
+        withheld:
+          $ref: '#/components/schemas/Decimal'
+        refund:
+          description: Positive = refund, negative = back-payment.
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+        marginal_rate:
+          $ref: '#/components/schemas/Decimal'
+        per_person:
+          type: array
+          items:
+            $ref: '#/components/schemas/PersonTax'
+    PersonIncome:
+      type: object
+      required: [user_id, gross, entfernung, homeoffice, homeoffice_days, werbungskosten, lump_sum, einkuenfte_n, vorsorge,
+        wk_actual, lump_sum_amount, lump_sum_left, employer_commute, union_on_top]
+      properties:
+        user_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        gross:
+          $ref: '#/components/schemas/Decimal'
+        entfernung:
+          $ref: '#/components/schemas/Decimal'
+        homeoffice:
+          $ref: '#/components/schemas/Decimal'
+        homeoffice_days:
+          type: integer
+          format: int32
+        werbungskosten:
+          $ref: '#/components/schemas/Decimal'
+        lump_sum:
+          type: boolean
+        einkuenfte_n:
+          $ref: '#/components/schemas/Decimal'
+        vorsorge:
+          $ref: '#/components/schemas/Decimal'
+        wk_actual:
+          description: Werbungskosten that count against the Arbeitnehmer-Pauschbetrag (after employer commuting payments).
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+        lump_sum_amount:
+          $ref: '#/components/schemas/Decimal'
+        lump_sum_left:
+          description: How much more Werbungskosten are needed before itemising pays (zero once above).
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+        employer_commute:
+          description: Lohnsteuerbescheinigung lines 17 + 18, set off against the Entfernungspauschale.
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+        union_on_top:
+          description: Union fees deducted on top of the lump sum (from 2026).
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+    SourceStatus:
+      type: object
+      required: [name, state, count]
+      properties:
+        name:
+          type: string
+          enum: [wages, workdays, capital, purchases, insurances, documents, subscriptions]
+        state:
+          type: string
+          enum: [ok, empty, not_connected, failed]
+        count:
+          type: integer
+          format: int32
+    Deadline:
+      type: object
+      required: [kind, due, source]
+      properties:
+        kind:
+          type: string
+          enum: [filing, advisor, voluntary, verlustbesch]
+        due:
+          type: string
+          format: date
+        source:
+          $ref: '#/components/schemas/Source'
+    FormProgress:
+      type: object
+      required: [form, filled, total, pending]
+      properties:
+        form:
+          $ref: '#/components/schemas/Form'
+        person_user_id:
+          allOf:
+            - $ref: 'common.yaml#/components/schemas/Uuid'
+          nullable: true
+        filled:
+          type: integer
+          format: int32
+        total:
+          type: integer
+          format: int32
+        pending:
+          type: integer
+          format: int32
+    ItemCounts:
+      type: object
+      required: [total, confirmed, suggested, rejected, without_evidence]
+      properties:
+        total:
+          type: integer
+          format: int32
+        confirmed:
+          type: integer
+          format: int32
+        suggested:
+          type: integer
+          format: int32
+        rejected:
+          type: integer
+          format: int32
+        without_evidence:
+          type: integer
+          format: int32
+    FindingCounts:
+      type: object
+      required: [open, urgent, effect_total]
+      properties:
+        open:
+          type: integer
+          format: int32
+        urgent:
+          type: integer
+          format: int32
+          description: Open findings with severity action or a deadline within 60 days.
+        effect_total:
+          $ref: '#/components/schemas/Decimal'
+    TaxOverview:
+      type: object
+      required: [year, params_version, rules_version, persons, incomes, separate, chosen, recommended, sources,
+        deadlines, forms, items, findings, shared, today]
+      properties:
+        year:
+          $ref: '#/components/schemas/TaxYear'
+        params_version:
+          type: string
+        rules_version:
+          type: string
+        today:
+          type: string
+          format: date
+        shared:
+          type: boolean
+          description: false = the estimate includes the caller's private data (findings from it stay private).
+        persons:
+          type: array
+          items:
+            $ref: '#/components/schemas/TaxPerson'
+        incomes:
+          type: array
+          items:
+            $ref: '#/components/schemas/PersonIncome'
+        joint:
+          allOf:
+            - $ref: '#/components/schemas/Variant'
+          nullable: true
+        separate:
+          $ref: '#/components/schemas/Variant'
+        chosen:
+          $ref: '#/components/schemas/Assessment'
+        recommended:
+          $ref: '#/components/schemas/Assessment'
+        sources:
+          type: array
+          items:
+            $ref: '#/components/schemas/SourceStatus'
+        deadlines:
+          type: array
+          items:
+            $ref: '#/components/schemas/Deadline'
+        forms:
+          type: array
+          items:
+            $ref: '#/components/schemas/FormProgress'
+        items:
+          $ref: '#/components/schemas/ItemCounts'
+        findings:
+          $ref: '#/components/schemas/FindingCounts'
+    PurchaseBackfillEstimate:
+      type: object
+      required: [year, sources, purchases, lines, existing, lines_needing_llm, llm_calls, est_usd,
+        budget_left_today_usd, classify_enabled, confirmed]
+      properties:
+        year:
+          type: integer
+          format: int32
+        sources:
+          type: object
+          required: [mail, documents, transactions]
+          properties:
+            mail:
+              type: integer
+              format: int32
+            documents:
+              type: integer
+              format: int32
+            transactions:
+              type: integer
+              format: int32
+        purchases:
+          type: integer
+          format: int32
+          description: Purchases the sources make for the year.
+        lines:
+          type: integer
+          format: int32
+        existing:
+          type: integer
+          format: int32
+          description: Purchases of the year already in the register.
+        lines_needing_llm:
+          type: integer
+          format: int32
+          description: Distinct line texts the deterministic rules and earlier answers leave for the LLM.
+        llm_calls:
+          type: integer
+          format: int32
+        est_usd:
+          type: number
+          format: double
+        budget_left_today_usd:
+          type: number
+          format: double
+          nullable: true
+          description: What remains of today's LLM budget; null when there is no daily limit.
+        classify_enabled:
+          type: boolean
+          description: The LLM layer is on; when off, only the deterministic rules classify.
+        confirmed:
+          type: boolean
+          description: The caller ran a backfill before; new lines are then classified as they arrive.
+    PurchaseBackfillRequest:
+      type: object
+      required: [confirm]
+      properties:
+        confirm:
+          type: boolean
+    PurchaseBackfillStarted:
+      type: object
+      required: [year, queued]
+      properties:
+        year:
+          type: integer
+          format: int32
+        queued:
+          type: boolean
+    LineCategory:
+      type: string
+      enum: [unclassified, none, wk.arbeitsmittel, wk.fortbildung, wk.gewerkschaft, wk.other, sa.spende,
+        35a.haushaltsnah, 35a.handwerker, agb.krankheit, insurance]
+    LineDecision:
+      type: string
+      enum: [pending, accepted, rejected, private, reimbursed]
+    Depreciation:
+      type: string
+      enum: [immediate, gwg, one_year, linear]
+    LineFlag:
+      type: string
+      enum: [needs_fx, estimated, refunded, unpaid, klarna_check, low_confidence, no_payment_proof, payment_mismatch,
+        year_boundary, possible_duplicate, in_subscription, cash_paid]
+    PurchaseLine:
+      type: object
+      required: [id, purchase_id, merchant, merchant_norm, description, currency, paid_on, payment_channel, category,
+        decision, work_share, work_share_default, confirm_work_use, deductible_this_year_eur, tax_year, visibility,
+        is_mine, evidence, flags, acquired_on, purchase_status]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        purchase_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        merchant:
+          type: string
+        merchant_norm:
+          type: string
+        description:
+          type: string
+        qty:
+          type: string
+          nullable: true
+        amount_eur:
+          description: The line's EUR amount after refunds; null while it waits for an EUR amount (needs_fx).
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+          nullable: true
+        amount_orig:
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+          nullable: true
+        currency:
+          type: string
+        fx_source:
+          type: string
+          enum: [booking, ecb, user]
+          nullable: true
+          description: >-
+            Where the EUR amount of a foreign-currency purchase comes from: the linked EUR booking, the ECB reference
+            rate (fx_rate, fx_rate_day; replaced by an EUR booking linked later) or an amount entered by hand. Null for
+            EUR purchases and while it waits for an EUR amount (needs_fx).
+        fx_rate:
+          description: The ECB fixing used (units of the currency per euro); only with fx_source ecb.
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+          nullable: true
+        fx_rate_day:
+          type: string
+          format: date
+          nullable: true
+          description: The fixing's day (the purchase day, or the last earlier business day); only with fx_source ecb.
+        paid_on:
+          type: string
+          format: date
+        acquired_on:
+          type: string
+          format: date
+        payment_channel:
+          type: string
+          enum: [bank, card, klarna, paypal, amazon_pay, apple_pay, cash, unknown]
+        purchase_status:
+          type: string
+          enum: [paid, unpaid, cancelled, refunded, orphaned, possible_duplicate]
+        category:
+          $ref: '#/components/schemas/LineCategory'
+        subcategory:
+          type: string
+          nullable: true
+        confidence:
+          type: number
+          format: double
+          nullable: true
+        classifier:
+          type: string
+          nullable: true
+          description: rule:<id>, pref, llm:<model> or user.
+        reason:
+          type: string
+          nullable: true
+          description: The classifier's reason code (rendered in the UI language).
+        decision:
+          $ref: '#/components/schemas/LineDecision'
+        person_user_id:
+          allOf:
+            - $ref: 'common.yaml#/components/schemas/Uuid'
+          nullable: true
+        work_share:
+          $ref: '#/components/schemas/Decimal'
+        work_share_default:
+          type: boolean
+          description: The share is the classifier's default, not set by a person.
+        confirm_work_use:
+          type: boolean
+          description: The default 100 % needs the «used almost only for work (≥ 90 %)» confirmation.
+        depreciation:
+          allOf:
+            - $ref: '#/components/schemas/Depreciation'
+          nullable: true
+        useful_life_months:
+          type: integer
+          format: int32
+          nullable: true
+        labour_eur:
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+          nullable: true
+        deductible_this_year_eur:
+          $ref: '#/components/schemas/Decimal'
+        tax_year:
+          type: integer
+          format: int32
+        gwg_status:
+          type: object
+          nullable: true
+          required: [unit_net, method]
+          properties:
+            unit_net:
+              $ref: '#/components/schemas/Decimal'
+            method:
+              $ref: '#/components/schemas/Depreciation'
+        item_id:
+          allOf:
+            - $ref: 'common.yaml#/components/schemas/Uuid'
+          nullable: true
+        item_status:
+          allOf:
+            - $ref: '#/components/schemas/ItemStatus'
+          nullable: true
+        item_visibility:
+          allOf:
+            - $ref: 'common.yaml#/components/schemas/Visibility'
+          nullable: true
+        visibility:
+          $ref: 'common.yaml#/components/schemas/Visibility'
+        is_mine:
+          type: boolean
+        evidence:
+          type: array
+          items:
+            $ref: '#/components/schemas/Evidence'
+        flags:
+          type: array
+          items:
+            $ref: '#/components/schemas/LineFlag'
+    PurchaseGroup:
+      type: object
+      required: [category, count, gross_eur, deductible_eur, lines]
+      properties:
+        category:
+          $ref: '#/components/schemas/LineCategory'
+        count:
+          type: integer
+          format: int32
+        gross_eur:
+          $ref: '#/components/schemas/Decimal'
+        deductible_eur:
+          description: Deductible this year of the lines not rejected.
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/PurchaseLine'
+    PurchasePerson:
+      type: object
+      required: [user_id, wk_confirmed_eur, wk_suggested_eur, commute_eur, homeoffice_eur, pauschbetrag_eur,
+        itemizing_beats, gain_eur, gain_if_accepted_eur]
+      properties:
+        user_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        wk_confirmed_eur:
+          $ref: '#/components/schemas/Decimal'
+        wk_suggested_eur:
+          $ref: '#/components/schemas/Decimal'
+        commute_eur:
+          $ref: '#/components/schemas/Decimal'
+        homeoffice_eur:
+          $ref: '#/components/schemas/Decimal'
+        pauschbetrag_eur:
+          $ref: '#/components/schemas/Decimal'
+        itemizing_beats:
+          type: string
+          enum: [none, if_accepted, 'yes']
+        gain_eur:
+          $ref: '#/components/schemas/Decimal'
+        gain_if_accepted_eur:
+          $ref: '#/components/schemas/Decimal'
+    PurchaseOverview:
+      type: object
+      required: [year, groups, persons, backfill]
+      properties:
+        year:
+          type: integer
+          format: int32
+        groups:
+          type: array
+          items:
+            $ref: '#/components/schemas/PurchaseGroup'
+        persons:
+          type: array
+          items:
+            $ref: '#/components/schemas/PurchasePerson'
+        backfill:
+          type: object
+          required: [state, unclassified]
+          properties:
+            state:
+              type: string
+              enum: [none, pending, classifying, ready]
+              description: >-
+                none = the caller's register holds no purchase of the year yet; pending = it does, but
+                its unclassified lines wait for the owner to confirm the backfill estimate (the LLM
+                classification); classifying = the confirmed classification is running; ready = nothing
+                waits.
+            unclassified:
+              type: integer
+              format: int32
+    PurchaseLinePatch:
+      type: object
+      additionalProperties: false
+      properties:
+        decision:
+          $ref: '#/components/schemas/LineDecision'
+        category:
+          $ref: '#/components/schemas/LineCategory'
+        subcategory:
+          type: string
+          pattern: '^[a-z0-9_]{1,40}$'
+        work_share:
+          $ref: '#/components/schemas/Decimal'
+        private_use:
+          type: boolean
+        person_user_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        amount_eur:
+          description: Owner only; for a line waiting for an EUR amount or with an estimated split.
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+        labour_eur:
+          $ref: '#/components/schemas/Decimal'
+        depreciation:
+          $ref: '#/components/schemas/Depreciation'
+        useful_life_months:
+          type: integer
+          format: int32
+          minimum: 12
+          maximum: 600
+        share_to_household:
+          type: boolean
+          description: Owner only; puts the item (not the receipt) into the joint return, or takes it back.
+        share_receipt:
+          type: boolean
+          description: Owner only; also shares the receipt (mail's own share; the email stays private).
+    PurchaseBulkRequest:
+      type: object
+      additionalProperties: false
+      required: [merchant_norm, action]
+      properties:
+        merchant_norm:
+          type: string
+          pattern: '^[a-z0-9._-]{1,80}$'
+        action:
+          type: string
+          enum: [accept, reject, ignore_merchant]
+        category:
+          $ref: '#/components/schemas/LineCategory'
+        subcategory:
+          type: string
+          pattern: '^[a-z0-9_]{1,40}$'
+        work_share:
+          $ref: '#/components/schemas/Decimal'
+        remember:
+          type: boolean
+        auto_accept_future:
+          type: boolean
+    PurchaseBulkResult:
+      type: object
+      required: [changed, skipped]
+      properties:
+        changed:
+          type: integer
+          format: int32
+        skipped:
+          type: array
+          items:
+            $ref: 'common.yaml#/components/schemas/Uuid'
+    PurchasePref:
+      type: object
+      required: [id, merchant_norm, action, auto_accept, updated_at]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        merchant_norm:
+          type: string
+        action:
+          type: string
+          enum: [classify, ignore]
+        category:
+          allOf:
+            - $ref: '#/components/schemas/LineCategory'
+          nullable: true
+        subcategory:
+          type: string
+          nullable: true
+        work_share:
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+          nullable: true
+        auto_accept:
+          type: boolean
+        updated_at:
+          type: string
+          format: date-time
+    InsuranceType:
+      type: string
+      enum: [unknown, haftpflicht, kfz, unfall, bu, rechtsschutz, berufshaftpflicht, tierhalter_hp, haus_grund_hp,
+        risiko_lv, kv_zusatz, pflege_zusatz, reise_kv, kv_pkv_basis, pv_ppv, kv_gkv_voluntary, gkv_statutory,
+        kapital_lv_alt, rente_alt_kapitalwahl, rente_alt, kapital_lv_neu, ruerup, riester, bav, hausrat, wohngebaeude,
+        reise, geraete]
+    InsuranceStatus:
+      type: string
+      enum: [detected, confirmed, dismissed, ended]
+    InsurancePool:
+      description: >-
+        basis = Basis KV/PV (in full); sonstige = inside the Höchstbetrag; altersvorsorge = Rürup; riester = Anlage
+        AV; wk = Werbungskosten; none = not deductible; payroll = on the Lohnsteuerbescheinigung; unknown = type unknown.
+      type: string
+      enum: [basis, sonstige, altersvorsorge, riester, wk, none, payroll, unknown]
+    InsuranceSplits:
+      description: Shares 0..1; a missing share is not known yet.
+      type: object
+      additionalProperties: false
+      properties:
+        kfz_haftpflicht_share:
+          $ref: '#/components/schemas/Decimal'
+        rechtsschutz_work_share:
+          $ref: '#/components/schemas/Decimal'
+        unfall_work_share:
+          $ref: '#/components/schemas/Decimal'
+        pkv_basis_share:
+          $ref: '#/components/schemas/Decimal'
+    InsuranceYearAmounts:
+      type: object
+      required: [bookings_count, refund_eur, amount_source, amount_eur]
+      properties:
+        paid_bookings_eur:
+          $ref: '#/components/schemas/Decimal'
+        bookings_count:
+          type: integer
+          format: int32
+        refund_eur:
+          $ref: '#/components/schemas/Decimal'
+        estimated_eur:
+          $ref: '#/components/schemas/Decimal'
+        certified_eur:
+          $ref: '#/components/schemas/Decimal'
+        certified_basis_eur:
+          $ref: '#/components/schemas/Decimal'
+        certified_document_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        manual_eur:
+          $ref: '#/components/schemas/Decimal'
+        amount_source:
+          type: string
+          enum: [manual, certificate, bookings, estimate, none]
+        amount_eur:
+          $ref: '#/components/schemas/Decimal'
+    Insurance:
+      type: object
+      required: [id, name, insurer, ins_type, type_source, candidates, status, origin, visibility, is_mine, year, pool,
+        deductible_eur, explain_code, missing, splits, evidence]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        name:
+          type: string
+        insurer:
+          type: string
+        ins_type:
+          $ref: '#/components/schemas/InsuranceType'
+        type_source:
+          type: string
+          enum: [rule, llm, document, user]
+        candidates:
+          description: Likely types for an unknown policy, best first.
+          type: array
+          items:
+            $ref: '#/components/schemas/InsuranceType'
+        status:
+          $ref: '#/components/schemas/InsuranceStatus'
+        origin:
+          type: string
+          enum: [subscription, transaction, mail, document, manual]
+        policyholder_user_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        contract_start:
+          type: string
+          format: date
+        visibility:
+          type: string
+          enum: [private, household]
+        is_mine:
+          type: boolean
+        year:
+          $ref: '#/components/schemas/InsuranceYearAmounts'
+        pool:
+          $ref: '#/components/schemas/InsurancePool'
+        kz:
+          type: string
+          description: Kennzahl of the main part (A column or H line).
+        form_line:
+          type: string
+          description: Anlage and line of the year with the Kennzahl of the person's column.
+        deductible_eur:
+          $ref: '#/components/schemas/Decimal'
+        effect_eur:
+          description: >-
+            Marginal tax effect in whole euros; 0 when the Höchstbetrag is used up; absent for a policy that
+            does not count (none, payroll, unknown, Riester).
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+        estimate_eur:
+          description: Shown while a split is unknown (Kfz at 60 %); never counted.
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+        explain_code:
+          type: string
+        missing:
+          description: What the policy needs before it counts (unknown_type, kfz_split, rechtsschutz_split, pkv_basis,
+            contract_start, gkv_voluntary, policyholder).
+          type: array
+          items:
+            type: string
+        splits:
+          $ref: '#/components/schemas/InsuranceSplits'
+        evidence:
+          type: array
+          items:
+            $ref: '#/components/schemas/Evidence'
+        item_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        item_status:
+          $ref: '#/components/schemas/ItemStatus'
+    VorsorgePerson:
+      type: object
+      required: [user_id, basis_eur, other_eur, cap_eur, deductible_eur]
+      properties:
+        user_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        basis_eur:
+          $ref: '#/components/schemas/Decimal'
+        other_eur:
+          $ref: '#/components/schemas/Decimal'
+        cap_eur:
+          $ref: '#/components/schemas/Decimal'
+        deductible_eur:
+          $ref: '#/components/schemas/Decimal'
+    VorsorgeSummary:
+      description: The sonstige Vorsorge Höchstbetrag of the chosen assessment (joint pools the spouses).
+      type: object
+      required: [assessment, basis_eur, other_eur, cap_eur, deductible_eur, absorbed, headroom_eur, per_person]
+      properties:
+        assessment:
+          $ref: '#/components/schemas/Assessment'
+        basis_eur:
+          $ref: '#/components/schemas/Decimal'
+        other_eur:
+          $ref: '#/components/schemas/Decimal'
+        cap_eur:
+          $ref: '#/components/schemas/Decimal'
+        deductible_eur:
+          $ref: '#/components/schemas/Decimal'
+        absorbed:
+          type: boolean
+        headroom_eur:
+          $ref: '#/components/schemas/Decimal'
+        per_person:
+          type: array
+          items:
+            $ref: '#/components/schemas/VorsorgePerson'
+    InsuranceOverview:
+      type: object
+      required: [year, insurances, vorsorge]
+      properties:
+        year:
+          type: integer
+          format: int32
+        insurances:
+          type: array
+          items:
+            $ref: '#/components/schemas/Insurance'
+        vorsorge:
+          $ref: '#/components/schemas/VorsorgeSummary'
+    NewInsurance:
+      type: object
+      additionalProperties: false
+      required: [name, insurer, ins_type]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        insurer:
+          type: string
+          minLength: 1
+          maxLength: 120
+        ins_type:
+          $ref: '#/components/schemas/InsuranceType'
+        policyholder_user_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        contract_start:
+          type: string
+          format: date
+        splits:
+          $ref: '#/components/schemas/InsuranceSplits'
+        year:
+          type: integer
+          format: int32
+          minimum: 2020
+          maximum: 2100
+        manual_eur:
+          $ref: '#/components/schemas/Decimal'
+        visibility:
+          type: string
+          enum: [private, household]
+    InsurancePatch:
+      type: object
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        insurer:
+          type: string
+          minLength: 1
+          maxLength: 120
+        ins_type:
+          $ref: '#/components/schemas/InsuranceType'
+        policyholder_user_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        contract_start:
+          type: string
+          format: date
+        splits:
+          $ref: '#/components/schemas/InsuranceSplits'
+        status:
+          $ref: '#/components/schemas/InsuranceStatus'
+        visibility:
+          description: Owner only.
+          type: string
+          enum: [private, household]
+    InsuranceYearInput:
+      type: object
+      additionalProperties: false
+      properties:
+        manual_eur:
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+        certified_eur:
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+        certified_basis_eur:
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+        certified_document_id:
+          nullable: true
+          allOf:
+            - $ref: 'common.yaml#/components/schemas/Uuid'
+    Evaluation:
+      type: object
+      required: [created, updated, resolved, suggested]
+      properties:
+        created:
+          type: integer
+          format: int32
+        updated:
+          type: integer
+          format: int32
+        resolved:
+          type: integer
+          format: int32
+        suggested:
+          type: integer
+          format: int32
+    TaxFinding:
+      type: object
+      required: [id, rule_id, rule_version, severity, form, title, detail, status, citations, visibility, is_mine, first_seen_at]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        rule_id:
+          type: string
+        rule_version:
+          type: string
+        severity:
+          $ref: '#/components/schemas/Severity'
+        form:
+          $ref: '#/components/schemas/Form'
+        person_user_id:
+          allOf:
+            - $ref: 'common.yaml#/components/schemas/Uuid'
+          nullable: true
+        title:
+          type: string
+        detail:
+          type: string
+        effect:
+          description: Estimated yearly effect in EUR (a saving or refund).
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+          nullable: true
+        deadline:
+          type: string
+          format: date
+          nullable: true
+        status:
+          type: string
+          enum: [open, dismissed, resolved]
+        citations:
+          type: array
+          items:
+            $ref: '#/components/schemas/Citation'
+        visibility:
+          $ref: 'common.yaml#/components/schemas/Visibility'
+        is_mine:
+          description: >-
+            The caller's own finding: a private one (only its owner sees it), or a household one about
+            the caller (person_user_id) or about the household as a whole (no person). Not who stored it.
+          type: boolean
+        first_seen_at:
+          type: string
+          format: date-time
+    Evidence:
+      description: >-
+        A record backing an item or purchase line. A hidden entry (a record the caller may not see,
+        e.g. the spouse's private receipt) carries only kind, role, hidden=true and the owner's name:
+        no id, title or link.
+      type: object
+      required: [subject_kind, role, hidden]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        subject_kind:
+          type: string
+          description: document, transaction, mail_extraction, subscription, payslip, broker_event, …
+        subject_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        role:
+          type: string
+          description: receipt, order, invoice, payment, refund, certificate, contract or evidence.
+        title:
+          type: string
+          nullable: true
+          description: >-
+            The record's name (merchant, counterparty) without the date and amount, which come as
+            date, amount and currency for the UI to format.
+        date:
+          type: string
+          format: date
+          nullable: true
+          description: The record's date when its title carries one (a booking).
+        amount:
+          type: string
+          nullable: true
+          description: The record's amount as an exact decimal ("699.00"), in currency.
+        currency:
+          type: string
+          nullable: true
+          description: ISO 4217 code of amount.
+        url:
+          type: string
+          nullable: true
+          description: In-app link (resolver URL).
+        hidden:
+          type: boolean
+        owner_name:
+          type: string
+          nullable: true
+          description: Whose record it is (for a hidden entry «из почты <owner>»).
+    TaxItem:
+      type: object
+      required: [id, category, form, description, amount, deductible_share, deductible, status, origin, visibility, is_mine,
+        evidence, adjustment, created_at]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        person_user_id:
+          allOf:
+            - $ref: 'common.yaml#/components/schemas/Uuid'
+          nullable: true
+        category:
+          $ref: '#/components/schemas/Category'
+        form:
+          $ref: '#/components/schemas/Form'
+        description:
+          type: string
+        amount:
+          $ref: '#/components/schemas/Decimal'
+        deductible_share:
+          $ref: '#/components/schemas/Decimal'
+        labour_amount:
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+          nullable: true
+        deductible:
+          $ref: '#/components/schemas/Decimal'
+        paid_on:
+          type: string
+          format: date
+          nullable: true
+        status:
+          $ref: '#/components/schemas/ItemStatus'
+        origin:
+          type: string
+          description: manual or rule:R0xx
+        visibility:
+          $ref: 'common.yaml#/components/schemas/Visibility'
+        is_mine:
+          type: boolean
+        evidence:
+          type: array
+          items:
+            $ref: '#/components/schemas/Evidence'
+        kz:
+          type: string
+          nullable: true
+          description: Kennzahl of the person-A column, read with the form.
+        purchase_line_id:
+          allOf:
+            - $ref: 'common.yaml#/components/schemas/Uuid'
+          nullable: true
+        asset_id:
+          allOf:
+            - $ref: 'common.yaml#/components/schemas/Uuid'
+          nullable: true
+        insurance_id:
+          allOf:
+            - $ref: 'common.yaml#/components/schemas/Uuid'
+          nullable: true
+        adjustment:
+          type: boolean
+          description: A correction (e.g. a refund in a later year); the amount may be negative.
+        created_at:
+          type: string
+          format: date-time
+    NewTaxItem:
+      type: object
+      additionalProperties: false
+      required: [category, description, amount]
+      properties:
+        category:
+          $ref: '#/components/schemas/Category'
+        person_user_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        description:
+          type: string
+          minLength: 1
+          maxLength: 300
+        amount:
+          $ref: '#/components/schemas/Decimal'
+        deductible_share:
+          $ref: '#/components/schemas/Decimal'
+        labour_amount:
+          $ref: '#/components/schemas/Decimal'
+        paid_on:
+          type: string
+          format: date
+        visibility:
+          $ref: 'common.yaml#/components/schemas/Visibility'
+    TaxItemPatch:
+      type: object
+      additionalProperties: false
+      properties:
+        status:
+          $ref: '#/components/schemas/ItemStatus'
+        description:
+          type: string
+          minLength: 1
+          maxLength: 300
+        amount:
+          $ref: '#/components/schemas/Decimal'
+        deductible_share:
+          $ref: '#/components/schemas/Decimal'
+        labour_amount:
+          $ref: '#/components/schemas/Decimal'
+        visibility:
+          $ref: 'common.yaml#/components/schemas/Visibility'
+    SheetLine:
+      type: object
+      required: [form, field, kz, kz_verified, label, unit, value, required, sources]
+      properties:
+        form:
+          $ref: '#/components/schemas/Form'
+        person_user_id:
+          allOf:
+            - $ref: 'common.yaml#/components/schemas/Uuid'
+          nullable: true
+        field:
+          type: string
+        kz:
+          type: string
+          description: Kennzahl of the year; "" when not on file.
+        kz_verified:
+          type: boolean
+        label:
+          type: string
+          description: German field label as on the form.
+        unit:
+          type: string
+          enum: [EUR, days, km, text]
+        value:
+          type: string
+        required:
+          type: boolean
+        sources:
+          type: array
+          items:
+            $ref: '#/components/schemas/Citation'
+    TaxSheet:
+      type: object
+      required: [year, assessment, forms, lines]
+      properties:
+        year:
+          type: integer
+          format: int32
+        assessment:
+          $ref: '#/components/schemas/Assessment'
+        forms:
+          type: array
+          items:
+            $ref: '#/components/schemas/FormProgress'
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/SheetLine'
+    TaxParam:
+      type: object
+      required: [key, value, unit, source]
+      properties:
+        key:
+          type: string
+        value:
+          $ref: '#/components/schemas/Decimal'
+        unit:
+          type: string
+        source:
+          $ref: '#/components/schemas/Source'
+    TaxParams:
+      type: object
+      required: [year, version, params, deadlines]
+      properties:
+        year:
+          type: integer
+          format: int32
+        version:
+          type: string
+        params:
+          type: array
+          items:
+            $ref: '#/components/schemas/TaxParam'
+        deadlines:
+          type: array
+          items:
+            $ref: '#/components/schemas/Deadline'
+    NebenkostenClass:
+      type: string
+      enum: [haushaltsnah, handwerker]
+    NebenkostenLine:
+      type: object
+      required: [desc, kind, class, amount_eur, recurring, source]
+      properties:
+        desc:
+          type: string
+        kind:
+          type: string
+          description: hausmeister, reinigung, gartenpflege, winterdienst, schornsteinfeger, rauchwarnmelder, wartung, reparatur, sum, other
+        class:
+          $ref: '#/components/schemas/NebenkostenClass'
+        amount_eur:
+          $ref: '#/components/schemas/Decimal'
+        labour_eur:
+          description: The tenant's labour share as stated; absent = not stated (needs the Bescheinigung).
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+        recurring:
+          type: boolean
+        source:
+          type: string
+          enum: [certificate, einvoice, statement]
+    NebenkostenYear:
+      type: object
+      required: [year, haushaltsnah_eur, handwerker_eur, unknown_eur, credit_eur]
+      properties:
+        year:
+          type: integer
+          format: int32
+        haushaltsnah_eur:
+          $ref: '#/components/schemas/Decimal'
+        handwerker_eur:
+          $ref: '#/components/schemas/Decimal'
+        unknown_eur:
+          description: Eligible cost whose labour share the statement does not state.
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+        credit_eur:
+          description: 20 % of the stated labour, before the caps (whole euros).
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+    NebenkostenStatement:
+      type: object
+      required: [id, document_id, title, landlord, visibility, is_mine, has_certificate, needs_certificate, allocation,
+        lateness, lines, years, period_label]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        document_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        title:
+          type: string
+        landlord:
+          type: string
+        visibility:
+          $ref: 'common.yaml#/components/schemas/Visibility'
+        is_mine:
+          type: boolean
+        period_label:
+          type: string
+        period_from:
+          type: string
+          format: date
+        period_to:
+          type: string
+          format: date
+        issued_on:
+          type: string
+          format: date
+        received_on:
+          description: When the document reached lifeholder (upload or mail).
+          type: string
+          format: date
+        received_manual:
+          description: The actual Zugang as the owner entered it.
+          type: string
+          format: date
+        balance_eur:
+          description: Positive = Nachzahlung, negative = Guthaben.
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+        advances_eur:
+          $ref: '#/components/schemas/Decimal'
+        has_certificate:
+          type: boolean
+        needs_certificate:
+          type: boolean
+        allocation:
+          type: string
+          enum: [abrechnung, vorauszahlung]
+        abrechnung_due:
+          description: Last day the statement had to reach the tenant (§556 Abs. 3 Satz 2 BGB).
+          type: string
+          format: date
+        objection_due:
+          description: Last day for Einwendungen (§556 Abs. 3 Satz 5 BGB, the earlier reading).
+          type: string
+          format: date
+        lateness:
+          type: string
+          enum: [on_time, late, late_check]
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/NebenkostenLine'
+        years:
+          type: array
+          items:
+            $ref: '#/components/schemas/NebenkostenYear'
+    NebenkostenList:
+      type: object
+      required: [statements]
+      properties:
+        statements:
+          type: array
+          items:
+            $ref: '#/components/schemas/NebenkostenStatement'
+    NebenkostenPatch:
+      type: object
+      properties:
+        allocation:
+          type: string
+          enum: [abrechnung, vorauszahlung]
+        received_on:
+          type: string
+          format: date
+        clear_received:
+          type: boolean
+    NebenkostenLetter:
+      type: object
+      required: [subject, body, explanation]
+      properties:
+        subject:
+          type: string
+        body:
+          type: string
+        explanation:
+          type: string
+    Relation:
+      description: How the recipient is related to the owner or the spouse ("" = not answered).
+      type: string
+      enum: ['', parent, grandparent, child, grandchild, parent_in_law, grandparent_in_law, sibling, other]
+    Exemption:
+      description: Why a recipient below the Regelaltersgrenze need not work ("" = none).
+      type: string
+      enum: ['', disability, illness, childcare, study, care]
+    IncomeKind:
+      type: string
+      enum: ['', pension, wages, business, other]
+    PaymentChannel:
+      type: string
+      enum: [bank, remittance, cash, ewallet]
+    UnterhaltYearData:
+      type: object
+      required: [income, income_kind, kv_pv, co_payers, erklaerung, proof, beduerftig, erwerb_proof]
+      properties:
+        income:
+          $ref: '#/components/schemas/Decimal'
+        income_kind:
+          $ref: '#/components/schemas/IncomeKind'
+        kv_pv:
+          $ref: '#/components/schemas/Decimal'
+        co_payers:
+          $ref: '#/components/schemas/Decimal'
+        erklaerung:
+          type: boolean
+        erklaerung_document_id:
+          allOf:
+            - $ref: 'common.yaml#/components/schemas/Uuid'
+          nullable: true
+        proof:
+          type: boolean
+        beduerftig:
+          type: boolean
+        erwerb_proof:
+          type: boolean
+    UnterhaltRecipient:
+      type: object
+      required: [id, label, match, status, relation, country, laendergruppe, laendergruppe_auto, birth_year, exemption,
+        kindergeld, household_group, household_size, state, reason, from_month, months, paid, hoechst, payments_count,
+        paid_year, year, checklist_missing]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        label:
+          type: string
+        match:
+          type: string
+          enum: [iban, remittance, manual]
+        iban_country:
+          type: string
+        iban_tail:
+          type: string
+        service:
+          type: string
+        status:
+          type: string
+          enum: [candidate, confirmed, dismissed]
+        relation:
+          $ref: '#/components/schemas/Relation'
+        country:
+          type: string
+        laendergruppe:
+          description: The owner's choice (0 = from the country).
+          type: integer
+          format: int32
+        laendergruppe_auto:
+          description: The group of the country by the BMF letter (0 = not in the table).
+          type: integer
+          format: int32
+        birth_year:
+          type: integer
+          format: int32
+        exemption:
+          $ref: '#/components/schemas/Exemption'
+        kindergeld:
+          type: boolean
+        assets_ok:
+          type: boolean
+          nullable: true
+        household_group:
+          type: string
+        household_size:
+          type: integer
+          format: int32
+        state:
+          type: string
+          enum: [eligible, pending, blocked, none]
+        reason:
+          type: string
+        from_month:
+          type: integer
+          format: int32
+        months:
+          type: integer
+          format: int32
+        paid:
+          $ref: '#/components/schemas/Decimal'
+        hoechst:
+          $ref: '#/components/schemas/Decimal'
+        payments_count:
+          type: integer
+          format: int32
+        paid_year:
+          $ref: '#/components/schemas/Decimal'
+        year:
+          $ref: '#/components/schemas/UnterhaltYearData'
+        checklist_missing:
+          type: array
+          items:
+            type: string
+            enum: [erklaerung, proof, beduerftig, erwerb]
+    UnterhaltPayment:
+      type: object
+      required: [id, recipient_id, booking_date, amount, channel, excluded, source, counted]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        recipient_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        transaction_id:
+          allOf:
+            - $ref: 'common.yaml#/components/schemas/Uuid'
+          nullable: true
+        booking_date:
+          type: string
+          format: date
+        amount:
+          $ref: '#/components/schemas/Decimal'
+        channel:
+          $ref: '#/components/schemas/PaymentChannel'
+        excluded:
+          type: boolean
+        source:
+          type: string
+          enum: [detected, manual]
+        counted:
+          type: boolean
+    UnterhaltGroup:
+      type: object
+      required: [key, recipient_ids, size, laendergruppe, paid, excluded, paid_eligible, hoechst, free, reduction, cap,
+        deductible, final, potential, pending]
+      properties:
+        key:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        recipient_ids:
+          type: array
+          items:
+            $ref: 'common.yaml#/components/schemas/Uuid'
+        size:
+          type: integer
+          format: int32
+        laendergruppe:
+          type: integer
+          format: int32
+        paid:
+          $ref: '#/components/schemas/Decimal'
+        excluded:
+          $ref: '#/components/schemas/Decimal'
+        paid_eligible:
+          $ref: '#/components/schemas/Decimal'
+        hoechst:
+          $ref: '#/components/schemas/Decimal'
+        free:
+          $ref: '#/components/schemas/Decimal'
+        reduction:
+          $ref: '#/components/schemas/Decimal'
+        cap:
+          $ref: '#/components/schemas/Decimal'
+        deductible:
+          $ref: '#/components/schemas/Decimal'
+        final:
+          $ref: '#/components/schemas/Decimal'
+        potential:
+          $ref: '#/components/schemas/Decimal'
+        pending:
+          type: boolean
+        effect:
+          description: Estimated tax saving of the final amount (EUR).
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+          nullable: true
+        accepted_item_id:
+          allOf:
+            - $ref: 'common.yaml#/components/schemas/Uuid'
+          nullable: true
+        accepted_amount:
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+          nullable: true
+    Donation:
+      type: object
+      required: [id, transaction_id, booking_date, amount, payee, reason, status, visibility, covered, needs_receipt,
+        has_receipt, own]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        transaction_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        booking_date:
+          type: string
+          format: date
+        amount:
+          $ref: '#/components/schemas/Decimal'
+        payee:
+          type: string
+        reason:
+          type: string
+          enum: [name, purpose, iban]
+        status:
+          type: string
+          enum: [detected, dismissed]
+        visibility:
+          $ref: 'common.yaml#/components/schemas/Visibility'
+        covered:
+          description: Already in the return or in the purchase register.
+          type: boolean
+        needs_receipt:
+          description: Above the 300 € limit of §50 Abs. 4 EStDV.
+          type: boolean
+        has_receipt:
+          description: A Zuwendungsbestätigung document of the amount exists.
+          type: boolean
+        own:
+          description: Booked on the caller's own account (only the booking's owner can dismiss it).
+          type: boolean
+    UnterhaltOverview:
+      type: object
+      required: [year, recipients, payments, groups, net_income_source, children, opfer_pct, opfer_capped, total,
+        potential_total, hoechstbetrag, anrechnungsfrei, vermoegensgrenze, spenden_limit, donations, citations]
+      properties:
+        year:
+          type: integer
+          format: int32
+        recipients:
+          type: array
+          items:
+            $ref: '#/components/schemas/UnterhaltRecipient'
+        payments:
+          type: array
+          items:
+            $ref: '#/components/schemas/UnterhaltPayment'
+        groups:
+          type: array
+          items:
+            $ref: '#/components/schemas/UnterhaltGroup'
+        net_income:
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+          nullable: true
+        net_income_source:
+          type: string
+          enum: [manual, wages, none]
+        children:
+          type: integer
+          format: int32
+        opfer_pct:
+          $ref: '#/components/schemas/Decimal'
+        opfer_cap:
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+          nullable: true
+        opfer_capped:
+          type: boolean
+        total:
+          $ref: '#/components/schemas/Decimal'
+        potential_total:
+          $ref: '#/components/schemas/Decimal'
+        hoechstbetrag:
+          $ref: '#/components/schemas/Decimal'
+        anrechnungsfrei:
+          $ref: '#/components/schemas/Decimal'
+        vermoegensgrenze:
+          $ref: '#/components/schemas/Decimal'
+        spenden_limit:
+          $ref: '#/components/schemas/Decimal'
+        donations:
+          type: array
+          items:
+            $ref: '#/components/schemas/Donation'
+        citations:
+          type: array
+          items:
+            $ref: '#/components/schemas/Citation'
+    UnterhaltSettingsInput:
+      type: object
+      required: [children]
+      properties:
+        net_income:
+          description: The verfügbares Nettoeinkommen for the Opfergrenze; null = from the wage data.
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+          nullable: true
+        children:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 20
+    NewUnterhaltRecipient:
+      type: object
+      required: [label]
+      properties:
+        label:
+          type: string
+          minLength: 1
+          maxLength: 120
+        relation:
+          $ref: '#/components/schemas/Relation'
+        country:
+          type: string
+          maxLength: 2
+    UnterhaltRecipientPatch:
+      type: object
+      properties:
+        label:
+          type: string
+          minLength: 1
+          maxLength: 120
+        status:
+          type: string
+          enum: [candidate, confirmed, dismissed]
+        relation:
+          $ref: '#/components/schemas/Relation'
+        country:
+          type: string
+          maxLength: 2
+        laendergruppe:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 4
+        birth_year:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 2100
+        exemption:
+          $ref: '#/components/schemas/Exemption'
+        kindergeld:
+          type: boolean
+        assets_ok:
+          description: Own assets at most 15,500 €; send clear_assets to unset.
+          type: boolean
+        clear_assets:
+          type: boolean
+        household_group:
+          type: string
+          maxLength: 60
+        household_size:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 30
+    UnterhaltYearInput:
+      type: object
+      properties:
+        income:
+          $ref: '#/components/schemas/Decimal'
+        income_kind:
+          $ref: '#/components/schemas/IncomeKind'
+        kv_pv:
+          $ref: '#/components/schemas/Decimal'
+        co_payers:
+          $ref: '#/components/schemas/Decimal'
+        erklaerung:
+          type: boolean
+        erklaerung_document_id:
+          allOf:
+            - $ref: 'common.yaml#/components/schemas/Uuid'
+          nullable: true
+        clear_document:
+          type: boolean
+        proof:
+          type: boolean
+        beduerftig:
+          type: boolean
+        erwerb_proof:
+          type: boolean
+    NewUnterhaltPayment:
+      type: object
+      required: [recipient_id, booking_date, amount, channel]
+      properties:
+        recipient_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        booking_date:
+          type: string
+          format: date
+        amount:
+          $ref: '#/components/schemas/Decimal'
+        channel:
+          $ref: '#/components/schemas/PaymentChannel'
+    UnterhaltPaymentPatch:
+      type: object
+      properties:
+        recipient_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        channel:
+          $ref: '#/components/schemas/PaymentChannel'
+        excluded:
+          type: boolean
+    DonationPatch:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [detected, dismissed]
+    MedicalOverview:
+      type: object
+      required: [year, joint, gde, costs, zumutbar, deductible, pflege, gap, pending, saving, rates, band1_end, band2_end,
+        persons, lines, refunds, care, care_documents, bonus]
+      properties:
+        year:
+          type: integer
+          format: int32
+        joint:
+          type: boolean
+          description: The chosen assessment is joint (Splitting rates).
+        gde:
+          $ref: '#/components/schemas/Decimal'
+        costs:
+          description: Confirmed Krankheitskosten net of reimbursements.
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+        zumutbar:
+          $ref: '#/components/schemas/Decimal'
+        deductible:
+          description: Krankheitskosten above the zumutbare Belastung.
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+        pflege:
+          $ref: '#/components/schemas/Decimal'
+        gap:
+          description: How much more Krankheitskosten reach the threshold (0 above it).
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+        pending:
+          description: Krankheitskosten lines not decided yet.
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+        saving:
+          description: Tax saved by the außergewöhnliche Belastungen in the chosen assessment (whole euros).
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+        rates:
+          type: array
+          description: The three band rates used (0.04 = 4 %).
+          items:
+            $ref: '#/components/schemas/Decimal'
+        band1_end:
+          $ref: '#/components/schemas/Decimal'
+        band2_end:
+          $ref: '#/components/schemas/Decimal'
+        persons:
+          type: array
+          items:
+            $ref: '#/components/schemas/MedicalPerson'
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/PurchaseLine'
+        refunds:
+          type: array
+          items:
+            $ref: '#/components/schemas/MedicalRefund'
+        care:
+          type: array
+          items:
+            $ref: '#/components/schemas/CareEntry'
+        care_documents:
+          type: array
+          description: The caller's documents that look like a Pflegegrad decision.
+          items:
+            $ref: '#/components/schemas/Evidence'
+        bonus:
+          type: array
+          items:
+            $ref: '#/components/schemas/BonusPayout'
+    MedicalPerson:
+      type: object
+      required: [user_id, name, private, stale, household]
+      properties:
+        user_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        name:
+          type: string
+        private:
+          description: The caller's confirmed private Krankheitskosten for this person.
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+        shared:
+          description: The total the caller moved into the joint return (null = none).
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+        shared_item_id:
+          nullable: true
+          allOf:
+            - $ref: 'common.yaml#/components/schemas/Uuid'
+        stale:
+          type: boolean
+        household:
+          description: Other household Krankheitskosten items for this person (e.g. the spouse's shared total).
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+    MedicalRefund:
+      type: object
+      required: [transaction_id, date, amount, payer, evidence]
+      properties:
+        transaction_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        date:
+          type: string
+          format: date
+        amount:
+          $ref: '#/components/schemas/Decimal'
+        payer:
+          type: string
+        item_id:
+          nullable: true
+          allOf:
+            - $ref: 'common.yaml#/components/schemas/Uuid'
+        item_status:
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/ItemStatus'
+        evidence:
+          type: array
+          items:
+            $ref: '#/components/schemas/Evidence'
+    MedicalShareRequest:
+      type: object
+      required: [person_user_id, share]
+      properties:
+        person_user_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        share:
+          type: boolean
+    CareInput:
+      type: object
+      required: [cared_name, pflegegrad, helpless, carers, at_home, unpaid, shared]
+      properties:
+        cared_name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        pflegegrad:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 5
+        helpless:
+          type: boolean
+          description: Merkzeichen H (1,800 € like PG 4/5).
+        carers:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 10
+        at_home:
+          type: boolean
+          description: Must be true — care in the carer's or the cared person's home (EU/EEA).
+        unpaid:
+          type: boolean
+          description: Must be true — no pay received for the care.
+        document_id:
+          nullable: true
+          allOf:
+            - $ref: 'common.yaml#/components/schemas/Uuid'
+        shared:
+          type: boolean
+          description: Move the Pauschbetrag into the joint return.
+    CareEntry:
+      type: object
+      required: [id, year, cared_name, pflegegrad, helpless, carers, shared, amount]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        year:
+          type: integer
+          format: int32
+        cared_name:
+          type: string
+        pflegegrad:
+          type: integer
+          format: int32
+        helpless:
+          type: boolean
+        carers:
+          type: integer
+          format: int32
+        document_id:
+          nullable: true
+          allOf:
+            - $ref: 'common.yaml#/components/schemas/Uuid'
+        shared:
+          type: boolean
+        amount:
+          description: The entry's Pauschbetrag share of the year (0 for Pflegegrad 1).
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+    BonusPayout:
+      type: object
+      required: [programme_year, amount, paid_on, manual]
+      properties:
+        programme_year:
+          type: integer
+          format: int32
+        amount:
+          $ref: '#/components/schemas/Decimal'
+        paid_on:
+          type: string
+          format: date
+        manual:
+          type: boolean
+    TaxNoticeList:
+      type: object
+      required: [year, notices]
+      properties:
+        year:
+          type: integer
+          format: int32
+        notices:
+          type: array
+          items:
+            $ref: '#/components/schemas/TaxNotice'
+    TaxNoticeRefresh:
+      type: object
+      required: [queued]
+      properties:
+        queued:
+          type: boolean
+    TaxNotice:
+      type: object
+      required: [id, document_id, kind, title, appeal_open, amended, provisional, provisions, review_reserve, deviation,
+        deviation_text, finanzamt, figures, prepayments, payments, visibility, is_mine]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        document_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        kind:
+          type: string
+          enum: [assessment, prepayment]
+        tax_year:
+          type: integer
+          format: int32
+          nullable: true
+        title:
+          type: string
+        issued_on:
+          type: string
+          format: date
+          nullable: true
+        bekanntgabe:
+          description: Deemed day of receipt (§122 Abs. 2 Nr. 1 AO, + 4 days since 2025, off weekends/holidays).
+          type: string
+          format: date
+          nullable: true
+        appeal_until:
+          description: Last day of the Einspruch (§355 Abs. 1 AO).
+          type: string
+          format: date
+          nullable: true
+        appeal_open:
+          type: boolean
+        amended:
+          type: boolean
+        joint:
+          type: boolean
+          nullable: true
+        refund:
+          description: Positive Erstattung, negative Nachzahlung.
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+          nullable: true
+        provisional:
+          type: boolean
+        provisions:
+          type: string
+        review_reserve:
+          type: boolean
+        deviation:
+          type: boolean
+        deviation_text:
+          type: string
+        finanzamt:
+          type: string
+        figures:
+          type: array
+          items:
+            $ref: '#/components/schemas/TaxNoticeFigure'
+        prepayments:
+          type: array
+          items:
+            $ref: '#/components/schemas/TaxNoticePrepayment'
+        payments:
+          type: array
+          items:
+            $ref: '#/components/schemas/TaxNoticePayment'
+        comparison:
+          allOf:
+            - $ref: '#/components/schemas/TaxNoticeComparison'
+          nullable: true
+        visibility:
+          $ref: 'common.yaml#/components/schemas/Visibility'
+        is_mine:
+          type: boolean
+    TaxNoticeFigure:
+      type: object
+      required: [key, label, values]
+      properties:
+        key:
+          type: string
+        label:
+          type: string
+        values:
+          type: array
+          items:
+            $ref: '#/components/schemas/Decimal'
+    TaxNoticePrepayment:
+      type: object
+      required: [due, amount]
+      properties:
+        due:
+          type: string
+          format: date
+        amount:
+          $ref: '#/components/schemas/Decimal'
+    TaxNoticePayment:
+      type: object
+      required: [kind, due, expected, status, visibility]
+      properties:
+        kind:
+          type: string
+          enum: [settlement, prepayment]
+        due:
+          type: string
+          format: date
+        expected:
+          description: Signed like a booking (refund > 0, payment < 0).
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+        status:
+          type: string
+          enum: [matched, differs, missing, pending]
+        transaction_id:
+          allOf:
+            - $ref: 'common.yaml#/components/schemas/Uuid'
+          nullable: true
+        paid:
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+          nullable: true
+        paid_on:
+          type: string
+          format: date
+          nullable: true
+        visibility:
+          $ref: 'common.yaml#/components/schemas/Visibility'
+    TaxNoticeComparison:
+      type: object
+      required: [assessment, has_tax, ours_tax, theirs_tax, tax_diff, rows]
+      properties:
+        assessment:
+          $ref: '#/components/schemas/Assessment'
+        has_tax:
+          type: boolean
+        ours_tax:
+          $ref: '#/components/schemas/Decimal'
+        theirs_tax:
+          $ref: '#/components/schemas/Decimal'
+        tax_diff:
+          description: The notice's ESt + Soli + KiSt minus ours (positive = the Finanzamt asks more).
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/TaxNoticeRow'
+    TaxNoticeRow:
+      type: object
+      required: [key, label, ours, theirs, diff, unfavourable, effect]
+      properties:
+        key:
+          type: string
+        label:
+          type: string
+        person_user_id:
+          allOf:
+            - $ref: 'common.yaml#/components/schemas/Uuid'
+          nullable: true
+        ours:
+          $ref: '#/components/schemas/Decimal'
+        theirs:
+          $ref: '#/components/schemas/Decimal'
+        diff:
+          $ref: '#/components/schemas/Decimal'
+        unfavourable:
+          type: boolean
+        effect:
+          $ref: '#/components/schemas/Decimal'
+    TaxEinspruchDraft:
+      type: object
+      required: [text]
+      properties:
+        text:
+          type: string
+        deadline:
+          type: string
+          format: date
+          nullable: true
+    TaxSimulationRequest:
+      type: object
+      properties:
+        gross:
+          description: What-if annual wages per person (contributions scaled below the Beitragsbemessungsgrenzen).
+          type: array
+          maxItems: 2
+          items:
+            $ref: '#/components/schemas/TaxSimulationGross'
+    TaxSimulationGross:
+      type: object
+      required: [user_id, gross]
+      properties:
+        user_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        gross:
+          $ref: '#/components/schemas/Decimal'
+    TaxSimulation:
+      type: object
+      required: [year, best, separate_total, capital_taxable, abgeltung_total, tariff_total, tariff_better, classes,
+        current, obliged, reasons, persons, params]
+      properties:
+        year:
+          type: integer
+          format: int32
+        best:
+          $ref: '#/components/schemas/Assessment'
+        joint_total:
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+          nullable: true
+        separate_total:
+          $ref: '#/components/schemas/Decimal'
+        capital_taxable:
+          $ref: '#/components/schemas/Decimal'
+        abgeltung_total:
+          $ref: '#/components/schemas/Decimal'
+        tariff_total:
+          $ref: '#/components/schemas/Decimal'
+        tariff_better:
+          type: boolean
+        classes:
+          type: array
+          items:
+            $ref: '#/components/schemas/TaxClassScenario'
+        current:
+          description: The current combination ("" unknown).
+          type: string
+        obliged:
+          type: boolean
+        reasons:
+          type: array
+          items:
+            type: string
+            enum: [classes_v, faktor]
+        persons:
+          type: array
+          items:
+            $ref: '#/components/schemas/TaxSimulationPerson'
+        params:
+          type: array
+          items:
+            $ref: '#/components/schemas/TaxParam'
+    TaxSimulationPerson:
+      type: object
+      required: [user_id, name, gross]
+      properties:
+        user_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        name:
+          type: string
+        gross:
+          $ref: '#/components/schemas/Decimal'
+    TaxClassScenario:
+      type: object
+      required: [class, label, withheld, final, settlement, monthly_net, mandatory, persons]
+      properties:
+        class:
+          type: string
+          enum: [III/V, V/III, IV/IV, IV_F, III, IV, I]
+        label:
+          type: string
+        faktor:
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+          nullable: true
+        withheld:
+          $ref: '#/components/schemas/Decimal'
+        final:
+          $ref: '#/components/schemas/Decimal'
+        settlement:
+          description: Withheld minus the assessed tax (positive = refund, negative = back-payment).
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+        monthly_net:
+          $ref: '#/components/schemas/Decimal'
+        mandatory:
+          type: boolean
+        persons:
+          type: array
+          items:
+            $ref: '#/components/schemas/TaxWageTax'
+    TaxWageTax:
+      type: object
+      required: [user_id, class, zve, lohnsteuer, soli, kist]
+      properties:
+        user_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        class:
+          type: string
+        zve:
+          $ref: '#/components/schemas/Decimal'
+        lohnsteuer:
+          $ref: '#/components/schemas/Decimal'
+        soli:
+          $ref: '#/components/schemas/Decimal'
+        kist:
+          $ref: '#/components/schemas/Decimal'
+    TripKind:
+      type: string
+      enum: [business, interview]
+    TripStatus:
+      type: string
+      enum: [suggested, accepted, excluded]
+    TripCostKind:
+      type: string
+      enum: [transport, lodging, other, reimbursement, removal]
+    TripCostStatus:
+      type: string
+      enum: [suggested, linked, excluded]
+    WorkClaimKind:
+      type: string
+      enum: [trips, application, move]
+    WorkClaimStatus:
+      type: string
+      enum: [suggested, accepted, dismissed]
+    TripCost:
+      type: object
+      required: [id, kind, source_kind, label, on, amount, breakfast, status]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        kind:
+          $ref: '#/components/schemas/TripCostKind'
+        source_kind:
+          type: string
+          description: mail_extraction | document | transaction | manual
+        source_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        url:
+          type: string
+          description: Where the receipt or booking opens (the caller's own record).
+        label:
+          type: string
+        'on':
+          type: string
+          format: date
+        amount:
+          $ref: '#/components/schemas/Decimal'
+        breakfast:
+          type: boolean
+        status:
+          $ref: '#/components/schemas/TripCostStatus'
+    TripDay:
+      type: object
+      required: [date, rate, allowance, cut, limited, overlap, other_year]
+      properties:
+        date:
+          type: string
+          format: date
+        rate:
+          type: string
+          enum: [over8h, arrdep, full]
+        allowance:
+          $ref: '#/components/schemas/Decimal'
+        cut:
+          $ref: '#/components/schemas/Decimal'
+        limited:
+          type: boolean
+        overlap:
+          type: boolean
+          description: Another trip has this day (one allowance per day).
+        other_year:
+          type: boolean
+          description: The day counts in another year (a trip across the year end).
+    TripCalc:
+      type: object
+      required: [days, foreign, rate_full, rate_partial, rate_fallback, meals, meal_cut, fahrt, car, lodging,
+        breakfast_cut, other, credits, reimb_travel, reimb_meals, net, limited, overlap]
+      properties:
+        days:
+          type: array
+          items:
+            $ref: '#/components/schemas/TripDay'
+        foreign:
+          type: boolean
+        rate_full:
+          $ref: '#/components/schemas/Decimal'
+        rate_partial:
+          $ref: '#/components/schemas/Decimal'
+        rate_fallback:
+          type: boolean
+          description: The place is not in the BMF table; Luxembourg's rate applies.
+        meals:
+          $ref: '#/components/schemas/Decimal'
+        meal_cut:
+          $ref: '#/components/schemas/Decimal'
+        fahrt:
+          $ref: '#/components/schemas/Decimal'
+        car:
+          $ref: '#/components/schemas/Decimal'
+        lodging:
+          $ref: '#/components/schemas/Decimal'
+        breakfast_cut:
+          $ref: '#/components/schemas/Decimal'
+        other:
+          $ref: '#/components/schemas/Decimal'
+        credits:
+          $ref: '#/components/schemas/Decimal'
+        reimb_travel:
+          $ref: '#/components/schemas/Decimal'
+        reimb_meals:
+          $ref: '#/components/schemas/Decimal'
+        net:
+          $ref: '#/components/schemas/Decimal'
+        limited:
+          type: integer
+          format: int32
+        overlap:
+          type: integer
+          format: int32
+          description: Days another trip has; they earn no allowance here.
+    Trip:
+      type: object
+      required: [id, kind, source, start_on, end_on, title, destination, rate_key, car_km, breakfasts, lunches,
+        dinners, hotel_breakfast, reimbursed_travel, reimbursed_meals, reimbursement_known, status, note, costs, calc]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        kind:
+          $ref: '#/components/schemas/TripKind'
+        source:
+          type: string
+          enum: [calendar, manual]
+        start_on:
+          type: string
+          format: date
+        end_on:
+          type: string
+          format: date
+        title:
+          type: string
+        destination:
+          type: string
+        rate_key:
+          type: string
+          description: BMF country or "country | city" key of the Auslandspauschalen; empty = Germany.
+        car_km:
+          $ref: '#/components/schemas/Decimal'
+        breakfasts:
+          type: integer
+          format: int32
+        lunches:
+          type: integer
+          format: int32
+        dinners:
+          type: integer
+          format: int32
+        hotel_breakfast:
+          type: boolean
+        reimbursed_travel:
+          $ref: '#/components/schemas/Decimal'
+        reimbursed_meals:
+          $ref: '#/components/schemas/Decimal'
+        reimbursement_known:
+          type: boolean
+        status:
+          $ref: '#/components/schemas/TripStatus'
+        note:
+          type: string
+        costs:
+          type: array
+          items:
+            $ref: '#/components/schemas/TripCost'
+        calc:
+          $ref: '#/components/schemas/TripCalc'
+    TripTotals:
+      type: object
+      required: [trips, fahrt, lodging, other, travel, reimb_travel, days_over8h, days_arrdep, days_full, meals_over8h,
+        meals_arrdep, meals_full, meal_cut, meals_foreign, reimb_meals, limited, net]
+      properties:
+        trips:
+          type: integer
+          format: int32
+        fahrt:
+          $ref: '#/components/schemas/Decimal'
+        lodging:
+          $ref: '#/components/schemas/Decimal'
+        other:
+          $ref: '#/components/schemas/Decimal'
+        travel:
+          $ref: '#/components/schemas/Decimal'
+        reimb_travel:
+          $ref: '#/components/schemas/Decimal'
+        days_over8h:
+          type: integer
+          format: int32
+        days_arrdep:
+          type: integer
+          format: int32
+        days_full:
+          type: integer
+          format: int32
+        meals_over8h:
+          $ref: '#/components/schemas/Decimal'
+        meals_arrdep:
+          $ref: '#/components/schemas/Decimal'
+        meals_full:
+          $ref: '#/components/schemas/Decimal'
+        meal_cut:
+          $ref: '#/components/schemas/Decimal'
+        meals_foreign:
+          $ref: '#/components/schemas/Decimal'
+        reimb_meals:
+          $ref: '#/components/schemas/Decimal'
+        limited:
+          type: integer
+          format: int32
+        net:
+          $ref: '#/components/schemas/Decimal'
+    WorkClaim:
+      type: object
+      required: [exists, status, share, extra, note]
+      properties:
+        exists:
+          type: boolean
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        status:
+          $ref: '#/components/schemas/WorkClaimStatus'
+        share:
+          type: boolean
+          description: The amount goes into the joint return (a household item); otherwise it counts only in the owner's view.
+        extra:
+          $ref: '#/components/schemas/Decimal'
+        note:
+          type: string
+    TripApplicationMail:
+      type: object
+      required: [id, received_on, kind, portal, excluded]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        email_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        received_on:
+          type: string
+          format: date
+        kind:
+          type: string
+          enum: [sent, interview]
+        portal:
+          type: string
+        excluded:
+          type: boolean
+    TripApplications:
+      type: object
+      required: [claim, detected, interviews, count, count_manual, rate, amount, interview_trips, mails]
+      properties:
+        interview_trips:
+          $ref: '#/components/schemas/Decimal'
+          description: The accepted interview trips' amount, included in amount.
+        claim:
+          $ref: '#/components/schemas/WorkClaim'
+        detected:
+          type: integer
+          format: int32
+        interviews:
+          type: integer
+          format: int32
+        count:
+          type: integer
+          format: int32
+        count_manual:
+          type: boolean
+        rate:
+          $ref: '#/components/schemas/Decimal'
+        amount:
+          $ref: '#/components/schemas/Decimal'
+        mails:
+          type: array
+          items:
+            $ref: '#/components/schemas/TripApplicationMail'
+    TripMove:
+      type: object
+      required: [key, claim, persons, pauschale, pauschale_source, removal, amount, costs]
+      properties:
+        key:
+          type: string
+          format: date
+        claim:
+          $ref: '#/components/schemas/WorkClaim'
+        persons:
+          type: integer
+          format: int32
+        pauschale:
+          $ref: '#/components/schemas/Decimal'
+        pauschale_source:
+          $ref: '#/components/schemas/Source'
+        removal:
+          $ref: '#/components/schemas/Decimal'
+        amount:
+          $ref: '#/components/schemas/Decimal'
+        costs:
+          type: array
+          items:
+            $ref: '#/components/schemas/TripCost'
+    TripRate:
+      type: object
+      required: [key, full, partial]
+      properties:
+        key:
+          type: string
+        full:
+          $ref: '#/components/schemas/Decimal'
+        partial:
+          $ref: '#/components/schemas/Decimal'
+    TripOverview:
+      type: object
+      required: [year, params, trips, trips_claim, accepted, open, applications, moves, rates]
+      properties:
+        year:
+          type: integer
+          format: int32
+        params:
+          type: array
+          items:
+            $ref: '#/components/schemas/TaxParam'
+        trips:
+          type: array
+          items:
+            $ref: '#/components/schemas/Trip'
+        trips_claim:
+          $ref: '#/components/schemas/WorkClaim'
+        accepted:
+          $ref: '#/components/schemas/TripTotals'
+        open:
+          $ref: '#/components/schemas/TripTotals'
+        applications:
+          $ref: '#/components/schemas/TripApplications'
+        moves:
+          type: array
+          items:
+            $ref: '#/components/schemas/TripMove'
+        rates:
+          type: array
+          items:
+            $ref: '#/components/schemas/TripRate'
+    TripInput:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/TripKind'
+        start_on:
+          type: string
+          format: date
+        end_on:
+          type: string
+          format: date
+        title:
+          type: string
+          maxLength: 200
+        destination:
+          type: string
+          maxLength: 200
+        rate_key:
+          type: string
+          maxLength: 120
+        car_km:
+          $ref: '#/components/schemas/Decimal'
+        breakfasts:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 400
+        lunches:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 400
+        dinners:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 400
+        hotel_breakfast:
+          type: boolean
+        reimbursed_travel:
+          $ref: '#/components/schemas/Decimal'
+        reimbursed_meals:
+          $ref: '#/components/schemas/Decimal'
+        reimbursement_known:
+          type: boolean
+        status:
+          $ref: '#/components/schemas/TripStatus'
+        note:
+          type: string
+          maxLength: 1000
+    TripCostInput:
+      type: object
+      properties:
+        trip_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        claim_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        kind:
+          $ref: '#/components/schemas/TripCostKind'
+        label:
+          type: string
+          maxLength: 200
+        'on':
+          type: string
+          format: date
+        amount:
+          $ref: '#/components/schemas/Decimal'
+        breakfast:
+          type: boolean
+        status:
+          $ref: '#/components/schemas/TripCostStatus'
+    WorkClaimInput:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/WorkClaimStatus'
+        share:
+          type: boolean
+        count:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 1000
+          description: Applications counted by hand.
+        count_detected:
+          type: boolean
+          description: true = count the detected application mails again (drops a count typed by hand).
+        rate:
+          $ref: '#/components/schemas/Decimal'
+        persons:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 20
+        extra:
+          $ref: '#/components/schemas/Decimal'
+        note:
+          type: string
+          maxLength: 1000
+    TaxChecks:
+      type: object
+      required: [year, bav, kist, elster]
+      properties:
+        year:
+          type: integer
+          format: int32
+        bav:
+          type: array
+          items:
+            $ref: '#/components/schemas/TaxBAVCheck'
+        freibetrag:
+          $ref: '#/components/schemas/TaxFreibetrag'
+        fsa:
+          $ref: '#/components/schemas/TaxFSAProposal'
+        kist:
+          type: array
+          items:
+            $ref: '#/components/schemas/TaxKiStCheck'
+        elster:
+          description: The caller's own ELSTER notice mails of the last weeks (mail is private, §9.11).
+          type: array
+          items:
+            $ref: '#/components/schemas/TaxElsterNotice'
+    TaxBAVCheck:
+      type: object
+      required: [person_user_id, person, employer, months, conversion, employer_paid, due_rate, due, shortfall, ratio,
+        status, visibility]
+      properties:
+        person_user_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        person:
+          type: string
+        employer:
+          type: string
+        months:
+          type: integer
+          format: int32
+        conversion:
+          $ref: '#/components/schemas/Decimal'
+        employer_paid:
+          $ref: '#/components/schemas/Decimal'
+        due_rate:
+          description: Share of the conversion the employer must add (0.15; less above the BBG KV, 0 above the BBG RV).
+          type: string
+        due:
+          $ref: '#/components/schemas/Decimal'
+        shortfall:
+          $ref: '#/components/schemas/Decimal'
+        ratio:
+          description: employer_paid / conversion.
+          type: string
+        status:
+          type: string
+          enum: [ok, none, below, low, no_savings]
+        visibility:
+          $ref: 'common.yaml#/components/schemas/Visibility'
+    TaxFreibetrag:
+      type: object
+      required: [variant, base_year, target_year, opens_on, deadline, months, sa, agb, credit35a_x4, joint, test_sum,
+        limit, eligible, total, persons]
+      properties:
+        variant:
+          type: string
+          enum: [current, next]
+        base_year:
+          type: integer
+          format: int32
+        target_year:
+          type: integer
+          format: int32
+        opens_on:
+          type: string
+          format: date
+        deadline:
+          type: string
+          format: date
+        months:
+          type: integer
+          format: int32
+        sa:
+          $ref: '#/components/schemas/Decimal'
+        agb:
+          $ref: '#/components/schemas/Decimal'
+        credit35a_x4:
+          $ref: '#/components/schemas/Decimal'
+        joint:
+          $ref: '#/components/schemas/Decimal'
+        test_sum:
+          $ref: '#/components/schemas/Decimal'
+        limit:
+          $ref: '#/components/schemas/Decimal'
+        eligible:
+          type: boolean
+        total:
+          $ref: '#/components/schemas/Decimal'
+        persons:
+          type: array
+          items:
+            $ref: '#/components/schemas/TaxFreibetragPerson'
+    TaxFreibetragPerson:
+      type: object
+      required: [person_user_id, person, wk_over, share, total, monthly, net_monthly]
+      properties:
+        person_user_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        person:
+          type: string
+        wk_over:
+          $ref: '#/components/schemas/Decimal'
+        share:
+          $ref: '#/components/schemas/Decimal'
+        total:
+          $ref: '#/components/schemas/Decimal'
+        monthly:
+          $ref: '#/components/schemas/Decimal'
+        net_monthly:
+          $ref: '#/components/schemas/Decimal'
+    TaxFSAProposal:
+      type: object
+      required: [limit, joint, used, foreign, needs_change, rows]
+      properties:
+        limit:
+          $ref: '#/components/schemas/Decimal'
+        joint:
+          type: boolean
+        used:
+          $ref: '#/components/schemas/Decimal'
+        foreign:
+          $ref: '#/components/schemas/Decimal'
+        needs_change:
+          type: boolean
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/TaxFSARow'
+    TaxFSARow:
+      type: object
+      required: [broker, person_user_ids, income, used, withheld, proposed, visibility]
+      properties:
+        broker:
+          type: string
+        person_user_ids:
+          type: array
+          items:
+            $ref: 'common.yaml#/components/schemas/Uuid'
+        income:
+          $ref: '#/components/schemas/Decimal'
+        used:
+          $ref: '#/components/schemas/Decimal'
+        withheld:
+          $ref: '#/components/schemas/Decimal'
+        proposed:
+          $ref: '#/components/schemas/Decimal'
+        visibility:
+          $ref: 'common.yaml#/components/schemas/Visibility'
+    TaxKiStCheck:
+      type: object
+      required: [person_user_id, person, church, church_set, wage, capital, status, visibility]
+      properties:
+        person_user_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        person:
+          type: string
+        church:
+          $ref: '#/components/schemas/Church'
+        church_set:
+          type: boolean
+        wage:
+          $ref: '#/components/schemas/Decimal'
+        capital:
+          $ref: '#/components/schemas/Decimal'
+        status:
+          type: string
+          enum: [withheld, not_withheld]
+        visibility:
+          $ref: 'common.yaml#/components/schemas/Visibility'
+    TaxElsterNotice:
+      type: object
+      required: [email_id, provided_on, bekanntgabe, appeal_until, appeal_open]
+      properties:
+        email_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        provided_on:
+          type: string
+          format: date
+        tax_year:
+          type: integer
+          format: int32
+          nullable: true
+        issued_on:
+          type: string
+          format: date
+          nullable: true
+        bekanntgabe:
+          description: Deemed day of receipt (§122a Abs. 4 AO, fourth day after the provision, off weekends/holidays).
+          type: string
+          format: date
+        appeal_until:
+          type: string
+          format: date
+        appeal_open:
+          type: boolean
+        notice_id:
+          description: The parsed Bescheid (tax notice) it announced, once the PDF is in documents.
+          allOf:
+            - $ref: 'common.yaml#/components/schemas/Uuid'
+          nullable: true
+    ArbeitszimmerPeriod:
+      type: object
+      additionalProperties: false
+      required: [from_month, to_month, room_m2, flat_m2]
+      properties:
+        from_month:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 12
+        to_month:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 12
+        room_m2:
+          $ref: '#/components/schemas/Decimal'
+        flat_m2:
+          description: The whole living area including the room (BMF Rn. 9).
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+        lease_id:
+          description: The rent module's tenancy of the flat.
+          allOf:
+            - $ref: 'common.yaml#/components/schemas/Uuid'
+          nullable: true
+        label:
+          type: string
+          maxLength: 100
+    ArbeitszimmerCostKind:
+      type: string
+      enum: [rent, nebenkosten, energy, hausrat, cleaning, renovation, furnishing, other]
+    ArbeitszimmerCost:
+      type: object
+      additionalProperties: false
+      required: [id, kind, description, amount, room]
+      properties:
+        id:
+          type: string
+          maxLength: 40
+        kind:
+          $ref: '#/components/schemas/ArbeitszimmerCostKind'
+        description:
+          type: string
+          maxLength: 200
+        amount:
+          description: Paid amount; negative for a refund.
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+        paid_on:
+          type: string
+          format: date
+          nullable: true
+        room:
+          description: The room's alone (Ausstattung, its own renovation) — counted in full, not by the area share.
+          type: boolean
+    ArbeitszimmerOverride:
+      type: object
+      additionalProperties: false
+      required: [key, include]
+      properties:
+        key:
+          description: "A found line's key: transaction:<id>, statement:<id> or insurance:<id>."
+          type: string
+          maxLength: 60
+        include:
+          type: boolean
+    ArbeitszimmerMittelpunkt:
+      description: The person's answer whether the room is the Mittelpunkt of all their work ("" = unsure).
+      type: string
+      enum: ['', 'yes', 'no']
+    ArbeitszimmerSetup:
+      type: object
+      additionalProperties: false
+      required: [periods, mittelpunkt, shared_pct, costs, overrides]
+      properties:
+        periods:
+          type: array
+          maxItems: 4
+          items:
+            $ref: '#/components/schemas/ArbeitszimmerPeriod'
+        exclusive_use:
+          description: Used (almost) only for work, private use under 10 % (BMF Rn. 3); null = unanswered.
+          type: boolean
+          nullable: true
+        not_passage:
+          description: A separate room, not a passage room or a work corner (BMF Rn. 4); null = unanswered.
+          type: boolean
+          nullable: true
+        same_work:
+          description: The same kind of work at home and at the office (BMF Rn. 14); null = unanswered.
+          type: boolean
+          nullable: true
+        mittelpunkt:
+          $ref: '#/components/schemas/ArbeitszimmerMittelpunkt'
+        shared_pct:
+          description: The person's part of household-account bookings, in percent (BMF Rn. 19).
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 100
+        costs:
+          type: array
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/ArbeitszimmerCost'
+        overrides:
+          type: array
+          maxItems: 500
+          items:
+            $ref: '#/components/schemas/ArbeitszimmerOverride'
+    ArbeitszimmerEvidence:
+      type: object
+      required: [kind, id]
+      properties:
+        kind:
+          description: transaction | rent_statement
+          type: string
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+    ArbeitszimmerLine:
+      type: object
+      required: [key, source, kind, description, amount, share, room, shared, default, include, overridden, period,
+        deductible, evidence]
+      properties:
+        key:
+          type: string
+        source:
+          type: string
+          enum: [transaction, statement, insurance, manual]
+        source_id:
+          allOf:
+            - $ref: 'common.yaml#/components/schemas/Uuid'
+          nullable: true
+        kind:
+          $ref: '#/components/schemas/ArbeitszimmerCostKind'
+        date:
+          description: The day it was paid (rent - the month it pays); null for a yearly amount spread over the months.
+          type: string
+          format: date
+          nullable: true
+        description:
+          type: string
+        amount:
+          $ref: '#/components/schemas/Decimal'
+        share:
+          description: The person's part (1, or shared_pct for a household account's booking).
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+        room:
+          type: boolean
+        shared:
+          type: boolean
+        default:
+          description: Counted unless the person decides otherwise.
+          type: boolean
+        reason:
+          description: Why it is not counted (deposit, one_off, also_35a, outside, excluded, unpaid_statement - a statement without a found payment, set_off - a statement the rent booking already holds, other_lease - a tenancy no period names).
+          type: string
+          enum: [deposit, one_off, also_35a, outside, excluded, unpaid_statement, set_off, other_lease]
+          nullable: true
+        include:
+          type: boolean
+        overridden:
+          type: boolean
+        period:
+          description: The index of the covering period (-1 = none).
+          type: integer
+          format: int32
+        deductible:
+          $ref: '#/components/schemas/Decimal'
+        evidence:
+          type: array
+          items:
+            $ref: '#/components/schemas/ArbeitszimmerEvidence'
+    ArbeitszimmerVariant:
+      type: object
+      required: [key, allowed, arbeitszimmer, tages_days, tages, total]
+      properties:
+        key:
+          type: string
+          enum: [tagespauschale, actual, pauschale]
+        allowed:
+          type: boolean
+        arbeitszimmer:
+          $ref: '#/components/schemas/Decimal'
+        tages_days:
+          type: integer
+          format: int32
+        tages:
+          $ref: '#/components/schemas/Decimal'
+        total:
+          $ref: '#/components/schemas/Decimal'
+    ArbeitszimmerLease:
+      type: object
+      required: [id, title]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        title:
+          type: string
+        area_m2:
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+          nullable: true
+        start_on:
+          type: string
+          format: date
+          nullable: true
+        end_on:
+          type: string
+          format: date
+          nullable: true
+    ArbeitszimmerEvidenceDays:
+      type: object
+      required: [known, supports, home_days, office_days, trip_days, home_share]
+      properties:
+        known:
+          description: The calendar has working days for these months.
+          type: boolean
+        supports:
+          description: More than half of the working days were at home (BMF Rn. 14).
+          type: boolean
+        home_days:
+          type: integer
+          format: int32
+        office_days:
+          type: integer
+          format: int32
+        trip_days:
+          type: integer
+          format: int32
+        home_share:
+          $ref: '#/components/schemas/Decimal'
+    ArbeitszimmerStatus:
+      type: object
+      required: [year, ready, blockers, months, evidence, all_home_days, in_months_days, lines, actual, pauschale,
+        variants, chosen, effect_eur, potential_eur, lump_sum, leases, suggested, sources_failed, jahrespauschale,
+        tages_per_day, tages_max_days, kz, kz_verified]
+      properties:
+        year:
+          type: integer
+          format: int32
+        setup:
+          allOf:
+            - $ref: '#/components/schemas/ArbeitszimmerSetup'
+          nullable: true
+        ready:
+          description: The questionnaire and the periods allow the room.
+          type: boolean
+        blockers:
+          type: array
+          items:
+            type: string
+            enum: [no_periods, exclusive_use, passage, mittelpunkt]
+        months:
+          description: The qualifying months (1–12).
+          type: array
+          items:
+            type: integer
+            format: int32
+        evidence:
+          $ref: '#/components/schemas/ArbeitszimmerEvidenceDays'
+        all_home_days:
+          type: integer
+          format: int32
+        in_months_days:
+          description: Home-office days in the setup's months (no Tagespauschale for them when the room counts).
+          type: integer
+          format: int32
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/ArbeitszimmerLine'
+        actual:
+          $ref: '#/components/schemas/Decimal'
+        pauschale:
+          $ref: '#/components/schemas/Decimal'
+        variants:
+          type: array
+          items:
+            $ref: '#/components/schemas/ArbeitszimmerVariant'
+        chosen:
+          type: string
+          enum: [tagespauschale, actual, pauschale]
+        effect_eur:
+          description: The household's tax saved by the chosen option against the Tagespauschale alone.
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+        potential_eur:
+          description: What the best option of the setup's months would save once allowed.
+          allOf:
+            - $ref: '#/components/schemas/Decimal'
+        lump_sum:
+          description: The Werbungskosten stay below the Arbeitnehmer-Pauschbetrag anyway.
+          type: boolean
+        leases:
+          type: array
+          items:
+            $ref: '#/components/schemas/ArbeitszimmerLease'
+        suggested:
+          description: Periods suggested from the tenancies of the year (the room's m² is 0, to enter).
+          type: array
+          items:
+            $ref: '#/components/schemas/ArbeitszimmerPeriod'
+        sources_failed:
+          type: array
+          items:
+            type: string
+        jahrespauschale:
+          $ref: '#/components/schemas/Decimal'
+        tages_per_day:
+          $ref: '#/components/schemas/Decimal'
+        tages_max_days:
+          type: integer
+          format: int32
+        kz:
+          description: The Anlage N Kennzahl of the deduction.
+          type: string
+        kz_verified:
+          type: boolean

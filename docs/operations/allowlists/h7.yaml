@@ -1,0 +1,33 @@
+# docs/operations/allowlists/h7.yaml: H7, N-way settle-up (docs/roadmap.md §6, ADR 0008 §5, owner decision 5).
+#
+# Expected differences of `lifeholder verify` (ADR 0011 §3) between the build before H7 and H7's.
+# - migrations/20270204170000_settle_fixed_shares.sql, core ledger: expand only. settle_settings.fixed_shares
+#   (jsonb, NULL) with a CHECK that it is an object; nothing is rewritten, every existing row keeps NULL.
+# The settle overview gains the N-way figures next to the two-member ones: every member's net balance, the
+# transfer plan (one transfer for a household of two whose balance is not settled, the same payer, payee and
+# amount as the balance), "settled", and the fixed shares of a household of three or more (empty for every
+# existing household: no household of three settled before, the gate refused it). The two-member figures do
+# not change: balance (amount, debtor, creditor), proposal, months, shares, entries, accounts and the settings
+# stay as they were, so no rule allows them. In the rollback comparison (A against C) only the ledger differs:
+# the old build does not compute the new fields.
+allow:
+  - path: /households/*/members/*/settle/members/*/net
+    kind: added
+    reason: Member.Net, each member's balance (positive, the others owe them); for two members ± the balance (H7)
+  - path: /households/*/members/*/settle/settled
+    kind: added
+    to: '^(true|false)$'
+    reason: Overview.Settled, every balance below a cent (for two members the balance's own "settled") (H7)
+  - path: /households/*/members/*/settle/transfers
+    kind: added
+    to: '^\[\]$'
+    reason: Overview.Transfers, empty when the household is settled (H7)
+  - path: /households/*/members/*/settle/transfers/**
+    kind: added
+    reason: Overview.Transfers, the settle-up plan; for two members the one transfer of the balance (H7)
+  - path: /households/*/members/*/settle/settings/fixed_shares
+    kind: added
+    to: '^\{\}$'
+    reason: Settings.FixedShares, empty for every existing household (settle_settings.fixed_shares NULL; H7)
+  - path: /ledgers/goose_db_version/**
+    reason: H7's migration 20270204170000_settle_fixed_shares (expand)

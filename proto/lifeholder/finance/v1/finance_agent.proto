@@ -1,0 +1,168 @@
+syntax = "proto3";
+
+package lifeholder.finance.v1;
+
+import "buf/validate/validate.proto";
+import "lifeholder/agent/v1/options.proto";
+import "lifeholder/agent/v1/plan.proto";
+import "lifeholder/finance/v1/finance.proto";
+import "lifeholder/finance/v1/links.proto";
+
+// FinanceAgentService is the money hub's agent tools that came with the hub's move to protobuf
+// (AGENT-FIRST §3.2, Этап 3): the review queue's link and receipt decisions and the merchant rules,
+// as plans the person applies. The older finance tools (finance_review, plan_transactions_edit,
+// plan_receipt_resolution, ...) stay hand-written and frozen. Served in-process only, never on
+// the public mux.
+service FinanceAgentService {
+  // Every plan tool answers lifeholder.agent.v1.Plan (a detached comment: the leading comment
+  // below is the tool's description).
+
+  // buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
+  // buf:lint:ignore RPC_REQUEST_RESPONSE_UNIQUE
+  //
+  // Plans the person's decisions on the review queue: confirm or reject a suggested link of two
+  // bookings (a transfer pair, a duplicate, a bank ↔ broker transfer, two bookings of one story;
+  // finance_review lists them under links) and confirm or reject a receipt's match (finance_review's
+  // receipts). Returns a plan whose preview shows each booking before and after; nothing changes
+  // until it is applied, and revert_change undoes it. The server computes the plan's risk class.
+  rpc PlanLinks(FinanceAgentServicePlanLinksRequest) returns (lifeholder.agent.v1.Plan) {
+    option (lifeholder.agent.v1.tool) = {
+      name: "finance_plan_links"
+      title: "Plan link and receipt decisions"
+      kind: TOOL_KIND_PLAN
+      risk: RISK_C1
+      // Each call stores a new plan: not read-only, not idempotent.
+      surfaces: [
+        SURFACE_MCP,
+        SURFACE_CHAT,
+        SURFACE_SCHEDULE
+      ]
+      scopes: ["records:plan"]
+      untrusted_sources: [SOURCE_STATEMENT]
+      action_kind: "finance.links"
+      default_mode: MODE_AGENT_APPLY
+    };
+  }
+
+  // buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
+  // buf:lint:ignore RPC_REQUEST_RESPONSE_UNIQUE
+  //
+  // Plans a categorisation rule for a merchant (its bookings from now on, optionally the existing
+  // ones too) or adds a merchant to «never guess automatically». The preview lists the bookings the
+  // rule would change. A rule shapes the future: the person applies it in the app, one at a time
+  // (class C3), and revert_change removes it and sets its bookings back. Category keys:
+  // list_categories.
+  rpc PlanMerchantRule(FinanceAgentServicePlanMerchantRuleRequest) returns (lifeholder.agent.v1.Plan) {
+    option (lifeholder.agent.v1.tool) = {
+      name: "finance_plan_merchant_rule"
+      title: "Plan a merchant rule"
+      kind: TOOL_KIND_PLAN
+      risk: RISK_C3
+      surfaces: [
+        SURFACE_MCP,
+        SURFACE_CHAT
+      ]
+      scopes: ["records:plan"]
+      untrusted_sources: [SOURCE_STATEMENT]
+      action_kind: "finance.merchant_rule"
+      default_mode: MODE_HUMAN_IN_APP
+    };
+  }
+}
+
+message FinanceAgentServicePlanLinksRequest {
+  // link suggestions to decide (from finance_review's links), at most 20
+  repeated AgentLinkDecision links = 1 [(buf.validate.field).repeated.max_items = 20];
+  // receipt matches to decide (from finance_review's receipts), at most 20
+  repeated AgentReceiptDecision receipts = 2 [(buf.validate.field).repeated.max_items = 20];
+}
+
+// AgentLinkDecision is one link suggestion's decision.
+message AgentLinkDecision {
+  // the suggestion's kind (finance_review's kind)
+  LinkKind kind = 1 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // the suggestion's a (a booking id)
+  string a_id = 2 [(buf.validate.field).string.uuid = true];
+  // the suggestion's b (a booking id; the broker event's id for broker)
+  string b_id = 3 [(buf.validate.field).string.uuid = true];
+  // true: they are linked (one movement, a copy, one story); false: they are not, and the pairing
+  // never suggests them again
+  bool confirm = 4;
+}
+
+// AgentReceiptDecision is one receipt's decision.
+message AgentReceiptDecision {
+  // the receipt id from finance_review
+  string receipt_id = 1 [(buf.validate.field).string.uuid = true];
+  // true: these bookings paid it; false: its match is wrong (unlinked, matched again automatically)
+  bool confirm = 2;
+  // the 1..5 bookings that paid it, for confirm (default: its best candidate)
+  repeated string tx_ids = 3 [(buf.validate.field).repeated = {
+    max_items: 5
+    items: {
+      string: {uuid: true}
+    }
+  }];
+}
+
+// MerchantRuleKind is what finance_plan_merchant_rule plans.
+enum MerchantRuleKind {
+  MERCHANT_RULE_KIND_UNSPECIFIED = 0;
+  // a categorisation rule
+  MERCHANT_RULE_KIND_RULE = 1;
+  // never guess a category automatically for the merchant
+  MERCHANT_RULE_KIND_NO_AUTO = 2;
+}
+
+message FinanceAgentServicePlanMerchantRuleRequest {
+  // rule or no_auto
+  MerchantRuleKind kind = 1 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // what the rule (or no_auto) matches: merchant or counterparty (no_auto takes only these two),
+  // purpose, iban or creditor_id
+  RuleField field = 2 [(buf.validate.field).enum = {
+    in: [
+      1,
+      2,
+      3,
+      4,
+      5
+    ]
+  }];
+  // equals or contains (default equals)
+  RuleOp op = 3 [(buf.validate.field).enum = {
+    in: [
+      0,
+      1,
+      2
+    ]
+  }];
+  // the text to match, as the booking shows it (a merchant name, an IBAN)
+  string value = 4 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 120
+  }];
+  // the category key from list_categories, for rule
+  string category = 5 [(buf.validate.field).string.max_len = 64];
+  // a tax tag the rule sets too, for rule
+  optional TaxTag tax_tag = 6 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // only debits or only credits (default any), for rule
+  optional RuleDirection direction = 7 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // also re-categorise the bookings already categorised (never those set by hand or by the
+  // pairing); without it only the bookings waiting for review, for rule
+  bool apply_to_existing = 8;
+  // a household rule, which also categorises the spouse's shared bookings (needs the spouse's
+  // approval too), for rule
+  bool shared = 9;
+}

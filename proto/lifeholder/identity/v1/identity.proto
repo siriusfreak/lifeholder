@@ -1,0 +1,514 @@
+syntax = "proto3";
+
+package lifeholder.identity.v1;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+import "lifeholder/common/v1/rules.proto";
+
+// IdentityService is the caller and the household (ARCHITECTURE.md §9.8, §9.12): who is signed in, the household's
+// settings and the caller's shell preferences. The 5 operations of api/identity.yaml, which stays
+// until the web app has moved over (ARCH-V2 §7.2). Field names are the REST API's JSON names and
+// enum values its strings; every RPC runs the REST operation's handler, so both APIs answer with
+// the same data.
+service IdentityService {
+  // GET /api/identity/me: Current user, their household and its members.
+  rpc GetMe(GetMeRequest) returns (GetMeResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // PATCH /api/identity/me: Change the current user's own display name or UI language.
+  rpc UpdateMe(UpdateMeRequest) returns (UpdateMeResponse);
+  // PATCH /api/identity/household: Change a setting of the current user's household. Either member
+  // may move history_start, set content_languages and confirm relationships; country, region, time
+  // zone, currency, default language and address only a member with the owner role.
+  rpc UpdateHousehold(UpdateHouseholdRequest) returns (UpdateHouseholdResponse);
+  // GET /api/identity/prefs: The caller's own web shell preferences (pinned and hidden modules).
+  rpc GetShellPrefs(GetShellPrefsRequest) returns (GetShellPrefsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // PUT /api/identity/prefs: Replace the caller's web shell preferences. Private to the caller; the
+  // spouse never sees them.
+  rpc SaveShellPrefs(SaveShellPrefsRequest) returns (SaveShellPrefsResponse);
+
+  // The RPCs below have no REST twin (household administration, ADR 0008 §1, §8).
+
+  // Invites an address into the caller's household; only a member with the owner role. The first
+  // sign-in of that address, verified by the provider, joins the household. In a household with
+  // other members the invite is a plan the others decide under the household's approval policy
+  // (plan_id; it is written once they approved); in a household of one it is written at once.
+  rpc InviteMember(InviteMemberRequest) returns (InviteMemberResponse);
+  // The household's invites, newest first, and those whose plans wait for the other members.
+  rpc ListInvites(ListInvitesRequest) returns (ListInvitesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Closes an open invite; any member.
+  rpc RevokeInvite(RevokeInviteRequest) returns (RevokeInviteResponse);
+  // Adds a person without a login (a child, a supported parent); any member.
+  rpc AddPerson(AddPersonRequest) returns (AddPersonResponse);
+  // Changes a person; any member. A member's own person takes only its birth date: its name is the
+  // member's display name, and its login never changes. Another member's birth date is a plan that
+  // member approves (plan_id; owner decision 23).
+  rpc UpdatePerson(UpdatePersonRequest) returns (UpdatePersonResponse);
+  // Removes a person without a login who is in no relationship; the member who added them.
+  rpc RemovePerson(RemovePersonRequest) returns (RemovePersonResponse);
+  // Enters a relationship or corrects one. A relationship that binds another member (a person of it
+  // is their login) is a plan that member approves (plan_id); otherwise it is written at once.
+  rpc SaveRelationship(SaveRelationshipRequest) returns (SaveRelationshipResponse);
+
+  // The first-run setup of a fresh installation (ADR 0004 §4): whether the caller's household waits for the
+  // choice of its country pack, and the compiled packs. Never pending for a household from before the setup
+  // existed or one the operator configured.
+  rpc GetSetup(GetSetupRequest) returns (GetSetupResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Chooses the country pack (or no country pack) of a pending setup, once; only a member with the owner role.
+  // It writes the household's country, region, time zone and currency; when the next start enables other
+  // packs than the running process, the process restarts itself (restarting) or waits for the operator.
+  rpc CompleteSetup(CompleteSetupRequest) returns (CompleteSetupResponse);
+}
+
+message GetMeRequest {}
+
+// UI and backend text language (ARCHITECTURE.md §9.8). Deprecated: a locale is a BCP 47 string
+// (Me.locale_tag, UpdateMeRequest.locale_tag, ADR 0009 §3); the enum stays for en and ru.
+enum Locale {
+  LOCALE_UNSPECIFIED = 0;
+  LOCALE_RU = 1;
+  LOCALE_EN = 2;
+}
+
+enum Role {
+  ROLE_UNSPECIFIED = 0;
+  ROLE_OWNER = 1;
+  ROLE_MEMBER = 2;
+}
+
+message Member {
+  string id = 1;
+  string email = 2;
+  string display_name = 3;
+  Role role = 4;
+  bool is_me = 5;
+}
+
+// Where a household lives (ADR 0004 §4). The settings are never empty in an answer: a household
+// whose settings were not filled yet answers the installation's defaults.
+message Household {
+  string id = 1;
+  string name = 2;
+  repeated Member members = 3;
+  // Load data since this date; mail and bank imports skip anything older.
+  string history_start = 4;
+  // ISO 3166-1 alpha-2 code of the country the household lives in ("DE").
+  string country = 5;
+  // ISO 3166-2 code of its region ("DE-BE"), or the country code for a country without regions.
+  string region = 6;
+  // IANA time zone of the household ("Europe/Berlin").
+  string timezone = 7;
+  // ISO 4217 code of the household's currency ("EUR").
+  string currency = 8;
+  // Language of a member who has not chosen one (a BCP 47 tag, "en").
+  string locale_default = 9;
+  // The household's postal address; empty fields are unknown.
+  Address address = 10;
+  // The languages the household's records are written in (language codes, "de", "en", "ru"):
+  // full-text search, query expansion and the language enums of extraction schemas follow them.
+  // Until a member sets them: the country pack's languages, the members' languages and en.
+  repeated string content_languages = 11;
+  // Everybody the household's records talk about (ADR 0008 §1): every member's person first, in
+  // member order, then the persons without a login (children, a supported parent).
+  repeated Person persons = 12;
+}
+
+// A person of the household, with a login (a member) or without one.
+message Person {
+  string id = 1;
+  // The person's login (a Member's id); unset for a person without one.
+  optional string user_id = 2;
+  // "adult" or "child". Every login is an adult.
+  string kind = 3;
+  // The member's display name for a login, else the person's name.
+  string display_name = 4;
+  // YYYY-MM-DD; unset when unknown.
+  optional string birth_date = 5;
+  // The relationships this person is the first party of: each relationship is listed once, under its
+  // person_id.
+  repeated Relationship relationships = 6;
+}
+
+// A dated fact between two persons of the household, from which a tax system derives who files
+// together.
+message Relationship {
+  string id = 1;
+  // "married", "registered_partner", "cohabiting", or "parent_of" (person_id is a parent of
+  // other_person_id).
+  string kind = 2;
+  string person_id = 3;
+  string other_person_id = 4;
+  // YYYY-MM-DD, both inclusive; unset is open.
+  optional string valid_from = 5;
+  optional string valid_to = 6;
+  // "user" (entered by a member) or "migrated" (assumed from the household as it was before persons
+  // existed: a household of two with tax years is a married couple to the German tax code).
+  string source = 7;
+  // A migrated relationship no member confirmed yet: the app asks once.
+  bool needs_confirmation = 8;
+  // When and by which member it was confirmed; unset while nobody did.
+  google.protobuf.Timestamp confirmed_at = 9;
+  optional string confirmed_by = 10;
+}
+
+// A postal address in the household's country.
+message Address {
+  // Street and house number.
+  string street = 1 [(buf.validate.field).string.max_len = 200];
+  string postal_code = 2 [(buf.validate.field).string = {
+    max_len: 16
+    pattern: "^([A-Za-z0-9][A-Za-z0-9 -]{0,15})?$"
+  }];
+  // City or town: the place line of the household's letters.
+  string locality = 3 [(buf.validate.field).string.max_len = 100];
+}
+
+message Me {
+  string id = 1;
+  string email = 2;
+  string display_name = 3;
+  // Deprecated: locale_tag. The user's language as en or ru: locale_tag when it is one of them,
+  // else the first of its fallback chain that is.
+  Locale locale = 4;
+  Role role = 5;
+  Household household = 6;
+  // The user allows the secondary LLM provider (the other configured one) to process their private
+  // data when the primary fails, and their mail first (ARCHITECTURE.md §9.3). Off by default.
+  bool llm_fallback_private = 7;
+  // Server modules enabled for the household (sorted). Until optional modules exist, every module
+  // the server was built with.
+  repeated string enabled_modules = 8;
+  // Country packs enabled for the household ("de"). Until the pack registry exists, ["de"].
+  repeated string packs = 9;
+  // The user's UI language, a BCP 47 tag ("en", "ru"): their own choice when the installation
+  // offers it, else the first offered one of its language, the household's locale_default and en.
+  string locale_tag = 10;
+}
+
+message GetMeResponse {
+  Me me = 1;
+}
+
+message UpdateMeRequest {
+  // Deprecated: locale_tag. Given with locale_tag, both must name the same language.
+  optional Locale locale = 1 [(buf.validate.field).enum = {defined_only: true}];
+  optional string display_name = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  optional bool llm_fallback_private = 3;
+  // A UI language the installation offers, as a BCP 47 tag ("en", "ru"); invalid otherwise.
+  optional string locale_tag = 4 [(buf.validate.field).string.pattern = "^[a-z]{2,3}(-[A-Z]{2})?$"];
+}
+
+message UpdateMeResponse {
+  Me me = 1;
+}
+
+message UpdateHouseholdRequest {
+  // From 2000-01-01 to today. Either member.
+  optional string history_start = 1 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  // The fields below are the owner role's: a member who changes one is refused (forbidden).
+  // An ISO 3166-1 alpha-2 country code ("NL").
+  optional string country = 2 [(buf.validate.field).string.pattern = "^[A-Z]{2}$"];
+  // An ISO 3166-2 code within the household's country ("DE-BY"), or the country code itself.
+  optional string region = 3 [(buf.validate.field).string.pattern = "^[A-Z]{2}(-[A-Z0-9]{1,3})?$"];
+  // An IANA time zone ("Europe/Amsterdam").
+  optional string timezone = 4 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 64
+  }];
+  // An ISO 4217 currency code.
+  optional string currency = 5 [(buf.validate.field).string.pattern = "^[A-Z]{3}$"];
+  // A UI language the installation offers ("en", "ru").
+  optional string locale_default = 6 [(buf.validate.field).string.pattern = "^[a-z]{2,3}(-[A-Z]{2})?$"];
+  // Replaces the whole address; a field left out is cleared.
+  Address address = 7;
+  // Either member: the languages the household's records are written in, language codes without a
+  // country ("de", "en", "ru"), 1 to 16, in order of importance. Unset: unchanged.
+  repeated string content_languages = 8 [(buf.validate.field).repeated = {
+    max_items: 16
+    items: {
+      string: {pattern: "^[a-z]{2,3}$"}
+    }
+  }];
+  // Either member: confirms relationships of the household (Relationship.needs_confirmation, the
+  // migrated marriage of a household of two above all), optionally correcting them.
+  repeated RelationshipConfirmation confirm_relationships = 9 [(buf.validate.field).repeated.max_items = 20];
+}
+
+// Confirms one relationship of the household.
+message RelationshipConfirmation {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  // Corrects a couple's relationship: "married", "registered_partner" or "cohabiting"; unset keeps it.
+  optional string kind = 2 [(buf.validate.field).string.max_len = 40];
+  // YYYY-MM-DD, the day it began; unset keeps the stored one.
+  optional string valid_from = 3 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+}
+
+message UpdateHouseholdResponse {
+  Me me = 1;
+}
+
+message GetShellPrefsRequest {}
+
+message ShellPrefs {
+  repeated string pinned = 1;
+  repeated string hidden = 2;
+  // false until the caller saved preferences once (the shell may then adopt what this browser
+  // remembered).
+  bool saved = 3;
+}
+
+message GetShellPrefsResponse {
+  ShellPrefs shell_prefs = 1;
+}
+
+message SaveShellPrefsRequest {
+  // Ignored. «/» is the home page for everyone (the decision queue); clients of before it still
+  // send it.
+  optional string landing = 1 [(buf.validate.field).string = {max_len: 20}];
+  // Modules pinned to «Избранное», in order.
+  repeated string pinned = 2 [(buf.validate.field).repeated = {
+    max_items: 64
+    items: {
+      string: {
+        max_len: 2000
+        pattern: "^[a-z][a-z0-9_-]{0,39}$"
+      }
+    }
+  }];
+  // Modules hidden from the sidebar and the phone sheet (still reachable by link and ⌘K).
+  repeated string hidden = 3 [(buf.validate.field).repeated = {
+    max_items: 64
+    items: {
+      string: {
+        max_len: 2000
+        pattern: "^[a-z][a-z0-9_-]{0,39}$"
+      }
+    }
+  }];
+}
+
+message SaveShellPrefsResponse {
+  ShellPrefs shell_prefs = 1;
+}
+
+// An invite into the household.
+message Invite {
+  string id = 1;
+  string email = 2;
+  string display_name = 3;
+  Role role = 4;
+  // The member who invited.
+  string invited_by = 5;
+  // "open", "accepted", "revoked" or "expired".
+  string status = 6;
+  google.protobuf.Timestamp created_at = 7;
+  google.protobuf.Timestamp expires_at = 8;
+  google.protobuf.Timestamp accepted_at = 9;
+  // The login the invite became.
+  optional string accepted_by = 10;
+  google.protobuf.Timestamp revoked_at = 11;
+  optional string revoked_by = 12;
+  // The plan the other members approved; unset when nobody else was asked.
+  optional string plan_id = 13;
+}
+
+// An invite whose plan waits for the other members.
+message PendingInvite {
+  string plan_id = 1;
+  // The invited address as the plan shows it ("Dora <dora@example.org>").
+  string email = 2;
+  string invited_by = 3;
+  google.protobuf.Timestamp created_at = 4;
+  // When the plan expires if nobody decides; unset when it does not.
+  google.protobuf.Timestamp expires_at = 5;
+}
+
+message InviteMemberRequest {
+  // The address the invitee signs in with; the sign-in provider must report it verified.
+  string email = 1 [(buf.validate.field).string = {
+    min_len: 3
+    max_len: 254
+  }];
+  // The invitee's name until they sign in.
+  optional string display_name = 2 [(buf.validate.field).string.max_len = 100];
+  // How long the invite stays open once written: 1 to 30 days, unset 7.
+  optional int32 days = 3 [(buf.validate.field).int32 = {
+    gte: 1
+    lte: 30
+  }];
+}
+
+message InviteMemberResponse {
+  // The invite, when it was written at once.
+  Invite invite = 1;
+  // The plan that waits for the other members, when they decide.
+  optional string plan_id = 2;
+  // How many of the other members' approvals the plan needs.
+  int32 approvals_needed = 3;
+  // The invite link's secret, shown once (only its hash is stored): the link is
+  // <the app's origin>/invite/<token>; it tells the invitee which address to sign in with.
+  string token = 4;
+}
+
+message ListInvitesRequest {}
+
+message ListInvitesResponse {
+  repeated Invite invites = 1;
+  repeated PendingInvite pending = 2;
+}
+
+message RevokeInviteRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message RevokeInviteResponse {
+  Invite invite = 1;
+}
+
+message AddPersonRequest {
+  // "adult" or "child".
+  string kind = 1 [(buf.validate.field).string = {
+    in: [
+      "adult",
+      "child"
+    ]
+  }];
+  string display_name = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  // YYYY-MM-DD, from 1900 to today.
+  optional string birth_date = 3 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+}
+
+message AddPersonResponse {
+  Me me = 1;
+}
+
+message UpdatePersonRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  optional string display_name = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  // "adult" or "child".
+  optional string kind = 3 [(buf.validate.field).string = {
+    in: [
+      "adult",
+      "child"
+    ]
+  }];
+  // YYYY-MM-DD, from 1900 to today.
+  optional string birth_date = 4 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  // Forgets the birth date.
+  bool clear_birth_date = 5;
+}
+
+message UpdatePersonResponse {
+  Me me = 1;
+  // The plan the other member decides, when the change sets their birth date.
+  optional string plan_id = 2;
+}
+
+message RemovePersonRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message RemovePersonResponse {
+  Me me = 1;
+}
+
+message SaveRelationshipRequest {
+  // The relationship to correct; unset enters a new one.
+  optional string id = 1 [(buf.validate.field).string.uuid = true];
+  // The two persons of a new relationship; for parent_of, person_id is the parent.
+  optional string person_id = 2 [(buf.validate.field).string.uuid = true];
+  optional string other_person_id = 3 [(buf.validate.field).string.uuid = true];
+  // "married", "registered_partner", "cohabiting" or "parent_of".
+  string kind = 4 [(buf.validate.field).string = {
+    in: [
+      "married",
+      "registered_partner",
+      "cohabiting",
+      "parent_of"
+    ]
+  }];
+  // YYYY-MM-DD, both inclusive; unset is open.
+  optional string valid_from = 5 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  optional string valid_to = 6 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+}
+
+message SaveRelationshipResponse {
+  Me me = 1;
+  // The plan the other member decides, when the relationship binds them.
+  optional string plan_id = 2;
+}
+
+// A compiled country pack as the setup offers it, with the settings a household of its country starts with.
+message SetupPack {
+  // The pack id ("de").
+  string id = 1;
+  // ISO 3166-1 alpha-2 ("DE").
+  string country = 2;
+  // ISO 3166-2, or the country code.
+  string region = 3;
+  // IANA time zone.
+  string timezone = 4;
+  // ISO 4217.
+  string currency = 5;
+}
+
+// The first-run setup as the caller sees it.
+message Setup {
+  // The caller's household waits for the choice of its country pack.
+  bool pending = 1;
+  // The caller chooses: a member with the owner role.
+  bool can_complete = 2;
+  // The compiled packs, by id (only while pending).
+  repeated SetupPack packs = 3;
+  // The packs the running process enabled (only while pending).
+  repeated string enabled_packs = 4;
+  // The process restarts itself after a choice that needs it; otherwise the operator restarts it.
+  bool restarts = 5;
+  // The household's settings now (the form's preselection; only while pending).
+  string country = 6;
+  string timezone = 7;
+  string currency = 8;
+}
+
+message GetSetupRequest {}
+
+message GetSetupResponse {
+  Setup setup = 1;
+}
+
+message CompleteSetupRequest {
+  // A compiled pack's id; empty chooses no country pack.
+  string pack = 1 [(buf.validate.field).string.pattern = "^([a-z]{2})?$"];
+  // Without a pack: the household's country (ISO 3166-1 alpha-2), required.
+  string country = 2 [(buf.validate.field).string.max_len = 2];
+  // Without a pack: its IANA time zone, required.
+  string timezone = 3 [(buf.validate.field).string.max_len = 64];
+  // Without a pack: its currency (ISO 4217); empty is EUR.
+  string currency = 4 [(buf.validate.field).string.max_len = 3];
+}
+
+message CompleteSetupResponse {
+  // The setup after the choice (no longer pending).
+  Setup setup = 1;
+  Me me = 2;
+  // The next start enables other packs than the running process.
+  bool restart_needed = 3;
+  // The process restarts itself now; restart_needed without it: the operator restarts it.
+  bool restarting = 4;
+}

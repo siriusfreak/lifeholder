@@ -1,0 +1,67 @@
+/* Sparkline (Sparkline.tsx): shell/shell-home.html «Остаток на счетах». Recharts draws in
+   currentColor; each part takes its token here. */
+.kit-sparkline {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.kit-sparkline-caption {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.kit-sparkline-chart {
+  color: var(--accent);
+}
+
+.kit-sparkline-past {
+  color: var(--accent);
+}
+
+.kit-sparkline-past path:first-child {
+  fill-opacity: 0.12;
+}
+
+.kit-sparkline-future {
+  color: var(--accent);
+}
+
+.kit-sparkline-now {
+  color: var(--accent);
+}
+
+.kit-sparkline-mark {
+  color: var(--warn);
+}
+
+.kit-sparkline-table {
+  font-size: var(--fs-sm);
+}
+
+.kit-sparkline-summary {
+  color: var(--text-3);
+  cursor: pointer;
+}
+
+.kit-sparkline-grid {
+  width: 100%;
+  margin-top: var(--space-2);
+  border-collapse: collapse;
+}
+
+.kit-sparkline-grid th,
+.kit-sparkline-grid td {
+  padding: var(--space-1) 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+
+.kit-sparkline-grid .kit-sparkline-num {
+  font-family: var(--font-mono);
+  text-align: right;
+}

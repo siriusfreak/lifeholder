@@ -1,0 +1,421 @@
+openapi: 3.0.3
+info:
+  title: lifeholder share
+  version: 0.1.0
+  description: |
+    Share bundles with expiry («Поделиться», ARCHITECTURE.md §9.45): a member picks documents they see (and, optionally,
+    a generated summary — the Notfallordner or a tax year's filling sheet) into a bundle for one external party (the
+    landlord for a flat application, the Steuerberater, an insurer). The bundle is a read-only link
+    `<origin>/share/<token>` outside /api: a random 256-bit token stored only as its SHA-256, an expiry (default 14
+    days, at most 90), an optional PIN, a download counter and an access log (time, action, the client address cut
+    to /24 or /48). PDFs and scans are stamped «Nur für <Empfänger>, <Datum>». Bundles are private to their creator.
+    Mail-derived documents may only be shared by the mailbox owner and only with an explicit confirmation (§9.11).
+servers:
+  - url: /api
+paths:
+  /share/bundles:
+    get:
+      operationId: listShareBundles
+      summary: The caller's bundles, newest first.
+      responses:
+        '200':
+          description: Bundles.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Bundle'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: createShareBundle
+      summary: Make a bundle. The link (with its token) is returned once and never again.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BundleInput'
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Created'
+        default:
+          $ref: '#/components/responses/Problem'
+  /share/bundles/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      operationId: getShareBundle
+      summary: One bundle with its items and access log.
+      responses:
+        '200':
+          description: The bundle.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BundleDetail'
+        default:
+          $ref: '#/components/responses/Problem'
+    patch:
+      operationId: updateShareBundle
+      summary: Move the expiry of an active bundle (days from now, 1–90).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BundlePatch'
+      responses:
+        '200':
+          description: The bundle.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BundleDetail'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: deleteShareBundle
+      summary: Remove an ended bundle with its log (an active one is revoked first — 409).
+      responses:
+        '204':
+          description: Removed.
+        default:
+          $ref: '#/components/responses/Problem'
+  /share/bundles/{id}/revoke:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      operationId: revokeShareBundle
+      summary: End the link now.
+      responses:
+        '200':
+          description: The bundle.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BundleDetail'
+        default:
+          $ref: '#/components/responses/Problem'
+  /share/candidates:
+    get:
+      operationId: listShareCandidates
+      summary: Documents the caller sees, for the picker (mail-derived ones of the other member are not allowed).
+      parameters:
+        - name: q
+          in: query
+          schema:
+            type: string
+            maxLength: 200
+        - name: doc_type
+          in: query
+          schema:
+            type: string
+            maxLength: 40
+        - name: tax_year
+          in: query
+          schema:
+            type: integer
+            minimum: 2000
+            maximum: 2100
+      responses:
+        '200':
+          description: Candidates.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Candidate'
+        default:
+          $ref: '#/components/responses/Problem'
+  /share/summaries:
+    get:
+      operationId: listShareSummaries
+      summary: Generated summaries the caller may add (the emergency binder, tax year sheets).
+      responses:
+        '200':
+          description: Summaries.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/SummaryOption'
+        default:
+          $ref: '#/components/responses/Problem'
+components:
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema:
+        $ref: 'common.yaml#/components/schemas/Uuid'
+  responses:
+    Problem:
+      description: Error.
+      content:
+        application/problem+json:
+          schema:
+            $ref: 'common.yaml#/components/schemas/Problem'
+  schemas:
+    Purpose:
+      type: string
+      enum: [flat_application, tax_advisor, insurance, authority, other]
+    Lang:
+      description: |
+        Language of the recipient's page and of a generated summary. Deprecated: lang_tag, a BCP 47
+        string; the enum stays for de, en and ru.
+      type: string
+      enum: [de, en, ru]
+    LangTag:
+      description: |
+        Language of the recipient's page and of a generated summary, a BCP 47 tag the share page
+        has texts in ("de", "en", "ru").
+      type: string
+      pattern: '^[a-z]{2,3}(-[A-Z]{2})?$'
+    Status:
+      type: string
+      enum: [active, expired, revoked, locked]
+    SummaryKind:
+      type: string
+      enum: [emergency_binder, tax_sheet]
+    BundleInput:
+      type: object
+      required: [recipient, purpose, documents]
+      properties:
+        title:
+          type: string
+          maxLength: 120
+        recipient:
+          type: string
+          minLength: 1
+          maxLength: 120
+        purpose:
+          $ref: '#/components/schemas/Purpose'
+        note:
+          type: string
+          maxLength: 1000
+        lang:
+          $ref: '#/components/schemas/Lang'
+        lang_tag:
+          $ref: '#/components/schemas/LangTag'
+        days:
+          description: Days until the link ends (default 14).
+          type: integer
+          minimum: 1
+          maximum: 90
+        pin:
+          description: Optional PIN or password the recipient types (4–32 characters); stored as a PBKDF2 hash.
+          type: string
+          maxLength: 32
+        watermark:
+          description: Stamp PDFs and scans «Nur für <recipient>, <date>» (default true).
+          type: boolean
+        documents:
+          type: array
+          maxItems: 40
+          items:
+            $ref: 'common.yaml#/components/schemas/Uuid'
+        confirm_mail:
+          description: Mail-derived documents the caller explicitly agrees to hand out (each one must be listed).
+          type: array
+          maxItems: 40
+          items:
+            $ref: 'common.yaml#/components/schemas/Uuid'
+        summaries:
+          type: array
+          maxItems: 5
+          items:
+            $ref: '#/components/schemas/SummaryRef'
+    SummaryRef:
+      type: object
+      required: [kind, key]
+      properties:
+        kind:
+          $ref: '#/components/schemas/SummaryKind'
+        key:
+          type: string
+          maxLength: 40
+    BundlePatch:
+      type: object
+      required: [days]
+      properties:
+        days:
+          type: integer
+          minimum: 1
+          maximum: 90
+    Created:
+      type: object
+      required: [bundle, url]
+      properties:
+        bundle:
+          $ref: '#/components/schemas/BundleDetail'
+        url:
+          description: The link with its token. Shown once; only the hash is stored.
+          type: string
+    Bundle:
+      type: object
+      required: [id, title, recipient, purpose, note, lang, status, expires_at, has_pin, watermark, token_hint, views,
+                 downloads, items, created_at]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        title:
+          type: string
+        recipient:
+          type: string
+        purpose:
+          $ref: '#/components/schemas/Purpose'
+        note:
+          type: string
+        lang:
+          $ref: '#/components/schemas/Lang'
+        lang_tag:
+          description: Always sent (optional in the schema only for clients written before it).
+          allOf:
+            - $ref: '#/components/schemas/LangTag'
+        status:
+          $ref: '#/components/schemas/Status'
+        expires_at:
+          type: string
+          format: date-time
+        revoked_at:
+          type: string
+          format: date-time
+        has_pin:
+          type: boolean
+        watermark:
+          type: boolean
+        token_hint:
+          description: The link's last four characters, to tell links apart.
+          type: string
+        views:
+          type: integer
+        downloads:
+          type: integer
+        last_access_at:
+          type: string
+          format: date-time
+        items:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+    BundleDetail:
+      allOf:
+        - $ref: '#/components/schemas/Bundle'
+        - type: object
+          required: [entries, log]
+          properties:
+            entries:
+              type: array
+              items:
+                $ref: '#/components/schemas/Item'
+            log:
+              type: array
+              items:
+                $ref: '#/components/schemas/Access'
+    Item:
+      type: object
+      required: [id, kind, title, filename, mime, size, from_mail, available, downloads]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        kind:
+          type: string
+          enum: [document, summary]
+        document_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        summary_kind:
+          $ref: '#/components/schemas/SummaryKind'
+        title:
+          type: string
+        filename:
+          type: string
+        mime:
+          type: string
+        size:
+          type: integer
+          format: int64
+        from_mail:
+          type: boolean
+        available:
+          description: The recipient can still get it (the document exists and the creator still sees it).
+          type: boolean
+        downloads:
+          type: integer
+    Access:
+      type: object
+      required: [at, action, ip_prefix]
+      properties:
+        at:
+          type: string
+          format: date-time
+        action:
+          type: string
+          enum: [view, download, download_all, pin_failed, locked, refused]
+        item_title:
+          type: string
+        ip_prefix:
+          description: The client address cut to /24 (IPv4) or /48 (IPv6); never more.
+          type: string
+        watermarked:
+          type: boolean
+    Candidate:
+      type: object
+      required: [id, title, mime, size, mine, shared, from_mail, allowed]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        title:
+          type: string
+        mime:
+          type: string
+        size:
+          type: integer
+          format: int64
+        doc_type:
+          type: string
+        issuer:
+          type: string
+        date:
+          type: string
+          format: date
+        mine:
+          type: boolean
+        shared:
+          type: boolean
+        from_mail:
+          type: boolean
+        allowed:
+          description: false for a mail-derived document of the other member (§9.11).
+          type: boolean
+    SummaryOption:
+      type: object
+      required: [kind, key, label]
+      properties:
+        kind:
+          $ref: '#/components/schemas/SummaryKind'
+        key:
+          type: string
+        label:
+          type: string

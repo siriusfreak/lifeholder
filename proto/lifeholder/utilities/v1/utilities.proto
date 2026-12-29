@@ -1,0 +1,893 @@
+syntax = "proto3";
+
+package lifeholder.utilities.v1;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+import "lifeholder/common/v1/money.proto";
+import "lifeholder/common/v1/rules.proto";
+
+// UtilityService is «Коммуналка» (ARCHITECTURE.md §9.60, supplier switch §9.71, Этап 4): meters,
+// electricity, gas, water and district heating contracts with supply periods and price steps,
+// supplier switches with their steps, energy letters read from documents, meter readings, the
+// projected balance of the billing year against the Abschläge paid, the Jahresabrechnung check and
+// the Preisgarantie end. A household contract is visible to and edited by both members. The 23
+// JSON operations of api/utilities.yaml, which stays until the web app has moved over (ARCH-V2
+// §7.2); reading a meter photo stays a plain HTTP upload (ARCH-V2 §2.5) that stores nothing, and
+// the reading the person confirms is stored with AddUtilityReading or AddUtilityMeterReading.
+// Field names are the REST API's JSON names, enum values its strings (a step's state, which may
+// be "n/a", and a letter's kind stay strings); a euro amount is Money in euros, a quantity or a
+// rate (kWh, m³, ct/kWh, a conversion factor, per cent) a decimal string as REST writes it, and a
+// value a person sends a decimal string as REST takes it.
+service UtilityService {
+  // The caller's contracts, meters, switches, energy letters and alerts with their checks.
+  rpc GetUtilities(GetUtilitiesRequest) returns (GetUtilitiesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Queues the caller's run now (payments, readings from bills, checks, to-dos).
+  rpc CheckUtilities(CheckUtilitiesRequest) returns (CheckUtilitiesResponse);
+  // Records a contract.
+  rpc CreateUtilityContract(CreateUtilityContractRequest) returns (CreateUtilityContractResponse);
+  // Edits a contract (either member on a household one).
+  rpc UpdateUtilityContract(UpdateUtilityContractRequest) returns (UpdateUtilityContractResponse);
+  // Deletes a contract (owner).
+  rpc DeleteUtilityContract(DeleteUtilityContractRequest) returns (DeleteUtilityContractResponse);
+  // Stores a reading on the contract's meter (one per day; a second one replaces it).
+  rpc AddUtilityReading(AddUtilityReadingRequest) returns (AddUtilityReadingResponse);
+  // Deletes a reading.
+  rpc DeleteUtilityReading(DeleteUtilityReadingRequest) returns (DeleteUtilityReadingResponse);
+  // Records a meter.
+  rpc CreateUtilityMeter(CreateUtilityMeterRequest) returns (CreateUtilityMeterResponse);
+  // Edits a meter.
+  rpc UpdateUtilityMeter(UpdateUtilityMeterRequest) returns (UpdateUtilityMeterResponse);
+  // Deletes a meter (owner).
+  rpc DeleteUtilityMeter(DeleteUtilityMeterRequest) returns (DeleteUtilityMeterResponse);
+  // Stores a reading on a meter (one per day; a second one replaces it).
+  rpc AddUtilityMeterReading(AddUtilityMeterReadingRequest) returns (AddUtilityMeterReadingResponse);
+  // Adds a price step (the same day replaces it).
+  rpc AddUtilityPrice(AddUtilityPriceRequest) returns (AddUtilityPriceResponse);
+  // Deletes a price step.
+  rpc DeleteUtilityPrice(DeleteUtilityPriceRequest) returns (DeleteUtilityPriceResponse);
+  // Records a supplier switch (household only when all its contracts are).
+  rpc CreateUtilitySwitch(CreateUtilitySwitchRequest) returns (CreateUtilitySwitchResponse);
+  // Edits a switch.
+  rpc UpdateUtilitySwitch(UpdateUtilitySwitchRequest) returns (UpdateUtilitySwitchResponse);
+  // Deletes a switch.
+  rpc DeleteUtilitySwitch(DeleteUtilitySwitchRequest) returns (DeleteUtilitySwitchResponse);
+  // Takes over a switch suggested from a letter.
+  rpc ConfirmUtilitySwitch(ConfirmUtilitySwitchRequest) returns (ConfirmUtilitySwitchResponse);
+  // Marks a step done («Отметить») or not applicable («Неприменимо»).
+  rpc MarkUtilitySwitchStep(MarkUtilitySwitchStepRequest) returns (MarkUtilitySwitchStepResponse);
+  // Removes a step's mark.
+  rpc UnmarkUtilitySwitchStep(UnmarkUtilitySwitchStepRequest) returns (UnmarkUtilitySwitchStepResponse);
+  // Writes the chosen fields of an energy letter into its contract, another one, or a new contract.
+  rpc ApplyUtilityLetter(ApplyUtilityLetterRequest) returns (ApplyUtilityLetterResponse);
+  // Ignores an energy letter (it leaves the inbox).
+  rpc IgnoreUtilityLetter(IgnoreUtilityLetterRequest) returns (IgnoreUtilityLetterResponse);
+  // Reads one document as an energy letter again (queued; the LLM budget applies).
+  rpc ScanUtilityLetter(ScanUtilityLetterRequest) returns (ScanUtilityLetterResponse);
+  // Reads the energy letters among the documents of the last three years («Прочитать письма»;
+  // queued).
+  rpc BackfillUtilityLetters(BackfillUtilityLettersRequest) returns (BackfillUtilityLettersResponse);
+}
+
+enum Kind {
+  KIND_UNSPECIFIED = 0;
+  KIND_ELECTRICITY = 1;
+  KIND_GAS = 2;
+  KIND_WATER = 3;
+  KIND_HEAT = 4;
+}
+
+enum Unit {
+  UNIT_UNSPECIFIED = 0;
+  UNIT_KWH = 1;
+  UNIT_M3 = 2;
+}
+
+enum Source {
+  SOURCE_UNSPECIFIED = 0;
+  SOURCE_MANUAL = 1;
+  SOURCE_PHOTO = 2;
+  SOURCE_BILL = 3;
+  SOURCE_LETTER = 4;
+  SOURCE_PORTAL = 5;
+}
+
+enum ReadingKind {
+  READING_KIND_UNSPECIFIED = 0;
+  READING_KIND_ACTUAL = 1;
+  READING_KIND_ESTIMATED = 2;
+  READING_KIND_SUPPLIER_ESTIMATE = 3;
+}
+
+enum SupplyType {
+  SUPPLY_TYPE_UNSPECIFIED = 0;
+  SUPPLY_TYPE_NORMAL = 1;
+  SUPPLY_TYPE_BASIC_SUPPLY = 2;
+  SUPPLY_TYPE_SUBSTITUTE_SUPPLY = 3;
+}
+
+enum ContractStatus {
+  CONTRACT_STATUS_UNSPECIFIED = 0;
+  CONTRACT_STATUS_REQUESTED = 1;
+  CONTRACT_STATUS_CONFIRMED = 2;
+  CONTRACT_STATUS_ACTIVE = 3;
+  CONTRACT_STATUS_ENDED = 4;
+  CONTRACT_STATUS_WITHDRAWN = 5;
+}
+
+enum ContractOrigin {
+  CONTRACT_ORIGIN_UNSPECIFIED = 0;
+  CONTRACT_ORIGIN_MANUAL = 1;
+  CONTRACT_ORIGIN_LETTER = 2;
+  CONTRACT_ORIGIN_MAIL = 3;
+}
+
+enum NoticeUnit {
+  NOTICE_UNIT_UNSPECIFIED = 0;
+  NOTICE_UNIT_DAY = 1;
+  NOTICE_UNIT_WEEK = 2;
+  NOTICE_UNIT_MONTH = 3;
+}
+
+enum BonusKind {
+  BONUS_KIND_UNSPECIFIED = 0;
+  BONUS_KIND_INSTANT = 1;
+  BONUS_KIND_NEW_CUSTOMER = 2;
+  BONUS_KIND_SWITCH = 3;
+}
+
+enum GuaranteeScope {
+  GUARANTEE_SCOPE_UNSPECIFIED = 0;
+  GUARANTEE_SCOPE_FULL = 1;
+  GUARANTEE_SCOPE_EXCLUDING_LEVIES = 2;
+}
+
+enum PriceCause {
+  PRICE_CAUSE_UNSPECIFIED = 0;
+  PRICE_CAUSE_INITIAL = 1;
+  PRICE_CAUSE_ADJUSTMENT = 2;
+  PRICE_CAUSE_LEVY = 3;
+}
+
+// NoProjection is why a contract has no projection.
+enum NoProjection {
+  NO_PROJECTION_UNSPECIFIED = 0;
+  NO_PROJECTION_READINGS = 1;
+  NO_PROJECTION_TARIFF = 2;
+  NO_PROJECTION_ENDED = 3;
+}
+
+// NoEstimate is why a contract has no estimate of its final balance.
+enum NoEstimate {
+  NO_ESTIMATE_UNSPECIFIED = 0;
+  NO_ESTIMATE_WINDOW = 1;
+  NO_ESTIMATE_READINGS = 2;
+  NO_ESTIMATE_TARIFF = 3;
+  NO_ESTIMATE_PAID = 4;
+}
+
+enum ContractFinding {
+  CONTRACT_FINDING_UNSPECIFIED = 0;
+  CONTRACT_FINDING_FINAL_BILL_DEVIATES = 1;
+}
+
+enum BillFinding {
+  BILL_FINDING_UNSPECIFIED = 0;
+  BILL_FINDING_ABSCHLAG_MISMATCH = 1;
+  BILL_FINDING_CONSUMPTION_MISMATCH = 2;
+}
+
+enum EvidenceKind {
+  EVIDENCE_KIND_UNSPECIFIED = 0;
+  EVIDENCE_KIND_DOCUMENT = 1;
+  EVIDENCE_KIND_READING = 2;
+  EVIDENCE_KIND_RECEIVABLE = 3;
+  EVIDENCE_KIND_BOOKING = 4;
+}
+
+enum SwitchChannel {
+  SWITCH_CHANNEL_UNSPECIFIED = 0;
+  SWITCH_CHANNEL_PORTAL = 1;
+  SWITCH_CHANNEL_DIRECT = 2;
+  SWITCH_CHANNEL_UNKNOWN = 3;
+}
+
+enum SwitchOrigin {
+  SWITCH_ORIGIN_UNSPECIFIED = 0;
+  SWITCH_ORIGIN_MANUAL = 1;
+  SWITCH_ORIGIN_LETTER = 2;
+}
+
+enum SwitchState {
+  SWITCH_STATE_UNSPECIFIED = 0;
+  SWITCH_STATE_IN_BASIC_SUPPLY = 1;
+  SWITCH_STATE_REQUESTED = 2;
+  SWITCH_STATE_CONFIRMED = 3;
+  SWITCH_STATE_SUPPLYING = 4;
+  SWITCH_STATE_SETTLING = 5;
+  SWITCH_STATE_DONE = 6;
+  SWITCH_STATE_CANCELLED = 7;
+}
+
+enum LetterSource {
+  LETTER_SOURCE_UNSPECIFIED = 0;
+  LETTER_SOURCE_DOCUMENT = 1;
+  LETTER_SOURCE_EMAIL = 2;
+}
+
+enum LetterStatus {
+  LETTER_STATUS_UNSPECIFIED = 0;
+  LETTER_STATUS_NEW = 1;
+  LETTER_STATUS_APPLIED = 2;
+  LETTER_STATUS_PARTIALLY_APPLIED = 3;
+  LETTER_STATUS_IGNORED = 4;
+  LETTER_STATUS_UNMATCHED = 5;
+  LETTER_STATUS_NOT_ENERGY = 6;
+}
+
+// ApplyField is a field of an energy letter that can be written into a contract.
+enum ApplyField {
+  APPLY_FIELD_UNSPECIFIED = 0;
+  APPLY_FIELD_SUPPLIER = 1;
+  APPLY_FIELD_SUPPLY_TYPE = 2;
+  APPLY_FIELD_CUSTOMER_NUMBER = 3;
+  APPLY_FIELD_CONTRACT_NUMBER = 4;
+  APPLY_FIELD_METER_NUMBER = 5;
+  APPLY_FIELD_MALO_ID = 6;
+  APPLY_FIELD_SUPPLY_FROM = 7;
+  APPLY_FIELD_SUPPLY_TO = 8;
+  APPLY_FIELD_PREVIOUS_SUPPLY_TO = 9;
+  APPLY_FIELD_CONFIRMED_ON = 10;
+  APPLY_FIELD_PRICES = 11;
+  APPLY_FIELD_ABSCHLAG = 12;
+  APPLY_FIELD_MIN_TERM_UNTIL = 13;
+  APPLY_FIELD_PRICE_GUARANTEE_UNTIL = 14;
+  APPLY_FIELD_PRICE_GUARANTEE_SCOPE = 15;
+  APPLY_FIELD_NOTICE = 16;
+  APPLY_FIELD_BONUS = 17;
+  APPLY_FIELD_FINAL_BILL = 18;
+  APPLY_FIELD_READINGS = 19;
+}
+
+message Notice {
+  optional int32 value = 1 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 400
+  }];
+  optional NoticeUnit unit = 2 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  bool month_end = 3;
+  bool anytime = 4;
+}
+
+message Bonus {
+  lifeholder.common.v1.Money amount = 1;
+  optional BonusKind kind = 2;
+  optional int32 condition_months = 3;
+  // YYYY-MM-DD.
+  optional string due_on = 4;
+  optional string paid_on = 5;
+}
+
+message FinalBill {
+  optional string document_id = 1;
+  // YYYY-MM-DD.
+  optional string on = 2;
+  lifeholder.common.v1.Money balance = 3;
+}
+
+message Contract {
+  string id = 1;
+  Kind kind = 2;
+  string provider = 3;
+  // What the supplier's debits carry ("" = the provider's name).
+  string payee = 4;
+  string customer_number = 5;
+  string meter_number = 6;
+  Unit unit = 7;
+  // m³ → kWh (gas), a decimal string.
+  optional string conversion = 8;
+  // Cents per unit, a decimal string.
+  optional string unit_price_ct = 9;
+  lifeholder.common.v1.Money base_price_year = 10;
+  lifeholder.common.v1.Money abschlag = 11;
+  // YYYY-MM-DD.
+  optional string period_start = 12;
+  optional string price_guarantee_until = 13;
+  optional string subscription_id = 14;
+  bool reminders = 15;
+  string notes = 16;
+  bool mine = 17;
+  bool shared = 18;
+  google.protobuf.Timestamp checked_at = 19;
+  string meter_id = 20;
+  SupplyType supply_type = 21;
+  // YYYY-MM-DD.
+  optional string supply_from = 22;
+  // Last day of supply (inclusive).
+  optional string supply_to = 23;
+  optional string confirmed_on = 24;
+  optional string withdrawn_on = 25;
+  string contract_number = 26;
+  optional string min_term_until = 27;
+  Notice notice = 28;
+  optional GuaranteeScope price_guarantee_scope = 29;
+  Bonus bonus = 30;
+  FinalBill final_bill = 31;
+  ContractStatus status = 32;
+  ContractOrigin origin = 33;
+}
+
+message Reading {
+  string id = 1;
+  // YYYY-MM-DD.
+  string read_on = 2;
+  // The counter, a decimal string.
+  string value = 3;
+  Source source = 4;
+  ReadingKind kind = 5;
+  string meter_id = 6;
+  optional string contract_id = 7;
+  optional string document_id = 8;
+  bool by_me = 9;
+}
+
+message MonthPaid {
+  // YYYY-MM-DD (the month's first day).
+  string month = 1;
+  lifeholder.common.v1.Money amount = 2;
+  int32 count = 3;
+  // The caller paid (part of) it.
+  bool mine = 4;
+}
+
+message Projection {
+  // YYYY-MM-DD.
+  string period_from = 1;
+  // Exclusive end of the billing year.
+  string period_to = 2;
+  string from = 3;
+  string to = 4;
+  // Units, decimal strings.
+  string units = 5;
+  string daily_units = 6;
+  string annual_units = 7;
+  string annual_billed = 8;
+  bool conversion_estimated = 9;
+  lifeholder.common.v1.Money cost = 10;
+  lifeholder.common.v1.Money paid_so_far = 11;
+  int32 paid_months = 12;
+  // No debits found; the Abschläge are the planned ones.
+  bool planned = 13;
+  lifeholder.common.v1.Money abschlaege = 14;
+  lifeholder.common.v1.Money balance = 15;
+  // Per cent, one decimal.
+  string gap_pct = 16;
+  bool over_threshold = 17;
+  // Whole euros.
+  lifeholder.common.v1.Money suggested_abschlag = 18;
+}
+
+message BillCheck {
+  string document_id = 1;
+  string title = 2;
+  // YYYY-MM-DD.
+  optional string date = 3;
+  optional string period_from = 4;
+  optional string period_to = 5;
+  // Units, decimal strings.
+  optional string consumption = 6;
+  optional Unit consumption_unit = 7;
+  lifeholder.common.v1.Money abschlaege = 8;
+  lifeholder.common.v1.Money balance = 9;
+  lifeholder.common.v1.Money paid = 10;
+  optional string measured = 11;
+  repeated BillFinding findings = 12;
+}
+
+message Price {
+  string id = 1;
+  // YYYY-MM-DD.
+  string valid_from = 2;
+  // Cents per unit, a decimal string.
+  optional string unit_price_ct = 3;
+  lifeholder.common.v1.Money base_price_month = 4;
+  bool gross = 5;
+  PriceCause cause = 6;
+  optional string document_id = 7;
+  // YYYY-MM-DD.
+  optional string notified_on = 8;
+  optional string special_until = 9;
+}
+
+// Estimate is the expected final balance of the supply window (an estimate, never a receivable).
+message Estimate {
+  // YYYY-MM-DD.
+  string from = 1;
+  string to = 2;
+  // Units, one decimal.
+  string units = 3;
+  lifeholder.common.v1.Money paid = 4;
+  lifeholder.common.v1.Money cost = 5;
+  lifeholder.common.v1.Money balance = 6;
+  lifeholder.common.v1.Money low = 7;
+  lifeholder.common.v1.Money high = 8;
+  bool interpolated = 9;
+  bool open = 10;
+}
+
+message ContractView {
+  Contract contract = 1;
+  repeated Reading readings = 2;
+  repeated MonthPaid payments = 3;
+  Projection projection = 4;
+  optional NoProjection no_projection = 5;
+  repeated Price prices = 6;
+  Price current_price = 7;
+  Estimate estimate = 8;
+  optional NoEstimate no_estimate = 9;
+  repeated ContractFinding findings = 10;
+  repeated BillCheck bills = 11;
+}
+
+message Evidence {
+  EvidenceKind kind = 1;
+  string id = 2;
+}
+
+message Step {
+  string name = 1;
+  optional string task_key = 2;
+  optional string receivable_key = 3;
+  // waiting, due, overdue, done, dismissed, n/a.
+  string state = 4;
+  // YYYY-MM-DD.
+  optional string due = 5;
+  optional string done_on = 6;
+  optional string contract_id = 7;
+  bool escalated = 8;
+  repeated Evidence evidence = 9;
+  string title = 10;
+  string notes = 11;
+}
+
+message Meter {
+  string id = 1;
+  Kind kind = 2;
+  string meter_number = 3;
+  optional string malo_id = 4;
+  bool malo_present = 5;
+  Unit unit = 6;
+  // A decimal string.
+  optional string conversion = 7;
+  string label = 8;
+  bool mine = 9;
+  bool shared = 10;
+}
+
+message MeterYear {
+  int32 year = 1;
+  // The last 365 days up to the newest reading.
+  bool rolling = 2;
+  // YYYY-MM-DD.
+  string from = 3;
+  // Exclusive end.
+  string to = 4;
+  // Whole units.
+  string units = 5;
+  bool estimated = 6;
+}
+
+message MeterView {
+  Meter meter = 1;
+  repeated Reading readings = 2;
+  repeated MeterYear years = 3;
+  repeated string contract_ids = 4;
+}
+
+message Switch {
+  string id = 1;
+  string meter_id = 2;
+  optional string from_contract_id = 3;
+  optional string via_contract_id = 4;
+  optional string to_contract_id = 5;
+  // YYYY-MM-DD.
+  optional string requested_on = 6;
+  SwitchChannel channel = 7;
+  optional string expected_start = 8;
+  SwitchOrigin origin = 9;
+  bool suggested = 10;
+  google.protobuf.Timestamp closed_at = 11;
+  bool mine = 12;
+  bool shared = 13;
+}
+
+message SwitchView {
+  Switch switch = 1;
+  SwitchState state = 2;
+  repeated Step steps = 3;
+  Step next_step = 4;
+}
+
+message Diff {
+  string field = 1;
+  string current = 2;
+  string proposed = 3;
+}
+
+message Letter {
+  string id = 1;
+  LetterSource source = 2;
+  optional string document_id = 3;
+  string kind = 4;
+  optional Kind commodity = 5;
+  // The supplier's name as the letter prints it (untrusted text).
+  string supplier = 6;
+  // Verbatim from the letter (untrusted text).
+  string quote = 7;
+  string title = 8;
+  // YYYY-MM-DD.
+  optional string letter_date = 9;
+  optional string meter_id = 10;
+  optional string contract_id = 11;
+  LetterStatus status = 12;
+  repeated string applied_fields = 13;
+  bool conflict = 14;
+  bool mine = 15;
+  bool shared = 16;
+}
+
+message LetterView {
+  Letter letter = 1;
+  repeated Diff diffs = 2;
+  bool new_contract = 3;
+}
+
+message GetUtilitiesRequest {}
+
+message GetUtilitiesResponse {
+  // YYYY-MM-DD.
+  string today = 1;
+  repeated ContractView contracts = 2;
+  repeated MeterView meters = 3;
+  repeated SwitchView switches = 4;
+  // Energy letters waiting for the person (new, unmatched, partially applied) with what they would
+  // change.
+  repeated LetterView letters = 5;
+  // The contracts' alerts (Grundversorgung, Ersatzversorgung, price increase, switch again, debit
+  // after the end).
+  repeated Step alerts = 6;
+  bool scan_ready = 7;
+  bool letters_ready = 8;
+}
+
+message CheckUtilitiesRequest {}
+
+message CheckUtilitiesResponse {}
+
+message BonusInput {
+  // A decimal string in euros.
+  optional string amount = 1 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional BonusKind kind = 2 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  optional int32 condition_months = 3 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 60
+  }];
+  // YYYY-MM-DD.
+  optional string due_on = 4 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  optional string paid_on = 5 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+}
+
+message FinalBillInput {
+  optional string document_id = 1 [(buf.validate.field).string.uuid = true];
+  // YYYY-MM-DD.
+  optional string on = 2 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  // A decimal string in euros.
+  optional string balance = 3 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+}
+
+// ContractFields is what a person enters for a contract.
+message ContractFields {
+  Kind kind = 1 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  string provider = 2 [(buf.validate.field).string.max_len = 120];
+  // What the supplier's debits carry ("" = the provider's name).
+  optional string payee = 3 [(buf.validate.field).string.max_len = 120];
+  optional string customer_number = 4 [(buf.validate.field).string.max_len = 60];
+  optional string meter_number = 5 [(buf.validate.field).string.max_len = 40];
+  optional Unit unit = 6 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // Decimal strings.
+  optional string conversion = 7 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional string unit_price_ct = 8 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional string base_price_year = 9 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional string abschlag = 10 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  // YYYY-MM-DD.
+  optional string period_start = 11 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  optional string price_guarantee_until = 12 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  optional string subscription_id = 13 [(buf.validate.field).string.uuid = true];
+  // Unset: on.
+  optional bool reminders = 14;
+  optional string notes = 15 [(buf.validate.field).string.max_len = 1000];
+  // Unset: household on create, unchanged on update.
+  optional bool shared = 16;
+  optional string meter_id = 17 [(buf.validate.field).string.uuid = true];
+  optional SupplyType supply_type = 18 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // YYYY-MM-DD.
+  optional string supply_from = 19 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  // Last day of supply (inclusive).
+  optional string supply_to = 20 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  optional string confirmed_on = 21 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  optional string withdrawn_on = 22 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  optional string contract_number = 23 [(buf.validate.field).string.max_len = 60];
+  optional string min_term_until = 24 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  Notice notice = 25;
+  optional GuaranteeScope price_guarantee_scope = 26 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  BonusInput bonus = 27;
+  FinalBillInput final_bill = 28;
+}
+
+message CreateUtilityContractRequest {
+  ContractFields contract = 1 [(buf.validate.field).required = true];
+}
+
+message CreateUtilityContractResponse {
+  Contract contract = 1;
+}
+
+message UpdateUtilityContractRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  ContractFields contract = 2 [(buf.validate.field).required = true];
+}
+
+message UpdateUtilityContractResponse {
+  Contract contract = 1;
+}
+
+message DeleteUtilityContractRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message DeleteUtilityContractResponse {}
+
+// ReadingFields is a reading a person confirms (typed, or read from a meter photo).
+message ReadingFields {
+  // YYYY-MM-DD.
+  string read_on = 1 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(lifeholder.common.v1.iso_date) = true
+  ];
+  // The counter, a decimal string.
+  string value = 2 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  // Unset: manual.
+  optional Source source = 3 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // Unset: actual.
+  optional ReadingKind kind = 4 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+}
+
+message AddUtilityReadingRequest {
+  // The contract.
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  ReadingFields reading = 2 [(buf.validate.field).required = true];
+}
+
+message AddUtilityReadingResponse {
+  Reading reading = 1;
+}
+
+message DeleteUtilityReadingRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message DeleteUtilityReadingResponse {}
+
+// MeterFields is what a person enters for a meter.
+message MeterFields {
+  Kind kind = 1 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  optional string meter_number = 2 [(buf.validate.field).string.max_len = 40];
+  optional string malo_id = 3 [(buf.validate.field).string.max_len = 20];
+  optional Unit unit = 4 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // A decimal string.
+  optional string conversion = 5 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional string label = 6 [(buf.validate.field).string.max_len = 80];
+  optional bool shared = 7;
+}
+
+message CreateUtilityMeterRequest {
+  MeterFields meter = 1 [(buf.validate.field).required = true];
+}
+
+message CreateUtilityMeterResponse {
+  Meter meter = 1;
+}
+
+message UpdateUtilityMeterRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  MeterFields meter = 2 [(buf.validate.field).required = true];
+}
+
+message UpdateUtilityMeterResponse {
+  Meter meter = 1;
+}
+
+message DeleteUtilityMeterRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message DeleteUtilityMeterResponse {}
+
+message AddUtilityMeterReadingRequest {
+  // The meter.
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  ReadingFields reading = 2 [(buf.validate.field).required = true];
+}
+
+message AddUtilityMeterReadingResponse {
+  Reading reading = 1;
+}
+
+message AddUtilityPriceRequest {
+  // The contract.
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  // YYYY-MM-DD.
+  string valid_from = 2 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(lifeholder.common.v1.iso_date) = true
+  ];
+  // Decimal strings: cents per unit, euros a month.
+  optional string unit_price_ct = 3 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional string base_price_month = 4 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  // Unset: gross.
+  optional bool gross = 5;
+  optional PriceCause cause = 6 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // YYYY-MM-DD.
+  optional string notified_on = 7 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  optional string special_until = 8 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+}
+
+message AddUtilityPriceResponse {
+  Price price = 1;
+}
+
+message DeleteUtilityPriceRequest {
+  // The contract.
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  string price_id = 2 [(buf.validate.field).string.uuid = true];
+}
+
+message DeleteUtilityPriceResponse {}
+
+// SwitchFields is what a person enters for a switch.
+message SwitchFields {
+  optional string meter_id = 1 [(buf.validate.field).string.uuid = true];
+  optional string from_contract_id = 2 [(buf.validate.field).string.uuid = true];
+  optional string via_contract_id = 3 [(buf.validate.field).string.uuid = true];
+  optional string to_contract_id = 4 [(buf.validate.field).string.uuid = true];
+  // YYYY-MM-DD.
+  optional string requested_on = 5 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  optional SwitchChannel channel = 6 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  optional string expected_start = 7 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+}
+
+message CreateUtilitySwitchRequest {
+  SwitchFields switch = 1 [(buf.validate.field).required = true];
+}
+
+message CreateUtilitySwitchResponse {
+  Switch switch = 1;
+}
+
+message UpdateUtilitySwitchRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  SwitchFields switch = 2 [(buf.validate.field).required = true];
+}
+
+message UpdateUtilitySwitchResponse {
+  Switch switch = 1;
+}
+
+message DeleteUtilitySwitchRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message DeleteUtilitySwitchResponse {}
+
+message ConfirmUtilitySwitchRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message ConfirmUtilitySwitchResponse {
+  Switch switch = 1;
+}
+
+message MarkUtilitySwitchStepRequest {
+  // The switch.
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  string step = 2 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9_]{0,39}$"];
+  // YYYY-MM-DD.
+  optional string done_on = 3 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  // Not applicable («Неприменимо») rather than done.
+  bool dismissed = 4;
+  optional string note = 5 [(buf.validate.field).string.max_len = 500];
+  optional string document_id = 6 [(buf.validate.field).string.uuid = true];
+}
+
+message MarkUtilitySwitchStepResponse {}
+
+message UnmarkUtilitySwitchStepRequest {
+  // The switch.
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  string step = 2 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9_]{0,39}$"];
+}
+
+message UnmarkUtilitySwitchStepResponse {}
+
+message ApplyUtilityLetterRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  repeated ApplyField fields = 2 [(buf.validate.field).repeated = {
+    min_items: 1
+    items: {
+      enum: {
+        defined_only: true
+        not_in: [0]
+      }
+    }
+  }];
+  // "" = the matched contract, "new" = a new contract, or a contract id.
+  optional string target = 3 [(buf.validate.field).string.max_len = 36];
+}
+
+message ApplyUtilityLetterResponse {
+  Letter letter = 1;
+}
+
+message IgnoreUtilityLetterRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message IgnoreUtilityLetterResponse {}
+
+message ScanUtilityLetterRequest {
+  string document_id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message ScanUtilityLetterResponse {}
+
+message BackfillUtilityLettersRequest {}
+
+message BackfillUtilityLettersResponse {}

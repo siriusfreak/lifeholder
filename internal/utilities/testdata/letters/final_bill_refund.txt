@@ -1,0 +1,10 @@
+Stromdiscount Beispiel GmbH
+Schlussrechnung
+Datum: 01.05.2027
+Kundennummer: 4000001  Zählernummer: ZN-0000123456
+Abrechnungszeitraum 01.01.2027 bis 31.03.2027
+Zählerstand am 31.03.2027: 10900 kWh (geschätzt)
+Ihr Verbrauch 900 kWh
+Abzüglich geleistete Abschläge 400,00 €
+Guthaben 120,00 €
+Das Guthaben überweisen wir bis zum 15.05.2027.

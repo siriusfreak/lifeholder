@@ -1,0 +1,16 @@
+/* Bank linking (bank.tsx): on the accounts page and in the enablebanking plugin's Settings card. */
+.bank-flush {
+  margin: 0;
+}
+.bank-flush-top {
+  margin-top: 0;
+}
+.bank-full {
+  flex-basis: 100%;
+}
+.bank-column {
+  flex-direction: column;
+}
+.bank-embedded-title {
+  margin: 12px 0 4px;
+}

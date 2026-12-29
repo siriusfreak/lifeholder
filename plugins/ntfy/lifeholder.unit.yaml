@@ -1,0 +1,16 @@
+# The ntfy channel (roadmap X1): a member's pushes to an ntfy topic, on ntfy.sh or a self-hosted
+# server. notify plans, seals and schedules the pushes and keeps the channel rows; this plugin
+# checks a target and sends ntfy's JSON publish format. ntfy.sh is its own egress; a self-hosted
+# server must be on the operator's NOTIFY_ALLOWED_HOSTS, which notify's client alone dials.
+id: ntfy
+kind: plugin
+version: 0.1.0
+sdk: ">=0.1 <0.2"
+title: {en: ntfy push notifications, de: ntfy-Push-Benachrichtigungen, ru: Пуш-уведомления через ntfy}
+licence: MIT
+requires: [{unit: notify}]
+provides: [notify.ChannelDriver]
+capabilities: [vocabulary]
+vocabulary:
+  notify_channels.kind: [ntfy]
+egress: [ntfy.sh]

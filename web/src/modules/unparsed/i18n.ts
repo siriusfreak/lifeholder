@@ -1,0 +1,48 @@
+import { defineMessages } from '../../i18n/messages.ts'
+
+// «Входящие → Не распознано» (papers/inbox-mail.html, the second board): scans that look like one
+// paper, and the caller's files whose reading failed.
+export const messages = defineMessages({
+  en: {
+    'nav.title': 'Not read',
+    'hub.tab': 'Not read',
+    'duplex.title': 'Looks like one paper',
+    'duplex.hint': 'a two-sided scan: fronts and backs',
+    'duplex.card': 'Merge 2 scans into one document',
+    'duplex.files': 'Files',
+    'duplex.was': '2 separate scans',
+    'duplex.will': '1 document, sheets: {n}',
+    'duplex.order': 'Order of the backs',
+    'duplex.reversed': 'reversed',
+    'duplex.same': 'same',
+    'duplex.sources': 'Sources',
+    'duplex.sourcesWill': 'kept as the sources of the merge',
+    'duplex.conf.high': 'the order is certain',
+    'duplex.conf.medium': 'the order is likely right',
+    'duplex.conf.low': 'check the order: few signs',
+    'duplex.page': '{name} · {n} p.',
+    'duplex.merge': 'Merge',
+    'duplex.apart': 'They differ…',
+    'duplex.apartTitle': 'Different papers?',
+    'duplex.apartText': 'The scans stay apart and this pair is not proposed again.',
+    'duplex.apartOk': 'Different',
+    'duplex.open': 'Open',
+    'duplex.merged': 'Merged: {name}',
+    'failed.title': 'Could not be read',
+    'failed.read': 'no text read: the reading failed',
+    'failed.password': 'the file is password-protected',
+    'failed.chipError': 'Error',
+    'failed.chipPassword': 'Password',
+    'failed.retry': 'Retry',
+    'failed.retryAll': 'Retry all',
+    'failed.retried': 'Reading again: {name}',
+    'failed.password.enter': 'Enter the password…',
+    'failed.open': 'Open',
+    'act.failed': 'Failed: {reason}',
+    private: 'Files here are seen by no one else until you share them.',
+    empty: 'Everything was read: no duplicates, no failed readings.',
+  },
+  // Navigation and tab labels, in the main bundle in every locale; the rest loads on use.
+  eager: import.meta.glob('./i18n.nav.[a-z][a-z].ts', { eager: true, import: 'default' }),
+  lazy: import.meta.glob('./i18n.[a-z][a-z].ts', { import: 'default' }),
+})

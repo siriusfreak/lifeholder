@@ -1,0 +1,34 @@
+# gitleaks (CI job "secrets"): the default rules, minus known false positives. Allow single values,
+# not whole test files: a real token pasted into a fixture must still fail the scan.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "oapi-codegen output: the embedded OpenAPI spec is gzip+base64"
+paths = [
+  '''^sdk/apicommon/gen\.go$''',
+  '''^internal/[a-z0-9_]+/api/gen\.go$''',
+]
+
+[[allowlists]]
+description = "fake credentials of tests and local throwaway containers, and identifiers that only look like keys"
+regexTarget = "match"
+regexes = [
+  # internal/emergency: redaction test input
+  '''sk_live_abcdefghijklmnopqrstu''',
+  # internal/mail: base64 of "0123456789abcdef0123456789abcdef" (gitleaks also scans it decoded)
+  '''MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=''',
+  '''"0123456789abcdef0123456789abcdef"''',
+  # internal/permits: a legal basis key (§ 18c AufenthG)
+  '''Key: "aufenthg_[0-9a-z_]+"''',
+  # sdk/protoconv: base64 of {"id":1}
+  '''eyJpZCI6MX0=''',
+  # sdk/observability: a gateway request id in a test table
+  '''"gw-abcdef123"''',
+  # web/e2e/visual: the throwaway MinIO of `make test-db-up`
+  '''--user lifeholder:lifeholder-test''',
+  # web settings test: a made-up MCP token
+  '''lhmcp_s3cretWXYZ''',
+  # web tax fixtures: a form field key
+  '''key: 'entfernung_km_[0-9_]+'''',
+]

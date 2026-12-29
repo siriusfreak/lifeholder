@@ -1,0 +1,16 @@
+{
+ "plan": {
+  "kind": "allocations",
+  "allocations": {
+   "Layout": "vest_allocations",
+   "Plan": "Restricted Stock",
+   "Instrument": "Restricted Stock",
+   "Shares": "1290",
+   "Price": "66",
+   "Currency": "USD",
+   "Tax": "6600",
+   "Grants": 3,
+   "Key": "89fc3ebabb6254eb60130745"
+  }
+ }
+}

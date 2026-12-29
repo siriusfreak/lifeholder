@@ -1,0 +1,287 @@
+/* The day-grouped transactions table (money/money-transactions.html .dt .dt-day; phone cards:
+   mobile/mobile-money.html). Row heights come from the density tokens (--row-h-2), which grow to
+   touch size on a coarse pointer. */
+.wrap {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: var(--fs-cell);
+  line-height: var(--lh-base);
+}
+
+.table thead th {
+  height: var(--row-h);
+  padding: 0 var(--cell-px);
+  border-bottom: 1px solid var(--line);
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.cSelect {
+  width: var(--space-8);
+}
+
+.cDate {
+  width: calc(var(--space-8) + var(--space-5));
+  color: var(--text-3);
+  font-family: var(--font-mono);
+  white-space: nowrap;
+}
+
+.cWho {
+  min-width: 0;
+}
+
+.cCat {
+  width: 30%;
+}
+
+.cAcct {
+  width: calc(var(--space-9) + var(--space-6));
+  overflow: hidden;
+  color: var(--text-3);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.table th.cAmt,
+.cAmt {
+  width: calc(var(--space-9) + var(--space-7));
+  text-align: right;
+  white-space: nowrap;
+}
+
+.table .day th {
+  height: var(--row-h);
+  padding: var(--space-3) var(--cell-px) var(--space-1);
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semi);
+  text-align: left;
+}
+
+.dayInner {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.dayName {
+  color: var(--text);
+}
+
+.dayCount {
+  color: var(--text-4);
+  font-family: var(--font-mono);
+  font-weight: var(--fw-regular);
+}
+
+.daySum {
+  margin-left: auto;
+  font-weight: var(--fw-medium);
+}
+
+.dayMixed {
+  color: var(--text-3);
+  font-weight: var(--fw-regular);
+}
+
+.row {
+  height: var(--row-h-2);
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
+}
+
+.row td {
+  padding: 0 var(--cell-px);
+  vertical-align: middle;
+}
+
+.row:hover {
+  background: var(--hover);
+}
+
+.row[data-selected] {
+  background: var(--row-selected);
+}
+
+.row[data-agent-changed] {
+  background: var(--agent-bg);
+}
+
+.row[data-open],
+.row[data-cursor] {
+  box-shadow: inset var(--selected-bar) 0 0 var(--accent);
+}
+
+.row[data-open] {
+  background: var(--selected);
+}
+
+.who {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.icon {
+  display: none;
+}
+
+.pick {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: var(--target-min);
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pick:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+  border-radius: var(--radius-xs);
+}
+
+.title {
+  overflow: hidden;
+  color: var(--text);
+  font-weight: var(--fw-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sub {
+  display: flex;
+  gap: var(--space-2);
+  min-width: 0;
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-sm);
+}
+
+.purpose {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.subAcct {
+  display: none;
+  flex: none;
+}
+
+.catCell {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.cat {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.guess,
+.pending {
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+
+.catNarrow {
+  display: none;
+}
+
+/* Beside a docked drawer or on a tablet: no account column; the account joins the second line.
+   The column collapses to no width rather than display: none, since the day header still spans
+   six columns and the fixed layout would give the missing sixth one its share of the width. */
+@container money (max-width: 899px) {
+  .table .cAcct {
+    width: 0;
+    padding: 0;
+    border: 0;
+    font-size: 0;
+    visibility: hidden;
+  }
+
+  .subAcct {
+    display: inline;
+  }
+}
+
+/* Phone: cards with a letter icon, the category under the title, the amount at the right; the
+   checkbox and date columns go (the day header carries the date). */
+@container money (max-width: 619px) {
+  /* Fixed layout would share the width among the hidden columns too. */
+  .table {
+    table-layout: auto;
+  }
+
+  .table thead {
+    display: none;
+  }
+
+  .table th.cAmt,
+  .cAmt {
+    width: auto;
+  }
+
+  .cSelect,
+  .cDate,
+  .cCat,
+  .table .cAcct,
+  .subAcct,
+  .purpose {
+    display: none;
+  }
+
+  .row {
+    height: auto;
+  }
+
+  .row td {
+    padding: var(--space-2) var(--space-1);
+  }
+
+  .icon {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: var(--avatar);
+    height: var(--avatar);
+    border-radius: var(--radius-sm);
+    background: var(--surface-3);
+    color: var(--text-2);
+    font-weight: var(--fw-semi);
+  }
+
+  .catNarrow {
+    display: block;
+    overflow: hidden;
+    color: var(--text-3);
+    font-size: var(--fs-sm);
+    line-height: var(--lh-sm);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}

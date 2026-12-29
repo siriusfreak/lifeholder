@@ -1,0 +1,41 @@
+import type { LocaleMessages } from '../../i18n/messages.ts'
+import type { messages } from './i18n.ts'
+
+// German of messages (i18n.ts), loaded when German is first used.
+export default {
+  'duplex.title': 'Sieht nach einem Blatt aus',
+  'duplex.hint': 'ein doppelseitiger Scan: Vorder- und Rückseiten',
+  'duplex.card': '2 Scans zu einem Dokument zusammenführen',
+  'duplex.files': 'Dateien',
+  'duplex.was': '2 getrennte Scans',
+  'duplex.will': '1 Dokument, Blätter: {n}',
+  'duplex.order': 'Reihenfolge der Rückseiten',
+  'duplex.reversed': 'umgekehrt',
+  'duplex.same': 'gleich',
+  'duplex.sources': 'Quellen',
+  'duplex.sourcesWill': 'als Quellen der Zusammenführung erhalten',
+  'duplex.conf.high': 'die Reihenfolge ist sicher',
+  'duplex.conf.medium': 'die Reihenfolge stimmt wahrscheinlich',
+  'duplex.conf.low': 'prüfen Sie die Reihenfolge: wenige Anzeichen',
+  'duplex.page': '{name} · {n} S.',
+  'duplex.merge': 'Zusammenführen',
+  'duplex.apart': 'Sie sind verschieden…',
+  'duplex.apartTitle': 'Verschiedene Blätter?',
+  'duplex.apartText':
+    'Die Scans bleiben getrennt, und dieses Paar wird nicht wieder vorgeschlagen.',
+  'duplex.apartOk': 'Verschieden',
+  'duplex.open': 'Öffnen',
+  'duplex.merged': 'Zusammengeführt: {name}',
+  'failed.title': 'Konnte nicht gelesen werden',
+  'failed.read': 'kein Text gelesen: das Lesen ist fehlgeschlagen',
+  'failed.password': 'die Datei ist passwortgeschützt',
+  'failed.chipError': 'Fehler',
+  'failed.chipPassword': 'Passwort',
+  'failed.retry': 'Erneut versuchen',
+  'failed.retryAll': 'Alle erneut versuchen',
+  'failed.retried': 'Wird neu gelesen: {name}',
+  'failed.password.enter': 'Passwort eingeben…',
+  'failed.open': 'Öffnen',
+  'act.failed': 'Fehlgeschlagen: {reason}',
+  empty: 'Alles wurde gelesen: keine Dubletten, keine fehlgeschlagenen Lesevorgänge.',
+} satisfies LocaleMessages<typeof messages>

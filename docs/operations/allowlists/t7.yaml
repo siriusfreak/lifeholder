@@ -1,0 +1,21 @@
+# docs/operations/allowlists/t7.yaml: T7, rule-id rewrite (docs/roadmap.md §4, ADR 0006 §3 step 2).
+#
+# Expected differences of `lifeholder verify` (ADR 0011 §3) between the build before T7 and T7's.
+# - migrations/20270204120000_tax_rule_ids_rewrite.sql, core ledger: a data rewrite. The stored tax_findings.rule_id
+#   and tax_items.origin take the de: prefix ("R010" -> "de:R010", "rule:R013" -> "rule:de:R013"); updated_at is kept
+#   (the touch triggers are off; verify leaves it out anyway), no other column or table changes.
+# The de: prefix is the only difference T7 allows besides the ledger (roadmap T7). verify reads findings and items
+# through the tax store, which reads either form as the local id ("R010", "rule:R013"), so the two prefix rules are
+# expected to explain nothing: the store keeping the ids local is what they check, together with the findings per
+# local id and year, which the rehearsal compares in SQL.
+allow:
+  - path: /households/*/members/*/tax/*/findings/*/rule_id
+    kind: changed
+    replace: {regexp: '^', with: 'de:'}
+    reason: T7 qualifies the stored rule ids with their year's namespace (ADR 0006 §3 step 2)
+  - path: /households/*/members/*/tax/*/items/*/origin
+    kind: changed
+    replace: {regexp: '^rule:', with: 'rule:de:'}
+    reason: T7 qualifies the stored item origins of rules the same way (ADR 0006 §3 step 2)
+  - path: /ledgers/goose_db_version/**
+    reason: T7's migration 20270204120000_tax_rule_ids_rewrite (data rewrite)

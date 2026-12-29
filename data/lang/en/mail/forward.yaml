@@ -1,0 +1,28 @@
+# How English mail clients write a forwarded message (internal/mail/forward.go): the separator line
+# before the forwarded header block, the subject prefixes of a forward and the header names of the
+# block. Patterns are RE2 fragments, matched case-insensitively; a header name is matched as written,
+# in lower case.
+catalog: mail.forward
+schema: 1
+version: 2026-12-26
+entries:
+  - key: marker.forwarded-message
+    marker: forwarded message
+    style: dashed
+  - key: marker.original-message
+    marker: original message
+    style: dashed
+  - key: marker.begin-forwarded
+    marker: "begin forwarded message:"
+    style: line
+  - key: subject.fwd
+    subject_prefix: fwd?
+  - key: subject.fw
+    subject_prefix: fw
+  - {key: header.from, header: from, field: from}
+  - {key: header.date, header: date, field: date}
+  - {key: header.sent, header: sent, field: date}
+  - {key: header.subject, header: subject, field: subject}
+  - {key: header.to, header: to, field: to}
+  - {key: header.cc, header: cc, field: to}
+  - {key: header.reply-to, header: reply-to, field: to}

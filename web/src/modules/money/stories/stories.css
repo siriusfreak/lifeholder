@@ -1,0 +1,90 @@
+/* «Истории»: a vertical timeline of the bookings of a story, the pending money as a dashed step. */
+.story-timeline {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0 0 0 14px;
+  border-left: 2px solid var(--divider);
+}
+.story-timeline > li {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  padding: 6px 0;
+}
+.story-timeline > li::before {
+  content: "";
+  position: absolute;
+  left: -20px;
+  top: 12px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.story-timeline > li.current::before {
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.story-timeline > li.pending::before {
+  background: transparent;
+  border: 2px dashed var(--amber-text);
+}
+.story-timeline > li.pending {
+  color: var(--amber-text);
+}
+.story-timeline .grow {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+.story-net {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--divider);
+}
+.story-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: end;
+  margin-top: 8px;
+}
+.story-form input {
+  min-width: 0;
+  width: 9em;
+}
+.story-card + .story-card {
+  margin-top: 12px;
+}
+
+/* A member's name opens the booking (?tx=): it reads as a link, not as the plain text .tx-pick
+   is in the table, where the whole row is the target. */
+.story-timeline .tx-pick.story-open {
+  display: inline;
+  width: auto;
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  overflow-wrap: anywhere;
+}
+.story-timeline .tx-pick.story-open:hover {
+  color: var(--accent-hover);
+}
+.story-private-chip {
+  margin-left: var(--space-1);
+}
+.story-start {
+  margin: 0;
+}
+.story-actions {
+  margin-top: var(--space-2);
+}
+.story-candidates-title {
+  margin-top: 10px;
+}
+.story-chip-gap {
+  margin-left: 8px;
+}

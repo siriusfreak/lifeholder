@@ -1,0 +1,63 @@
+# The German pack's mail patterns: payment deadlines, methods and «paid already» in invoices and receipts (internal/mail/payables.go).
+# German households receive German and English mail, so the patterns speak both. Every pattern is RE2
+# (Go regexp); {{key}} is replaced by the pattern of that key (date.name_dmy and date.name_mdy are the
+# core's named-date grammar over the English and German month names, data/lang/{en,de}/mail/months.yaml).
+# The keys and the capturing groups each reader expects are mailPatterns in internal/mail/rules.go.
+catalog: mail.patterns
+schema: 1
+version: 2026-12-26
+entries:
+  # The words that lead a payment deadline (a fragment the due_* patterns name).
+  - key: payables.due_lead
+    pattern: '(?:\b(?:zahlbar|f[äa]llig(?:keit(?:sdatum)?)?|faellig(?:keit(?:sdatum)?)?|zahlungsziel|zahlungsfrist|due(?:\s+date|\s+on|\s+by)?|payable|payment\s+due|zu\s+zahlen|zahlungseingang|abbuchung|abbuchungsdatum|(?:lastschrift)?einzug|einzugsdatum|bitte\s+(?:zahlen|ueberweisen)\s+sie[^.\n]{0,40}?)\b|bitte\s+überweisen\s+sie[^.\n]{0,40}?)'
+  # The words that make a date before them a payment deadline («am 22.12. fällig»).
+  - key: payables.due_after
+    pattern: 'f[äa]llig|faellig|zahlbar'
+  - key: payables.due_dmy
+    pattern: '(?i){{payables.due_lead}}[^0-9\n]{0,30}(\d{1,2})[./](\d{1,2})[./](\d{2,4})'
+  - key: payables.due_iso
+    pattern: '(?i){{payables.due_lead}}[^0-9\n]{0,30}(\d{4})-(\d{2})-(\d{2})'
+  - key: payables.due_debit
+    pattern: '(?i)\bam\s+(\d{1,2})[./](\d{1,2})[./](\d{2,4})[^.\n]{0,50}?\b(?:abgebucht|eingezogen|belastet|{{payables.due_after}})\b'
+  - key: payables.due_name_dmy
+    pattern: '(?i){{payables.due_lead}}[^0-9\n]{0,30}?{{date.name_dmy}}'
+  - key: payables.due_name_mdy
+    pattern: '(?i){{payables.due_lead}}[^0-9\n]{0,30}?{{date.name_mdy}}'
+  - key: payables.due_name_trail
+    pattern: '(?i)\b(?:am|bis(?:\s+zum)?|zum)\s+{{date.name_dmy}}[^.\n]{0,50}?\b(?:abgebucht|eingezogen|belastet|{{payables.due_after}})\b'
+  - key: payables.due_days_before
+    pattern: '(?i)(?:\b(?:zahlbar|zahlung|zahlungsziel|zahlen|bezahlen|begleichen|ueberweisen|payable|payment|pay|due)\b|überweisen)[^.\n]{0,40}?(?:innerhalb\s+(?:von\s+)?|within\s+)(\d{1,3})\s+(?:tagen|tage|days)\b'
+  - key: payables.due_days_after
+    pattern: '(?i)(?:innerhalb\s+(?:von\s+)?|within\s+)(\d{1,3})\s+(?:tagen|tage|days)\b[^.\n]{0,40}?(?:\b(?:zu\s+(?:zahlen|begleichen|ueberweisen)|zahlbar|ohne\s+abzug|nach\s+(?:erhalt\s+der\s+)?rechnung\w*|(?:of|from|after)\s+(?:the\s+)?invoice)\b|zu\s+überweisen)'
+  - key: payables.due_now
+    pattern: '(?i)\b(?:zahlbar|fällig|faellig)\s+(?:sofort|ohne\s+abzug)\b'
+  - key: payables.not_payment
+    pattern: '(?i)liefer|zustell|versand|deliver|shipping|widerruf|rücksend|ruecksend|zurück|zurueck|\breturn|retour|umtausch|\btermin|appointment|beratung|arriv|ankunft|eintreff|dispatch|\bshipped|versendet|zugestellt'
+  - key: payables.hint.paypal
+    pattern: '(?i)\bpaypal\b'
+  - key: payables.hint.klarna
+    pattern: '(?i)\bklarna\b'
+  - key: payables.hint.amazon_pay
+    pattern: '(?i)\bamazon\s+pay\b'
+  - key: payables.hint.apple_pay
+    pattern: '(?i)\bapple\s+pay\b'
+  - key: payables.hint.google_pay
+    pattern: '(?i)\bgoogle\s+pay\b'
+  - key: payables.hint.direct_debit
+    pattern: '(?i)\b(?:sepa[- ]?lastschrift|lastschrift(?:verfahren|einzug)?|per\s+lastschrift|abgebucht|direct\s+debit)\b'
+  - key: payables.hint.card
+    pattern: '(?i)\b(?:kreditkarte|credit\s+card|debit\s+card|visa|mastercard|master\s+card|american\s+express|amex|karte\s+endet|card\s+ending)\b'
+  - key: payables.hint.transfer
+    pattern: '(?i)\b(?:per\s+überweisung|per\s+ueberweisung|vorkasse|bank\s+transfer)\b'
+  - key: payables.hint.cash
+    pattern: '(?i)\b(?:barzahlung|bar\s+bezahlt|in\s+bar|bargeld|paid\s+in\s+cash|cash\s+payment)\b'
+  - key: payables.payment_context
+    pattern: '(?i)\b(?:zahlungsart|zahlungsmethode|zahlungsmittel|zahlweise|bezahlart|bezahlt\s+(?:mit|per|über|ueber|via)|gezahlt\s+(?:mit|per)|zahlung\s+(?:per|mit|über|ueber|via)|payment\s+(?:method|type)|paid\s+(?:with|via|by|using)|charged\s+to|belastet\s+(?:auf|an))\b'
+  - key: payables.advert_context
+    pattern: '(?i)(?:akzeptier|accept|zahlungsarten|zahlungsoptionen|payment\s+(?:methods|options)|bequem|jetzt\s+(?:auch|mit)|auch\s+mit|sicher\s+bezahlen|einfach\s+bezahlen|können\s+sie|koennen\s+sie|you\s+can\s+pay|powered\s+by|kauf\s+auf\s+rechnung)'
+  - key: payables.card_last4
+    pattern: '(?i)(?:(?:karte|card|kreditkarte)\s+(?:endet\s+(?:auf|mit)|ending(?:\s+in|\s+with)?)\s*[:#]?\s*|(?:visa|mastercard|master\s+card|amex|american\s+express|maestro|girocard)\s*(?:[•*x·.]\s*){2,}|(?:[x*•]{4}[\s-]?){2,3})(\d{4})\b'
+  - key: payables.paid_stated
+    pattern: '(?i)\b(?:bereits\s+(?:bezahlt|beglichen)|bezahlt\s+am|zahlung\s+(?:erhalten|eingegangen)|betrag\s+(?:erhalten|wurde\s+(?:abgebucht|belastet))|payment\s+(?:received|successful|confirmed)|amount\s+paid|paid\s+(?:on|with|via)|paid\s+by\s+(?:card|credit|debit|paypal|apple|google|klarna|visa|mastercard|amex|sepa|direct)|charged\s+to|wurde\s+(?:ihrer|ihrem|ihre)\s+[^.\n]{0,30}?belastet)\b'
+  - key: payables.not_paid
+    pattern: '(?i)\b(?:nicht|noch\s+nicht|not|unpaid|offen|be|bitte|please)\s*$'

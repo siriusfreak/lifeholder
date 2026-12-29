@@ -1,0 +1,9 @@
+Stadtwerke Musterstadt
+Schlussrechnung Grundversorgung
+Datum: 10.06.2027
+Kundennummer 7000001, Zählernummer ZN-0000123456
+Abrechnungszeitraum 01.04.2027 bis 04.05.2027
+Ihr Verbrauch 300 kWh
+Abzüglich geleistete Abschläge 100,00 €
+Nachzahlung 40,00 €
+Der Betrag wird per Lastschrift eingezogen.

@@ -1,0 +1,4 @@
+"Datum","Naam / Omschrijving","Rekening","Tegenrekening","Code","Af Bij","Bedrag (EUR)","Mutatiesoort","Mededelingen"
+"20260102","Albert Heijn 1234","NL20INGB0001234567","","BA","Af","45,67","Betaalautomaat","Pasvolgnr: 001 02-01-2026 12:34 Transactie: A1B2C3 Term: 12345678 Valutadatum: 02-01-2026"
+"20260125","Voorbeeld B.V.","NL20INGB0001234567","NL44RABO0123456789","OV","Bij","3.150,00","Overschrijving","Naam: Voorbeeld B.V. Omschrijving: Salaris januari 2026 IBAN: NL44RABO0123456789 Kenmerk: REF-0001 Valutadatum: 25-01-2026"
+"20260128","Woningstichting Voorbeeld","NL20INGB0001234567","NL02ABNA0123456789","IC","Af","1.250,00","Incasso","Naam: Woningstichting Voorbeeld Omschrijving: Huur februari 2026 IBAN: NL02ABNA0123456789 Kenmerk: E2E-77 Machtiging ID: M-2026-1 Incassant ID: NL98ZZZ999999999999 Doorlopende incasso Valutadatum: 28-01-2026"

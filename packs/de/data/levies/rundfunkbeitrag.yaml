@@ -1,0 +1,28 @@
+# Household levies of German households (internal/tasks/levies.go): the Rundfunkbeitrag is due once per flat
+# (§ 2 Abs. 1 RBStV); two members' or two accounts' debits for the same period mean it is paid twice. A booking is
+# the levy's when finance categorised it housing.broadcast or its name, merchant or purpose contains one of names.
+catalog: levies
+schema: 1
+version: 2026-12-27
+entries:
+  - key: rundfunkbeitrag
+    category: housing.broadcast
+    names: [rundfunk, beitragsservice, ard zdf, "ard, zdf"]
+    # The Beitragsnummer: «Beitragsnummer 123 456 789», «Beitragsnr. 123456789», «BNR 123456789».
+    reference: '(?i)(?:beitrags?\s*(?:nummer|nr\.?)|\bbnr\.?)\s*:?\s*(\d{3}\s?\d{3}\s?\d{3})\b'
+    window_days: 400   # a yearly payer shows up once
+    overlap_days: 31   # two debits from different accounts this close pay the same period twice
+    task_key: tpl.rundfunk_double
+    title:
+      en: 'Rundfunkbeitrag may be paid twice for the flat'
+      ru: 'Rundfunkbeitrag, похоже, платится дважды за одну квартиру'
+      de: 'Der Rundfunkbeitrag wird für die Wohnung vielleicht doppelt bezahlt'
+    notes:
+      en: 'Shared accounts show {debits} Beitragsservice debits from {accounts} accounts since {since}.{numbers} One fee per flat: deregister the second number (Abmeldung) and ask for a refund.'
+      ru: 'На общих счетах {debits} списаний Beitragsservice с {accounts} счетов с {since}.{numbers} Взнос один на квартиру: Abmeldung второго номера и запрос возврата (Erstattung).'
+      de: 'Geteilte Konten zeigen {debits} Abbuchungen des Beitragsservice von {accounts} Konten seit {since}.{numbers} Ein Beitrag je Wohnung: Melden Sie die zweite Nummer ab (Abmeldung) und beantragen Sie eine Erstattung.'
+    numbers_text:
+      en: ' Beitragsnummern: {list}.'
+      ru: ' Beitragsnummern: {list}.'
+      de: ' Beitragsnummern: {list}.'
+    source: {label: '§ 2 Abs. 1 Rundfunkbeitragsstaatsvertrag', url: 'https://www.rundfunkbeitrag.de/', verified: false, checked: 2026-11-21}

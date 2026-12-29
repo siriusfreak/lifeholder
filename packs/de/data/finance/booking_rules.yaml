@@ -1,0 +1,84 @@
+# Built-in booking rules of the categorisation pipeline (internal/finance, step 1 «hard rules»): the
+# stable wordings German banks and public bodies use, the business transaction codes of the
+# Deutsche Kreditwirtschaft, and German union fees. They run after the person's own IBANs and own
+# rules, which may override every one of them.
+#
+#   codes      a booking whose bank transaction code (the three digits of «NMSC+153+9310», of
+#              MT940 :86: or of a CSV export) is one of these gets the category; reason is what the
+#              «why this category» drawer says (salary_code, cash_code, fee_code)
+#   words      a booking whose counterparty or purpose (lower case, padded with a space at both
+#              ends) contains one of these gets the category; the first rule in file order wins, so
+#              keep a trailing space where a word must end («miete »)
+#   direction  debit (money out), credit (money in) or any
+#   union      a debit whose texts name a union is its membership fee (work.union, which the tax
+#              module deducts on top of the Arbeitnehmer-Pauschbetrag). names match alone; ambiguous
+#              names (also ordinary words or other businesses' names: «Verdi» as in a restaurant or
+#              the opera, «IG Bau» as in a DIY store) need one of the membership words next to them.
+#              Regular expressions (RE2), matched case-insensitively
+catalog: booking_rules
+schema: 1
+version: 2026-12-26
+source: {label: "lifeholder maintainers: German bank and public-body wordings (research banks.md §4)"}
+entries:
+  - {key: code.salary, codes: ["153", "154"], direction: credit, category: income.salary, confidence: 0.95, reason: salary_code}
+  - {key: code.cash, codes: ["083"], direction: debit, category: cash.withdrawal, confidence: 0.95, reason: cash_code}
+  - {key: code.fee, codes: ["805"], direction: any, category: fees.bank, confidence: 0.9, reason: fee_code}
+  - key: words.broadcast
+    words: [rundfunk ard, beitragsservice, ard zdf]
+    direction: debit
+    category: housing.broadcast
+    confidence: 0.95
+  - {key: words.child_benefit, words: [familienkasse, kindergeld], direction: credit, category: income.benefits, confidence: 0.95}
+  - {key: words.parental_benefit, words: [elterngeld], direction: credit, category: income.benefits, confidence: 0.95}
+  - {key: words.tax_refund, words: [finanzamt, finanzkasse], direction: credit, category: income.refunds, confidence: 0.9}
+  - {key: words.income_tax, words: [finanzamt, finanzkasse], direction: debit, category: taxes.income, confidence: 0.9}
+  - {key: words.church_tax, words: [kirchensteuer], direction: debit, category: taxes.church, confidence: 0.9}
+  - key: words.salary
+    words: [lohn/gehalt, "gehalt ", gehalt/, "lohn ", bezuege, bezüge, salary]
+    direction: credit
+    category: income.salary
+    confidence: 0.9
+  - key: words.capital
+    words: [zinsen, dividende, ertragsgutschrift, ausschuettung, ausschüttung]
+    direction: credit
+    category: income.capital
+    confidence: 0.9
+  - key: words.cash
+    words: [bargeldauszahlung, geldautomat, auszahlung gaa, bargeldabhebung, cash withdrawal]
+    direction: debit
+    category: cash.withdrawal
+    confidence: 0.95
+  - {key: words.deutschlandticket, words: [deutschlandticket, deutschland-ticket], direction: debit, category: mobility.public_transport, confidence: 0.95}
+  - key: words.account_fees
+    words: [kontofuehrung, kontoführung, entgelt kontof, abschluss entgelt]
+    direction: debit
+    category: fees.bank
+    confidence: 0.9
+  - {key: words.donation, words: [spende, donation], direction: debit, category: donations.charity, confidence: 0.85}
+  - key: words.childcare
+    words: [kita, kindertagesstaette, kindertagesstätte, kinderbetreuung, hort beitrag]
+    direction: debit
+    category: children.childcare
+    confidence: 0.85
+  - key: words.rent
+    words: ["miete ", miete/, kaltmiete, warmmiete, mietzahlung]
+    direction: debit
+    category: housing.rent
+    confidence: 0.85
+  - {key: words.service_charges, words: [nebenkosten, hausgeld, betriebskosten], direction: debit, category: housing.utilities, confidence: 0.85}
+  - {key: words.pharmacy, words: [apotheke], direction: debit, category: health.pharmacy, confidence: 0.85}
+  - key: words.doctor
+    words: [zahnarzt, arztpraxis, praxis dr, dr. med, dr.med]
+    direction: debit
+    category: health.doctor
+    confidence: 0.8
+  # «ver.di» with its dot, «IG Metall», «Gewerkschaft» match alone; GEW, NGG, GdP, GDL, EVG and komba
+  # need a membership word.
+  - key: union
+    union:
+      names: '\bver\.\s?di\b|vereinte dienstleistungsgewerkschaft|\big\s?metall\b|\big\s?bce\b|\bgewerkschaft(sbeitrag|sbeiträge|en)?\b|verkehrsgewerkschaft|marburger bund|deutscher journalisten-verband'
+      ambiguous: '\b(verdi|ver di|ig\s?bau|gew|ngg|gdp|gdl|evg|komba)\b'
+      membership: 'beitrag|mitglied'
+    direction: debit
+    category: work.union
+    confidence: 0.85

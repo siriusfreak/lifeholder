@@ -1,0 +1,16 @@
+# Code owners (https://docs.github.com/articles/about-code-owners). Later lines win.
+#
+# Country packs (ADR 0004 §10): each pack's maintainers own its Go code and data, its web code and its page
+# in docs/packs/. A pack's pull request needs their review; a value marked verified: true also needs a
+# reviewer other than its author (docs/units/verification-policy.md). A new pack adds its block here
+# (NL-0: packs/nl/, web/src/packs/nl/, docs/packs/nl.md).
+
+# The German pack.
+/packs/de/              @siriusfreak
+/web/src/packs/de/      @siriusfreak
+/docs/packs/de.md       @siriusfreak
+
+# The Dutch pack (NL-0).
+/packs/nl/              @siriusfreak
+/web/src/packs/nl/      @siriusfreak
+/docs/packs/nl.md       @siriusfreak

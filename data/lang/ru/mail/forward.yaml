@@ -1,0 +1,23 @@
+# How Russian mail clients write a forwarded message (internal/mail/forward.go): see en/mail/forward.yaml.
+catalog: mail.forward
+schema: 1
+version: 2026-12-26
+entries:
+  - key: marker.peresylaemoe-soobshchenie
+    marker: пересылаемое сообщение
+    style: dashed
+  - key: marker.iskhodnoe-soobshchenie
+    marker: исходное сообщение
+    style: dashed
+  - key: marker.nachalo-pereadresovannogo
+    marker: "начало переадресованного сообщения:"
+    style: line
+  - key: subject.peresl
+    subject_prefix: пересл\.?
+  - key: subject.peresylka
+    subject_prefix: пересылка
+  - {key: header.ot, header: от, field: from}
+  - {key: header.data, header: дата, field: date}
+  - {key: header.otpravleno, header: отправлено, field: date}
+  - {key: header.tema, header: тема, field: subject}
+  - {key: header.komu, header: кому, field: to}

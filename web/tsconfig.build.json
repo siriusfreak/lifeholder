@@ -1,0 +1,9 @@
+{
+  // The production build's type check (npm run build, the Dockerfile): the app, its tests and the
+  // e2e suite as before Storybook, without the stories, the Storybook setup and the Vitest config
+  // that loads its plugin, so a story or a @storybook/* type change cannot fail an image build.
+  // `npx tsc --noEmit` (tsconfig.json) still checks everything.
+  "extends": "./tsconfig.json",
+  "include": ["src", "e2e", "vite.config.ts", "playwright.config.ts"],
+  "exclude": ["src/**/*.stories.tsx", "src/ui/kit/showcase/modes.ts"]
+}

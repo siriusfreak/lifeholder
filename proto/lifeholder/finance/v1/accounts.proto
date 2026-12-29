@@ -1,0 +1,216 @@
+syntax = "proto3";
+
+package lifeholder.finance.v1;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+import "lifeholder/common/v1/money.proto";
+import "lifeholder/common/v1/rules.proto";
+import "lifeholder/common/v1/scope.proto";
+import "lifeholder/finance/v1/finance.proto";
+
+// AccountService is the caller's accounts, the bank feed guard and the period totals (the
+// accounts, health and summary operations of api/finance.yaml). Bank linking, statement imports
+// and the bank callback stay plain HTTP (ARCH-V2 §2.5).
+service AccountService {
+  // Accounts visible to the caller with their connection state.
+  rpc ListAccounts(ListAccountsRequest) returns (ListAccountsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Renames an account, sets its kind or shares it with the household (owner only); its bookings
+  // follow.
+  rpc UpdateAccount(UpdateAccountRequest) returns (UpdateAccountResponse);
+  // Deletes an account and its bookings (owner only).
+  rpc DeleteAccount(DeleteAccountRequest) returns (DeleteAccountResponse);
+  // Fetches new bookings from the bank now (owner only, the person is present: their address and
+  // browser go to the bank).
+  rpc SyncAccount(SyncAccountRequest) returns (SyncAccountResponse);
+  // Owner only: takes the bank's current balance as correct (the difference is understood); the
+  // drift ends and a later one is a new alert.
+  rpc AcceptAccountBalance(AcceptAccountBalanceRequest) returns (AcceptAccountBalanceResponse);
+  // Owner of the account only: the debit was checked and is fine.
+  rpc DismissDebitAlert(DismissDebitAlertRequest) returns (DismissDebitAlertResponse);
+  // The bank feed guard: the health of every account the caller sees and the debit watchdog's
+  // findings.
+  rpc GetFeedHealth(GetFeedHealthRequest) returns (GetFeedHealthResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Totals for the KPI row and the category breakdown of a period (default: the current month).
+  // The account, category, tax tag and text filters narrow everything but review, which is always
+  // the whole queue of the scope.
+  rpc GetSummary(GetSummaryRequest) returns (GetSummaryResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+// HealthStatus of an account's bank feed.
+enum HealthStatus {
+  HEALTH_STATUS_UNSPECIFIED = 0;
+  HEALTH_STATUS_OK = 1;
+  HEALTH_STATUS_DRIFT = 2;
+  HEALTH_STATUS_STALE = 3;
+  HEALTH_STATUS_GAP = 4;
+}
+
+enum DebitAlertReason {
+  DEBIT_ALERT_REASON_UNSPECIFIED = 0;
+  DEBIT_ALERT_REASON_NEW_CREDITOR = 1;
+  DEBIT_ALERT_REASON_NEW_MANDATE = 2;
+  DEBIT_ALERT_REASON_AMOUNT_JUMP = 3;
+}
+
+message ListAccountsRequest {
+  // Default all.
+  lifeholder.common.v1.ListScope scope = 1 [(buf.validate.field).enum.defined_only = true];
+}
+
+message ListAccountsResponse {
+  repeated Account accounts = 1;
+}
+
+message UpdateAccountRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  optional string name = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 120
+  }];
+  optional lifeholder.common.v1.Visibility visibility = 3 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  optional AccountKind kind = 4 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+}
+
+message UpdateAccountResponse {
+  Account account = 1;
+}
+
+message DeleteAccountRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message DeleteAccountResponse {}
+
+message SyncAccountRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message SyncAccountResponse {
+  int32 imported = 1;
+  int32 duplicates = 2;
+  // Bookings before the household's "load data since" date, not imported.
+  int32 skipped_old = 3;
+}
+
+message AcceptAccountBalanceRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message AcceptAccountBalanceResponse {}
+
+message DismissDebitAlertRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message DismissDebitAlertResponse {}
+
+message GetFeedHealthRequest {
+  // Include dismissed findings.
+  bool all = 1;
+}
+
+// AccountHealth is one account's bank feed state, in the account's currency.
+message AccountHealth {
+  string account_id = 1;
+  bool is_mine = 2;
+  bool shared = 3;
+  HealthStatus status = 4;
+  google.protobuf.Timestamp checked_at = 5;
+  lifeholder.common.v1.Money reported = 6;
+  // YYYY-MM-DD.
+  optional string reported_at = 7;
+  lifeholder.common.v1.Money computed = 8;
+  lifeholder.common.v1.Money drift = 9;
+  google.protobuf.Timestamp drift_since = 10;
+  google.protobuf.Timestamp last_synced_at = 11;
+  google.protobuf.Timestamp stale_since = 12;
+  // The last booking day before the gap (YYYY-MM-DD).
+  optional string gap_since = 13;
+  optional int32 gap_days = 14;
+  // Bookings of the account the review queue offers as possible duplicates.
+  int32 duplicates = 15;
+  // The account has a live bank feed (linked, consent active); without one the status is not
+  // about a feed.
+  bool monitored = 16;
+}
+
+// DebitAlert is a direct debit the watchdog flagged.
+message DebitAlert {
+  string id = 1;
+  bool is_mine = 2;
+  bool shared = 3;
+  string account_id = 4;
+  string account_name = 5;
+  string transaction_id = 6;
+  // YYYY-MM-DD.
+  string booking_date = 7;
+  string name = 8;
+  lifeholder.common.v1.Money amount = 9;
+  lifeholder.common.v1.Money median = 10;
+  DebitAlertReason reason = 11;
+  // Last day to ask the bank for a refund (8 weeks with a mandate, 13 months without).
+  string return_by = 12;
+  bool with_mandate = 13;
+  bool dismissed = 14;
+}
+
+message GetFeedHealthResponse {
+  repeated AccountHealth accounts = 1;
+  repeated DebitAlert debits = 2;
+}
+
+message GetSummaryRequest {
+  // Default all.
+  lifeholder.common.v1.ListScope scope = 1 [(buf.validate.field).enum.defined_only = true];
+  // First booking date (inclusive), YYYY-MM-DD; default the first of this month.
+  optional string from = 2 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  // Last booking date (inclusive); default the end of this month.
+  optional string to = 3 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  optional string account_id = 4 [(buf.validate.field).string.uuid = true];
+  // Category key; a parent key includes its children.
+  optional string category = 5 [(buf.validate.field).string.max_len = 64];
+  optional TaxTag tax_tag = 6 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // Text search in counterparty, merchant and purpose.
+  optional string q = 7 [(buf.validate.field).string.max_len = 100];
+}
+
+// CategoryTotal is one top-level category's sum in a period.
+message CategoryTotal {
+  // Top-level category key, or "" for uncategorised.
+  string category = 1;
+  lifeholder.common.v1.Money amount = 2;
+  int32 count = 3;
+}
+
+// GetSummaryResponse is in euros.
+message GetSummaryResponse {
+  // YYYY-MM-DD.
+  string from = 1;
+  string to = 2;
+  lifeholder.common.v1.Money income = 3;
+  lifeholder.common.v1.Money expenses = 4;
+  lifeholder.common.v1.Money net = 5;
+  // Money that left for another own account or a broker in the period (not spending).
+  lifeholder.common.v1.Money internal = 6;
+  int32 transactions = 7;
+  // Bookings waiting in the review queue (whole history, this scope).
+  int32 review = 8;
+  int32 tax_relevant = 9;
+  repeated CategoryTotal by_category = 10;
+}

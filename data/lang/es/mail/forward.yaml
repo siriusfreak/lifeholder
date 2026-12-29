@@ -1,0 +1,8 @@
+# How Spanish mail clients write a forwarded message (internal/mail/forward.go): see en/mail/forward.yaml.
+catalog: mail.forward
+schema: 1
+version: 2026-12-26
+entries:
+  - key: marker.mensaje-reenviado
+    marker: mensaje reenviado
+    style: dashed

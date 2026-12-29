@@ -1,0 +1,100 @@
+# The Dutch labels of the household category tree (ADR 0004 §3). The tree itself (keys, parents, kinds, the English
+# and Russian names) is the core's (internal/finance); this file names each category in the pack's legal language,
+# for the tooltips and the categorisation prompt. No default tax tags: the Dutch tax system is NL-1's, and its tags
+# will be namespaced ("nl:zorgkosten").
+catalog: finance_categories
+schema: 1
+version: 2026-12-27
+source: {label: "lifeholder maintainers: the split Dutch banking apps use", verified: false}
+entries:
+  - {key: housing, label: Wonen}
+  - {key: housing.rent, label: "Huur & hypotheek"}
+  - {key: housing.utilities, label: "Servicekosten & VvE"}
+  - {key: housing.energy, label: "Gas, water & licht"}
+  - {key: housing.internet, label: "Internet & telefoon"}
+  - {key: housing.broadcast, label: Omroep}
+  - {key: housing.repairs, label: "Reparatie & vakman"}
+  - {key: housing.services, label: "Huishoudelijke hulp"}
+  - {key: housing.furnishing, label: Inrichting}
+  - {key: groceries, label: Boodschappen}
+  - {key: groceries.supermarket, label: Supermarkt}
+  - {key: groceries.drugstore, label: Drogisterij}
+  - {key: groceries.bakery, label: "Bakker & markt"}
+  - {key: dining, label: Uit eten}
+  - {key: dining.restaurant, label: "Restaurant & café"}
+  - {key: dining.delivery, label: Bezorging}
+  - {key: mobility, label: Vervoer}
+  - {key: mobility.public_transport, label: "Openbaar vervoer"}
+  - {key: mobility.rail, label: "Trein & internationaal"}
+  - {key: mobility.fuel, label: "Tanken & laden"}
+  - {key: mobility.car, label: "Auto & garage"}
+  - {key: mobility.parking, label: "Parkeren & tol"}
+  - {key: mobility.sharing, label: "Taxi & deelvervoer"}
+  - {key: insurance, label: Verzekeringen}
+  - {key: insurance.health, label: Zorgverzekering}
+  - {key: insurance.liability, label: Aansprakelijkheid}
+  - {key: insurance.life, label: "Leven & arbeidsongeschiktheid"}
+  - {key: insurance.car, label: Autoverzekering}
+  - {key: insurance.household, label: "Inboedel & opstal"}
+  - {key: insurance.legal, label: Rechtsbijstand}
+  - {key: health, label: Gezondheid}
+  - {key: health.doctor, label: "Huisarts & tandarts"}
+  - {key: health.pharmacy, label: Apotheek}
+  - {key: health.glasses, label: "Bril & hulpmiddelen"}
+  - {key: health.fitness, label: "Fitness & sport"}
+  - {key: children, label: Kinderen}
+  - {key: children.childcare, label: Kinderopvang}
+  - {key: children.school, label: School}
+  - {key: children.other, label: "Kinderen overig"}
+  - {key: leisure, label: "Vrije tijd"}
+  - {key: leisure.culture, label: "Cultuur & uitjes"}
+  - {key: leisure.hobbies, label: Hobby's}
+  - {key: shopping, label: Winkelen}
+  - {key: shopping.clothing, label: Kleding}
+  - {key: shopping.electronics, label: Elektronica}
+  - {key: shopping.online, label: "Online winkelen"}
+  - {key: shopping.home, label: "Huishouden & bouwmarkt"}
+  - {key: shopping.other, label: "Overige aankopen"}
+  - {key: travel, label: Reizen}
+  - {key: travel.accommodation, label: Accommodatie}
+  - {key: travel.flights, label: Vluchten}
+  - {key: travel.other, label: "Reizen overig"}
+  - {key: subscriptions, label: Abonnementen}
+  - {key: subscriptions.streaming, label: Streaming}
+  - {key: subscriptions.software, label: "Software & cloud"}
+  - {key: subscriptions.news, label: "Kranten & tijdschriften"}
+  - {key: work, label: Werk}
+  - {key: work.equipment, label: Werkbenodigdheden}
+  - {key: work.training, label: "Opleiding & cursus"}
+  - {key: work.union, label: "Vakbond & beroepsvereniging"}
+  - {key: education, label: Onderwijs}
+  - {key: education.courses, label: Cursussen}
+  - {key: education.books, label: Boeken}
+  - {key: donations, label: Giften}
+  - {key: donations.charity, label: "Giften aan goede doelen"}
+  - {key: taxes, label: "Belastingen & heffingen"}
+  - {key: taxes.income, label: Inkomstenbelasting}
+  - {key: taxes.church, label: "Kerkelijke bijdrage"}
+  - {key: taxes.other, label: "Overige belastingen"}
+  - {key: taxes.equity_wage_tax, label: "Loonheffing over aandelenbeloning"}
+  - {key: fees, label: Kosten}
+  - {key: fees.bank, label: Bankkosten}
+  - {key: cash, label: Contant}
+  - {key: cash.withdrawal, label: Geldopname}
+  - {key: income, label: Inkomen}
+  - {key: income.salary, label: Salaris}
+  - {key: income.capital, label: Vermogensinkomsten}
+  - {key: income.refunds, label: Teruggaven}
+  - {key: income.reimbursement, label: "Vergoeding van onkosten"}
+  - {key: income.benefits, label: "Toeslagen & uitkeringen"}
+  - {key: income.other, label: "Overige inkomsten"}
+  - {key: savings, label: "Sparen & beleggen"}
+  - {key: savings.investment, label: Beleggen}
+  - {key: savings.deposit, label: Spaarrekening}
+  - {key: transfers, label: Overboekingen}
+  - {key: transfers.internal, label: "Eigen rekeningen"}
+  - {key: transfers.duplicate, label: "Dubbele boeking"}
+  - {key: transfers.people, label: "Geld aan personen en terug"}
+  - {key: other, label: Overig}
+  - {key: other.misc, label: "Niet in te delen"}
+  - {key: other.credit_card, label: "Creditcard (niet gekoppeld)"}

@@ -1,0 +1,17 @@
+# The Dutch pack's fragments of the assistant's system prompt (internal/agent/prompt.go, task agent.system): Dutch
+# household administration among the subjects (no Dutch income tax yet: the tax system is NL-1's), and the rule that
+# Dutch tax and legal terms stay Dutch (the examples are glossary terms, glossary.yaml). The line breaks are the
+# prompt's.
+catalog: prompts
+schema: 1
+version: 2026-12-27
+task: agent.system
+entries:
+  - key: scope
+    text:
+      en: ", payslips and Dutch\nhousehold administration (allowances, health insurance, deadlines)"
+      ru: ", расчётных листках и\nнидерландских бытовых делах (пособия, медицинская страховка, сроки)"
+  - key: legal_terms
+    text:
+      en: " Dutch tax and legal terms (aanslag,\nbezwaar, toeslagen, zorgverzekering) stay Dutch."
+      ru: " Нидерландские\nналоговые и юридические термины (aanslag, bezwaar, toeslagen, zorgverzekering) оставляй\nпо-нидерландски."

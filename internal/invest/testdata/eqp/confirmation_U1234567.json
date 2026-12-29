@@ -1,0 +1,13 @@
+{
+ "confirmation": {
+  "TransactionID": "TEST000000000001",
+  "ISIN": "US00000EQP03",
+  "Ticker": "EXCL",
+  "Name": "Example Widgets Inc. Common Shares",
+  "Executed": "2026-04-14T00:00:00Z",
+  "Settled": "2026-04-28T00:00:00Z",
+  "Shares": "125",
+  "DestinationAccount": "U1234567",
+  "DestinationBroker": "EXAMPLE BROKER LTD"
+ }
+}

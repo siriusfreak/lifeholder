@@ -1,0 +1,31 @@
+# How German banks fill the free fields of SWIFT MT940 (ADR 0004 §3: an MT940 dialect is a small
+# parser in internal/finance over this data). The core reads the statement lines (:20:, :25:, :60F:,
+# :61:, :62F:) of every MT940 file; without a dialect it takes field :86: as the purpose text and
+# :25: only as an IBAN.
+#
+#   details    field :86: of the Deutsche Kreditwirtschaft (DK) format: a three-digit business
+#              transaction code (Geschäftsvorfallcode) first, then subfields «?NN»: the purpose in
+#              ?20..?29 and ?60..?63, the BIC in ?30, the account (IBAN) in ?31, the name in ?32 and
+#              ?33, the booking text in ?00
+#   keywords   the SEPA keywords («EREF+», «SVWZ+», ...) inside the purpose; fields names the ones
+#              read, no_value the placeholders a bank puts into an empty one
+#   account    :25: as «Bankleitzahl/Kontonummer»: the IBAN of the country with the bank code and
+#              the account number (left-padded with zeros) as its BBAN
+catalog: mt940_dialects
+schema: 1
+version: 2026-12-26
+source: {label: "Deutsche Kreditwirtschaft: Datenformate für die Kunde-Bank-Schnittstelle (DFÜ-Abkommen), Anlage 3, MT940"}
+entries:
+  - key: dk
+    name: Deutsche Kreditwirtschaft
+    details:
+      code_digits: 3
+      subfield: "?"
+      purpose: ["20", "21", "22", "23", "24", "25", "26", "27", "28", "29", "60", "61", "62", "63"]
+      name: ["32", "33"]
+      iban: ["31"]
+      booking_text: ["00"]
+    keywords: [EREF, KREF, MREF, CRED, DEBT, COAM, OAMT, SVWZ, ABWA, ABWE, IBAN, BIC]
+    fields: {purpose: SVWZ, creditor_id: CRED, mandate: MREF, end_to_end: EREF}
+    no_value: [NOTPROVIDED]
+    account: {country: DE, bank_code: 8, account: 10}

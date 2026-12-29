@@ -1,0 +1,157 @@
+/* Toast region and toasts (Toast.tsx): ds.css .toast-stack .toast. */
+.kit-toast-region {
+  position: fixed;
+  left: 50%;
+  /* Above a selection's bulk bar while one is up (BulkBar.tsx sets the lift). */
+  bottom: calc(var(--space-6) + var(--kit-bulk-lift, 0px));
+  z-index: var(--z-toast);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  width: max-content;
+  max-width: calc(100vw - 2 * var(--space-4));
+  transform: translateX(-50%);
+  outline: none;
+}
+
+.kit-toast {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--toast-h);
+  max-width: var(--toast-w-max);
+  padding: calc(var(--space-1) + var(--space-0)) calc(var(--space-1) + var(--space-0))
+    calc(var(--space-1) + var(--space-0)) var(--space-4);
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  background: var(--inverse-bg);
+  color: var(--inverse-text);
+  box-shadow:
+    var(--shadow-pop),
+    inset 0 0 0 1px var(--inverse-btn);
+  font-size: var(--fs-base);
+  outline: none;
+}
+
+.kit-toast[data-focus-visible] {
+  box-shadow: var(--shadow-pop), var(--focus);
+}
+
+.kit-toast-icon {
+  display: inline-flex;
+  flex: none;
+  color: var(--inverse-accent);
+}
+
+.kit-toast[data-tone="danger"] .kit-toast-icon {
+  color: var(--danger-dot);
+}
+
+.kit-toast-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.kit-toast-detail {
+  display: block;
+  color: var(--inverse-2);
+  font-size: var(--fs-sm);
+}
+
+.kit-toast-action {
+  height: var(--field-h);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--inverse-accent);
+  font: inherit;
+  font-weight: var(--fw-semi);
+  white-space: nowrap;
+  cursor: pointer;
+  outline: none;
+}
+
+.kit-toast-action[data-hovered],
+.kit-toast-close[data-hovered] {
+  background: var(--inverse-btn);
+}
+
+.kit-toast-action[data-focus-visible],
+.kit-toast-close[data-focus-visible] {
+  box-shadow: inset 0 0 0 var(--ring-w) var(--inverse-accent);
+}
+
+.kit-toast-close {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--field-h);
+  height: var(--field-h);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--inverse-2);
+  cursor: pointer;
+  outline: none;
+}
+
+.kit-toast-timer {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: var(--space-0);
+  background: var(--inverse-accent);
+  transform-origin: left;
+  animation: kit-toast-run linear forwards;
+}
+
+.kit-toast-region[data-hovered] .kit-toast-timer,
+.kit-toast-region[data-focused] .kit-toast-timer {
+  animation-play-state: paused;
+}
+
+@keyframes kit-toast-run {
+  to {
+    transform: scaleX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kit-toast-timer {
+    animation: none;
+  }
+}
+
+/* The phone bottom bar (app/Shell.module.css .bnav, 56px) shows below 760px, the same
+   breakpoint as here: the toast sits above it, never on its tabs. */
+@media (max-width: 760px) {
+  .kit-toast-region {
+    bottom: calc(
+      var(--space-8) +
+      var(--space-7) +
+      env(safe-area-inset-bottom) +
+      var(--kit-bulk-lift, 0px)
+    );
+  }
+}
+
+@media (max-width: 560px) {
+  .kit-toast-region {
+    width: calc(100vw - 2 * var(--space-4));
+  }
+
+  .kit-toast {
+    max-width: none;
+  }
+
+  .kit-toast-action,
+  .kit-toast-close {
+    height: var(--target-min);
+    min-width: var(--target-min);
+  }
+}

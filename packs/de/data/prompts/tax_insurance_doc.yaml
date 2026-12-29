@@ -1,0 +1,31 @@
+# The German pack's fragments of reading one insurance document (internal/tax/insurance_doc.go, task
+# tax_insurance_doc): the German document, the Beitragsbescheinigung and the German policy types and
+# amounts of the fields. With them a German household's instruction is tax_insurance_doc.v1's word for
+# word.
+catalog: prompts
+schema: 1
+version: 2026-12-27
+task: tax_insurance_doc
+entries:
+  - key: document
+    text: {en: "German insurance document"}
+  - key: certificate
+    text: {en: "Beitragsbescheinigung"}
+  - key: fields
+    text:
+      en: |-
+        - doc_kind: versicherungsschein (policy), beitragsrechnung (premium invoice), beitragsbescheinigung (certificate of
+          premiums paid for a year, e.g. for the Finanzamt), jahresmitteilung (annual statement), kuendigung, other.
+        - ins_type: the policy type. kv_pkv_basis/pv_ppv only for private health/care insurance; kv_zusatz for supplementary
+          health cover (dental, hospital) of a statutory member; gkv_statutory for a statutory Krankenkasse; kfz for car
+          insurance; haftpflicht for private liability; berufshaftpflicht for professional liability; unfall; bu
+          (Berufsunfähigkeit); rechtsschutz; hausrat; wohngebaeude; reise (travel cancellation); reise_kv (travel health);
+          geraete (devices); risiko_lv (term life); kapital_lv_alt / rente_alt_kapitalwahl / rente_alt only for contracts
+          started before 2005; kapital_lv_neu for later ones; ruerup; riester; bav; unknown when unclear.
+        - year: the year the amounts are for. annual_premium: the premiums of that year in EUR. basis_share_amount: for
+          private health/care insurance, the part for the basic cover (Basisabsicherung) as certified. haftpflicht_part:
+          for car insurance, the liability (Haftpflicht) part of the premium. arbeitsrecht_part: for legal protection, the
+          employment-law (Arbeitsrecht/Beruf) part. refund_amount: premium refunds (Beitragsrückerstattung) in the year.
+        - policy_ref_tail: only the last 4 characters of the policy number, never the full number.
+        - Amounts are decimal strings with a dot (1234.50). Use null for anything the document does not state.
+        - confidence: how sure you are about ins_type (0..1).

@@ -1,0 +1,145 @@
+/* Reconciliation (§9.56), bulk edit and saved views (§9.57). One column on a phone. */
+.ops-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+  min-width: 0;
+}
+.ops-row > .grow,
+.ops-row .field.grow {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+/* The view name: label above a full-width input, so the example placeholder is not cut. */
+.ops-row .field.ops-view-name {
+  flex-basis: 260px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+}
+.ops-lock {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 10px 0;
+  padding: 8px 10px;
+  border: 1px solid var(--divider);
+  border-radius: 8px;
+}
+.notice.ops-ok {
+  border-style: solid;
+}
+.ops-reconcile summary {
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--text-2);
+  padding: 4px 0;
+}
+.ops-reconcile-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 6px 0 4px;
+}
+.ops-drift {
+  color: var(--amber-text);
+}
+.ops-history > li {
+  flex-wrap: wrap;
+}
+.ops-bulk {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  margin-top: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.08);
+}
+.ops-bulk .fld {
+  max-width: 100%;
+}
+/* Each cell is a label above its control: side by side, a 150px cell left a select 72px wide
+   («любо…») and wrapped the longer labels onto two lines. */
+.ops-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 8px;
+  align-items: end;
+}
+.ops-filters .field {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  min-width: 0;
+}
+.ops-filters .fld {
+  width: 100%;
+  min-width: 0;
+}
+.ops-totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  font-size: 13px;
+}
+.ops-views {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ops-views button.sel {
+  border-color: var(--text-2);
+}
+.ops-check {
+  width: 28px;
+  text-align: center;
+}
+.ops-check input {
+  margin: 0;
+}
+.ops-doc-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ops-doc-list > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--divider);
+  min-width: 0;
+}
+.ops-doc-list .grow {
+  flex: 1 1 160px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ops-full {
+  flex-basis: 100%;
+}
+.ops-flush-top {
+  margin-top: 0;
+}
+.ops-head {
+  justify-content: space-between;
+  align-items: center;
+}
+.ops-flush {
+  margin: 0;
+}
+.ops-lock-text {
+  margin: 0;
+}

@@ -1,0 +1,1590 @@
+openapi: 3.0.3
+info:
+  title: lifeholder documents
+  version: 0.1.0
+  description: |
+    Scans and uploads: the original file (served only through this API, never a presigned URL),
+    its metadata, the LLM extraction and its visibility (ARCHITECTURE.md §9.1, §9.5).
+servers:
+  - url: /api
+paths:
+  /documents:
+    get:
+      operationId: listDocuments
+      summary: Documents visible to the caller, searched and filtered.
+      description: |
+        Each owner's copies of one purchase (same type, sender, date and total) fold into one item
+        with `copies` > 1. Dates filter and sort on the document's own date, or the import date
+        when the extraction found none (`date_source`). `total` counts items over all pages; RLS
+        decides what is visible, so the spouse never finds or counts the owner's private documents.
+      parameters:
+        - name: q
+          in: query
+          required: false
+          description: Search over title, file name, sender and the transcription (prefix, stemmed de/ru/en, type words across languages, typo-tolerant on title and sender).
+          schema:
+            type: string
+            maxLength: 200
+        - name: type
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/DocTypeFilter'
+        - name: merchant
+          in: query
+          required: false
+          description: Sender exactly as listed by /documents/facets (case-insensitive).
+          schema:
+            type: string
+            maxLength: 200
+        - name: from
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+        - name: amount_min
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/DecimalString'
+        - name: amount_max
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/DecimalString'
+        - name: tax
+          in: query
+          required: false
+          description: An extraction tax category, or `relevant` for any.
+          schema:
+            type: string
+            maxLength: 64
+        - name: visibility
+          in: query
+          required: false
+          schema:
+            $ref: 'common.yaml#/components/schemas/Visibility'
+        - name: sort
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/Sort'
+        - name: scope
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/ListScope'
+        - name: source
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/Source'
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/Status'
+        - name: current_only
+          in: query
+          required: false
+          description: Leave out documents a newer version replaces (§9.44).
+          schema:
+            type: boolean
+        - $ref: 'common.yaml#/components/parameters/Cursor'
+        - $ref: 'common.yaml#/components/parameters/Limit'
+      responses:
+        '200':
+          description: One page of documents.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentList'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: uploadDocument
+      summary: Upload a file. The same content uploaded again by the same owner returns the existing document.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                visibility:
+                  $ref: 'common.yaml#/components/schemas/Visibility'
+                title:
+                  type: string
+                  maxLength: 200
+      responses:
+        '201':
+          description: Created; extraction is queued.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Document'
+        '200':
+          description: The caller already has a document with identical content.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Document'
+        default:
+          $ref: '#/components/responses/Problem'
+  /documents/facets:
+    get:
+      operationId: documentFacets
+      summary: Senders, types and tax categories present among the visible documents (for filters).
+      parameters:
+        - name: scope
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/ListScope'
+      responses:
+        '200':
+          description: Facet values with counts.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentFacets'
+        default:
+          $ref: '#/components/responses/Problem'
+  /documents/combined:
+    get:
+      operationId: combineDocuments
+      summary: Several visible documents, in the given order, as one PDF download (for upload forms); nothing is stored.
+      description: |
+        PDFs are appended as they are (only the selected pages), JPEG and PNG scans become A4 pages,
+        and with `compress` the scans of the result are re-encoded. Every document is read
+        under RLS, as by `/documents/{id}/content`; one the caller does not see is 404. A locked or
+        unreadable PDF, or another file type, is 400. Served as an attachment with the same sandbox
+        CSP, nosniff and no-store.
+      parameters:
+        - name: ids
+          in: query
+          required: true
+          style: form
+          explode: false
+          schema:
+            type: array
+            minItems: 1
+            maxItems: 10
+            items:
+              $ref: 'common.yaml#/components/schemas/Uuid'
+        - name: pages
+          in: query
+          required: false
+          description: The pages to keep of each document, in the order of ids and separated by "|" (e.g. `1-2||3`; empty = all pages). An image has page 1 only.
+          schema:
+            type: string
+            maxLength: 2000
+        - name: filename
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 200
+        - name: compress
+          in: query
+          required: false
+          description: Re-encode scanned pages and JPEG/PNG photos at a lower resolution and JPEG quality; text and vector content stay as they are.
+          schema:
+            type: boolean
+            default: false
+        - name: max_mb
+          in: query
+          required: false
+          description: With compress, the size to reach in MB (the mildest step that fits; nothing is re-encoded when the file fits already). Without it a default step (150 dpi, quality 75).
+          schema:
+            type: number
+            format: double
+            minimum: 0.1
+            maximum: 200
+      responses:
+        '200':
+          description: The combined PDF.
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        default:
+          $ref: '#/components/responses/Problem'
+  /documents/duplex:
+    get:
+      operationId: listDuplexPairs
+      summary: The caller's duplex-scan pairs (§9.69) in a state (default the open proposals), newest first. Owner only.
+      parameters:
+        - name: state
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/DuplexState'
+      responses:
+        '200':
+          description: Pairs.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/DuplexPair'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: createDuplexPair
+      summary: Pair two own PDFs by hand as fronts and backs of one stack (equal page counts); the preview is scored like a detected pair.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [fronts_id, backs_id]
+              properties:
+                fronts_id:
+                  $ref: 'common.yaml#/components/schemas/Uuid'
+                backs_id:
+                  $ref: 'common.yaml#/components/schemas/Uuid'
+      responses:
+        '201':
+          description: The proposed pair.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DuplexPair'
+        default:
+          $ref: '#/components/responses/Problem'
+  /documents/duplex/accept/{pid}:
+    parameters:
+      - name: pid
+        in: path
+        required: true
+        schema:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+    post:
+      operationId: acceptDuplexPair
+      summary: Merge the pair into one document with interleaved pages; both scans stay as «merged». A merged pair answers its document (200).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DuplexPlan'
+      responses:
+        '200':
+          description: Merged before; the merged document.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Document'
+        '201':
+          description: The merged document.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Document'
+        default:
+          $ref: '#/components/responses/Problem'
+  /documents/duplex/dismiss/{pid}:
+    parameters:
+      - name: pid
+        in: path
+        required: true
+        schema:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+    post:
+      operationId: dismissDuplexPair
+      summary: Not a pair; the detector never proposes these two again.
+      responses:
+        '200':
+          description: The pair.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DuplexPair'
+        default:
+          $ref: '#/components/responses/Problem'
+  /documents/duplex/undo/{pid}:
+    parameters:
+      - name: pid
+        in: path
+        required: true
+        schema:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+    post:
+      operationId: undoDuplexPair
+      summary: Split a merged pair back into its two scans (the merged document is deleted; 409 has_parts while it is split).
+      responses:
+        '200':
+          description: The two scans, live again.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Document'
+        default:
+          $ref: '#/components/responses/Problem'
+  /documents/scan-profile:
+    get:
+      operationId: getScanProfile
+      summary: The caller's scanner profile for the duplex pairing (defaults until saved).
+      responses:
+        '200':
+          description: Profile.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScanProfile'
+        default:
+          $ref: '#/components/responses/Problem'
+    put:
+      operationId: putScanProfile
+      summary: Save the caller's scanner profile (the counters are the server's; auto-merge needs five pairs merged as proposed).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScanProfileInput'
+      responses:
+        '200':
+          description: Profile.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScanProfile'
+        default:
+          $ref: '#/components/responses/Problem'
+  /documents/{id}/duplex/detect:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+    post:
+      operationId: detectDocumentDuplex
+      summary: Look for this scan's duplex partner now; a proposal arrives with a document.updated event.
+      responses:
+        '202':
+          description: Queued.
+        default:
+          $ref: '#/components/responses/Problem'
+  /documents/versions/detect:
+    post:
+      operationId: detectDocumentVersions
+      summary: Link the caller's own documents into version chains (same type, issuer and contract/policy/tax number, newer date); hand-made links stay.
+      responses:
+        '200':
+          description: How many links changed.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [changed]
+                properties:
+                  changed:
+                    type: integer
+        default:
+          $ref: '#/components/responses/Problem'
+  /documents/{id}/versions:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+    get:
+      operationId: documentVersions
+      summary: The document's version chain (newest first) and, for its owner, documents it could replace.
+      responses:
+        '200':
+          description: Versions.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Versions'
+        default:
+          $ref: '#/components/responses/Problem'
+  /documents/{id}/supersedes:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+    put:
+      operationId: setDocumentSupersedes
+      summary: Make the document the newer version of another own document, or unlink it (owner only; locks it against the detection).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                older_id:
+                  allOf:
+                    - $ref: 'common.yaml#/components/schemas/Uuid'
+                  nullable: true
+      responses:
+        '200':
+          description: The updated document.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Document'
+        default:
+          $ref: '#/components/responses/Problem'
+  /documents/{id}/related:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+    get:
+      operationId: relatedDocumentRecords
+      summary: Records linked to the document that the caller may see (transactions, tax items, the source email for its owner).
+      responses:
+        '200':
+          description: Related records.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RelatedList'
+        default:
+          $ref: '#/components/responses/Problem'
+  /documents/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+    get:
+      operationId: getDocument
+      summary: One document including its extraction and its owner's other copies of the same purchase.
+      responses:
+        '200':
+          description: The document.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Document'
+        default:
+          $ref: '#/components/responses/Problem'
+    patch:
+      operationId: updateDocument
+      summary: Rename a document or change who sees it (owner only).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DocumentPatch'
+      responses:
+        '200':
+          description: The updated document.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Document'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: deleteDocument
+      summary: Delete a document and its file (owner only).
+      responses:
+        '204':
+          description: Deleted.
+        default:
+          $ref: '#/components/responses/Problem'
+  /documents/{id}/content:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+    get:
+      operationId: downloadDocument
+      summary: The original file, streamed after an RLS-checked lookup.
+      description: |
+        `disposition=inline` serves it for the in-app viewer (pdf.js renders it to a canvas; it is
+        never framed), the default `attachment` downloads it. Both keep the sandbox CSP, nosniff
+        and no-store. `pages` and `compress` hand out a copy with only some pages or with its scans
+        re-encoded smaller (for an upload form's size limit); the stored file never changes. A
+        locked PDF or another file type is then 400.
+      parameters:
+        - name: disposition
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [inline, attachment]
+            default: attachment
+        - name: pages
+          in: query
+          required: false
+          description: Keep only these pages of a PDF (1-based, e.g. `1-2,5`); built in memory, nothing is stored. An image has page 1 only.
+          schema:
+            type: string
+            maxLength: 1000
+        - name: compress
+          in: query
+          required: false
+          description: Re-encode scanned pages and JPEG/PNG photos at a lower resolution and JPEG quality; text and vector content stay as they are.
+          schema:
+            type: boolean
+            default: false
+        - name: max_mb
+          in: query
+          required: false
+          description: With compress, the size to reach in MB (the mildest step that fits; nothing is re-encoded when the file fits already). Without it a default step (150 dpi, quality 75).
+          schema:
+            type: number
+            format: double
+            minimum: 0.1
+            maximum: 200
+      responses:
+        '200':
+          description: File content with its sniffed media type (a compressed image is image/jpeg).
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+          content:
+            '*/*':
+              schema:
+                type: string
+                format: binary
+        default:
+          $ref: '#/components/responses/Problem'
+  /documents/pdf-passwords:
+    get:
+      operationId: listPdfPasswords
+      summary: The caller's stored passwords for locked PDFs (§9.49); never the secret itself.
+      responses:
+        '200':
+          description: Stored passwords.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PdfPasswordList'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: addPdfPassword
+      summary: Store a password (sealed, private to the caller) and read the caller's locked documents again.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PdfPasswordInput'
+      responses:
+        '201':
+          description: Stored; retried counts the locked documents queued again.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [password, retried]
+                properties:
+                  password:
+                    $ref: '#/components/schemas/PdfPassword'
+                  retried:
+                    type: integer
+        default:
+          $ref: '#/components/responses/Problem'
+  /documents/pdf-passwords/{pid}:
+    parameters:
+      - name: pid
+        in: path
+        required: true
+        schema:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+    delete:
+      operationId: deletePdfPassword
+      summary: Forget a stored password.
+      responses:
+        '204':
+          description: Deleted.
+        default:
+          $ref: '#/components/responses/Problem'
+  /documents/{id}/pages/detect:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+    post:
+      operationId: detectDocumentPages
+      summary: Look for letter boundaries and blank pages in an own PDF (§9.50); the proposal arrives with a document.updated event.
+      responses:
+        '202':
+          description: Queued.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Document'
+        default:
+          $ref: '#/components/responses/Problem'
+  /documents/{id}/pages/accept:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+    post:
+      operationId: acceptDocumentPages
+      summary: Apply a clean-up plan (as proposed or adjusted). One part removes the dropped pages in place; several parts make one document each and keep the scan as their source.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PagePlan'
+      responses:
+        '200':
+          description: The source and the documents made from it.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SplitResult'
+        default:
+          $ref: '#/components/responses/Problem'
+  /documents/{id}/pages/dismiss:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+    post:
+      operationId: dismissDocumentPages
+      summary: Reject the clean-up proposal; the automatic detection leaves the document alone from now on.
+      responses:
+        '200':
+          description: The document.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Document'
+        default:
+          $ref: '#/components/responses/Problem'
+  /documents/{id}/pages/rotate:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+    post:
+      operationId: rotateDocumentPages
+      summary: Turn pages of an own PDF clockwise; the file as received is kept as the original.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [pages, degrees]
+              properties:
+                pages:
+                  $ref: '#/components/schemas/PageNumbers'
+                degrees:
+                  type: integer
+                  enum: [90, 180, 270]
+                sha256:
+                  $ref: '#/components/schemas/ExpectedSha'
+      responses:
+        '200':
+          description: The document with its new file.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Document'
+        default:
+          $ref: '#/components/responses/Problem'
+  /documents/{id}/pages/delete:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+    post:
+      operationId: deleteDocumentPages
+      summary: Remove pages of an own PDF (at least one stays) and read it again; the file as received is kept as the original.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [pages]
+              properties:
+                pages:
+                  $ref: '#/components/schemas/PageNumbers'
+                sha256:
+                  $ref: '#/components/schemas/ExpectedSha'
+      responses:
+        '200':
+          description: The document with its new file.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Document'
+        default:
+          $ref: '#/components/responses/Problem'
+  /documents/{id}/merge:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+    post:
+      operationId: mergeDocuments
+      summary: Append another own document's pages (PDF, JPEG or PNG) into a new document; both sources stay as «merged». Documents of different owners are never merged.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [other_id]
+              properties:
+                other_id:
+                  $ref: 'common.yaml#/components/schemas/Uuid'
+      responses:
+        '201':
+          description: The merged document.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Document'
+        default:
+          $ref: '#/components/responses/Problem'
+  /documents/{id}/reactivate:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+    post:
+      operationId: reactivateDocument
+      summary: Make a split or merged source a live document again.
+      responses:
+        '200':
+          description: The document.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Document'
+        default:
+          $ref: '#/components/responses/Problem'
+  /documents/{id}/restore-original:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+    post:
+      operationId: restoreDocumentOriginal
+      summary: Undo rotations and deleted pages (the file as received becomes the working file again) and read it again.
+      responses:
+        '200':
+          description: The document.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Document'
+        default:
+          $ref: '#/components/responses/Problem'
+  /documents/{id}/lineage:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+    get:
+      operationId: documentLineage
+      summary: The scan a document was split or merged from, and the documents made from it (as far as the caller sees them).
+      responses:
+        '200':
+          description: Lineage.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Lineage'
+        default:
+          $ref: '#/components/responses/Problem'
+  /documents/{id}/original:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+    get:
+      operationId: downloadDocumentOriginal
+      summary: The file as first received (the locked PDF, the scan before edits), as an attachment.
+      responses:
+        '200':
+          description: File content.
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+          content:
+            '*/*':
+              schema:
+                type: string
+                format: binary
+        default:
+          $ref: '#/components/responses/Problem'
+components:
+  responses:
+    Problem:
+      description: Error.
+      content:
+        application/problem+json:
+          schema:
+            $ref: 'common.yaml#/components/schemas/Problem'
+  schemas:
+    ListScope:
+      description: mine = documents I own; household = shared ones; all = everything I may see.
+      type: string
+      enum: [mine, household, all]
+      default: all
+    Source:
+      type: string
+      enum: [upload, gmail, drive, broker]
+    Status:
+      description: needs_password = a locked PDF waits for its owner's password; split / merged = the source of a split or merge, kept but read by no module.
+      type: string
+      enum: [uploaded, extracting, extracted, failed, needs_password, split, merged]
+    Sort:
+      description: relevance (default while searching), date (document date, newest first; default otherwise), amount_desc, amount_asc, added (recently added).
+      type: string
+      enum: [relevance, date, amount_desc, amount_asc, added]
+    DocTypeFilter:
+      description: An extraction doc_type, or unknown for documents without one.
+      type: string
+      enum: [receipt, invoice, bank_letter, tax_notice, insurance, contract, payslip, broker_statement, other, unknown]
+    DecimalString:
+      type: string
+      pattern: '^-?[0-9]{1,12}(\.[0-9]{1,2})?$'
+      maxLength: 16
+    SnippetPart:
+      type: object
+      required: [text, hit]
+      properties:
+        text:
+          type: string
+        hit:
+          type: boolean
+          description: The words matched the search.
+    Facet:
+      type: object
+      required: [value, count]
+      properties:
+        value:
+          type: string
+        count:
+          type: integer
+    DocumentFacets:
+      type: object
+      required: [merchants, types, tax_categories]
+      properties:
+        merchants:
+          type: array
+          items:
+            $ref: '#/components/schemas/Facet'
+        types:
+          type: array
+          items:
+            $ref: '#/components/schemas/Facet'
+        tax_categories:
+          type: array
+          items:
+            $ref: '#/components/schemas/Facet'
+    Related:
+      type: object
+      required: [kind, id, title, url, visibility, role]
+      properties:
+        kind:
+          type: string
+          description: Subject kind (transaction, tax_item, email, mail_extraction, …).
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        title:
+          type: string
+        url:
+          type: string
+          description: In-app link.
+        visibility:
+          $ref: 'common.yaml#/components/schemas/Visibility'
+        role:
+          type: string
+          description: How it is linked (evidence, source, …).
+    RelatedList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Related'
+    Document:
+      type: object
+      required: [id, owner_id, is_mine, visibility, title, label, filename, mime_type, size_bytes, sha256, source, status, effective_date, date_source, copies, created_at, updated_at]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        owner_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        is_mine:
+          type: boolean
+          description: The caller owns the document and may rename, share, unshare or delete it.
+        visibility:
+          $ref: 'common.yaml#/components/schemas/Visibility'
+        title:
+          type: string
+        label:
+          type: string
+          description: Name for lists - the person's own title, else the sender, else the extraction's short title, else the cleaned file name. The client adds amount and date.
+        filename:
+          type: string
+        mime_type:
+          type: string
+        size_bytes:
+          type: integer
+          format: int64
+        sha256:
+          type: string
+          description: Hex SHA-256 of the content.
+        source:
+          $ref: '#/components/schemas/Source'
+        status:
+          $ref: '#/components/schemas/Status'
+        doc_type:
+          type: string
+          nullable: true
+          description: Extracted type (receipt, invoice, tax_notice, ...).
+        issuer:
+          type: string
+          nullable: true
+        document_date:
+          type: string
+          format: date
+          nullable: true
+        summary:
+          type: string
+          nullable: true
+        total:
+          description: Extracted total as a decimal string.
+          type: string
+          nullable: true
+        currency:
+          type: string
+          nullable: true
+        tax_category:
+          type: string
+          nullable: true
+          description: Extraction tax_relevance.category (none is omitted).
+        effective_date:
+          type: string
+          format: date
+          description: The document date, or the import date when the extraction found none.
+        date_source:
+          type: string
+          enum: [document, imported]
+        copies:
+          type: integer
+          description: How many copies of this purchase the owner holds (1 = no duplicates).
+        snippet:
+          type: array
+          nullable: true
+          description: Matching passage of the transcription (list with q only).
+          items:
+            $ref: '#/components/schemas/SnippetPart'
+        duplicates:
+          type: array
+          description: The owner's other copies of the same purchase (GET /documents/{id} only).
+          items:
+            $ref: '#/components/schemas/DocumentCopy'
+        extraction_provider:
+          type: string
+          nullable: true
+        extraction_model:
+          type: string
+          nullable: true
+        extracted:
+          type: object
+          additionalProperties: true
+          nullable: true
+          description: Full extraction (document_extraction v1); only in GET /documents/{id}.
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        extracted_at:
+          type: string
+          format: date-time
+          nullable: true
+        supersedes_id:
+          allOf:
+            - $ref: 'common.yaml#/components/schemas/Uuid'
+          nullable: true
+          description: The older version this document replaces (§9.44).
+        superseded_by:
+          allOf:
+            - $ref: 'common.yaml#/components/schemas/Uuid'
+          nullable: true
+          description: The newer version that replaces this document (list and GET /documents/{id}).
+        original_location:
+          type: string
+          nullable: true
+          description: Where the paper original is kept («Ordner Versicherungen»).
+        has_original:
+          type: boolean
+          description: The file was changed (decrypted, rotated, pages removed); the file as received is kept (GET /documents/{id}/original).
+        pdf_unlocked:
+          type: boolean
+          description: Decrypted with one of the caller's stored PDF passwords (false for documents of others).
+        page_count:
+          type: integer
+          nullable: true
+        pages_state:
+          type: string
+          enum: [proposed, accepted, dismissed]
+          nullable: true
+        pages_proposal:
+          allOf:
+            - $ref: '#/components/schemas/PageProposal'
+          nullable: true
+          description: The proposed clean-up (owner only).
+        epc:
+          allOf:
+            - $ref: '#/components/schemas/Epc'
+          nullable: true
+          description: The GiroCode (EPC QR) printed on the document.
+        duplex:
+          allOf:
+            - $ref: '#/components/schemas/DocumentDuplex'
+          nullable: true
+          description: The caller's open or merged duplex pair of this document (GET /documents/{id}, owner only).
+    DuplexState:
+      type: string
+      enum: [proposed, merged, dismissed, undone, stale]
+    DuplexOrder:
+      type: string
+      enum: [reversed, same]
+      description: reversed = the last back came first (a flipped face-down stack); same = backs in sheet order.
+    DuplexPairDoc:
+      type: object
+      required: [id, title, filename, page_count, sha256, status]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        title:
+          type: string
+        filename:
+          type: string
+        page_count:
+          type: integer
+        sha256:
+          type: string
+        status:
+          $ref: '#/components/schemas/Status'
+    DuplexSignal:
+      type: object
+      required: [code, points]
+      properties:
+        code:
+          type: string
+        points:
+          type: integer
+        order:
+          $ref: '#/components/schemas/DuplexOrder'
+    DuplexPage:
+      type: object
+      required: [src, page]
+      properties:
+        src:
+          type: string
+          enum: [f, b]
+          description: f = the fronts scan, b = the backs scan.
+        page:
+          type: integer
+        rotate:
+          type: integer
+          enum: [0, 180]
+    DuplexPair:
+      type: object
+      required: [id, order, confidence, signals, drop_backs, rotate_backs, sequence, state, origin, pages, pair_score, order_score, created_at]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        fronts:
+          $ref: '#/components/schemas/DuplexPairDoc'
+        backs:
+          $ref: '#/components/schemas/DuplexPairDoc'
+        order:
+          $ref: '#/components/schemas/DuplexOrder'
+        confidence:
+          type: string
+          enum: [high, medium, low]
+        signals:
+          type: array
+          items:
+            $ref: '#/components/schemas/DuplexSignal'
+        drop_backs:
+          type: array
+          description: Backs (backs file numbering) left out, the blank ones by default.
+          items:
+            type: integer
+        rotate_backs:
+          type: array
+          description: Backs (backs file numbering) turned by 180°.
+          items:
+            type: integer
+        sequence:
+          type: array
+          description: The merged page order the pair stands for.
+          items:
+            $ref: '#/components/schemas/DuplexPage'
+        state:
+          $ref: '#/components/schemas/DuplexState'
+        origin:
+          type: string
+          enum: [auto, manual, agent]
+        pages:
+          type: integer
+          description: Sheets (pages of each scan).
+        pair_score:
+          type: integer
+        order_score:
+          type: integer
+        merged_id:
+          allOf:
+            - $ref: 'common.yaml#/components/schemas/Uuid'
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+    DuplexPlan:
+      type: object
+      additionalProperties: false
+      required: [order]
+      properties:
+        order:
+          $ref: '#/components/schemas/DuplexOrder'
+        drop_backs:
+          type: array
+          description: Backs to leave out (backs file numbering); absent = as proposed.
+          maxItems: 500
+          items:
+            type: integer
+            minimum: 1
+        rotate_backs:
+          type: array
+          maxItems: 500
+          items:
+            type: integer
+            minimum: 1
+        fronts_sha256:
+          $ref: '#/components/schemas/ExpectedSha'
+        backs_sha256:
+          $ref: '#/components/schemas/ExpectedSha'
+    ScanProfileInput:
+      type: object
+      additionalProperties: false
+      required: [enabled, sources, filename_pattern, ts_layout, window_s, created_window_s, order_prior, auto_merge]
+      properties:
+        enabled:
+          type: boolean
+        sources:
+          type: array
+          minItems: 1
+          maxItems: 4
+          items:
+            $ref: '#/components/schemas/Source'
+        filename_pattern:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: A regular expression on the file name whose first group is the scan time.
+        ts_layout:
+          type: string
+          minLength: 1
+          maxLength: 40
+          description: The time layout of that group (Go reference time, e.g. 20060102150405).
+        window_s:
+          type: integer
+          minimum: 10
+          maximum: 86400
+        created_window_s:
+          type: integer
+          minimum: 10
+          maximum: 86400
+        order_prior:
+          $ref: '#/components/schemas/DuplexOrder'
+        auto_merge:
+          type: boolean
+    ScanProfile:
+      allOf:
+        - $ref: '#/components/schemas/ScanProfileInput'
+        - type: object
+          required: [accepted, flipped, auto_merge_ready, stored]
+          properties:
+            accepted:
+              type: integer
+              description: Pairs merged as proposed.
+            flipped:
+              type: integer
+              description: Pairs merged with the other back order.
+            auto_merge_ready:
+              type: boolean
+              description: Enough pairs were merged as proposed to allow auto-merge.
+            stored:
+              type: boolean
+    DocumentDuplex:
+      type: object
+      required: [pair_id, role, state]
+      properties:
+        pair_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        role:
+          type: string
+          enum: [fronts, backs, merged]
+        state:
+          $ref: '#/components/schemas/DuplexState'
+    Version:
+      type: object
+      required: [id, title, issuer, doc_type, created_at, source, current]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        title:
+          type: string
+        issuer:
+          type: string
+        doc_type:
+          type: string
+        document_date:
+          type: string
+          format: date
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        original_location:
+          type: string
+          nullable: true
+        source:
+          type: string
+          enum: [auto, manual, '']
+          description: How it was linked to its predecessor ('' for the oldest).
+        current:
+          type: boolean
+    Versions:
+      type: object
+      required: [chain, candidates]
+      properties:
+        chain:
+          type: array
+          description: Newest first.
+          items:
+            $ref: '#/components/schemas/Version'
+        candidates:
+          type: array
+          description: Own documents of the same type this one could replace (owner only).
+          items:
+            $ref: '#/components/schemas/Version'
+        keep_original:
+          type: string
+          enum: [testament, will_notarial, residence, civil_status, pension, signed_contract]
+          nullable: true
+          description: Why the paper original matters for this kind of document (§2247 BGB; notarial will / Erbvertrag §§2232, 2276 BGB, §34 BeurkG; §48 AufenthG, §82 AufenthG/§10 StAG, §149 SGB VI, §416 ZPO).
+    DocumentCopy:
+      type: object
+      required: [id, title, filename, source, created_at, size_bytes]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        title:
+          type: string
+        filename:
+          type: string
+        source:
+          $ref: '#/components/schemas/Source'
+        size_bytes:
+          type: integer
+          format: int64
+        created_at:
+          type: string
+          format: date-time
+    DocumentList:
+      type: object
+      required: [items, total]
+      properties:
+        total:
+          type: integer
+          description: Items matching the filters over all pages.
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Document'
+        next_cursor:
+          type: string
+          nullable: true
+    DocumentPatch:
+      type: object
+      additionalProperties: false
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        visibility:
+          $ref: 'common.yaml#/components/schemas/Visibility'
+        original_location:
+          type: string
+          maxLength: 200
+          description: Where the paper original is kept; an empty string clears it.
+    PdfPassword:
+      type: object
+      required: [id, label, used_count, created_at]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        label:
+          type: string
+        sender_match:
+          type: string
+          nullable: true
+        used_count:
+          type: integer
+        last_used_at:
+          type: string
+          format: date-time
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+    PdfPasswordList:
+      type: object
+      required: [items, configured]
+      properties:
+        configured:
+          type: boolean
+          description: The server can store passwords (a sealing key is set).
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PdfPassword'
+    PdfPasswordInput:
+      type: object
+      additionalProperties: false
+      required: [label, password]
+      properties:
+        label:
+          type: string
+          minLength: 1
+          maxLength: 100
+        sender_match:
+          type: string
+          maxLength: 200
+          description: Part of the sender's address or name, or of the file name, tried first ('' = any).
+        password:
+          type: string
+          minLength: 1
+          maxLength: 128
+          format: password
+    PageNumbers:
+      type: array
+      minItems: 1
+      maxItems: 500
+      items:
+        type: integer
+        minimum: 1
+    ExpectedSha:
+      type: string
+      pattern: '^[0-9a-f]{64}$'
+      description: The sha256 of the file the caller looked at; a changed file answers 409 stale.
+    PagePart:
+      type: object
+      required: [pages]
+      properties:
+        pages:
+          $ref: '#/components/schemas/PageNumbers'
+        title:
+          type: string
+          maxLength: 200
+        sender:
+          type: string
+          maxLength: 200
+        date:
+          type: string
+          maxLength: 10
+    PageProposal:
+      type: object
+      required: [pages, parts, drop, blank, source, created_at]
+      properties:
+        pages:
+          type: integer
+        parts:
+          type: array
+          items:
+            $ref: '#/components/schemas/PagePart'
+        drop:
+          type: array
+          items:
+            type: integer
+        blank:
+          type: array
+          items:
+            type: integer
+        source:
+          type: string
+          enum: [blank, llm]
+        provider:
+          type: string
+        model:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+    PagePlan:
+      type: object
+      additionalProperties: false
+      required: [parts]
+      properties:
+        parts:
+          type: array
+          minItems: 1
+          maxItems: 40
+          items:
+            $ref: '#/components/schemas/PagePart'
+        drop:
+          type: array
+          maxItems: 500
+          items:
+            type: integer
+            minimum: 1
+        sha256:
+          $ref: '#/components/schemas/ExpectedSha'
+    SplitResult:
+      type: object
+      required: [source, documents]
+      properties:
+        source:
+          $ref: '#/components/schemas/Document'
+        documents:
+          type: array
+          items:
+            $ref: '#/components/schemas/Document'
+    LineageLink:
+      type: object
+      required: [id, title, role, status]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        title:
+          type: string
+        role:
+          type: string
+          enum: [split_from, merged_from]
+        status:
+          $ref: '#/components/schemas/Status'
+        page_count:
+          type: integer
+          nullable: true
+    Lineage:
+      type: object
+      required: [from, made]
+      properties:
+        from:
+          type: array
+          description: The scan or documents this one was made from.
+          items:
+            $ref: '#/components/schemas/LineageLink'
+        made:
+          type: array
+          description: The documents made from this one.
+          items:
+            $ref: '#/components/schemas/LineageLink'
+    Epc:
+      type: object
+      description: A decoded EPC QR code (GiroCode, EPC069-12); exact, unlike the LLM's reading.
+      required: [version, name, iban, found_in]
+      properties:
+        version:
+          type: string
+        bic:
+          type: string
+        name:
+          type: string
+        iban:
+          type: string
+        amount:
+          type: string
+          description: EUR, decimal string; absent when the payer chooses.
+        purpose:
+          type: string
+        reference:
+          type: string
+          description: Structured creditor reference (RF…).
+        text:
+          type: string
+          description: Unstructured remittance information (Verwendungszweck).
+        info:
+          type: string
+        page:
+          type: integer
+        found_in:
+          type: string
+          enum: [image, vector, photo]

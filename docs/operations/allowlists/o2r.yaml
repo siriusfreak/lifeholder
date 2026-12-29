@@ -1,0 +1,31 @@
+# docs/operations/allowlists/o2r.yaml: O2r, neutral ids for the private overlay's plugins (ADR 0010 §2).
+#
+# Expected differences of `lifeholder verify` (ADR 0011 §3) between snapshot A (the build before O2r) and
+# snapshot B (O2r), both built with -tags private. No migration, no backfill, no stored value changes: the
+# overlay's three plugins only change their ids, and no table holds a unit id. So the installation's units
+# lose the three old ids and gain extracarriers, officemail
+# and timeoffsession, all enabled; Me.enabled_modules is sorted, so its entries change places but not their
+# number. A public build (no tag) has no difference at all. In the rollback comparison (A against C) nothing
+# differs: the old build composes as before.
+allow:
+  - path: /households/*/units/modules/*
+    kind: removed
+    from: '^enabled$'
+    reason: O2r, the overlay's three plugins lost their old ids
+  - path: /households/*/units/modules/extracarriers
+    kind: added
+    to: '^enabled$'
+    reason: O2r, the overlay's extra carrier adapters under their neutral id
+  - path: /households/*/units/modules/officemail
+    kind: added
+    to: '^enabled$'
+    reason: O2r, the overlay's mail workday rule under its neutral id
+  - path: /households/*/units/modules/timeoffsession
+    kind: added
+    to: '^enabled$'
+    reason: O2r, the overlay's time-off session sync under its neutral id
+  - path: /households/*/members/*/identity/enabled_modules/*
+    kind: changed
+    from: '^[a-z][a-z0-9]*$'
+    to: '^[a-z][a-z0-9]*$'
+    reason: O2r, Me.enabled_modules is sorted and names the renamed plugin units, so entries change places

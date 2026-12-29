@@ -1,0 +1,3872 @@
+openapi: 3.0.3
+info:
+  title: lifeholder finance
+  version: 0.1.0
+  description: |
+    Bank accounts and transactions (Enable Banking and CAMT.053 / MT940 / CSV statement files), the
+    category tree, categorisation rules and the review queue (ARCHITECTURE.md §3, §5.3, §9.6).
+    Joint accounts are shared with the household (visibility=household); their transactions follow.
+servers:
+  - url: /api
+paths:
+  /finance/categories:
+    get:
+      operationId: listCategories
+      summary: The household category tree (German household taxonomy, names in de/ru/en).
+      responses:
+        '200':
+          description: All categories, parents before children.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Category'
+        default:
+          $ref: '#/components/responses/Problem'
+  /finance/summary:
+    get:
+      operationId: getSummary
+      summary: Totals for the KPI row and the category breakdown of a period.
+      description: |
+        The optional account, category, tax tag and text filters narrow income, spending, the
+        counts and the breakdown the same way they narrow listTransactions. `review` is always
+        the whole queue of the scope (no period, no filters).
+      parameters:
+        - $ref: '#/components/parameters/Scope'
+        - $ref: '#/components/parameters/From'
+        - $ref: '#/components/parameters/To'
+        - name: account_id
+          in: query
+          required: false
+          schema:
+            $ref: 'common.yaml#/components/schemas/Uuid'
+        - name: category
+          in: query
+          required: false
+          description: Category key; a parent key includes its children.
+          schema:
+            type: string
+            maxLength: 64
+        - name: tax_tag
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/TaxTag'
+        - name: q
+          in: query
+          required: false
+          description: Text search in counterparty, merchant and purpose.
+          schema:
+            type: string
+            maxLength: 100
+      responses:
+        '200':
+          description: Totals.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Summary'
+        default:
+          $ref: '#/components/responses/Problem'
+  /finance/accounts:
+    get:
+      operationId: listAccounts
+      summary: Accounts visible to the caller with their connection state.
+      parameters:
+        - $ref: '#/components/parameters/Scope'
+      responses:
+        '200':
+          description: Accounts.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Account'
+        default:
+          $ref: '#/components/responses/Problem'
+  /finance/accounts/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    patch:
+      operationId: updateAccount
+      summary: Rename an account or share it with the household (owner only); its transactions follow.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccountPatch'
+      responses:
+        '200':
+          description: The account.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Account'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: deleteAccount
+      summary: Delete an account and its transactions (owner only).
+      responses:
+        '204':
+          description: Deleted.
+        default:
+          $ref: '#/components/responses/Problem'
+  /finance/accounts/{id}/sync:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      operationId: syncAccount
+      summary: Fetch new transactions from the bank now (owner only, the user is present).
+      responses:
+        '200':
+          description: Sync result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SyncResult'
+        default:
+          $ref: '#/components/responses/Problem'
+  /finance/transactions:
+    get:
+      operationId: listTransactions
+      summary: Transactions visible to the caller, newest booking date first.
+      parameters:
+        - $ref: '#/components/parameters/Scope'
+        - $ref: '#/components/parameters/From'
+        - $ref: '#/components/parameters/To'
+        - name: account_id
+          in: query
+          required: false
+          schema:
+            $ref: 'common.yaml#/components/schemas/Uuid'
+        - name: category
+          in: query
+          required: false
+          description: Category key; a parent key includes its children.
+          schema:
+            type: string
+            maxLength: 64
+        - name: tax_tag
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/TaxTag'
+        - name: review
+          in: query
+          required: false
+          description: Only transactions waiting in the review queue.
+          schema:
+            type: boolean
+        - name: q
+          in: query
+          required: false
+          description: Text search in counterparty, merchant and purpose.
+          schema:
+            type: string
+            maxLength: 100
+        - $ref: 'common.yaml#/components/parameters/Cursor'
+        - $ref: 'common.yaml#/components/parameters/Limit'
+      responses:
+        '200':
+          description: One page.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransactionList'
+        default:
+          $ref: '#/components/responses/Problem'
+  /finance/transactions/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      operationId: getTransaction
+      summary: One transaction.
+      responses:
+        '200':
+          description: The transaction.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Transaction'
+        default:
+          $ref: '#/components/responses/Problem'
+    patch:
+      operationId: categorizeTransaction
+      summary: |
+        Set the category (and optionally the tax tag) by hand. Both members may categorise shared
+        transactions. A correction may come back with a suggested rule for the merchant.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransactionPatch'
+      responses:
+        '200':
+          description: The transaction and, when the correction is worth a rule, a suggestion.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CategorizeResult'
+        default:
+          $ref: '#/components/responses/Problem'
+  /finance/receipts:
+    get:
+      operationId: listReceipts
+      summary: |
+        Receipts, invoices and orders from mail (with a total) and receipt or invoice documents
+        (scans, uploads, mail attachments without a mail receipt), and whether a bank transaction
+        paid them. The caller sees their own and those the other member shared; a verdict and its
+        links belong to the receipt's owner. Counts cover the filtered period before the status
+        filter.
+      parameters:
+        - $ref: '#/components/parameters/Scope'
+        - $ref: '#/components/parameters/From'
+        - $ref: '#/components/parameters/To'
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/ReceiptStatus'
+        - name: kind
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/ReceiptKind'
+        - name: source
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/ReceiptSource'
+        - name: q
+          in: query
+          required: false
+          description: Text search in merchant, order number and items.
+          schema:
+            type: string
+            maxLength: 100
+        - name: ids
+          in: query
+          required: false
+          description: Only these extractions (the inbox asks for the status of its rows).
+          style: form
+          explode: false
+          schema:
+            type: array
+            maxItems: 200
+            items:
+              $ref: 'common.yaml#/components/schemas/Uuid'
+      responses:
+        '200':
+          description: The receipts, newest first.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReceiptList'
+        default:
+          $ref: '#/components/responses/Problem'
+  /finance/receipts/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      operationId: getReceipt
+      summary: One receipt, invoice or order with its payment status.
+      responses:
+        '200':
+          description: The receipt.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Receipt'
+        default:
+          $ref: '#/components/responses/Problem'
+  /finance/receipts/{id}/candidates:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      operationId: listReceiptCandidates
+      summary: Transactions the owner may pick for a manual match, best fit first.
+      responses:
+        '200':
+          description: Candidates.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TxRef'
+        default:
+          $ref: '#/components/responses/Problem'
+  /finance/receipts/{id}/match:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      operationId: matchReceipt
+      summary: Link the receipt to transactions by hand (owner only; the matcher keeps it).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReceiptMatchRequest'
+      responses:
+        '200':
+          description: The receipt.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Receipt'
+        default:
+          $ref: '#/components/responses/Problem'
+  /finance/receipts/{id}/paid-other:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      operationId: markReceiptPaidOther
+      summary: Record that the receipt was paid outside the connected accounts (owner only).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReceiptPaidOtherRequest'
+      responses:
+        '200':
+          description: The receipt.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Receipt'
+        default:
+          $ref: '#/components/responses/Problem'
+  /finance/receipts/{id}/unlink:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      operationId: unlinkReceipt
+      summary: |
+        Remove a match (it stays removed), or undo «paid otherwise» (back to automatic matching).
+        Owner only.
+      responses:
+        '200':
+          description: The receipt.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Receipt'
+        default:
+          $ref: '#/components/responses/Problem'
+  /finance/transactions/{id}/transfer:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    put:
+      operationId: setTransactionTransfer
+      summary: |
+        Decide whether a booking is money moving between the household's own accounts (owner only):
+        internal = always a transfer (not spending), spending = never paired with another account's
+        booking, auto = let the pairing decide again. The pairing re-runs at once.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransferDecision'
+      responses:
+        '200':
+          description: The transaction.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Transaction'
+        default:
+          $ref: '#/components/responses/Problem'
+  /finance/links/suggestions:
+    get:
+      operationId: listLinkSuggestions
+      summary: The review queue of links («possible transfer», «possible duplicate»), newest first.
+      description: |
+        Computed in the caller's scope over bookings the caller may pair (own ones, or two shared
+        ones): equal amounts on two accounts that lack the evidence the automatic pairing needs or
+        tie with another candidate, bank bookings that match a broker deposit or withdrawal, and the
+        caller's bookings stored twice on one account. At most 100 items.
+      responses:
+        '200':
+          description: Suggestions.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/LinkSuggestion'
+        default:
+          $ref: '#/components/responses/Problem'
+  /finance/links/confirm:
+    post:
+      operationId: confirmLink
+      summary: |
+        Confirm a suggestion: pair = the two bookings are one movement (a pair the pairing keeps),
+        duplicate = a_id is b_id imported twice (owner only; a_id is hidden from every total),
+        broker = booking a_id is broker event b_id. The pairing re-runs at once. 409 already_linked:
+        a booking is linked already; 409 rejected_by_other: the other member said they are not linked.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LinkDecision'
+      responses:
+        '204':
+          description: Confirmed.
+        default:
+          $ref: '#/components/responses/Problem'
+  /finance/links/reject:
+    post:
+      operationId: rejectLink
+      summary: |
+        Reject a suggestion or undo a link: the caller's pair or link between the two goes; one the
+        other member made goes only when the caller owns one of its bookings (else 403). The pairing
+        never makes it again. Private, unless both ends are shared and the caller owns one: then it
+        binds the other member too.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LinkDecision'
+      responses:
+        '204':
+          description: Rejected.
+        default:
+          $ref: '#/components/responses/Problem'
+  /finance/transactions/{id}/receipts:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      operationId: listTransactionReceipts
+      summary: Receipts, invoices, orders and receipt documents the caller sees linked to a transaction.
+      responses:
+        '200':
+          description: Linked receipts.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Receipt'
+        default:
+          $ref: '#/components/responses/Problem'
+  /finance/rules:
+    get:
+      operationId: listRules
+      summary: The caller's categorisation rules and pending suggestions, plus shared household rules.
+      responses:
+        '200':
+          description: Rules.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Rule'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: createRule
+      summary: >-
+        Create an active rule; review transactions are re-checked, and with apply_to_existing every
+        booking the rule may categorise (not those set by hand or by the pairing).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewRule'
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Rule'
+        default:
+          $ref: '#/components/responses/Problem'
+  /finance/rules/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    patch:
+      operationId: updateRule
+      summary: >-
+        Accept or dismiss a suggestion, switch a rule on and off, or edit it (owner only). An active
+        rule is applied to the review queue at once.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RulePatch'
+      responses:
+        '200':
+          description: The rule.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Rule'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: deleteRule
+      summary: Delete a rule (owner only).
+      responses:
+        '204':
+          description: Deleted.
+        default:
+          $ref: '#/components/responses/Problem'
+  /finance/rules/preview:
+    post:
+      operationId: previewRule
+      summary: What a rule (a draft, or an edited one with its id) would match and change; nothing is stored.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RulePreviewRequest'
+      responses:
+        '200':
+          description: The preview.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RulePreview'
+        default:
+          $ref: '#/components/responses/Problem'
+  /finance/rules/order:
+    put:
+      operationId: reorderRules
+      summary: Set the order (priority) of the caller's rules; the first runs first.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RuleOrder'
+      responses:
+        '200':
+          description: The rules in their new order.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Rule'
+        default:
+          $ref: '#/components/responses/Problem'
+  /finance/rules/{id}/apply:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      operationId: applyRule
+      summary: >-
+        Apply the caller's active rule to the bookings already categorised (opt-in). Categories set
+        by hand or by the pairing (transfers between own accounts) are never overwritten.
+      responses:
+        '200':
+          description: How many bookings changed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RuleApplyResult'
+        default:
+          $ref: '#/components/responses/Problem'
+  /finance/category-review:
+    get:
+      operationId: categoryReview
+      summary: >-
+        «Проверка категорий»: bookings in review, never categorised, or categorised by a model with
+        low confidence, grouped by merchant (else counterparty), biggest groups first.
+      parameters:
+        - $ref: '#/components/parameters/Scope'
+        - name: low
+          in: query
+          description: Include the model's low-confidence categories (default true).
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: The grouped queue.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CategoryQueue'
+        default:
+          $ref: '#/components/responses/Problem'
+  /finance/category-review/apply:
+    post:
+      operationId: recategorize
+      summary: >-
+        Set one category on many bookings (a merchant's group) as corrections by hand, optionally
+        creating a rule from it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BulkCategoryChange'
+      responses:
+        '200':
+          description: What changed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BulkCategoryResult'
+        default:
+          $ref: '#/components/responses/Problem'
+  /finance/transactions/{id}/category-explanation:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      operationId: explainCategory
+      summary: Why a booking has its category (rule, merchant knowledge, model, pair, by hand).
+      responses:
+        '200':
+          description: The explanation.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CategoryExplanation'
+        default:
+          $ref: '#/components/responses/Problem'
+  /finance/imports:
+    get:
+      operationId: listImports
+      summary: The caller's recent statement imports.
+      responses:
+        '200':
+          description: Imports, newest first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Import'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: importStatement
+      summary: |
+        Import a CAMT.053 XML, MT940 or bank CSV (DKB, ING, N26, Sparkasse, Commerzbank) statement, or an
+        American Express «Aktivität» download (CSV or XLSX; creates or updates the card account), or a
+        PayPal «Aktivitäten» CSV (a wallet account, §9.66).
+        The account is found by the IBAN in the file or given as account_id; a new account is created
+        for an unknown IBAN. Transactions already known are skipped, and so are rows booked before the
+        household's "load data since" date (counted in skipped_old).
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                account_id:
+                  $ref: 'common.yaml#/components/schemas/Uuid'
+                visibility:
+                  $ref: 'common.yaml#/components/schemas/Visibility'
+                skip_rows:
+                  type: string
+                  description: |
+                    Comma-separated row indices (PreviewRow.index) to leave out, chosen after the
+                    preview (§9.66); sent (even empty) it replaces the rows left out when the same
+                    file was imported before. Without it, those rows stay out.
+      responses:
+        '201':
+          description: |
+            Imported; also for a file imported before whose rows skipped as too old are in range now
+            (the same import, with the new totals).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Import'
+        '200':
+          description: The same file was imported before; nothing changed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Import'
+        default:
+          $ref: '#/components/responses/Problem'
+  /finance/bank/status:
+    get:
+      operationId: getBankStatus
+      summary: Whether Enable Banking is configured and the caller's connections.
+      responses:
+        '200':
+          description: Status.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BankStatus'
+        default:
+          $ref: '#/components/responses/Problem'
+  /finance/bank/aspsps:
+    get:
+      operationId: listBanks
+      summary: Banks available through Enable Banking in a country.
+      parameters:
+        - name: country
+          in: query
+          required: false
+          schema:
+            type: string
+            pattern: '^[A-Z]{2}$'
+            default: DE
+      responses:
+        '200':
+          description: Banks.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Bank'
+        default:
+          $ref: '#/components/responses/Problem'
+  /finance/bank/links:
+    post:
+      operationId: startBankLink
+      summary: |
+        Start linking a bank: returns the bank's authorisation URL. The bank redirects to
+        /api/bank/callback: the person finishes on a device that reaches lifeholder.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewLink'
+      responses:
+        '201':
+          description: Started.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LinkStart'
+        default:
+          $ref: '#/components/responses/Problem'
+  /finance/bank/connections/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    delete:
+      operationId: deleteBankConnection
+      summary: Revoke a bank connection; its accounts and transactions stay.
+      responses:
+        '204':
+          description: Revoked.
+        default:
+          $ref: '#/components/responses/Problem'
+  /bank/callback:
+    get:
+      operationId: bankCallback
+      summary: Enable Banking redirect target (§9.6). Redirects to the accounts page.
+      parameters:
+        - name: state
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 200
+        - name: code
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 2000
+        - name: error
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 200
+        - name: error_description
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 2000
+      responses:
+        '303':
+          description: Back to the app.
+          headers:
+            Location:
+              required: true
+              schema:
+                type: string
+        default:
+          $ref: '#/components/responses/Problem'
+  /finance/stories:
+    get:
+      operationId: listStories
+      summary: The caller's stories (chains of bookings that belong together), open ones first.
+      description: |
+        A story is a purchase with its refunds, a person's reimbursements and money sent back, or
+        transfers to a person and back, linked automatically or by hand (ARCHITECTURE.md §9.17).
+        Open = still waiting for money (a refund after a cancelled event, a person's debt, the
+        other shares of a split bill). Private stories are their owner's only.
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/StoryStatus'
+      responses:
+        '200':
+          description: Stories, open first, newest first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Story'
+        default:
+          $ref: '#/components/responses/Problem'
+  /finance/transactions/{id}/story:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      operationId: getTransactionStory
+      summary: The story a booking belongs to (if any) and the caller's own bookings that may belong to it.
+      responses:
+        '200':
+          description: The story and candidates.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TxStory'
+        default:
+          $ref: '#/components/responses/Problem'
+  /finance/transactions/{id}/story/expectation:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    put:
+      operationId: setStoryExpectation
+      summary: |
+        Owner only: «мероприятие отменено, жду возврат» (refund; amount defaults to the purchase)
+        or «X должен мне» (owed). Private to the caller; an overdue one becomes a to-do.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StoryExpectationRequest'
+      responses:
+        '200':
+          description: The story.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TxStory'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: clearStoryExpectation
+      summary: Drop the caller's expectation of this kind on the booking's story.
+      parameters:
+        - name: kind
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [refund, owed]
+      responses:
+        '200':
+          description: The story.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TxStory'
+        default:
+          $ref: '#/components/responses/Problem'
+  /finance/transactions/{id}/story/closed:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    put:
+      operationId: closeStory
+      summary: Owner only. Close the story by hand (nothing is waited for any more) or open it again.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StoryCloseRequest'
+      responses:
+        '200':
+          description: The story.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TxStory'
+        default:
+          $ref: '#/components/responses/Problem'
+  /finance/stories/link:
+    post:
+      operationId: linkStory
+      summary: |
+        Put two of the caller's own bookings into one story (role defaults to same_story). A link
+        made by hand is kept by every run. 403 for another member's booking.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StoryLinkRequest'
+      responses:
+        '200':
+          description: The story of a_id.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TxStory'
+        default:
+          $ref: '#/components/responses/Problem'
+  /finance/stories/remove:
+    post:
+      operationId: removeFromStory
+      summary: |
+        Take one of the caller's bookings out of its story: its story links go and are never made
+        automatically again.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StoryRemoveRequest'
+      responses:
+        '204':
+          description: Removed.
+        default:
+          $ref: '#/components/responses/Problem'
+  /finance/people:
+    put:
+      operationId: namePerson
+      summary: |
+        Name the private person behind a booking's IBAN («коллега Аня»); an empty name removes it.
+        Private to the caller; the IBAN itself never leaves the server.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PersonNameRequest'
+      responses:
+        '204':
+          description: Saved.
+        default:
+          $ref: '#/components/responses/Problem'
+  /finance/health:
+    get:
+      operationId: getFeedHealth
+      summary: Bank feed guard — the health of every account the caller sees and the debit watchdog's findings.
+      description: |
+        Per account: ok, drift (the bank's balance and the stored bookings disagree on two syncs in a
+        row), stale (no sync for 72 hours while the consent is active) or gap (no booking for much
+        longer than usual), plus the review queue's possible duplicates. Findings: direct debits from
+        a new creditor or mandate, or far above the mandate's usual amount, with the last day to have
+        them refunded (§675x BGB: 8 weeks with a mandate, 13 months without). A private account's
+        health and findings are its owner's only (ARCHITECTURE.md §9.24).
+      parameters:
+        - name: all
+          in: query
+          required: false
+          description: Include dismissed findings.
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: Health and findings.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeedHealth'
+        default:
+          $ref: '#/components/responses/Problem'
+  /finance/accounts/{id}/health/accept:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      operationId: acceptAccountBalance
+      summary: |
+        Owner only: take the bank's current balance as correct (the difference is understood); the
+        drift ends and a later one is a new alert.
+      responses:
+        '204':
+          description: Accepted.
+        default:
+          $ref: '#/components/responses/Problem'
+  /finance/debit-alerts/{id}/dismiss:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      operationId: dismissDebitAlert
+      summary: Owner of the account only. The debit was checked and is fine.
+      responses:
+        '204':
+          description: Dismissed.
+        default:
+          $ref: '#/components/responses/Problem'
+  /finance/transactions/{id}/split:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      operationId: getTransactionSplit
+      summary: |
+        The booking's split into parts (§9.47) and a suggestion from the linked receipt's line items the
+        caller sees. Item names are shown only to whoever may see them.
+      responses:
+        '200':
+          description: The split and the suggestion.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TxSplit'
+        default:
+          $ref: '#/components/responses/Problem'
+    put:
+      operationId: setTransactionSplit
+      summary: |
+        Split the booking (or replace its split): the parts must sum to the booking's amount exactly. Either
+        member splits a shared booking. Rules never change a split booking's category.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SplitRequest'
+      responses:
+        '200':
+          description: The split.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TxSplit'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: deleteTransactionSplit
+      summary: Undo the split; the booking gets back the category it had before.
+      responses:
+        '200':
+          description: The booking without a split.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TxSplit'
+        default:
+          $ref: '#/components/responses/Problem'
+  /finance/transactions/{id}/split/labels:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    put:
+      operationId: shareTransactionSplitLabels
+      summary: |
+        Share the caller's item names of a shared booking's split with the household, or take them back.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SplitLabelsRequest'
+      responses:
+        '200':
+          description: The split.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TxSplit'
+        default:
+          $ref: '#/components/responses/Problem'
+  /finance/reconciliations:
+    get:
+      operationId: listReconciliations
+      summary: Reconciliation checkpoints the caller sees, newest first (§9.56), with the drift since each.
+      parameters:
+        - name: account_id
+          in: query
+          required: false
+          schema:
+            $ref: 'common.yaml#/components/schemas/Uuid'
+        - $ref: 'common.yaml#/components/parameters/Limit'
+      responses:
+        '200':
+          description: The checkpoints.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Reconciliation'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: reconcileAccount
+      summary: |
+        Compare an account's balance on a day with the bank statement. When they agree to the cent the
+        account's bookings dated on or before that day are locked; a mismatch is stored and gets a to-do.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReconcileRequest'
+      responses:
+        '201':
+          description: The checkpoint.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reconciliation'
+        default:
+          $ref: '#/components/responses/Problem'
+  /finance/accounts/{id}/reconcile:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      operationId: reconcileSuggestion
+      summary: |
+        Pre-fill for the reconciliation form: the last CAMT.053 closing balance (or the bank's balance), its
+        day, what the stored bookings give then, the locked-through day and the last checkpoint.
+      responses:
+        '200':
+          description: The suggestion.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReconcileSuggestion'
+        default:
+          $ref: '#/components/responses/Problem'
+  /finance/reconciliations/{id}/unlock:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      operationId: unlockReconciliation
+      summary: Take a matched checkpoint back (its bookings are no longer locked by it), with a reason.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UnlockRequest'
+      responses:
+        '200':
+          description: The checkpoint.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reconciliation'
+        default:
+          $ref: '#/components/responses/Problem'
+  /finance/transactions/{id}/lock:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      operationId: getTransactionLock
+      summary: Whether a reconciliation locks the booking, and its active unlock.
+      responses:
+        '200':
+          description: The lock state.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TxLock'
+        default:
+          $ref: '#/components/responses/Problem'
+  /finance/transactions/{id}/unlock:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      operationId: unlockTransaction
+      summary: Open one locked booking for changes, with a reason (kept until it is locked again).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UnlockRequest'
+      responses:
+        '200':
+          description: The lock state.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TxLock'
+        default:
+          $ref: '#/components/responses/Problem'
+  /finance/transactions/{id}/relock:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      operationId: relockTransaction
+      summary: Lock an unlocked booking again.
+      responses:
+        '200':
+          description: The lock state.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TxLock'
+        default:
+          $ref: '#/components/responses/Problem'
+  /finance/transactions/bulk:
+    post:
+      operationId: bulkEditTransactions
+      summary: |
+        Change many bookings at once (§9.57): set a category, set or remove the tax tag. Selected by ids
+        or by a filter (at most 500). One run, undone as a whole; locked, split and foreign bookings are
+        skipped and counted.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BulkRequest'
+      responses:
+        '200':
+          description: What the run did.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BulkResult'
+        default:
+          $ref: '#/components/responses/Problem'
+  /finance/bulk-runs:
+    get:
+      operationId: listBulkRuns
+      summary: The caller's recent bulk edits, newest first.
+      responses:
+        '200':
+          description: The runs.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/BulkRun'
+        default:
+          $ref: '#/components/responses/Problem'
+  /finance/bulk-runs/{id}/undo:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      operationId: undoBulkRun
+      summary: |
+        Restore every booking of a bulk edit to its state before; one changed again since is left alone and
+        counted as skipped.
+      responses:
+        '200':
+          description: What the undo did.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BulkResult'
+        default:
+          $ref: '#/components/responses/Problem'
+  /finance/transactions/search:
+    post:
+      operationId: searchTransactions
+      summary: Bookings matching an exact filter (a saved view), with the count and sums of all matches.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ViewSearchRequest'
+      responses:
+        '200':
+          description: One page and the totals.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ViewSearchResult'
+        default:
+          $ref: '#/components/responses/Problem'
+  /finance/transactions/export:
+    post:
+      operationId: exportTransactions
+      summary: The bookings matching a filter as CSV (semicolon-separated, UTF-8 with BOM, at most 10000 rows).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ViewExportRequest'
+      responses:
+        '200':
+          description: CSV download.
+          content:
+            text/csv:
+              schema:
+                type: string
+                format: binary
+        default:
+          $ref: '#/components/responses/Problem'
+  /finance/views:
+    get:
+      operationId: listSavedViews
+      summary: The caller's saved views and the ones the other member shares (§9.57).
+      parameters:
+        - name: module
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/ViewModule'
+        - name: pinned
+          in: query
+          required: false
+          description: Only the caller's pinned views (the overview).
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: The views.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SavedView'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: createSavedView
+      summary: Save a filter under a name (private unless shared).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SavedViewInput'
+      responses:
+        '201':
+          description: The view.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavedView'
+        default:
+          $ref: '#/components/responses/Problem'
+  /finance/views/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    patch:
+      operationId: updateSavedView
+      summary: Rename, re-filter, pin or share one of the caller's views.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SavedViewPatch'
+      responses:
+        '200':
+          description: The view.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavedView'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: deleteSavedView
+      summary: Delete one of the caller's views.
+      responses:
+        '204':
+          description: Deleted.
+        default:
+          $ref: '#/components/responses/Problem'
+  /finance/transactions/{id}/category-scope/preview:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      operationId: previewCategoryScope
+      summary: |
+        What correcting this booking to a category would do per scope (§9.66): only this booking, this
+        merchant from now on (a rule taking the review queue), or retroactively (the rule re-categorising
+        existing bookings; never one set by hand, by the pairing or the stories run, nor a locked one).
+        Nothing is stored.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryScopePreviewRequest'
+      responses:
+        '200':
+          description: The counts.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CategoryScopePreview'
+        default:
+          $ref: '#/components/responses/Problem'
+  /finance/transactions/{id}/category-scope:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      operationId: categorizeScoped
+      summary: |
+        Correct a booking's category by hand with a scope (§9.66), in one transaction; optionally set
+        or clear «never guess automatically» for its merchant. «one» learns nothing (no merchant
+        knowledge, no suggested rule). A payment intermediary (PayPal, Klarna) takes «one» only.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryScopeRequest'
+      responses:
+        '200':
+          description: The booking and what else changed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CategoryScopeResult'
+        default:
+          $ref: '#/components/responses/Problem'
+  /finance/merchant-noauto:
+    get:
+      operationId: listMerchantNoAuto
+      summary: The caller's merchants the categoriser never guesses for (private, §9.66).
+      responses:
+        '200':
+          description: Newest first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MerchantNoAuto'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: addMerchantNoAuto
+      summary: Never guess automatically for a merchant (by merchant key or counterparty).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MerchantNoAutoInput'
+      responses:
+        '200':
+          description: The entry (also when it was there already).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MerchantNoAuto'
+        default:
+          $ref: '#/components/responses/Problem'
+  /finance/merchant-noauto/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    delete:
+      operationId: deleteMerchantNoAuto
+      summary: Let the categoriser guess for the merchant again.
+      responses:
+        '204':
+          description: Removed.
+        default:
+          $ref: '#/components/responses/Problem'
+  /finance/imports/preview:
+    post:
+      operationId: previewImport
+      summary: |
+        What importing a statement file would do, before anything is stored (§9.66): every row new,
+        already stored (same reference or booking), the same booking from another source of the account
+        (bank API vs file, skipped), or too old; possible duplicates (same amount within ±3 days), the
+        other side of a movement between own accounts (PayPal funding, card settlement: paired, counted
+        once) and other own accounts the file overlaps (the same card connected through Enable Banking).
+        The same form as importStatement; commit with importStatement (skip_rows to leave rows out).
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                account_id:
+                  $ref: 'common.yaml#/components/schemas/Uuid'
+      responses:
+        '200':
+          description: The preview.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportPreview'
+        default:
+          $ref: '#/components/responses/Problem'
+components:
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema:
+        $ref: 'common.yaml#/components/schemas/Uuid'
+    Scope:
+      name: scope
+      in: query
+      required: false
+      schema:
+        $ref: '#/components/schemas/ListScope'
+    From:
+      name: from
+      in: query
+      required: false
+      description: First booking date (inclusive).
+      schema:
+        type: string
+        format: date
+    To:
+      name: to
+      in: query
+      required: false
+      description: Last booking date (inclusive).
+      schema:
+        type: string
+        format: date
+  responses:
+    Problem:
+      description: Error.
+      content:
+        application/problem+json:
+          schema:
+            $ref: 'common.yaml#/components/schemas/Problem'
+  schemas:
+    ListScope:
+      description: mine = rows I own; household = shared rows; all = everything I may see.
+      type: string
+      enum: [mine, household, all]
+      default: all
+    TaxTag:
+      description: Orthogonal tax relevance of a transaction (which part of the return it may feed).
+      type: string
+      enum: [werbungskosten, vorsorge, spende, kirchensteuer, kinderbetreuung, haushaltsnah_35a, handwerker_35a, krankheitskosten, kapital]
+    CategorySource:
+      description: |
+        Which pipeline step set the category: rule = hard rule (transfer, salary code, ...),
+        merchant = known merchant, user_rule = one of the user's rules, knn = similar labelled
+        transactions, llm = language model, user = set by hand, pair = one side of money moving between own accounts,
+        story = a person's reimbursement or a transfer to a person and back, found in a story,
+        split = split into parts by hand (the category is the largest part's; §9.47).
+      type: string
+      enum: [rule, merchant, user_rule, knn, llm, user, pair, story, split]
+    Category:
+      type: object
+      required: [key, kind, name_de, name_ru, name_en]
+      properties:
+        key:
+          type: string
+          example: housing.rent
+        parent:
+          type: string
+          nullable: true
+        kind:
+          type: string
+          enum: [expense, income, transfer]
+        name_de:
+          type: string
+        name_ru:
+          type: string
+        name_en:
+          type: string
+        tax_tag:
+          $ref: '#/components/schemas/TaxTag'
+    AccountSource:
+      description: cash = a cash wallet («Наличные», §9.48), its bookings entered by hand.
+      type: string
+      enum: [enablebanking, file, cash]
+    ConnectionStatus:
+      description: replaced = a later login at the same bank took over all its accounts (never listed).
+      type: string
+      enum: [active, expired, revoked, error, replaced]
+    AccountKind:
+      description: |
+        checking = current account; savings; card = credit card (its purchases are the spending, the
+        settlement from the checking account is a transfer); wallet = PayPal; bnpl = Klarna; other;
+        cash = a cash wallet (§9.48: created and kept by the cash module, never set by hand).
+      type: string
+      enum: [checking, savings, card, wallet, bnpl, other, cash]
+    PairKind:
+      description: |
+        transfer = between own accounts; card_settlement = a card's settlement debit and its payment;
+        wallet_funding = a bank debit funding PayPal/Klarna and the wallet's credit; wallet_purchase = the
+        bank booking of a purchase paid through PayPal/Klarna and the wallet's booking of it (the
+        purchase counts once, on the wallet side); duplicate = the same booking imported twice (the
+        role a copy counts nowhere).
+      type: string
+      enum: [transfer, card_settlement, wallet_funding, wallet_purchase, duplicate]
+    TxPair:
+      type: object
+      required: [id, kind, role, transaction_id, account_id, account_name, account_kind, booking_date, amount, name]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        kind:
+          $ref: '#/components/schemas/PairKind'
+        role:
+          type: string
+          enum: [a, b]
+          description: a = this booking leaves (the bank debit), b = the other side.
+        transaction_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        account_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        account_name:
+          type: string
+        account_kind:
+          $ref: '#/components/schemas/AccountKind'
+        bank_name:
+          type: string
+          nullable: true
+        booking_date:
+          type: string
+          format: date
+        amount:
+          $ref: 'common.yaml#/components/schemas/Money'
+        name:
+          type: string
+          description: Merchant or counterparty of the other booking.
+        manual:
+          type: boolean
+          description: Confirmed by hand in the review queue.
+    TxBrokerLink:
+      type: object
+      required: [id, event_id, manual]
+      description: The broker's record of this bank transfer (an invest deposit or withdrawal).
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        event_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        manual:
+          type: boolean
+        broker:
+          type: string
+          nullable: true
+          enum: [ibkr, trade_republic, other]
+        account_label:
+          type: string
+          nullable: true
+        date:
+          type: string
+          format: date
+          nullable: true
+        amount:
+          $ref: 'common.yaml#/components/schemas/Money'
+    LinkKind:
+      type: string
+      description: story = two bookings of one story (a refund, a reimbursement, money sent back).
+      enum: [pair, duplicate, broker, story]
+    LinkDecision:
+      type: object
+      additionalProperties: false
+      required: [kind, a_id, b_id]
+      properties:
+        kind:
+          $ref: '#/components/schemas/LinkKind'
+        a_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        b_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+          description: 'The other booking (for a duplicate the copy that stays) or the broker event (broker).'
+    TxBrief:
+      type: object
+      required: [id, account_id, account_name, booking_date, amount, name, source, shared]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        account_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        account_name:
+          type: string
+        booking_date:
+          type: string
+          format: date
+        amount:
+          $ref: 'common.yaml#/components/schemas/Money'
+        name:
+          type: string
+        source:
+          type: string
+          enum: [enablebanking, camt053, mt940, csv, cash]
+        shared:
+          type: boolean
+    BrokerBrief:
+      type: object
+      required: [id, account_id, broker, account_label, date, amount, description]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        account_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        broker:
+          type: string
+          enum: [ibkr, trade_republic, other]
+        account_label:
+          type: string
+        date:
+          type: string
+          format: date
+        amount:
+          $ref: 'common.yaml#/components/schemas/Money'
+        description:
+          type: string
+    LinkSuggestion:
+      type: object
+      required: [kind, reason, confidence, a]
+      properties:
+        kind:
+          $ref: '#/components/schemas/LinkKind'
+        pair_kind:
+          $ref: '#/components/schemas/PairKind'
+        reason:
+          type: string
+          enum: [no_evidence, tie, cross_source, pending_booked, same_reference, refund_like, reimbursement_like, reversal_like]
+          description: |
+            no_evidence = amount and date agree, nothing names the other side; tie = another booking
+            fits equally well; cross_source = the same booking from a statement file and the bank sync;
+            pending_booked = a pending row of an earlier file and its booked row; same_reference = both
+            carry the same end-to-end id or reference. Stories (kind story; a is the link's from side,
+            b its to side): refund_like = b looks refunded by a; reimbursement_like = a person's
+            transfer b looks like paying back purchase a; reversal_like = a sends back transfer b.
+        confidence:
+          type: number
+          format: double
+        a:
+          $ref: '#/components/schemas/TxBrief'
+        b:
+          $ref: '#/components/schemas/TxBrief'
+        event:
+          $ref: '#/components/schemas/BrokerBrief'
+    TransferDecision:
+      type: object
+      additionalProperties: false
+      required: [mode]
+      properties:
+        mode:
+          type: string
+          enum: [internal, spending, auto]
+    Account:
+      type: object
+      required: [id, owner_id, is_mine, visibility, name, source, currency, created_at, updated_at]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        owner_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        is_mine:
+          type: boolean
+        visibility:
+          $ref: 'common.yaml#/components/schemas/Visibility'
+        name:
+          type: string
+        bank_name:
+          type: string
+          nullable: true
+        iban:
+          type: string
+          nullable: true
+        currency:
+          type: string
+        source:
+          $ref: '#/components/schemas/AccountSource'
+        balance:
+          $ref: 'common.yaml#/components/schemas/Money'
+        balance_at:
+          type: string
+          format: date
+          nullable: true
+        connection_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        connection_status:
+          $ref: '#/components/schemas/ConnectionStatus'
+        consent_valid_until:
+          type: string
+          format: date-time
+          nullable: true
+        last_synced_at:
+          type: string
+          format: date-time
+          nullable: true
+        last_sync_error:
+          type: string
+          nullable: true
+          description: Error code of the last failed sync (rate_limited, consent_expired, bank_error).
+        transaction_count:
+          type: integer
+          format: int64
+        kind:
+          $ref: '#/components/schemas/AccountKind'
+        kind_manual:
+          type: boolean
+          description: A person set the kind (the guess from the bank's data leaves it alone).
+        linked_count:
+          type: integer
+          format: int64
+          description: Bookings of the account paired with another own account's booking (visible to the caller).
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    AccountPatch:
+      type: object
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        visibility:
+          $ref: 'common.yaml#/components/schemas/Visibility'
+        kind:
+          $ref: '#/components/schemas/AccountKind'
+    SyncResult:
+      type: object
+      required: [imported, duplicates, skipped_old]
+      properties:
+        imported:
+          type: integer
+        duplicates:
+          type: integer
+        skipped_old:
+          type: integer
+          description: Bookings before the household's "load data since" date, not imported.
+    Transaction:
+      type: object
+      required: [id, owner_id, is_mine, visibility, account_id, account_name, booking_date, amount, counterparty, display_name, purpose, merchant, needs_review, is_transfer, source, created_at]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        owner_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        is_mine:
+          type: boolean
+        visibility:
+          $ref: 'common.yaml#/components/schemas/Visibility'
+        account_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        account_name:
+          type: string
+        booking_date:
+          type: string
+          format: date
+        value_date:
+          type: string
+          format: date
+          nullable: true
+        amount:
+          $ref: 'common.yaml#/components/schemas/Money'
+        counterparty:
+          type: string
+          description: The bank's own text ("" for a nameless booking).
+        display_name:
+          type: string
+          description: |
+            The counterparty, or for a nameless booking a derived name: the name other bookings to
+            the same IBAN carry, the bank payload's creditor/debtor name, or the transaction code
+            text plus the masked IBAN ("Kartenzahlung …1234"). "" when nothing is known.
+        name_source:
+          type: string
+          nullable: true
+          enum: [counterparty, iban, party, code]
+        receipt_count:
+          type: integer
+          description: Mail receipts, invoices, orders and receipt documents the caller sees linked to it (as payment or refund).
+        counterparty_iban:
+          type: string
+          nullable: true
+        purpose:
+          type: string
+        merchant:
+          type: string
+          description: Normalised merchant name ("" when none could be derived).
+        category:
+          type: string
+          nullable: true
+        category_source:
+          $ref: '#/components/schemas/CategorySource'
+        category_confidence:
+          type: number
+          format: double
+          nullable: true
+        suggested_category:
+          type: string
+          nullable: true
+          description: The pipeline's low-confidence guess for a transaction in review.
+        tax_tag:
+          $ref: '#/components/schemas/TaxTag'
+        needs_review:
+          type: boolean
+        is_transfer:
+          type: boolean
+        pair:
+          $ref: '#/components/schemas/TxPair'
+        broker_link:
+          $ref: '#/components/schemas/TxBrokerLink'
+        pair_override:
+          type: string
+          nullable: true
+          enum: [internal, spending]
+          description: The owner's decision (see setTransactionTransfer); null = automatic.
+        pair_hint:
+          type: string
+          nullable: true
+          enum: [card_not_connected, wallet_not_connected, no_counterpart]
+          description: |
+            One transaction only: why a card settlement or PayPal/Klarna payment has no counterpart
+            (the card or wallet is not connected, or no matching booking was found).
+        hidden_by:
+          type: string
+          nullable: true
+          enum: [user, rule]
+          description: |
+            Set when the owner hid this booking of a shared account from the other member (by hand
+            or by one of their hiding rules); only the owner ever receives a hidden booking.
+        source:
+          type: string
+          enum: [enablebanking, camt053, mt940, csv, cash]
+        created_at:
+          type: string
+          format: date-time
+    ReceiptStatus:
+      description: |
+        matched = a bank transaction paid it; unmatched = none found; paid_other = paid outside the
+        connected accounts (set by a person); awaiting = an invoice not due yet.
+      type: string
+      enum: [matched, unmatched, paid_other, awaiting]
+    ReceiptKind:
+      type: string
+      enum: [receipt, invoice, order]
+    PaidMethod:
+      type: string
+      enum: [cash, card, other]
+    ReceiptReason:
+      description: |
+        The probable reason no transaction was found (amount_differs: the merchant charged a near
+        but different amount, offered as candidates; card_not_loaded: paid by card, wallet or
+        pay-later at a time no connected account shows card purchases — import that card's
+        statement). On a matched receipt, duplicate says it is another mail or copy of a purchase
+        whose booking it shares; on an unmatched one, a copy of another unmatched receipt (listed
+        only when asked for by id or search).
+      type: string
+      enum: [ambiguous, period_not_loaded, unpaid_invoice, paypal_balance, cash, not_connected, other_method, foreign_currency, unlinked, amount_differs, duplicate, card_not_loaded]
+    ReceiptSource:
+      description: mail = extracted from an email; document = a receipt or invoice document (scan, upload, attachment).
+      type: string
+      enum: [mail, document]
+    TxRef:
+      type: object
+      required: [id, booking_date, amount, name, account_name]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        booking_date:
+          type: string
+          format: date
+        amount:
+          $ref: 'common.yaml#/components/schemas/Money'
+        name:
+          type: string
+        account_name:
+          type: string
+        role:
+          type: string
+          enum: [payment, refund]
+        confidence:
+          type: number
+          format: double
+    ReceiptItem:
+      type: object
+      required: [desc]
+      properties:
+        desc:
+          type: string
+        qty:
+          type: number
+          format: double
+          nullable: true
+        amount:
+          type: string
+          nullable: true
+          description: Decimal string in the receipt's currency.
+    ReceiptDocument:
+      type: object
+      required: [id, filename]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        filename:
+          type: string
+    Receipt:
+      type: object
+      required: [id, source, owner_id, owner_name, is_mine, visibility, kind, merchant, date, total, order_ref, items, status, manual, transactions, candidates, documents]
+      properties:
+        id:
+          description: The mail extraction's id, or the document's for source document.
+          allOf:
+            - $ref: 'common.yaml#/components/schemas/Uuid'
+        source:
+          $ref: '#/components/schemas/ReceiptSource'
+        document_source:
+          description: Where a document came from (drive, upload, gmail); only for source document.
+          type: string
+        owner_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        owner_name:
+          type: string
+        is_mine:
+          type: boolean
+        visibility:
+          $ref: 'common.yaml#/components/schemas/Visibility'
+        kind:
+          $ref: '#/components/schemas/ReceiptKind'
+        merchant:
+          type: string
+        date:
+          type: string
+          format: date
+          description: The date the mail or document states, else the day the mail arrived.
+        due_on:
+          type: string
+          format: date
+          nullable: true
+        total:
+          $ref: 'common.yaml#/components/schemas/Money'
+        order_ref:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReceiptItem'
+        status:
+          $ref: '#/components/schemas/ReceiptStatus'
+        manual:
+          type: boolean
+        paid_method:
+          $ref: '#/components/schemas/PaidMethod'
+        reason:
+          $ref: '#/components/schemas/ReceiptReason'
+        confidence:
+          type: number
+          format: double
+          nullable: true
+        transactions:
+          type: array
+          items:
+            $ref: '#/components/schemas/TxRef'
+        candidates:
+          type: array
+          items:
+            $ref: '#/components/schemas/TxRef'
+        email_id:
+          description: The source email, only for the mailbox owner.
+          allOf:
+            - $ref: 'common.yaml#/components/schemas/Uuid'
+        email_subject:
+          type: string
+          description: Only for the mailbox owner.
+        documents:
+          description: |
+            PDFs from the email's attachments, only for the mailbox owner; for source document the
+            document itself (visible to whoever sees the document).
+          type: array
+          items:
+            $ref: '#/components/schemas/ReceiptDocument'
+    ReceiptCounts:
+      type: object
+      required: [matched, unmatched, paid_other, awaiting]
+      properties:
+        matched:
+          type: integer
+        unmatched:
+          type: integer
+        paid_other:
+          type: integer
+        awaiting:
+          type: integer
+    ReceiptList:
+      type: object
+      required: [items, counts, truncated]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Receipt'
+        counts:
+          $ref: '#/components/schemas/ReceiptCounts'
+        truncated:
+          type: boolean
+    ReceiptMatchRequest:
+      type: object
+      additionalProperties: false
+      required: [transaction_ids]
+      properties:
+        transaction_ids:
+          type: array
+          minItems: 1
+          maxItems: 5
+          items:
+            $ref: 'common.yaml#/components/schemas/Uuid'
+    ReceiptPaidOtherRequest:
+      type: object
+      additionalProperties: false
+      required: [method]
+      properties:
+        method:
+          $ref: '#/components/schemas/PaidMethod'
+    TransactionList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Transaction'
+        next_cursor:
+          type: string
+          nullable: true
+    TransactionPatch:
+      type: object
+      additionalProperties: false
+      required: [category]
+      properties:
+        category:
+          type: string
+          maxLength: 64
+        tax_tag:
+          type: string
+          nullable: true
+          description: A TaxTag value, or "" / null for the category's default.
+    CategorizeResult:
+      type: object
+      required: [transaction]
+      properties:
+        transaction:
+          $ref: '#/components/schemas/Transaction'
+        suggested_rule:
+          $ref: '#/components/schemas/Rule'
+    RuleField:
+      description: What the rule matches; any = no text (amount, direction or account only).
+      type: string
+      enum: [merchant, counterparty, purpose, iban, creditor_id, any]
+    RuleOp:
+      description: regex is a case-insensitive RE2 expression searched in the field.
+      type: string
+      enum: [equals, contains, regex]
+    RuleStatus:
+      type: string
+      enum: [active, suggested, dismissed, disabled]
+    RuleDirection:
+      type: string
+      enum: [any, debit, credit]
+    RuleAmount:
+      description: Absolute amount bound, a decimal string.
+      type: string
+      pattern: '^[0-9]+(\.[0-9]{1,2})?$'
+      example: "20.00"
+    Rule:
+      type: object
+      required: [id, owner_id, is_mine, visibility, field, op, value, category, status, hits, created_at, direction, priority, name]
+      properties:
+        name:
+          type: string
+        direction:
+          $ref: '#/components/schemas/RuleDirection'
+        amount_min:
+          $ref: '#/components/schemas/RuleAmount'
+        amount_max:
+          $ref: '#/components/schemas/RuleAmount'
+        account_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        account_name:
+          type: string
+        priority:
+          type: integer
+        applied_at:
+          type: string
+          format: date-time
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        owner_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        is_mine:
+          type: boolean
+        visibility:
+          $ref: 'common.yaml#/components/schemas/Visibility'
+        field:
+          $ref: '#/components/schemas/RuleField'
+        op:
+          $ref: '#/components/schemas/RuleOp'
+        value:
+          type: string
+        category:
+          type: string
+        tax_tag:
+          $ref: '#/components/schemas/TaxTag'
+        status:
+          $ref: '#/components/schemas/RuleStatus'
+        hits:
+          type: integer
+          format: int64
+        created_at:
+          type: string
+          format: date-time
+    NewRule:
+      type: object
+      additionalProperties: false
+      required: [field, op, value, category]
+      properties:
+        field:
+          $ref: '#/components/schemas/RuleField'
+        op:
+          $ref: '#/components/schemas/RuleOp'
+        value:
+          type: string
+          maxLength: 120
+        category:
+          type: string
+          maxLength: 64
+        tax_tag:
+          $ref: '#/components/schemas/TaxTag'
+        visibility:
+          $ref: 'common.yaml#/components/schemas/Visibility'
+        name:
+          type: string
+          maxLength: 80
+        direction:
+          $ref: '#/components/schemas/RuleDirection'
+        amount_min:
+          $ref: '#/components/schemas/RuleAmount'
+        amount_max:
+          $ref: '#/components/schemas/RuleAmount'
+        account_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        priority:
+          type: integer
+          description: Lower runs first; omitted means 100.
+          minimum: 1
+          maximum: 1000000
+        apply_to_existing:
+          type: boolean
+          description: Also re-categorise bookings already categorised (not by hand, not by the pairing).
+    RulePatch:
+      type: object
+      additionalProperties: false
+      description: Fields to change; clear drops conditions, tax_tag "" clears the tag.
+      properties:
+        status:
+          $ref: '#/components/schemas/RuleStatus'
+        name:
+          type: string
+          maxLength: 80
+        field:
+          $ref: '#/components/schemas/RuleField'
+        op:
+          $ref: '#/components/schemas/RuleOp'
+        value:
+          type: string
+          maxLength: 120
+        category:
+          type: string
+          maxLength: 64
+        tax_tag:
+          type: string
+          description: A TaxTag value, or "" for none.
+        visibility:
+          $ref: 'common.yaml#/components/schemas/Visibility'
+        direction:
+          $ref: '#/components/schemas/RuleDirection'
+        amount_min:
+          $ref: '#/components/schemas/RuleAmount'
+        amount_max:
+          $ref: '#/components/schemas/RuleAmount'
+        account_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        clear:
+          type: array
+          maxItems: 3
+          items:
+            type: string
+            enum: [amount_min, amount_max, account_id]
+        priority:
+          type: integer
+          description: Lower runs first; omitted means 100.
+          minimum: 1
+          maximum: 1000000
+    RulePreviewRequest:
+      type: object
+      additionalProperties: false
+      required: [field, op, value, category]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        field:
+          $ref: '#/components/schemas/RuleField'
+        op:
+          $ref: '#/components/schemas/RuleOp'
+        value:
+          type: string
+          maxLength: 120
+        category:
+          type: string
+          maxLength: 64
+        tax_tag:
+          $ref: '#/components/schemas/TaxTag'
+        visibility:
+          $ref: 'common.yaml#/components/schemas/Visibility'
+        direction:
+          $ref: '#/components/schemas/RuleDirection'
+        amount_min:
+          $ref: '#/components/schemas/RuleAmount'
+        amount_max:
+          $ref: '#/components/schemas/RuleAmount'
+        account_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        priority:
+          type: integer
+          description: Lower runs first; omitted means 100.
+          minimum: 1
+          maximum: 1000000
+    RuleMatch:
+      type: object
+      required: [id, booking_date, amount, name, account_name, outcome, needs_review]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        booking_date:
+          type: string
+          format: date
+        amount:
+          $ref: 'common.yaml#/components/schemas/Money'
+        name:
+          type: string
+        account_name:
+          type: string
+        category:
+          type: string
+        category_source:
+          $ref: '#/components/schemas/CategorySource'
+        needs_review:
+          type: boolean
+        outcome:
+          type: string
+          enum: [change, same, protected, shadowed, other_owner]
+          description: >-
+            change = would get the rule's category; same = has it; protected = set by hand or by the
+            pairing; shadowed = an earlier rule wins; other_owner = the other member's booking, which a
+            rule never makes a transfer.
+    RulePreview:
+      type: object
+      required: [matches, change, same, protected, shadowed, review, sample]
+      properties:
+        matches:
+          type: integer
+        change:
+          type: integer
+        same:
+          type: integer
+        protected:
+          type: integer
+        shadowed:
+          type: integer
+        review:
+          type: integer
+          description: Of change, how many are in the review queue (applied at once on save).
+        sample:
+          type: array
+          items:
+            $ref: '#/components/schemas/RuleMatch'
+    RuleOrder:
+      type: object
+      additionalProperties: false
+      required: [ids]
+      properties:
+        ids:
+          type: array
+          minItems: 1
+          maxItems: 1000
+          items:
+            $ref: 'common.yaml#/components/schemas/Uuid'
+    RuleApplyResult:
+      type: object
+      required: [changed, rule]
+      properties:
+        changed:
+          type: integer
+        rule:
+          $ref: '#/components/schemas/Rule'
+    ReviewItem:
+      type: object
+      required: [id, booking_date, amount, name, purpose, account_name, reason, shared, is_mine]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        booking_date:
+          type: string
+          format: date
+        amount:
+          $ref: 'common.yaml#/components/schemas/Money'
+        name:
+          type: string
+        purpose:
+          type: string
+        account_name:
+          type: string
+        category:
+          type: string
+        suggested_category:
+          type: string
+        category_source:
+          $ref: '#/components/schemas/CategorySource'
+        category_confidence:
+          type: number
+          format: double
+        reason:
+          type: string
+          enum: [review, uncategorised, low_confidence]
+        shared:
+          type: boolean
+        is_mine:
+          type: boolean
+    ReviewGroup:
+      type: object
+      required: [key, kind, label, count, review_count, low_count, total, first_date, last_date, accounts, ids, items]
+      properties:
+        key:
+          type: string
+        kind:
+          type: string
+          enum: [merchant, counterparty, single]
+        label:
+          type: string
+        count:
+          type: integer
+        review_count:
+          type: integer
+        low_count:
+          type: integer
+        total:
+          $ref: 'common.yaml#/components/schemas/Money'
+        first_date:
+          type: string
+          format: date
+        last_date:
+          type: string
+          format: date
+        suggested_category:
+          type: string
+        accounts:
+          type: array
+          items:
+            type: string
+        ids:
+          type: array
+          items:
+            $ref: 'common.yaml#/components/schemas/Uuid'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReviewItem'
+        rule_field:
+          $ref: '#/components/schemas/RuleField'
+        rule_value:
+          type: string
+    CategoryQueue:
+      type: object
+      required: [groups, total, review, uncategorised, low_confidence, truncated]
+      properties:
+        groups:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReviewGroup'
+        total:
+          type: integer
+        review:
+          type: integer
+        uncategorised:
+          type: integer
+        low_confidence:
+          type: integer
+        truncated:
+          type: boolean
+    BulkRule:
+      type: object
+      additionalProperties: false
+      required: [field, op, value]
+      properties:
+        field:
+          $ref: '#/components/schemas/RuleField'
+        op:
+          $ref: '#/components/schemas/RuleOp'
+        value:
+          type: string
+          maxLength: 120
+        visibility:
+          $ref: 'common.yaml#/components/schemas/Visibility'
+        direction:
+          $ref: '#/components/schemas/RuleDirection'
+        amount_min:
+          $ref: '#/components/schemas/RuleAmount'
+        amount_max:
+          $ref: '#/components/schemas/RuleAmount'
+        account_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        tax_tag:
+          $ref: '#/components/schemas/TaxTag'
+        name:
+          type: string
+          maxLength: 80
+    BulkCategoryChange:
+      type: object
+      additionalProperties: false
+      required: [ids, category]
+      properties:
+        ids:
+          type: array
+          minItems: 1
+          maxItems: 500
+          items:
+            $ref: 'common.yaml#/components/schemas/Uuid'
+        category:
+          type: string
+          maxLength: 64
+        tax_tag:
+          type: string
+          nullable: true
+          description: A TaxTag value, or "" / null for the category's default.
+        rule:
+          $ref: '#/components/schemas/BulkRule'
+        apply_to_existing:
+          type: boolean
+          description: Apply the new rule to bookings already categorised too.
+    BulkCategoryResult:
+      type: object
+      required: [changed, skipped, rule_created, rule_applied]
+      properties:
+        changed:
+          type: integer
+        skipped:
+          type: integer
+        rule:
+          $ref: '#/components/schemas/Rule'
+        rule_created:
+          type: boolean
+        rule_applied:
+          type: integer
+    CategoryChangeLog:
+      type: object
+      required: [at, to, proposal]
+      properties:
+        at:
+          type: string
+          format: date-time
+        from:
+          type: string
+        from_source:
+          $ref: '#/components/schemas/CategorySource'
+        to:
+          type: string
+        proposal:
+          type: boolean
+    CategoryExplanation:
+      type: object
+      required: [needs_review, rule_gone, by_me]
+      properties:
+        category:
+          type: string
+        category_source:
+          $ref: '#/components/schemas/CategorySource'
+        confidence:
+          type: number
+          format: double
+        needs_review:
+          type: boolean
+        suggested_category:
+          type: string
+        categorized_at:
+          type: string
+          format: date-time
+        rule:
+          $ref: '#/components/schemas/Rule'
+        rule_gone:
+          type: boolean
+        hard:
+          type: string
+          enum: [own_iban, salary_code, cash_code, fee_code, keyword, union, card_settlement]
+        keyword:
+          type: string
+        merchant:
+          type: string
+        merchant_key:
+          type: string
+        merchant_knowledge:
+          type: string
+          enum: [user, llm, directory]
+        model:
+          type: string
+        pair:
+          $ref: '#/components/schemas/TxPair'
+        pair_override:
+          type: string
+          enum: [internal, spending]
+        by_me:
+          type: boolean
+        last_change:
+          $ref: '#/components/schemas/CategoryChangeLog'
+        now_rule:
+          $ref: '#/components/schemas/Rule'
+    Import:
+      type: object
+      required: [id, format, filename, imported, duplicates, skipped_old, created_at]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        account_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        account_name:
+          type: string
+        format:
+          type: string
+          description: camt053, mt940 or csv:<profile> (csv:dkb, csv:ing, csv:n26, csv:sparkasse, csv:commerzbank).
+        filename:
+          type: string
+        imported:
+          type: integer
+        duplicates:
+          type: integer
+        skipped_old:
+          type: integer
+          description: |
+            Rows booked before the household's "load data since" date (Settings), not imported.
+            Uploading the same file again after moving the date earlier imports them.
+        created_at:
+          type: string
+          format: date-time
+    Summary:
+      type: object
+      required: [from, to, income, expenses, net, transactions, review, by_category]
+      properties:
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        income:
+          $ref: 'common.yaml#/components/schemas/Money'
+        expenses:
+          $ref: 'common.yaml#/components/schemas/Money'
+        net:
+          $ref: 'common.yaml#/components/schemas/Money'
+        internal:
+          $ref: 'common.yaml#/components/schemas/Money'
+          description: Money that left for another own account or a broker in the period (not spending).
+        transactions:
+          type: integer
+          format: int64
+        review:
+          type: integer
+          format: int64
+          description: Transactions waiting in the review queue (whole history, this scope).
+        tax_relevant:
+          type: integer
+          format: int64
+        by_category:
+          type: array
+          items:
+            $ref: '#/components/schemas/CategoryTotal'
+    CategoryTotal:
+      type: object
+      required: [category, amount, count]
+      properties:
+        category:
+          type: string
+          description: Top-level category key, or "" for uncategorised.
+        amount:
+          $ref: 'common.yaml#/components/schemas/Money'
+        count:
+          type: integer
+          format: int64
+    BankStatus:
+      type: object
+      required: [configured, connections, links]
+      properties:
+        configured:
+          type: boolean
+          description: Enable Banking credentials are set up on the server.
+        connections:
+          type: array
+          items:
+            $ref: '#/components/schemas/BankConnection'
+        links:
+          type: array
+          description: Recent link attempts (newest first) that did not end in a connection yet.
+          items:
+            $ref: '#/components/schemas/LinkAttempt'
+    BankConnection:
+      type: object
+      required: [id, bank_name, country, status, valid_until, accounts, created_at]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        bank_name:
+          type: string
+        country:
+          type: string
+        status:
+          $ref: '#/components/schemas/ConnectionStatus'
+        valid_until:
+          type: string
+          format: date-time
+        accounts:
+          type: array
+          items:
+            type: string
+          description: Account names.
+        last_synced_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: Latest sync of the connection's accounts; null before the first one.
+        created_at:
+          type: string
+          format: date-time
+    LinkAttempt:
+      type: object
+      required: [id, bank_name, country, status, created_at]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        bank_name:
+          type: string
+        country:
+          type: string
+        status:
+          type: string
+          enum: [pending, authorized, completed, failed]
+        error:
+          type: string
+          nullable: true
+          description: |
+            Error code (bank_denied, exchange_failed, expired, not_linked_in_panel = the Enable Banking
+            application is in restricted mode and the bank's accounts are not linked in its Control Panel).
+        tries:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+    Bank:
+      type: object
+      required: [name, country]
+      properties:
+        name:
+          type: string
+        country:
+          type: string
+        logo:
+          type: string
+          nullable: true
+        max_consent_days:
+          type: integer
+          nullable: true
+        beta:
+          type: boolean
+        credentials:
+          type: array
+          description: Values the bank asks for before the redirect (some ask for a login name).
+          items:
+            $ref: '#/components/schemas/BankCredential'
+    BankCredential:
+      type: object
+      required: [name, title, required]
+      properties:
+        name:
+          type: string
+        title:
+          type: string
+        required:
+          type: boolean
+        description:
+          type: string
+          nullable: true
+        template:
+          type: string
+          nullable: true
+          description: Pattern the value must match.
+    NewLink:
+      type: object
+      additionalProperties: false
+      required: [bank_name]
+      properties:
+        bank_name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        country:
+          type: string
+          pattern: '^[A-Z]{2}$'
+          default: DE
+        retry_of:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        credentials:
+          type: object
+          description: The bank's credentials by name; passed to Enable Banking, never stored.
+          maxProperties: 10
+          additionalProperties:
+            type: string
+            maxLength: 200
+    LinkStart:
+      type: object
+      required: [attempt_id, url]
+      properties:
+        attempt_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        url:
+          type: string
+          description: The bank's authorisation page; open it in the browser.
+    StoryStatus:
+      type: string
+      enum: [open, closed]
+    StoryRole:
+      type: string
+      description: |
+        refund_of = a merchant's credit (from) refunds a purchase (to); reimbursed_by = a purchase
+        (from) is paid back by a person's transfer (to); returned_to = a transfer (from) sends back
+        an earlier one with the same person (to); same_story = grouped by hand.
+      enum: [refund_of, reimbursed_by, returned_to, same_story]
+    StoryMember:
+      type: object
+      required: [id, booking_date, amount, account_name, name, role, person_named, is_mine, shared]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        booking_date:
+          type: string
+          format: date
+        amount:
+          $ref: 'common.yaml#/components/schemas/Money'
+        account_name:
+          type: string
+        name:
+          type: string
+          description: The caller's name for the person, the bank's name of the counterparty, «…0042», or the merchant.
+        role:
+          type: string
+          enum: [purchase, refund, reimbursement, returned, p2p, other]
+        person:
+          type: string
+          description: «…0042» when the booking is a transfer with a private person.
+        person_named:
+          type: boolean
+        is_mine:
+          type: boolean
+        shared:
+          type: boolean
+    StoryLink:
+      type: object
+      required: [from_id, to_id, role, manual, confidence]
+      properties:
+        from_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        to_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        role:
+          $ref: '#/components/schemas/StoryRole'
+        manual:
+          type: boolean
+        confidence:
+          type: number
+          format: double
+    StoryExpectation:
+      type: object
+      required: [kind, amount, counterparty, manual, overdue]
+      properties:
+        kind:
+          type: string
+          enum: [refund, owed, share]
+        amount:
+          $ref: 'common.yaml#/components/schemas/Money'
+        counterparty:
+          type: string
+        since:
+          type: string
+          format: date
+        manual:
+          type: boolean
+        overdue:
+          type: boolean
+          description: Waiting for more than 14 days (the owner gets a to-do).
+    Story:
+      type: object
+      required: [id, title, status, net, shared, closed_by_hand, first_date, last_date, members, links, expectations]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        anchor_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        title:
+          type: string
+        status:
+          $ref: '#/components/schemas/StoryStatus'
+        net:
+          $ref: 'common.yaml#/components/schemas/Money'
+        shared:
+          type: boolean
+        closed_by_hand:
+          type: boolean
+        first_date:
+          type: string
+          format: date
+        last_date:
+          type: string
+          format: date
+        members:
+          type: array
+          items:
+            $ref: '#/components/schemas/StoryMember'
+        links:
+          type: array
+          items:
+            $ref: '#/components/schemas/StoryLink'
+        expectations:
+          type: array
+          items:
+            $ref: '#/components/schemas/StoryExpectation'
+    StoryCandidate:
+      type: object
+      required: [role, confidence, from_id, to_id, tx]
+      properties:
+        role:
+          $ref: '#/components/schemas/StoryRole'
+        confidence:
+          type: number
+          format: double
+        from_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        to_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        tx:
+          $ref: '#/components/schemas/TxBrief'
+    TxSplit:
+      type: object
+      required: [can_edit, parts, labels_mine, labels_shared, labels_hidden, suggestions]
+      properties:
+        can_edit:
+          type: boolean
+          description: The caller may split this booking (a payment they own, or a shared one).
+        parts:
+          type: array
+          description: The current parts in order (empty when the booking is not split).
+          items:
+            $ref: '#/components/schemas/SplitPart'
+        by_me:
+          type: boolean
+          description: The caller wrote the current split.
+        labels_mine:
+          type: boolean
+          description: The caller wrote item names on this split (and may share them).
+        labels_shared:
+          type: boolean
+          description: The caller's item names are shared with the household.
+        labels_hidden:
+          type: boolean
+          description: The other member named the parts privately; the caller sees the categories only.
+        previous_category:
+          type: string
+          nullable: true
+          description: The category the booking gets back when the split is undone.
+        suggestions:
+          type: array
+          description: One proposal per linked receipt or document with line items the caller sees.
+          items:
+            $ref: '#/components/schemas/SplitSuggestion'
+    SplitPart:
+      type: object
+      required: [category, amount, remainder]
+      properties:
+        category:
+          type: string
+        amount:
+          $ref: 'common.yaml#/components/schemas/Money'
+        tax_tag:
+          $ref: '#/components/schemas/TaxTag'
+        person_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        remainder:
+          type: boolean
+        label:
+          type: string
+          description: The item name, only when the caller may see it.
+        source:
+          type: string
+          enum: [manual, mail, document]
+        source_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        item_index:
+          type: integer
+    SplitSuggestion:
+      type: object
+      required: [source, source_id, merchant, parts, items_total, exceeds, net_lines]
+      properties:
+        source:
+          type: string
+          enum: [mail, document]
+        source_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        merchant:
+          type: string
+        is_mine:
+          type: boolean
+        parts:
+          type: array
+          description: Gross amount per line (e-invoice net lines with their VAT rate) and the remainder.
+          items:
+            $ref: '#/components/schemas/SplitPart'
+        items_total:
+          $ref: 'common.yaml#/components/schemas/Money'
+        exceeds:
+          type: boolean
+          description: The lines add up to more than the booking (an order charged in parts); no remainder.
+        net_lines:
+          type: integer
+          description: How many lines were net amounts made gross with their VAT rate.
+    SplitPartInput:
+      type: object
+      additionalProperties: false
+      required: [category, amount]
+      properties:
+        category:
+          type: string
+          maxLength: 60
+        amount:
+          type: string
+          pattern: '^-?[0-9]{1,10}([.,][0-9]{1,2})?$'
+          description: Signed like the booking (a payment's parts are negative; a discount line may be positive).
+        tax_tag:
+          type: string
+          maxLength: 40
+          description: A TaxTag, or empty for the category's default.
+        person_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        remainder:
+          type: boolean
+        label:
+          type: string
+          maxLength: 200
+        item_index:
+          type: integer
+          minimum: 0
+          maximum: 999
+    SplitRequest:
+      type: object
+      additionalProperties: false
+      required: [parts]
+      properties:
+        parts:
+          type: array
+          minItems: 2
+          maxItems: 60
+          items:
+            $ref: '#/components/schemas/SplitPartInput'
+        source:
+          type: string
+          enum: [manual, mail, document]
+        source_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        share_labels:
+          type: boolean
+          description: Show the item names to the household (shared bookings only; default private).
+    SplitLabelsRequest:
+      type: object
+      additionalProperties: false
+      required: [shared]
+      properties:
+        shared:
+          type: boolean
+    TxStory:
+      type: object
+      required: [candidates, can_edit]
+      properties:
+        story:
+          $ref: '#/components/schemas/Story'
+        candidates:
+          type: array
+          items:
+            $ref: '#/components/schemas/StoryCandidate'
+        can_edit:
+          type: boolean
+          description: The booking is the caller's own (stories are edited by the bookings' owner).
+    StoryLinkRequest:
+      type: object
+      additionalProperties: false
+      required: [a_id, b_id]
+      properties:
+        a_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        b_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        role:
+          $ref: '#/components/schemas/StoryRole'
+    StoryRemoveRequest:
+      type: object
+      additionalProperties: false
+      required: [tx_id]
+      properties:
+        tx_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+    StoryExpectationRequest:
+      type: object
+      additionalProperties: false
+      required: [kind]
+      properties:
+        kind:
+          type: string
+          enum: [refund, owed]
+        amount:
+          type: string
+          pattern: '^[0-9]{1,10}([.,][0-9]{1,2})?$'
+          description: Positive decimal; refund defaults to the purchase.
+        counterparty:
+          type: string
+          maxLength: 200
+        note:
+          type: string
+          maxLength: 500
+    StoryCloseRequest:
+      type: object
+      additionalProperties: false
+      required: [closed]
+      properties:
+        closed:
+          type: boolean
+    PersonNameRequest:
+      type: object
+      additionalProperties: false
+      required: [tx_id, name]
+      properties:
+        tx_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        name:
+          type: string
+          maxLength: 80
+    HealthStatus:
+      description: ok; drift = balance and bookings disagree; stale = no recent sync; gap = no bookings for unusually long.
+      type: string
+      enum: [ok, drift, stale, gap]
+    AccountHealth:
+      type: object
+      required: [account_id, is_mine, shared, status, checked_at, duplicates, monitored]
+      properties:
+        account_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        is_mine:
+          type: boolean
+        shared:
+          type: boolean
+        status:
+          $ref: '#/components/schemas/HealthStatus'
+        checked_at:
+          type: string
+          format: date-time
+        reported:
+          $ref: 'common.yaml#/components/schemas/Money'
+        reported_at:
+          type: string
+          format: date
+          nullable: true
+        computed:
+          $ref: 'common.yaml#/components/schemas/Money'
+        drift:
+          $ref: 'common.yaml#/components/schemas/Money'
+        drift_since:
+          type: string
+          format: date-time
+          nullable: true
+        last_synced_at:
+          type: string
+          format: date-time
+          nullable: true
+        stale_since:
+          type: string
+          format: date-time
+          nullable: true
+        gap_since:
+          type: string
+          format: date
+          nullable: true
+          description: The last booking day before the gap.
+        gap_days:
+          type: integer
+        duplicates:
+          type: integer
+          description: Bookings of the account the review queue offers as possible duplicates.
+        monitored:
+          type: boolean
+          description: The account has a live bank feed (linked, consent active); without one the status is not about a feed.
+    DebitAlertReason:
+      type: string
+      enum: [new_creditor, new_mandate, amount_jump]
+    DebitAlert:
+      type: object
+      required: [id, is_mine, shared, account_id, account_name, transaction_id, booking_date, name, amount, reason,
+        return_by, with_mandate, dismissed]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        is_mine:
+          type: boolean
+        shared:
+          type: boolean
+        account_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        account_name:
+          type: string
+        transaction_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        booking_date:
+          type: string
+          format: date
+        name:
+          type: string
+        amount:
+          $ref: 'common.yaml#/components/schemas/Money'
+        median:
+          $ref: 'common.yaml#/components/schemas/Money'
+        reason:
+          $ref: '#/components/schemas/DebitAlertReason'
+        return_by:
+          type: string
+          format: date
+          description: Last day to ask the bank for a refund (8 weeks with a mandate, 13 months without).
+        with_mandate:
+          type: boolean
+        dismissed:
+          type: boolean
+    FeedHealth:
+      type: object
+      required: [accounts, debits]
+      properties:
+        accounts:
+          type: array
+          items:
+            $ref: '#/components/schemas/AccountHealth'
+        debits:
+          type: array
+          items:
+            $ref: '#/components/schemas/DebitAlert'
+    ReconcileStatus:
+      type: string
+      enum: [matched, mismatch, unlocked]
+    Reconciliation:
+      type: object
+      required: [id, account_id, account_name, by_me, shared, as_of, statement, computed, difference, basis, bookings,
+        status, source, drift, drift_count, created_at]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        account_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        account_name:
+          type: string
+        by_me:
+          type: boolean
+        shared:
+          type: boolean
+        import_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        as_of:
+          type: string
+          format: date
+        statement:
+          $ref: 'common.yaml#/components/schemas/Money'
+        computed:
+          $ref: 'common.yaml#/components/schemas/Money'
+        difference:
+          $ref: 'common.yaml#/components/schemas/Money'
+        basis:
+          type: string
+          enum: [checkpoint, opening, zero]
+          description: What the computed balance starts from.
+        bookings:
+          type: integer
+          description: Bookings of the account dated on or before as_of when it was reconciled.
+        status:
+          $ref: '#/components/schemas/ReconcileStatus'
+        source:
+          type: string
+          enum: [manual, camt]
+        note:
+          type: string
+        drift:
+          $ref: 'common.yaml#/components/schemas/Money'
+        drift_count:
+          type: integer
+          description: Bookings through as_of now minus then (stored late or removed since).
+        unlock_reason:
+          type: string
+        unlocked_at:
+          type: string
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+    ReconcileRequest:
+      type: object
+      required: [account_id, as_of, statement_balance]
+      properties:
+        account_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        as_of:
+          type: string
+          format: date
+        statement_balance:
+          type: string
+          maxLength: 20
+          description: The statement's balance at the end of as_of, a decimal string («1234,56» accepted).
+        import_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        note:
+          type: string
+          maxLength: 300
+    ReconcileSuggestion:
+      type: object
+      required: [account_id, as_of, computed, basis, bookings]
+      properties:
+        account_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        as_of:
+          type: string
+          format: date
+        statement:
+          $ref: 'common.yaml#/components/schemas/Money'
+        source:
+          type: string
+          enum: [camt, bank]
+        import_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        computed:
+          $ref: 'common.yaml#/components/schemas/Money'
+        basis:
+          type: string
+          enum: [checkpoint, opening, zero]
+        bookings:
+          type: integer
+        locked_through:
+          type: string
+          format: date
+        last:
+          $ref: '#/components/schemas/Reconciliation'
+    UnlockRequest:
+      type: object
+      required: [reason]
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 300
+    TxLock:
+      type: object
+      required: [locked, can_edit]
+      properties:
+        locked:
+          type: boolean
+          description: A matched checkpoint covers the booking and it is not unlocked.
+        reconciliation_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        as_of:
+          type: string
+          format: date
+        unlocked:
+          $ref: '#/components/schemas/TxUnlock'
+        can_edit:
+          type: boolean
+    TxUnlock:
+      type: object
+      required: [reason, at, by_me]
+      properties:
+        reason:
+          type: string
+        at:
+          type: string
+          format: date-time
+        by_me:
+          type: boolean
+    BookingFilter:
+      description: |
+        An exact filter over bookings (a saved view). Amounts are absolute EUR values; tax_tag "none" means
+        without a tax tag; counterparty matches the name, merchant or display name (contains), iban exactly.
+      type: object
+      properties:
+        scope:
+          $ref: '#/components/schemas/ListScope'
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        account_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        category:
+          type: string
+          maxLength: 64
+        tax_tag:
+          type: string
+          maxLength: 32
+        direction:
+          type: string
+          enum: [out, in]
+        amount_min:
+          type: string
+          maxLength: 20
+        amount_max:
+          type: string
+          maxLength: 20
+        counterparty:
+          type: string
+          maxLength: 100
+        iban:
+          type: string
+          maxLength: 40
+        has_receipt:
+          type: boolean
+        q:
+          type: string
+          maxLength: 100
+    BulkOp:
+      type: object
+      required: [kind]
+      properties:
+        kind:
+          type: string
+          enum: [set_category, set_tax_tag, remove_tax_tag]
+        category:
+          type: string
+          maxLength: 64
+        tax_tag:
+          $ref: '#/components/schemas/TaxTag'
+    BulkRequest:
+      type: object
+      required: [op]
+      properties:
+        ids:
+          type: array
+          maxItems: 500
+          items:
+            $ref: 'common.yaml#/components/schemas/Uuid'
+        filter:
+          $ref: '#/components/schemas/BookingFilter'
+        op:
+          $ref: '#/components/schemas/BulkOp'
+    BulkResult:
+      type: object
+      required: [run_id, matched, changed, unchanged, locked, split, forbidden]
+      properties:
+        run_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        matched:
+          type: integer
+        changed:
+          type: integer
+        unchanged:
+          type: integer
+        locked:
+          type: integer
+          description: Skipped because a reconciliation locks them.
+        split:
+          type: integer
+          description: Skipped because the booking is split into parts (edit the parts instead).
+        forbidden:
+          type: integer
+          description: Skipped because only their owner may change them, or (undo) changed again since.
+    BulkRun:
+      type: object
+      required: [id, op, matched, changed, created_at]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        op:
+          $ref: '#/components/schemas/BulkOp'
+        matched:
+          type: integer
+        changed:
+          type: integer
+        undone_at:
+          type: string
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+    ViewSearchRequest:
+      type: object
+      required: [filter]
+      properties:
+        filter:
+          $ref: '#/components/schemas/BookingFilter'
+        cursor:
+          type: string
+          maxLength: 200
+        limit:
+          type: integer
+          minimum: 1
+          maximum: 500
+    ViewTotals:
+      type: object
+      required: [count, sum, income, expenses, currency]
+      properties:
+        count:
+          type: integer
+        sum:
+          type: string
+        income:
+          type: string
+        expenses:
+          type: string
+        currency:
+          type: string
+          description: EUR; bookings in other currencies count in count only.
+    ViewSearchResult:
+      type: object
+      required: [items, totals]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Transaction'
+        next_cursor:
+          type: string
+        totals:
+          $ref: '#/components/schemas/ViewTotals'
+    ViewExportRequest:
+      type: object
+      required: [filter]
+      properties:
+        filter:
+          $ref: '#/components/schemas/BookingFilter'
+        name:
+          type: string
+          maxLength: 80
+          description: Used in the file name.
+    ViewModule:
+      type: string
+      enum: [bookings, documents]
+    SavedView:
+      type: object
+      required: [id, module, name, filter, pinned, is_mine, visibility, created_at]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        module:
+          $ref: '#/components/schemas/ViewModule'
+        name:
+          type: string
+        filter:
+          type: object
+          additionalProperties: true
+          description: bookings = a BookingFilter; documents = the documents list's query parameters.
+        pinned:
+          type: boolean
+        is_mine:
+          type: boolean
+        visibility:
+          $ref: 'common.yaml#/components/schemas/Visibility'
+        created_at:
+          type: string
+          format: date-time
+    SavedViewInput:
+      type: object
+      required: [module, name, filter]
+      properties:
+        module:
+          $ref: '#/components/schemas/ViewModule'
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        filter:
+          type: object
+          additionalProperties: true
+        pinned:
+          type: boolean
+        visibility:
+          $ref: 'common.yaml#/components/schemas/Visibility'
+    SavedViewPatch:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        filter:
+          type: object
+          additionalProperties: true
+        pinned:
+          type: boolean
+        visibility:
+          $ref: 'common.yaml#/components/schemas/Visibility'
+    CorrectionScope:
+      type: string
+      enum: [one, merchant, retroactive]
+    CategoryScopePreviewRequest:
+      type: object
+      required: [category]
+      properties:
+        category:
+          type: string
+        rule_visibility:
+          $ref: 'common.yaml#/components/schemas/Visibility'
+    ScopeKey:
+      type: object
+      required: [field, value, label, intermediary]
+      properties:
+        field:
+          type: string
+          enum: [merchant, counterparty]
+        value:
+          type: string
+        label:
+          type: string
+        intermediary:
+          type: boolean
+          description: A payment intermediary (PayPal, Klarna), so only «one» is offered.
+    CategoryScopePreview:
+      type: object
+      required: [no_auto, future, retro, locked, protected, shadowed, same, auto, sample]
+      properties:
+        key:
+          $ref: '#/components/schemas/ScopeKey'
+        no_auto:
+          type: boolean
+        existing_rule:
+          $ref: '#/components/schemas/Rule'
+        future:
+          type: integer
+          description: Bookings of the merchant in the review queue the merchant scope takes at once.
+        retro:
+          type: integer
+          description: Other bookings the retroactive scope re-categorises (locked ones left out).
+        locked:
+          type: integer
+        protected:
+          type: integer
+        shadowed:
+          type: integer
+        same:
+          type: integer
+        auto:
+          type: integer
+          description: The merchant's bookings categorised automatically now.
+        sample:
+          type: array
+          items:
+            $ref: '#/components/schemas/RuleMatch'
+    CategoryScopeRequest:
+      type: object
+      required: [category, scope]
+      properties:
+        category:
+          type: string
+        tax_tag:
+          type: string
+          description: '"" clears a manual tag back to the default; omitted keeps the default.'
+        scope:
+          $ref: '#/components/schemas/CorrectionScope'
+        rule_visibility:
+          $ref: 'common.yaml#/components/schemas/Visibility'
+        never_auto:
+          type: boolean
+          description: Set (true) or clear (false) «never guess automatically»; omitted leaves it.
+    CategoryScopeResult:
+      type: object
+      required: [transaction, applied, locked, no_auto]
+      properties:
+        transaction:
+          $ref: '#/components/schemas/Transaction'
+        rule:
+          $ref: '#/components/schemas/Rule'
+        applied:
+          type: integer
+        locked:
+          type: integer
+        no_auto:
+          type: boolean
+    MerchantNoAuto:
+      type: object
+      required: [id, field, value, label, created_at]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        field:
+          type: string
+          enum: [merchant, counterparty]
+        value:
+          type: string
+        label:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+    MerchantNoAutoInput:
+      type: object
+      required: [field, value]
+      properties:
+        field:
+          type: string
+          enum: [merchant, counterparty]
+        value:
+          type: string
+          minLength: 1
+          maxLength: 200
+        label:
+          type: string
+          maxLength: 200
+    PreviewMatch:
+      type: object
+      required: [reason]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        booking_date:
+          type: string
+          format: date
+        amount:
+          $ref: 'common.yaml#/components/schemas/Money'
+        name:
+          type: string
+        account_name:
+          type: string
+        source:
+          type: string
+          enum: [enablebanking, camt053, mt940, csv, cash]
+        reason:
+          type: string
+          enum: [same_reference, same_booking, repeated_reference, same_day_amount, near_day_amount, own_account_pair]
+    PreviewRow:
+      type: object
+      required: [index, booking_date, amount, counterparty, purpose, status]
+      properties:
+        index:
+          type: integer
+        booking_date:
+          type: string
+          format: date
+        amount:
+          $ref: 'common.yaml#/components/schemas/Money'
+        counterparty:
+          type: string
+        purpose:
+          type: string
+        status:
+          type: string
+          enum: [new, duplicate, other_source, too_old]
+        match:
+          $ref: '#/components/schemas/PreviewMatch'
+        possible:
+          $ref: '#/components/schemas/PreviewMatch'
+        pair:
+          $ref: '#/components/schemas/PreviewMatch'
+        excluded:
+          type: boolean
+          description: |
+            New, but left out when this file was imported before: it stays out unless it is
+            ticked again (skip_rows of the commit without it).
+    ImportPreview:
+      type: object
+      required: [format, bank, filename, account, cards, counts, rows, total, overlaps]
+      properties:
+        format:
+          type: string
+        bank:
+          type: string
+        filename:
+          type: string
+        account:
+          type: object
+          required: [name, kind, source, new]
+          properties:
+            id:
+              $ref: 'common.yaml#/components/schemas/Uuid'
+            name:
+              type: string
+            kind:
+              $ref: '#/components/schemas/AccountKind'
+            source:
+              $ref: '#/components/schemas/AccountSource'
+            new:
+              type: boolean
+        cards:
+          type: array
+          items:
+            type: string
+          description: The last digits of every card the file names (supplementary cards too).
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        counts:
+          type: object
+          required: [new, duplicate, other_source, too_old, possible, pairs, excluded]
+          properties:
+            new:
+              type: integer
+            excluded:
+              type: integer
+              description: Of new, the rows left out when the file was imported before.
+            duplicate:
+              type: integer
+            other_source:
+              type: integer
+            too_old:
+              type: integer
+            possible:
+              type: integer
+            pairs:
+              type: integer
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/PreviewRow'
+        total:
+          type: integer
+        again:
+          $ref: '#/components/schemas/Import'
+        overlaps:
+          type: array
+          items:
+            $ref: '#/components/schemas/ImportOverlap'
+    ImportOverlap:
+      type: object
+      description: Another own account with many bookings of the file's days and amounts (perhaps the same account from another source).
+      required: [account_id, account_name, source, matches]
+      properties:
+        account_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        account_name:
+          type: string
+        source:
+          $ref: '#/components/schemas/AccountSource'
+        matches:
+          type: integer

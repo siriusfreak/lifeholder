@@ -1,0 +1,13 @@
+/* Static layout of WorkdayImports.tsx (moved out of inline styles). */
+.wdi-form {
+  gap: var(--space-2);
+  margin: var(--space-2) 0;
+  flex-wrap: wrap;
+}
+.wdi-field {
+  flex: 1;
+  min-width: 240px;
+}
+.wdi-result {
+  margin: var(--space-2) 0;
+}

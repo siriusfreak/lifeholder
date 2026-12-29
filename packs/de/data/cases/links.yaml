@@ -1,0 +1,26 @@
+# Deep links to the German statutes the case steps cite (internal/cases/steps.go), on gesetze-im-internet.de: one
+# entry per page, its source the page. A moved page is fixed here once.
+catalog: cases.links
+schema: 1
+version: 2026-12-26
+entries:
+  - key: ao.355
+    source: {label: '§ 355 AO', url: 'https://www.gesetze-im-internet.de/ao_1977/__355.html', verified: false, checked: 2026-11-21}
+  - key: aufenthg.48
+    source: {label: '§ 48 AufenthG', url: 'https://www.gesetze-im-internet.de/aufenthg_2004/__48.html', verified: false, checked: 2026-11-21}
+  - key: aufenthg.81
+    source: {label: '§ 81 AufenthG', url: 'https://www.gesetze-im-internet.de/aufenthg_2004/__81.html', verified: false, checked: 2026-11-21}
+  - key: aufenthg.82
+    source: {label: '§ 82 AufenthG', url: 'https://www.gesetze-im-internet.de/aufenthg_2004/__82.html', verified: false, checked: 2026-11-21}
+  - key: bgb.199
+    source: {label: '§ 199 BGB', url: 'https://www.gesetze-im-internet.de/bgb/__199.html', verified: false, checked: 2026-11-21}
+  - key: bmg.17
+    source: {label: '§ 17 BMG', url: 'https://www.gesetze-im-internet.de/bmg/__17.html', verified: false, checked: 2026-11-21}
+  - key: sgb.149
+    source: {label: '§ 149 SGB VI', url: 'https://www.gesetze-im-internet.de/sgb_6/__149.html', verified: false, checked: 2026-11-21}
+  - key: stag.10
+    source: {label: '§ 10 StAG', url: 'https://www.gesetze-im-internet.de/stag/__10.html', verified: false, checked: 2026-11-21}
+  - key: vvg.104
+    source: {label: '§ 104 VVG', url: 'https://www.gesetze-im-internet.de/vvg_2008/__104.html', verified: false, checked: 2026-11-21}
+  - key: vvg.30
+    source: {label: '§ 30 VVG', url: 'https://www.gesetze-im-internet.de/vvg_2008/__30.html', verified: false, checked: 2026-11-21}

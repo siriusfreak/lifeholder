@@ -1,0 +1,647 @@
+openapi: 3.0.3
+info:
+  title: lifeholder dunning
+  version: 0.1.0
+  description: |
+    «Mahnungen» (ARCHITECTURE.md §9.42): payment reminders, Mahnungen, Inkasso and lawyers' letters, Mahnbescheid and
+    Vollstreckungsbescheid the caller received — read from their own documents and mail or entered by hand — with
+    the original invoice, the contract and the payment linked, and the checks (paid already, Verjährung, Inkasso
+    costs, Mahngebühren, interest, court deadlines). Always private to the owner. Reply letters are built on request;
+    nothing is ever sent.
+servers:
+  - url: /api
+paths:
+  /dunning:
+    get:
+      operationId: listDunning
+      summary: The caller's letters, newest first, with counts.
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [active, closed, stale, all]
+      responses:
+        '200':
+          description: List.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LetterList'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: createDunning
+      summary: Record a letter by hand (a paper letter that was not scanned).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LetterInput'
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Letter'
+        default:
+          $ref: '#/components/responses/Problem'
+  /dunning/check:
+    post:
+      operationId: checkDunning
+      summary: Queue the caller's run now (read documents and mail, link, check, to-dos).
+      responses:
+        '202':
+          description: Queued.
+        default:
+          $ref: '#/components/responses/Problem'
+  /dunning/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      operationId: getDunning
+      summary: One letter with its checks.
+      responses:
+        '200':
+          description: The letter.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Letter'
+        default:
+          $ref: '#/components/responses/Problem'
+    put:
+      operationId: updateDunning
+      summary: Correct what was read (the run then keeps the owner's figures).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LetterInput'
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Letter'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: deleteDunning
+      summary: Delete one entered by hand; one read from a document or email is dismissed and never read again.
+      responses:
+        '204':
+          description: Deleted.
+        default:
+          $ref: '#/components/responses/Problem'
+  /dunning/{id}/status:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      operationId: setDunningStatus
+      summary: Record what the owner did (paid, disputed, resolved, not a dunning letter, reopen).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StatusInput'
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Letter'
+        default:
+          $ref: '#/components/responses/Problem'
+  /dunning/{id}/payment-candidates:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      operationId: listDunningPaymentCandidates
+      summary: The caller's debits that may have paid the claim, surest first.
+      responses:
+        '200':
+          description: Bookings.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Booking'
+        default:
+          $ref: '#/components/responses/Problem'
+  /dunning/{id}/payment:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    put:
+      operationId: setDunningPayment
+      summary: Link the booking that paid the claim (kept by the automatic matching).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaymentInput'
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Letter'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: clearDunningPayment
+      summary: Drop the payment link; the automatic matching decides again.
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Letter'
+        default:
+          $ref: '#/components/responses/Problem'
+  /dunning/{id}/reply:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      operationId: buildDunningReply
+      summary: Build a German reply letter to print (nothing is stored or sent).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReplyInput'
+      responses:
+        '200':
+          description: The letter.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reply'
+        default:
+          $ref: '#/components/responses/Problem'
+components:
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema:
+        $ref: 'common.yaml#/components/schemas/Uuid'
+  responses:
+    Problem:
+      description: Error.
+      content:
+        application/problem+json:
+          schema:
+            $ref: 'common.yaml#/components/schemas/Problem'
+  schemas:
+    Amount:
+      description: Decimal string.
+      type: string
+      pattern: '^-?[0-9]+(\.[0-9]+)?$'
+    Stage:
+      type: string
+      enum: [reminder, mahnung, inkasso, lawyer, court_order, enforcement_order]
+    Status:
+      type: string
+      enum: [open, paid, disputed, resolved, dismissed, stale]
+    Severity:
+      type: string
+      enum: [critical, warn, info]
+    ReplyKind:
+      type: string
+      enum: [paid, time_barred, disputed, fees]
+    Source:
+      type: object
+      required: [label, url]
+      properties:
+        label:
+          type: string
+        url:
+          type: string
+    Finding:
+      type: object
+      required: [code, severity, params, sources]
+      properties:
+        code:
+          type: string
+          enum: [court_deadline, paid_before, paid_after, time_barred, time_barred_soon, claim_date_unknown,
+            collection_over_max, collection_high, collection_simple, double_costs, dunning_fee_first, dunning_fee_high,
+            flat_fee_40, interest_high, rdg_missing, unknown_claim, no_default_shown, public_law]
+        severity:
+          $ref: '#/components/schemas/Severity'
+        params:
+          type: object
+          additionalProperties:
+            type: string
+        sources:
+          type: array
+          items:
+            $ref: '#/components/schemas/Source'
+    FeeCheck:
+      type: object
+      required: [value, base_fee, simple, usual, max, simple_gross, usual_gross, max_gross, table]
+      properties:
+        value:
+          $ref: '#/components/schemas/Amount'
+        base_fee:
+          $ref: '#/components/schemas/Amount'
+        simple:
+          $ref: '#/components/schemas/Amount'
+        usual:
+          $ref: '#/components/schemas/Amount'
+        max:
+          $ref: '#/components/schemas/Amount'
+        simple_gross:
+          $ref: '#/components/schemas/Amount'
+        usual_gross:
+          $ref: '#/components/schemas/Amount'
+        max_gross:
+          $ref: '#/components/schemas/Amount'
+        table:
+          type: string
+    PaymentRef:
+      type: object
+      required: [transaction_id, date, amount, name, account_name, manual, before_letter]
+      properties:
+        transaction_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        date:
+          type: string
+          format: date
+        amount:
+          $ref: '#/components/schemas/Amount'
+        name:
+          type: string
+        account_name:
+          type: string
+        manual:
+          type: boolean
+        before_letter:
+          type: boolean
+          description: Paid on or before the letter's day (it crossed the payment).
+        basis:
+          type: string
+          enum: [receipt, reference, iban, name, reminder_debit, instalments, manual]
+          description: How the payment was found (empty for a snapshot from before this was recorded).
+        count:
+          type: integer
+          description: The instalments the amount adds up (instalments only).
+    CaseStep:
+      type: object
+      required: [id, stage, level, date, status, sender]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        stage:
+          $ref: '#/components/schemas/Stage'
+        level:
+          type: integer
+        date:
+          type: string
+          format: date
+        status:
+          $ref: '#/components/schemas/Status'
+        total:
+          $ref: '#/components/schemas/Amount'
+        sender:
+          type: string
+    InvoiceRef:
+      type: object
+      required: [kind, id, title]
+      properties:
+        kind:
+          type: string
+          enum: [document, mail_extraction]
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        title:
+          type: string
+        date:
+          type: string
+          format: date
+        total:
+          $ref: '#/components/schemas/Amount'
+    ContractRef:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        name:
+          type: string
+    Letter:
+      type: object
+      required: [id, source, stage, level, title, creditor, collector, reference, invoice_refs, customer_refs, iban,
+        currency, flat_fee_40, public_law, facts_manual, status, status_auto, note, case_id, case_size, latest, findings,
+        replies]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        source:
+          type: string
+          enum: [document, mail, manual]
+        source_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        stage:
+          $ref: '#/components/schemas/Stage'
+        level:
+          type: integer
+        title:
+          type: string
+        creditor:
+          type: string
+        collector:
+          type: string
+        reference:
+          type: string
+        invoice_refs:
+          type: array
+          items:
+            type: string
+        customer_refs:
+          type: array
+          items:
+            type: string
+        iban:
+          type: string
+        letter_date:
+          type: string
+          format: date
+        received_on:
+          type: string
+          format: date
+        claim_date:
+          type: string
+          format: date
+        due_date:
+          type: string
+          format: date
+        pay_by:
+          type: string
+          format: date
+        principal:
+          $ref: '#/components/schemas/Amount'
+        interest:
+          $ref: '#/components/schemas/Amount'
+        interest_rate:
+          $ref: '#/components/schemas/Amount'
+        dunning_fees:
+          $ref: '#/components/schemas/Amount'
+        collection_fees:
+          $ref: '#/components/schemas/Amount'
+        other_fees:
+          $ref: '#/components/schemas/Amount'
+        total:
+          $ref: '#/components/schemas/Amount'
+        flat_fee_40:
+          type: boolean
+        public_law:
+          type: boolean
+        currency:
+          type: string
+        facts_manual:
+          type: boolean
+        status:
+          $ref: '#/components/schemas/Status'
+        status_on:
+          type: string
+          format: date
+        status_auto:
+          type: boolean
+        note:
+          type: string
+        case_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        case_size:
+          type: integer
+        latest:
+          type: boolean
+          description: The newest letter of its case (only it carries the to-do).
+        case_steps:
+          type: array
+          description: The letters of the case, oldest first (reminder → Mahnung → Inkasso).
+          items:
+            $ref: '#/components/schemas/CaseStep'
+        keep_open:
+          type: boolean
+          description: The owner reopened it; the run no longer pays or archives it by itself.
+        stale_reason:
+          type: string
+          enum: [time_barred, quiet, manual]
+          description: Why a stale letter is archived.
+        deadline:
+          type: string
+          format: date
+        deadline_kind:
+          type: string
+          enum: [widerspruch, einspruch, pay_by, reply]
+        limitation_end:
+          type: string
+          format: date
+        fees:
+          $ref: '#/components/schemas/FeeCheck'
+        findings:
+          type: array
+          items:
+            $ref: '#/components/schemas/Finding'
+        replies:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReplyKind'
+        payment:
+          $ref: '#/components/schemas/PaymentRef'
+        invoice:
+          $ref: '#/components/schemas/InvoiceRef'
+        contract:
+          $ref: '#/components/schemas/ContractRef'
+    Summary:
+      type: object
+      required: [open, court, paid_before, time_barred, stale, open_total]
+      properties:
+        open:
+          type: integer
+        court:
+          type: integer
+        paid_before:
+          type: integer
+        time_barred:
+          type: integer
+        stale:
+          type: integer
+          description: Archived cases (time-barred or quiet for 12 months), each case once.
+        open_total:
+          $ref: '#/components/schemas/Amount'
+        next_deadline:
+          type: string
+          format: date
+    LetterList:
+      type: object
+      required: [items, summary]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Letter'
+        summary:
+          $ref: '#/components/schemas/Summary'
+    LetterInput:
+      type: object
+      required: [stage]
+      properties:
+        stage:
+          $ref: '#/components/schemas/Stage'
+        level:
+          type: integer
+          minimum: 0
+          maximum: 9
+        title:
+          type: string
+          maxLength: 200
+        creditor:
+          type: string
+          maxLength: 200
+        collector:
+          type: string
+          maxLength: 200
+        reference:
+          type: string
+          maxLength: 80
+        invoice_refs:
+          type: array
+          maxItems: 8
+          items:
+            type: string
+            maxLength: 40
+        customer_refs:
+          type: array
+          maxItems: 8
+          items:
+            type: string
+            maxLength: 40
+        iban:
+          type: string
+          maxLength: 42
+        letter_date:
+          type: string
+          format: date
+        received_on:
+          type: string
+          format: date
+        claim_date:
+          type: string
+          format: date
+        due_date:
+          type: string
+          format: date
+        pay_by:
+          type: string
+          format: date
+        principal:
+          $ref: '#/components/schemas/Amount'
+        interest:
+          $ref: '#/components/schemas/Amount'
+        interest_rate:
+          $ref: '#/components/schemas/Amount'
+        dunning_fees:
+          $ref: '#/components/schemas/Amount'
+        collection_fees:
+          $ref: '#/components/schemas/Amount'
+        other_fees:
+          $ref: '#/components/schemas/Amount'
+        total:
+          $ref: '#/components/schemas/Amount'
+        flat_fee_40:
+          type: boolean
+        public_law:
+          type: boolean
+        note:
+          type: string
+          maxLength: 1000
+    StatusInput:
+      type: object
+      required: [action]
+      properties:
+        action:
+          type: string
+          enum: [paid, dispute, resolve, dismiss, reopen, archive]
+        on:
+          type: string
+          format: date
+    PaymentInput:
+      type: object
+      required: [transaction_id]
+      properties:
+        transaction_id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+    ReplyInput:
+      type: object
+      required: [kind]
+      properties:
+        kind:
+          $ref: '#/components/schemas/ReplyKind'
+        sender_name:
+          type: string
+          maxLength: 120
+        sender_address:
+          type: string
+          maxLength: 400
+        place:
+          type: string
+          maxLength: 80
+    Reply:
+      type: object
+      required: [kind, sender, recipient, place_date, subject, body, law, sources]
+      properties:
+        kind:
+          $ref: '#/components/schemas/ReplyKind'
+        sender:
+          type: string
+        recipient:
+          type: string
+        place_date:
+          type: string
+        subject:
+          type: string
+        body:
+          type: string
+        law:
+          type: array
+          items:
+            type: string
+        sources:
+          type: array
+          items:
+            $ref: '#/components/schemas/Source'
+    Booking:
+      type: object
+      required: [id, date, amount, currency, name, account_name, is_shared]
+      properties:
+        id:
+          $ref: 'common.yaml#/components/schemas/Uuid'
+        date:
+          type: string
+          format: date
+        amount:
+          $ref: '#/components/schemas/Amount'
+        currency:
+          type: string
+        name:
+          type: string
+        purpose:
+          type: string
+        account_name:
+          type: string
+        is_shared:
+          type: boolean

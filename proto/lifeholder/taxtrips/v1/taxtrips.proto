@@ -1,0 +1,459 @@
+syntax = "proto3";
+
+package lifeholder.taxtrips.v1;
+
+import "buf/validate/validate.proto";
+import "lifeholder/common/v1/money.proto";
+import "lifeholder/common/v1/rules.proto";
+
+// TripService is the trips register (§9.38): business trips with their costs, the work claims
+// (Bewerbungskosten, Umzug) and the application mails. The 10 operations of api/tax.yaml, which
+// stays until the web app has moved over (ARCH-V2 §7.2). Field names are the REST API's JSON names,
+// enum values its strings (a set of values that are no identifiers, such as categories or tax
+// classes, is a string); an amount in euros is Money, a share, rate, area or distance a decimal
+// string as REST writes it, and an amount a person sends a decimal string as REST takes it. The
+// answers are the REST views (internal/tax views), so both APIs return the same.
+service TripService {
+  // GET /api/tax/years/{year}/trips: The caller's trips register of the year (ARCHITECTURE.md
+  // §9.38): business and interview trips with their costs and the Reisekosten calculation, the
+  // Bewerbungskosten from application mails and detected moves. Always the caller's own, private
+  // data; only accepted amounts reach the return as items.
+  rpc ListTaxTrips(ListTaxTripsRequest) returns (ListTaxTripsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // POST /api/tax/years/{year}/trips: Add a trip by hand (accepted). start_on and end_on are
+  // required.
+  rpc CreateTaxTrip(CreateTaxTripRequest) returns (CreateTaxTripResponse);
+  // POST /api/tax/years/{year}/trips/refresh: Rebuild the register now from the calendar, receipts,
+  // bookings, application mails and moves.
+  rpc RefreshTaxTrips(RefreshTaxTripsRequest) returns (RefreshTaxTripsResponse);
+  // PATCH /api/tax/trips/{id}: Change a trip (status, place, meals provided, car km,
+  // reimbursements; dates of manual trips only).
+  rpc UpdateTaxTrip(UpdateTaxTripRequest) returns (UpdateTaxTripResponse);
+  // DELETE /api/tax/trips/{id}: Delete a trip added by hand (a calendar trip is excluded instead).
+  rpc DeleteTaxTrip(DeleteTaxTripRequest) returns (DeleteTaxTripResponse);
+  // POST /api/tax/trip-costs: Add a cost by hand to a trip (trip_id) or to a move (claim_id).
+  rpc AddTaxTripCost(AddTaxTripCostRequest) returns (AddTaxTripCostResponse);
+  // PATCH /api/tax/trip-costs/{id}: Link, exclude or edit a cost (the amount of a receipt or
+  // booking stays as it is).
+  rpc UpdateTaxTripCost(UpdateTaxTripCostRequest) returns (UpdateTaxTripCostResponse);
+  // DELETE /api/tax/trip-costs/{id}: Delete a cost added by hand.
+  rpc DeleteTaxTripCost(DeleteTaxTripCostRequest) returns (DeleteTaxTripCostResponse);
+  // PUT /api/tax/years/{year}/work-claims/{kind}: The owner's decision on the year's trips,
+  // Bewerbungskosten or a move: accept (the amount becomes a confirmed item), dismiss, share into
+  // the joint return, and the figures the owner corrects.
+  rpc SetTaxWorkClaim(SetTaxWorkClaimRequest) returns (SetTaxWorkClaimResponse);
+  // PATCH /api/tax/trip-applications/{id}: Leave an application mail out of the count (or take it
+  // back in).
+  rpc SetTaxTripApplication(SetTaxTripApplicationRequest) returns (SetTaxTripApplicationResponse);
+}
+
+message ListTaxTripsRequest {
+  int32 year = 1 [(buf.validate.field).int32 = {
+    gte: 2020
+    lte: 2100
+  }];
+}
+
+message Source {
+  string label = 1;
+  string url = 2;
+  bool verified = 3;
+}
+
+message TaxParam {
+  string key = 1;
+  string value = 2;
+  string unit = 3;
+  Source source = 4;
+}
+
+enum TripKind {
+  TRIP_KIND_UNSPECIFIED = 0;
+  TRIP_KIND_BUSINESS = 1;
+  TRIP_KIND_INTERVIEW = 2;
+}
+
+enum TripSource {
+  TRIP_SOURCE_UNSPECIFIED = 0;
+  TRIP_SOURCE_CALENDAR = 1;
+  TRIP_SOURCE_MANUAL = 2;
+}
+
+enum TripStatus {
+  TRIP_STATUS_UNSPECIFIED = 0;
+  TRIP_STATUS_SUGGESTED = 1;
+  TRIP_STATUS_ACCEPTED = 2;
+  TRIP_STATUS_EXCLUDED = 3;
+}
+
+enum TripCostKind {
+  TRIP_COST_KIND_UNSPECIFIED = 0;
+  TRIP_COST_KIND_TRANSPORT = 1;
+  TRIP_COST_KIND_LODGING = 2;
+  TRIP_COST_KIND_OTHER = 3;
+  TRIP_COST_KIND_REIMBURSEMENT = 4;
+  TRIP_COST_KIND_REMOVAL = 5;
+}
+
+enum TripCostStatus {
+  TRIP_COST_STATUS_UNSPECIFIED = 0;
+  TRIP_COST_STATUS_SUGGESTED = 1;
+  TRIP_COST_STATUS_LINKED = 2;
+  TRIP_COST_STATUS_EXCLUDED = 3;
+}
+
+message TripCost {
+  string id = 1;
+  TripCostKind kind = 2;
+  // mail_extraction | document | transaction | manual
+  string source_kind = 3;
+  optional string source_id = 4;
+  // Where the receipt or booking opens (the caller's own record).
+  optional string url = 5;
+  string label = 6;
+  optional string on = 7;
+  lifeholder.common.v1.Money amount = 8;
+  bool breakfast = 9;
+  TripCostStatus status = 10;
+}
+
+enum TripDayRate {
+  TRIP_DAY_RATE_UNSPECIFIED = 0;
+  TRIP_DAY_RATE_OVER8H = 1;
+  TRIP_DAY_RATE_ARRDEP = 2;
+  TRIP_DAY_RATE_FULL = 3;
+}
+
+message TripDay {
+  string date = 1;
+  TripDayRate rate = 2;
+  lifeholder.common.v1.Money allowance = 3;
+  lifeholder.common.v1.Money cut = 4;
+  bool limited = 5;
+  // Another trip has this day (one allowance per day).
+  bool overlap = 6;
+  // The day counts in another year (a trip across the year end).
+  bool other_year = 7;
+}
+
+message TripCalc {
+  repeated TripDay days = 1;
+  bool foreign = 2;
+  lifeholder.common.v1.Money rate_full = 3;
+  lifeholder.common.v1.Money rate_partial = 4;
+  // The place is not in the BMF table; Luxembourg's rate applies.
+  bool rate_fallback = 5;
+  lifeholder.common.v1.Money meals = 6;
+  lifeholder.common.v1.Money meal_cut = 7;
+  lifeholder.common.v1.Money fahrt = 8;
+  lifeholder.common.v1.Money car = 9;
+  lifeholder.common.v1.Money lodging = 10;
+  lifeholder.common.v1.Money breakfast_cut = 11;
+  lifeholder.common.v1.Money other = 12;
+  lifeholder.common.v1.Money credits = 13;
+  lifeholder.common.v1.Money reimb_travel = 14;
+  lifeholder.common.v1.Money reimb_meals = 15;
+  lifeholder.common.v1.Money net = 16;
+  int32 limited = 17;
+  // Days another trip has; they earn no allowance here.
+  int32 overlap = 18;
+}
+
+message Trip {
+  string id = 1;
+  TripKind kind = 2;
+  TripSource source = 3;
+  string start_on = 4;
+  string end_on = 5;
+  string title = 6;
+  string destination = 7;
+  // BMF country or "country | city" key of the Auslandspauschalen; empty = Germany.
+  string rate_key = 8;
+  string car_km = 9;
+  int32 breakfasts = 10;
+  int32 lunches = 11;
+  int32 dinners = 12;
+  bool hotel_breakfast = 13;
+  lifeholder.common.v1.Money reimbursed_travel = 14;
+  lifeholder.common.v1.Money reimbursed_meals = 15;
+  bool reimbursement_known = 16;
+  TripStatus status = 17;
+  string note = 18;
+  repeated TripCost costs = 19;
+  TripCalc calc = 20;
+}
+
+enum WorkClaimStatus {
+  WORK_CLAIM_STATUS_UNSPECIFIED = 0;
+  WORK_CLAIM_STATUS_SUGGESTED = 1;
+  WORK_CLAIM_STATUS_ACCEPTED = 2;
+  WORK_CLAIM_STATUS_DISMISSED = 3;
+}
+
+message WorkClaim {
+  bool exists = 1;
+  optional string id = 2;
+  WorkClaimStatus status = 3;
+  // The amount goes into the joint return (a household item); otherwise it counts only in the
+  // owner's view.
+  bool share = 4;
+  lifeholder.common.v1.Money extra = 5;
+  string note = 6;
+}
+
+message TripTotals {
+  int32 trips = 1;
+  lifeholder.common.v1.Money fahrt = 2;
+  lifeholder.common.v1.Money lodging = 3;
+  lifeholder.common.v1.Money other = 4;
+  lifeholder.common.v1.Money travel = 5;
+  lifeholder.common.v1.Money reimb_travel = 6;
+  int32 days_over8h = 7;
+  int32 days_arrdep = 8;
+  int32 days_full = 9;
+  lifeholder.common.v1.Money meals_over8h = 10;
+  lifeholder.common.v1.Money meals_arrdep = 11;
+  lifeholder.common.v1.Money meals_full = 12;
+  lifeholder.common.v1.Money meal_cut = 13;
+  lifeholder.common.v1.Money meals_foreign = 14;
+  lifeholder.common.v1.Money reimb_meals = 15;
+  int32 limited = 16;
+  lifeholder.common.v1.Money net = 17;
+}
+
+enum TripApplicationMailKind {
+  TRIP_APPLICATION_MAIL_KIND_UNSPECIFIED = 0;
+  TRIP_APPLICATION_MAIL_KIND_SENT = 1;
+  TRIP_APPLICATION_MAIL_KIND_INTERVIEW = 2;
+}
+
+message TripApplicationMail {
+  string id = 1;
+  optional string email_id = 2;
+  string received_on = 3;
+  TripApplicationMailKind kind = 4;
+  string portal = 5;
+  bool excluded = 6;
+}
+
+message TripApplications {
+  // The accepted interview trips' amount, included in amount.
+  lifeholder.common.v1.Money interview_trips = 1;
+  WorkClaim claim = 2;
+  int32 detected = 3;
+  int32 interviews = 4;
+  int32 count = 5;
+  bool count_manual = 6;
+  lifeholder.common.v1.Money rate = 7;
+  lifeholder.common.v1.Money amount = 8;
+  repeated TripApplicationMail mails = 9;
+}
+
+message TripMove {
+  string key = 1;
+  WorkClaim claim = 2;
+  int32 persons = 3;
+  lifeholder.common.v1.Money pauschale = 4;
+  Source pauschale_source = 5;
+  lifeholder.common.v1.Money removal = 6;
+  lifeholder.common.v1.Money amount = 7;
+  repeated TripCost costs = 8;
+}
+
+message TripRate {
+  string key = 1;
+  lifeholder.common.v1.Money full = 2;
+  lifeholder.common.v1.Money partial = 3;
+}
+
+message TripOverview {
+  int32 year = 1;
+  repeated TaxParam params = 2;
+  repeated Trip trips = 3;
+  WorkClaim trips_claim = 4;
+  TripTotals accepted = 5;
+  TripTotals open = 6;
+  TripApplications applications = 7;
+  repeated TripMove moves = 8;
+  repeated TripRate rates = 9;
+}
+
+message ListTaxTripsResponse {
+  TripOverview overview = 1;
+}
+
+message CreateTaxTripRequest {
+  int32 year = 1 [(buf.validate.field).int32 = {
+    gte: 2020
+    lte: 2100
+  }];
+  optional TripKind kind = 2 [(buf.validate.field).enum = {defined_only: true}];
+  optional string start_on = 3 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  optional string end_on = 4 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  optional string title = 5 [(buf.validate.field).string.max_len = 200];
+  optional string destination = 6 [(buf.validate.field).string.max_len = 200];
+  optional string rate_key = 7 [(buf.validate.field).string.max_len = 120];
+  optional string car_km = 8 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional int32 breakfasts = 9 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 400
+  }];
+  optional int32 lunches = 10 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 400
+  }];
+  optional int32 dinners = 11 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 400
+  }];
+  optional bool hotel_breakfast = 12;
+  optional string reimbursed_travel = 13 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional string reimbursed_meals = 14 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional bool reimbursement_known = 15;
+  optional TripStatus status = 16 [(buf.validate.field).enum = {defined_only: true}];
+  optional string note = 17 [(buf.validate.field).string.max_len = 1000];
+}
+
+message CreateTaxTripResponse {
+  TripOverview overview = 1;
+}
+
+message RefreshTaxTripsRequest {
+  int32 year = 1 [(buf.validate.field).int32 = {
+    gte: 2020
+    lte: 2100
+  }];
+}
+
+message RefreshTaxTripsResponse {
+  TripOverview overview = 1;
+}
+
+message UpdateTaxTripRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  optional TripKind kind = 2 [(buf.validate.field).enum = {defined_only: true}];
+  optional string start_on = 3 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  optional string end_on = 4 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  optional string title = 5 [(buf.validate.field).string.max_len = 200];
+  optional string destination = 6 [(buf.validate.field).string.max_len = 200];
+  optional string rate_key = 7 [(buf.validate.field).string.max_len = 120];
+  optional string car_km = 8 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional int32 breakfasts = 9 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 400
+  }];
+  optional int32 lunches = 10 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 400
+  }];
+  optional int32 dinners = 11 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 400
+  }];
+  optional bool hotel_breakfast = 12;
+  optional string reimbursed_travel = 13 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional string reimbursed_meals = 14 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional bool reimbursement_known = 15;
+  optional TripStatus status = 16 [(buf.validate.field).enum = {defined_only: true}];
+  optional string note = 17 [(buf.validate.field).string.max_len = 1000];
+}
+
+message UpdateTaxTripResponse {
+  TripOverview overview = 1;
+}
+
+message DeleteTaxTripRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message DeleteTaxTripResponse {
+  TripOverview overview = 1;
+}
+
+message AddTaxTripCostRequest {
+  optional string trip_id = 1 [(buf.validate.field).string.uuid = true];
+  optional string claim_id = 2 [(buf.validate.field).string.uuid = true];
+  optional TripCostKind kind = 3 [(buf.validate.field).enum = {defined_only: true}];
+  optional string label = 4 [(buf.validate.field).string.max_len = 200];
+  optional string on = 5 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  optional string amount = 6 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional bool breakfast = 7;
+  optional TripCostStatus status = 8 [(buf.validate.field).enum = {defined_only: true}];
+}
+
+message AddTaxTripCostResponse {
+  TripOverview overview = 1;
+}
+
+message UpdateTaxTripCostRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  optional string trip_id = 2 [(buf.validate.field).string.uuid = true];
+  optional string claim_id = 3 [(buf.validate.field).string.uuid = true];
+  optional TripCostKind kind = 4 [(buf.validate.field).enum = {defined_only: true}];
+  optional string label = 5 [(buf.validate.field).string.max_len = 200];
+  optional string on = 6 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  optional string amount = 7 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional bool breakfast = 8;
+  optional TripCostStatus status = 9 [(buf.validate.field).enum = {defined_only: true}];
+}
+
+message UpdateTaxTripCostResponse {
+  TripOverview overview = 1;
+}
+
+message DeleteTaxTripCostRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message DeleteTaxTripCostResponse {
+  TripOverview overview = 1;
+}
+
+enum WorkClaimKind {
+  WORK_CLAIM_KIND_UNSPECIFIED = 0;
+  WORK_CLAIM_KIND_TRIPS = 1;
+  WORK_CLAIM_KIND_APPLICATION = 2;
+  WORK_CLAIM_KIND_MOVE = 3;
+}
+
+message SetTaxWorkClaimRequest {
+  int32 year = 1 [(buf.validate.field).int32 = {
+    gte: 2020
+    lte: 2100
+  }];
+  WorkClaimKind kind = 2 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  optional string key = 3 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  optional WorkClaimStatus status = 4 [(buf.validate.field).enum = {defined_only: true}];
+  optional bool share = 5;
+  // Applications counted by hand.
+  optional int32 count = 6 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 1000
+  }];
+  // true = count the detected application mails again (drops a count typed by hand).
+  optional bool count_detected = 7;
+  optional string rate = 8 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional int32 persons = 9 [(buf.validate.field).int32 = {
+    gte: 1
+    lte: 20
+  }];
+  optional string extra = 10 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional string note = 11 [(buf.validate.field).string.max_len = 1000];
+}
+
+message SetTaxWorkClaimResponse {
+  TripOverview overview = 1;
+}
+
+message SetTaxTripApplicationRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  bool excluded = 2;
+}
+
+message SetTaxTripApplicationResponse {
+  TripOverview overview = 1;
+}

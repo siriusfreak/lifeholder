@@ -1,0 +1,44 @@
+description: >
+  Capital income on top of wages: a domestic broker that withheld Abgeltungsteuer within the
+  first spouse's Freistellungsauftrag, and a foreign broker of the second without any withholding
+  (Anlage KAP lines without Steuerabzug); the joint Sparer-Pauschbetrag is 2 000 EUR.
+source:
+  kind: own
+  title: Edge case of the German tax golden (G2); the figures are the engine's own as of rules 2026.12.6
+  date: 2026-12-25
+settings: {assessment: joint}
+unit:
+  kind: de:couple
+  members:
+    - {id: anna, role: de:taxpayer, attrs: {tax_class: IV}}
+    - {id: boris, role: de:spouse, attrs: {tax_class: IV}}
+facts:
+  wages:
+    - {person: anna, employer: Beispiel Software GmbH, gross: 60000, lohnsteuer: 9000, rv_employee: 5580, rv_employer: 5580, kv_employee: 4890, pv_employee: 1080, av_employee: 780}
+    - {person: boris, employer: Muster Logistik AG, gross: 30000, lohnsteuer: 4500, rv_employee: 2790, rv_employer: 2790, kv_employee: 2445, pv_employee: 540, av_employee: 390}
+  capital_income:
+    - {person: anna, broker: Beispielbank, income: 3500, kapest: 625, soli: 34.37, allowance_used: 1000}
+    - {person: boris, broker: Example Brokers LLC, foreign: true, income: 800, foreign_tax: 45}
+expect:
+  chosen: de:joint
+  variants:
+    - key: de:joint
+      total: 12076.63
+      withheld: 14159.37
+      refund: 2082.74
+      lines:
+        de:zve: 70436.00
+        de:est: 11470.00
+        de:capital_tax: 606.63
+    - key: de:separate
+      total: 12640.38
+      withheld: 14159.37
+      refund: 1518.99
+      lines:
+        de:zve: 70435.00
+        de:est: 11981.00
+        de:capital_tax: 659.38
+  findings:
+    - {rule: R023, key: "boris:Example Brokers LLC", severity: warn, person: boris}
+    - {rule: R112, key: fsa, variant: reallocate, severity: hint}
+    - {rule: R001, key: filing, variant: voluntary, effect: 2083.00}

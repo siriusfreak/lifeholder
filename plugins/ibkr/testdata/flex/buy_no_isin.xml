@@ -1,0 +1,6 @@
+<FlexQueryResponse><FlexStatements count="1">
+<FlexStatement accountId="U7000001" fromDate="20261110" toDate="20261110" period="">
+<AccountInformation accountId="U7000001" currency="EUR" />
+<Trades><Trade currency="EUR" fxRateToBase="1" assetCategory="STK" subCategory="ETF" symbol="VWCE" isin="IE00BK5BQT80" tradeID="8301" transactionID="9301" tradeDate="20261110" dateTime="20261110;100000" quantity="2" tradePrice="100" proceeds="-200" ibCommission="0" ibCommissionCurrency="EUR" buySell="BUY" levelOfDetail="EXECUTION" /></Trades>
+<CashTransactions /><CorporateActions />
+<OpenPositions><OpenPosition currency="EUR" fxRateToBase="1" assetCategory="STK" symbol="VWCE" reportDate="20261110" position="2" markPrice="101" levelOfDetail="SUMMARY" /></OpenPositions></FlexStatement></FlexStatements></FlexQueryResponse>

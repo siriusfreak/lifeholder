@@ -1,0 +1,567 @@
+openapi: 3.0.3
+info:
+  title: lifeholder calendar
+  version: 0.1.0
+  description: |
+    Google Calendar through the person's Google connection (ARCHITECTURE.md §9.10): the primary calendar is read
+    (calendar.events.readonly) to classify days as office, home office, business trip, vacation or sick, with
+    Berlin public holidays and the person's corrections; the counts feed Entfernungspauschale and
+    Homeoffice-Pauschale. lifeholder writes only into its own "Lifeholder" calendar, and only through approved
+    calendar.create_event proposals. Everything here is private to the caller.
+servers:
+  - url: /api
+paths:
+  /calendar/settings:
+    get:
+      operationId: getCalendarSettings
+      summary: The caller's office days, commute distance, sync state and Google connection.
+      responses:
+        '200':
+          description: Settings (defaults when never saved).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CalendarSettings'
+        default:
+          $ref: '#/components/responses/Problem'
+    put:
+      operationId: saveCalendarSettings
+      summary: Save office days, distance, office address and the workplace flag; the workday log is rewritten and a sync is queued when on and connected.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CalendarSettingsInput'
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CalendarSettings'
+        default:
+          $ref: '#/components/responses/Problem'
+  /calendar/sync:
+    post:
+      operationId: syncCalendar
+      summary: Read calendar changes now.
+      responses:
+        '202':
+          description: Queued.
+        default:
+          $ref: '#/components/responses/Problem'
+  /calendar/workdays:
+    get:
+      operationId: getWorkdays
+      summary: Day counts of a year (up to today for the current year) with a monthly breakdown.
+      parameters:
+        - name: year
+          in: query
+          required: true
+          schema:
+            type: integer
+            minimum: 2000
+            maximum: 2100
+      responses:
+        '200':
+          description: Counts.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkdaySummary'
+        default:
+          $ref: '#/components/responses/Problem'
+  /calendar/days:
+    get:
+      operationId: listDays
+      summary: Every day of a month with its kind and why.
+      parameters:
+        - name: month
+          in: query
+          required: true
+          description: YYYY-MM
+          schema:
+            type: string
+            pattern: '^[0-9]{4}-[0-9]{2}$'
+      responses:
+        '200':
+          description: Days in order.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Day'
+        default:
+          $ref: '#/components/responses/Problem'
+  /calendar/days/{date}:
+    parameters:
+      - name: date
+        in: path
+        required: true
+        schema:
+          type: string
+          format: date
+    put:
+      operationId: setDay
+      summary: Correct how a day is classified; the correction wins over the calendar.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [kind]
+              properties:
+                kind:
+                  $ref: '#/components/schemas/DayKind'
+      responses:
+        '200':
+          description: The day as now classified.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Day'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: resetDay
+      summary: Drop the correction; the day follows the calendar again.
+      responses:
+        '200':
+          description: The day as now classified.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Day'
+        default:
+          $ref: '#/components/responses/Problem'
+  /calendar/sources:
+    get:
+      operationId: getWorkdaySources
+      summary: The imported workday evidence (own mail, HiBob time off) and the import state (§9.73).
+      responses:
+        '200':
+          description: Sources.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkdaySources'
+        default:
+          $ref: '#/components/responses/Problem'
+  /calendar/sources/refresh:
+    post:
+      operationId: refreshWorkdaySources
+      summary: Read the mail evidence and the HiBob feed again now.
+      responses:
+        '202':
+          description: Queued.
+        default:
+          $ref: '#/components/responses/Problem'
+  /calendar/sources/hibob-feed:
+    put:
+      operationId: setHiBobFeed
+      summary: |
+        Store the HiBob «Sync time off to calendar» feed URL (a credential: sealed, never returned or logged) and
+        queue its first read; the feed is then read every six hours.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [url]
+              properties:
+                url:
+                  type: string
+                  maxLength: 2000
+      responses:
+        '200':
+          description: Stored.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkdaySources'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: removeHiBobFeed
+      summary: Forget the feed URL; the days it imported go.
+      responses:
+        '200':
+          description: Removed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkdaySources'
+        default:
+          $ref: '#/components/responses/Problem'
+  /calendar/sources/hibob-file:
+    post:
+      operationId: importHiBobFile
+      deprecated: true
+      x-deprecated-reason: >-
+        since R2 wave 6, removed after wave 7 (release notes r2-wave6): upload the file to POST /api/uploads and
+        name its token in CalendarService.ImportHiBobFile (upload_token, source). Answers carry a Deprecation
+        header and a Link to the successor.
+      summary: |
+        Import a HiBob «My time off» export (CSV or XLSX: policy type, start date, end date, duration, status).
+        Approved leave becomes vacation / sick / business-trip / home-office days; re-importing is idempotent, a
+        row now cancelled or declined removes its days.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: Imported.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HiBobImport'
+        default:
+          $ref: '#/components/responses/Problem'
+  /calendar/sources/hibob-curl:
+    post:
+      operationId: importHiBobCurl
+      summary: |
+        Read the person's time off now through a browser session they paste («Copy as cURL» of a request of
+        their HR system, §9.73), where the server has a time-off session import (WorkdaySources.session_sync;
+        otherwise problem `not_configured`). The session cookies in it are used for this one sync only: never
+        stored, logged or returned. Approved requests become days like an export's (same refs), a cancelled or
+        declined request removes its days. An expired session is problem `hibob_session_expired`; at most one
+        sync per 20 s and 20 per hour (`rate_limited`).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [curl]
+              properties:
+                curl:
+                  type: string
+                  maxLength: 65536
+      responses:
+        '200':
+          description: Synced.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HiBobCurlImport'
+        default:
+          $ref: '#/components/responses/Problem'
+components:
+  responses:
+    Problem:
+      description: Error.
+      content:
+        application/problem+json:
+          schema:
+            $ref: 'common.yaml#/components/schemas/Problem'
+  schemas:
+    SyncStatus:
+      type: string
+      enum: [pending, ok, not_connected, needs_reauth, error]
+    Connection:
+      type: string
+      enum: [connected, not_connected, needs_reauth]
+    Weekday:
+      description: ISO weekday, 1 = Monday ... 7 = Sunday.
+      type: integer
+      minimum: 1
+      maximum: 7
+    CalendarSettings:
+      type: object
+      required: [configured, enabled, office_days, commute_km, office_address, no_other_workplace, status, lifeholder_calendar,
+        connection]
+      properties:
+        configured:
+          type: boolean
+        enabled:
+          type: boolean
+        office_days:
+          type: array
+          items:
+            $ref: '#/components/schemas/Weekday'
+        commute_km:
+          type: string
+          description: One-way distance in km, decimal string.
+          pattern: '^[0-9]+(\.[0-9])?$'
+        office_address:
+          type: string
+          description: The first place of work; an event located there is an office day.
+        no_other_workplace:
+          type: boolean
+          description: |
+            No other workplace is permanently available (§4 Abs. 5 Satz 1 Nr. 6c Satz 3 EStG): the
+            Homeoffice-Tagespauschale also counts on days with a trip to the office.
+        status:
+          $ref: '#/components/schemas/SyncStatus'
+        last_sync_at:
+          type: string
+          format: date-time
+        last_error:
+          type: string
+        lifeholder_calendar:
+          type: boolean
+          description: Whether the app-created "Lifeholder" calendar exists.
+        connection:
+          $ref: '#/components/schemas/Connection'
+    CalendarSettingsInput:
+      type: object
+      required: [enabled, office_days, commute_km]
+      properties:
+        enabled:
+          type: boolean
+        office_days:
+          type: array
+          maxItems: 7
+          items:
+            $ref: '#/components/schemas/Weekday'
+        commute_km:
+          type: string
+          pattern: '^[0-9]{1,4}([.,][0-9]{1,2})?$'
+        office_address:
+          type: string
+          maxLength: 300
+        no_other_workplace:
+          type: boolean
+    DayKind:
+      type: string
+      enum: [office, home_office, business_trip, vacation, sick, holiday, weekend, off]
+    Day:
+      type: object
+      required: [date, kind, source, home_office]
+      properties:
+        date:
+          type: string
+          format: date
+        kind:
+          $ref: '#/components/schemas/DayKind'
+        source:
+          type: string
+          description: >-
+            user correction, calendar marker, weekend/holiday rule, default weekday, own mail, or the time-off
+            source whose evidence decided the day (its unit id: hibob, timeoff) (§9.73).
+          enum: [user, calendar, rule, default, mail, hibob, timeoff]
+        reason:
+          type: string
+          description: The matching event's title or the holiday's name.
+        home_office:
+          type: boolean
+          description: The day earns the Homeoffice-Tagespauschale.
+        conflict:
+          type: string
+          description: The calendar shows both a trip and home office for the day (resolved by §4 Abs. 5 Nr. 6c EStG).
+          enum: [office_and_home_office, trip_and_home_office]
+    Trip:
+      type: object
+      required: [from, to, days]
+      properties:
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        days:
+          type: integer
+    MonthCounts:
+      type: object
+      required: [month, office, home_office, business_trip, vacation, sick, holiday, off, conflicts, counted]
+      properties:
+        month:
+          type: integer
+          minimum: 1
+          maximum: 12
+        office:
+          type: integer
+        home_office:
+          type: integer
+        business_trip:
+          type: integer
+        vacation:
+          type: integer
+        sick:
+          type: integer
+        holiday:
+          type: integer
+        off:
+          type: integer
+        conflicts:
+          type: integer
+        counted:
+          type: boolean
+          description: False for months after the last counted day.
+    WorkdaySummary:
+      type: object
+      required: [year, through, configured, office_days, home_office_days, business_trip_days, vacation_days, sick_days,
+        holiday_days, off_days, distance_km, commute_km, conflict_days, no_other_workplace, trips, months]
+      properties:
+        year:
+          type: integer
+        through:
+          type: string
+          format: date
+        configured:
+          type: boolean
+        office_days:
+          type: integer
+        home_office_days:
+          type: integer
+        business_trip_days:
+          type: integer
+        vacation_days:
+          type: integer
+        sick_days:
+          type: integer
+        holiday_days:
+          type: integer
+        off_days:
+          type: integer
+        distance_km:
+          type: string
+        commute_km:
+          type: string
+        conflict_days:
+          type: integer
+        no_other_workplace:
+          type: boolean
+        trips:
+          type: array
+          items:
+            $ref: '#/components/schemas/Trip'
+        months:
+          type: array
+          items:
+            $ref: '#/components/schemas/MonthCounts'
+    WorkdayEvidence:
+      type: object
+      required: [id, source, origin, kind, from, to, half_day, label, location]
+      properties:
+        id:
+          type: string
+          format: uuid
+        source:
+          type: string
+          description: own mail, or the time-off source that read the evidence (its unit id).
+          enum: [mail, hibob, timeoff]
+        origin:
+          type: string
+          enum: [mail, ics, file]
+        kind:
+          $ref: '#/components/schemas/DayKind'
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        half_day:
+          type: boolean
+          description: Half a day off; the day keeps its other kind.
+        label:
+          type: string
+          description: The HiBob policy or feed title, or the mail sender's domain.
+        location:
+          type: string
+    WorkdaySources:
+      type: object
+      required: [feed_configured, feed_host, feed_status, file_name, evidence, session_sync]
+      properties:
+        feed_configured:
+          type: boolean
+        feed_host:
+          type: string
+        feed_status:
+          type: string
+          enum: [none, pending, ok, error]
+        feed_fetched_at:
+          type: string
+          format: date-time
+        feed_error:
+          type: string
+          description: A content-free class (rejected, unreachable, timeout, not_a_feed, ...).
+        file_name:
+          type: string
+        file_at:
+          type: string
+          format: date-time
+        mail_refreshed_at:
+          type: string
+          format: date-time
+        api_synced_at:
+          type: string
+          format: date-time
+          description: The last time-off session sync (importHiBobCurl).
+        session_sync:
+          type: boolean
+          description: >-
+            The server has a time-off session import (importHiBobCurl); without one that operation answers
+            not_configured and the web hides it.
+        evidence:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkdayEvidence'
+    HiBobImport:
+      type: object
+      required: [rows, imported, skipped, removed]
+      properties:
+        rows:
+          type: integer
+        imported:
+          type: integer
+        skipped:
+          type: integer
+        removed:
+          type: integer
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+    HiBobCurlImport:
+      type: object
+      required: [pages, policies, requests, imported, removed, skipped, years]
+      properties:
+        pages:
+          type: integer
+          description: Pages read.
+        policies:
+          type: array
+          items:
+            type: string
+          description: The policy types read (a type the company does not have is left out).
+        requests:
+          type: integer
+          description: Distinct time-off requests read.
+        imported:
+          type: integer
+          description: Approved leave rows stored (new or unchanged).
+        removed:
+          type: integer
+          description: Earlier rows of requests now cancelled or declined.
+        skipped:
+          type: integer
+          description: Pending, zero-day, unreadable or public-holiday requests.
+        years:
+          type: array
+          items:
+            type: integer
+          description: The years the approved leave covers.
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date

@@ -1,0 +1,17 @@
+/* Static layout of BrokerPreview.tsx (moved out of inline styles). */
+.ibp-uploads {
+  max-height: 360px;
+  overflow-y: auto;
+}
+.ibp-file-name {
+  min-width: 0;
+}
+.ibp-pdf-chip {
+  margin-left: 6px;
+}
+.ibp-actions {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  margin-top: var(--space-2);
+}

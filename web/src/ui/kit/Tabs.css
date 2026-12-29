@@ -1,0 +1,128 @@
+/* Tabs, SectionTabs (Tabs.tsx): ds.css .tabs .tab .tab-count .tabs-end. */
+.kit-tabs-bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  margin-bottom: var(--space-5);
+  box-shadow: inset 0 -1px 0 var(--line-strong);
+}
+
+.kit-tabs-bar[data-size="sm"] {
+  gap: var(--space-3);
+  margin-bottom: 0;
+  box-shadow: inset 0 -1px 0 var(--line);
+}
+
+.kit-tabs-list {
+  display: flex;
+  gap: inherit;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.kit-tabs-list::-webkit-scrollbar {
+  display: none;
+}
+
+/* More tabs past an edge (scrollHint.ts): that edge fades, so the cut reads as «scroll». */
+.kit-tabs-list[data-more-end] {
+  mask-image: linear-gradient(to right, var(--text) calc(100% - var(--space-6)), transparent);
+}
+
+.kit-tabs-list[data-more-start] {
+  mask-image: linear-gradient(to right, transparent, var(--text) var(--space-6));
+}
+
+.kit-tabs-list[data-more-start][data-more-end] {
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    var(--text) var(--space-6),
+    var(--text) calc(100% - var(--space-6)),
+    transparent
+  );
+}
+
+.kit-tabs-tab {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: calc(var(--space-1) + var(--space-0));
+  height: var(--tab-h);
+  padding: 0;
+  border-bottom: var(--tab-underline) solid transparent;
+  color: var(--text-3);
+  font-size: var(--fs-md);
+  font-weight: var(--fw-medium);
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  outline: none;
+}
+
+.kit-tabs-tab[data-hovered],
+.kit-tabs-tab:hover {
+  color: var(--text-2);
+}
+
+.kit-tabs-tab[data-selected],
+.kit-tabs-tab[aria-current="page"] {
+  border-bottom-color: var(--accent-solid);
+  color: var(--text);
+}
+
+.kit-tabs-tab[data-focus-visible],
+.kit-tabs-tab:focus-visible {
+  border-radius: var(--radius-xs);
+  box-shadow: var(--focus);
+}
+
+.kit-tabs-tab[data-disabled] {
+  color: var(--text-4);
+  cursor: not-allowed;
+}
+
+.kit-tabs-bar[data-size="sm"] .kit-tabs-tab {
+  font-size: var(--fs-base);
+}
+
+.kit-tabs-count {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  color: var(--text-3);
+}
+
+.kit-tabs-count[data-attn] {
+  padding: 0 calc(var(--space-1) + var(--space-0));
+  border-radius: var(--radius-pill);
+  background: var(--accent-solid);
+  color: var(--on-accent);
+  line-height: var(--lh-sm);
+  font-weight: var(--fw-semi);
+}
+
+.kit-tabs-end {
+  display: flex;
+  align-self: center;
+  gap: var(--space-1);
+  margin-left: auto;
+}
+
+.kit-tabs-panel {
+  outline: none;
+}
+
+.kit-tabs-panel[data-focus-visible] {
+  border-radius: var(--radius-xs);
+  box-shadow: var(--focus);
+}
+
+@media (pointer: coarse) {
+  .kit-tabs-tab {
+    height: var(--target-min);
+    min-width: var(--target-min);
+    justify-content: center;
+  }
+}

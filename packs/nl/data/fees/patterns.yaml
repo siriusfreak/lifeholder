@@ -1,0 +1,50 @@
+# The Dutch pack's fee words (internal/fees/detect.go): how Dutch banks, card issuers and payment services name their
+# fees in bookings (and the English words their apps use). RE2 patterns over a booking's name and purpose; the keys
+# and their groups are those of packs/de/data/fees/patterns.yaml. No bank charge codes: Dutch exports carry no DK
+# codes. Every pattern is [V].
+catalog: fees.patterns
+schema: 1
+version: 2026-12-27
+bank_charge_codes: []
+entries:
+  # A word that names a fee.
+  - key: fee_word
+    pattern: '(?i)(kosten|\btarief\b|provisie|toeslag|\bfee\b|\bfees\b)'
+  # A fee amount printed after its word: «kosten 2,95 EUR»; groups amount and percent.
+  - key: embedded
+    pattern: '(?i)(?:kosten|provisie|toeslag|\bfee)\s*:?\s*(?:eur\s*|€\s*)?([0-9]{1,4}[.,][0-9]{2})(\s*%)?'
+  # A returned direct debit.
+  - key: return_debit
+    pattern: '(?i)storno|terugboeking incasso|incasso (?:geweigerd|teruggeboekt)|returned (?:direct )?debit|chargeback fee'
+  # A dunning or late fee.
+  - key: dunning
+    pattern: '(?i)aanmaningskosten|herinneringskosten|incassokosten|buitengerechtelijke kosten|administratiekosten herinnering|late fee'
+  # A foreign transaction (conversion) fee ...
+  - key: fx_fee
+    pattern: '(?i)valutakosten|koersopslag|wisselkoersopslag|kosten buitenland|buitenlandse transactiekosten|foreign transaction fee|\bfx fee|currency conversion fee'
+  # ... and a booking that is the conversion fee itself, which starts with its name.
+  - key: fx_lead
+    pattern: '(?i)^\s*(?:valutakosten|koersopslag|wisselkoersopslag|kosten buitenland|foreign transaction fee|fx fee|currency conversion fee)'
+  # A cash withdrawal (its fee needs a fee word).
+  - key: atm
+    pattern: '(?i)geldautomaat|geldopname|opname contant|\bgeldmaat\b|\batm\b|cash withdrawal'
+  # A card's yearly fee ...
+  - key: card_fee
+    pattern: '(?i)jaarlijkse kosten|jaarbijdrage|kosten creditcard|creditcardkosten|contributie creditcard|annual fee|card fee'
+  # ... membership wording names one only next to a card issuer (card_context).
+  - key: card_member
+    pattern: '(?i)lidmaatschap|contributie|membership fee'
+  - key: card_context
+    pattern: '(?i)american express|\bamex\b|creditcard|\bvisa\b|mastercard|\bmaestro\b|betaalpas|\bpas\b|\bcard\b|icscards'
+  # PayPal and Klarna.
+  - key: wallet
+    pattern: '(?i)paypal|klarna'
+  # Their own fees as a word of their own; a merchant's fee paid through them (verzendkosten) is a purchase.
+  - key: pay_fee
+    pattern: '(?i)(?:^|[^\pL])(?:transactiekosten|servicekosten|betaalkosten|provisie|fee|transaction fee|service fee)(?:[^\pL]|$)'
+  # Their fee amount printed after its word; groups amount and percent.
+  - key: pay_embedded
+    pattern: '(?i)(?:^|[^\pL])(?:transactiekosten|servicekosten|betaalkosten|provisie|fee)\s*:?\s*(?:eur\s*|€\s*)?([0-9]{1,4}[.,][0-9]{2})(\s*%)?'
+  # Account fees: the monthly price of the payment package.
+  - key: account
+    pattern: '(?i)kosten (?:betaal|basis|oranje|plus|royaal)pakket|kosten betaalrekening|kosten rekening|rente en kosten|pakketkosten|account fee|monthly account fee'

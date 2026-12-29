@@ -1,0 +1,37 @@
+# The German pack's fragments of reading a contract's terms (internal/subscriptions/extract.go,
+# task subscription_terms): the German contract and the German terms next to each field, in the
+# instruction and the schema's descriptions (the slots schema.*). With them a German household's
+# instruction and schema are R1's word for word.
+catalog: prompts
+schema: 1
+version: 2026-12-26
+task: subscription_terms
+entries:
+  - key: document
+    text: {en: "a German contract"}
+  - key: term.min
+    text: {en: " (Mindestlaufzeit)"}
+  - key: term.notice
+    text: {en: " (Kündigungsfrist)"}
+  - key: term.extension
+    text: {en: " (Verlängerung)"}
+  - key: schema.contract_start
+    text: {en: "Vertragsbeginn / start of the contract"}
+  - key: schema.contract_end
+    text: {en: " (Vertragsende, Laufzeit bis)"}
+  - key: schema.min_term
+    text: {en: "Mindestlaufzeit / minimum term"}
+  - key: schema.notice
+    text: {en: "Kündigungsfrist"}
+  - key: schema.month_end
+    text: {en: " (zum Monatsende)"}
+  - key: schema.anytime
+    text: {en: " (jederzeit kündbar, monatlich kündbar)"}
+  - key: schema.contract_number
+    text: {en: "Vertragsnummer, Versicherungsscheinnummer or Policennummer"}
+  - key: schema.customer_number
+    text: {en: "Kundennummer"}
+  - key: schema.letter
+    text: {en: " (Kündigung)"}
+  - key: schema.po_box
+    text: {en: " or Postfach"}

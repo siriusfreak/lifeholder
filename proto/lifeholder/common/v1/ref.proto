@@ -1,0 +1,89 @@
+syntax = "proto3";
+
+package lifeholder.common.v1;
+
+import "buf/validate/validate.proto";
+import "lifeholder/common/v1/money.proto";
+
+// RecordKind is the kind of a record a Ref points at. The short name (the value name without
+// RECORD_KIND_, lower case) is the subject kind modules already use in citations, evidence and
+// links ("transaction", "tax_item"): internal/platform/refs converts between the two, and a test
+// checks that every kind a core module resolves is listed here. The values are the core's: a pack
+// or plugin declares its own kinds, which travel as RECORD_KIND_EXTENSION with Ref.kind_name
+// (ADR 0002 §4).
+enum RecordKind {
+  RECORD_KIND_UNSPECIFIED = 0;
+  RECORD_KIND_TRANSACTION = 1;
+  RECORD_KIND_DOCUMENT = 2;
+  RECORD_KIND_BROKER_ACCOUNT = 3;
+  RECORD_KIND_BROKER_EVENT = 4;
+  RECORD_KIND_CASE = 5;
+  RECORD_KIND_COMMENT_THREAD = 6;
+  RECORD_KIND_DUNNING_LETTER = 7;
+  RECORD_KIND_EMAIL = 8;
+  RECORD_KIND_FEE_HINT = 9;
+  RECORD_KIND_MAIL_EXTRACTION = 10;
+  RECORD_KIND_PAYSLIP = 11;
+  RECORD_KIND_PURCHASE_RETURN = 12;
+  RECORD_KIND_SHIPMENT = 13;
+  RECORD_KIND_SUBSCRIPTION = 14;
+  RECORD_KIND_TASK = 15;
+  RECORD_KIND_TAX_FINDING = 16;
+  RECORD_KIND_TAX_ITEM = 17;
+  RECORD_KIND_UTILITY_CONTRACT = 18;
+  RECORD_KIND_UTILITY_SWITCH = 19;
+  // The records of «Налоги → Расходы» (stage 7): a trip, a purchase line, an insurance policy, a
+  // person the caller supports (Unterhalt) and a Nebenkosten statement. Their sections open them
+  // with ?open=.
+  RECORD_KIND_TAX_TRIP = 20;
+  RECORD_KIND_TAX_PURCHASE_LINE = 21;
+  RECORD_KIND_TAX_INSURANCE = 22;
+  RECORD_KIND_TAX_UNTERHALT_RECIPIENT = 23;
+  RECORD_KIND_TAX_NEBENKOSTEN = 24;
+  // A kind a pack or plugin declares: Ref.kind_name names it. Never a kind by itself, and never
+  // given to a core kind, which keeps its own value.
+  RECORD_KIND_EXTENSION = 100;
+}
+
+// Ref points at one record, as citations, evidence, links and plan previews show it. In MCP text
+// it is written kind:<uuid>, kind being kind_name.
+message Ref {
+  option (buf.validate.message).cel = {
+    id: "lifeholder.ref.kind_name"
+    message: "kind_name is required for RECORD_KIND_EXTENSION"
+    expression: "this.kind != 100 || this.kind_name != ''"
+  };
+
+  RecordKind kind = 1 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  string id = 2 [(buf.validate.field).string.uuid = true];
+  // Display text resolved for the viewer (already localized); what it may reveal is decided by the
+  // record's resolver. Output only.
+  string label = 3;
+  // In-app link to the record. Output only.
+  string url = 4;
+  // The record's facts, for a label in the reader's locale (a booking: counterparty, booking
+  // date YYYY-MM-DD, amount). Empty for kinds that do not set them. Output only.
+  string name = 5;
+  string date = 6;
+  Money amount = 7;
+  // The subject kind as a string: the short name of kind ("transaction") or, for
+  // RECORD_KIND_EXTENSION, the unit's kind ("nltoeslagen_letter"). Always set with
+  // RECORD_KIND_EXTENSION, in requests and answers. For a kind with a value of its own it may be
+  // empty in an answer (a server of an earlier release, a writer that sets only kind) as in a
+  // request; if set, it must match. A client reads it when set, else the short name of kind.
+  string kind_name = 8 [
+    (buf.validate.field).string.pattern = "^[a-z][a-z0-9_]{0,62}$",
+    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE
+  ];
+}
+
+// EvidenceRef is the record something was made from or is about, as REST's EvidenceRef (common.yaml):
+// the subject kind is an open string, since sources include kinds no resolver serves as a Ref
+// (tax_year, subscription_signal). Output only.
+message EvidenceRef {
+  string subject_kind = 1;
+  string subject_id = 2;
+}

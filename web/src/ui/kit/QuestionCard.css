@@ -1,0 +1,60 @@
+/* QuestionCard (QuestionCard.tsx): shell/shell-home.html «Вопрос агента». */
+.kit-question-card {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.kit-question-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.kit-question-card-icon {
+  display: inline-grid;
+  place-items: center;
+  width: var(--chip-h);
+  height: var(--chip-h);
+  border-radius: var(--radius-pill);
+  background: var(--agent-bg);
+  color: var(--agent);
+}
+
+.kit-question-card-label {
+  font-weight: var(--fw-semi);
+}
+
+.kit-question-card-meta {
+  margin-left: auto;
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+
+.kit-question-card-text {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.kit-question-card-form {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.kit-question-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.kit-question-card-foot {
+  margin-left: auto;
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}

@@ -1,0 +1,101 @@
+# The first steps of an emergency in Germany for the emergency binder (internal/emergency/binder_texts.go): what the
+# spouse, a helper or an official must know, each with its law (verified on gesetze-im-internet.de, November 2026).
+# Conditions are stated as such: the app does not know whose residence permit depends on whom. title and text per
+# binder language (de for a Notar, a bank or a helper who reads no Russian); cite is printed after the text.
+catalog: emergency.steps
+schema: 1
+version: 2026-12-26
+# The note under the steps, per binder language.
+disclaimer:
+  de: 'Keine Rechtsberatung. Gesetzestexte: gesetze-im-internet.de, Stand November 2026.'
+  en: 'Not legal advice. Statutes: gesetze-im-internet.de, as of November 2026.'
+  ru: 'Не юридическая консультация. Тексты законов — gesetze-im-internet.de, состояние на ноябрь 2026.'
+entries:
+  - key: hospital
+    cite: '§ 1358 Abs. 1, 3 BGB'
+    title:
+      de: 'Krankenhaus'
+      en: 'Hospital'
+      ru: 'Больница'
+    text:
+      de: 'Ist der Ehepartner bewusstlos oder krank, darf der andere bis zu sechs Monate über ärztliche Behandlungen entscheiden (Ehegattennotvertretung; der Arzt bestätigt es schriftlich). Das umfasst auch Behandlungs- und Krankenhausverträge und Ansprüche aus der Erkrankung (etwa gegen die Versicherung), aber keine Bank- und sonstigen Geldangelegenheiten — dafür braucht es eine Vorsorgevollmacht. Kein Notvertretungsrecht, wenn die Ehegatten getrennt leben, der Kranke es abgelehnt hat oder eine Vollmacht bzw. ein Betreuer dafür besteht.'
+      en: 'If your spouse is unconscious or ill, you may decide on their medical treatment for up to six months (the doctor confirms it in writing). This includes treatment and hospital contracts and claims arising from the illness (e.g. against the insurer), but no bank or other financial matters: those take a Vorsorgevollmacht. The right does not apply if you live apart, your spouse refused it, or a power of attorney or a court-appointed Betreuer covers these matters.'
+      ru: 'Если супруг без сознания или болен, вы вправе до шести месяцев решать вопросы его лечения (врач подтверждает это письменно). Сюда входят договоры с врачом и больницей и требования, связанные с болезнью (например, к страховой), но не банк и другие денежные дела — для них нужна Vorsorgevollmacht. Права нет, если супруги живут раздельно, больной от этого отказался или по этим вопросам уже есть доверенность или назначен Betreuer.'
+    source: {label: '§ 1358 BGB', url: 'https://www.gesetze-im-internet.de/bgb/__1358.html', verified: false, checked: 2026-11-21}
+  - key: death_report
+    cite: '§ 28 PStG'
+    title:
+      de: 'Todesfall melden'
+      en: 'Reporting a death'
+      ru: 'Сообщить о смерти'
+    text:
+      de: 'Den Sterbefall spätestens am dritten Werktag beim Standesamt des Sterbeorts anzeigen; meist übernimmt das der Bestatter.'
+      en: 'The death must be reported to the Standesamt of the place of death by the third working day; the undertaker usually does it.'
+      ru: 'Смерть нужно заявить в Standesamt по месту смерти не позже третьего рабочего дня; обычно это делает похоронное бюро (Bestatter).'
+    source: {label: '§ 28 PStG', url: 'https://www.gesetze-im-internet.de/pstg/__28.html', verified: false, checked: 2026-11-21}
+  - key: accounts
+    cite: '§ 2353 BGB'
+    title:
+      de: 'Konten'
+      en: 'Accounts'
+      ru: 'Счета'
+    text:
+      de: 'Ein Konto allein auf den Namen des Verstorbenen gibt die Bank in der Regel erst gegen Erbschein oder notarielles Testament mit Eröffnungsprotokoll frei, außer es besteht eine Vollmacht über den Tod hinaus. Ein Gemeinschaftskonto (Oder-Konto) bleibt nutzbar.'
+      en: 'An account in the deceased''s name alone is usually released only against an Erbschein or a notarial will with the court''s opening record, unless there is a power of attorney valid beyond death. A joint account (Oder-Konto) stays usable.'
+      ru: 'Счёт только на имя умершего банк обычно открывает лишь по Erbschein или нотариальному завещанию с протоколом вскрытия — если нет доверенности, действующей после смерти (Vollmacht über den Tod hinaus). Совместный счёт (Oder-Konto) остаётся доступен.'
+    source: {label: '§ 2353 BGB', url: 'https://www.gesetze-im-internet.de/bgb/__2353.html', verified: false, checked: 2026-11-21}
+  - key: disclaim_inheritance
+    cite: '§ 1944 BGB'
+    title:
+      de: 'Erbe ausschlagen'
+      en: 'Disclaiming an inheritance'
+      ru: 'Отказ от наследства'
+    text:
+      de: 'Die Ausschlagungsfrist beträgt sechs Wochen ab Kenntnis, sechs Monate, wenn der Verstorbene nur im Ausland wohnte oder der Erbe bei Fristbeginn im Ausland ist. Bei Schulden rechtzeitig prüfen.'
+      en: 'Six weeks from learning of it; six months if the deceased lived only abroad or the heir is abroad when the period starts. Check for debts in time.'
+      ru: 'Шесть недель с момента, когда стало известно; шесть месяцев, если умерший жил только за границей или наследник за границей в начале срока. При долгах решать вовремя.'
+    source: {label: '§ 1944 BGB', url: 'https://www.gesetze-im-internet.de/bgb/__1944.html', verified: false, checked: 2026-11-21}
+  - key: rented_flat
+    cite: '§§ 563, 563a BGB'
+    title:
+      de: 'Mietwohnung'
+      en: 'Rented flat'
+      ru: 'Съёмная квартира'
+    text:
+      de: 'Der Ehepartner im gemeinsamen Haushalt tritt in den Mietvertrag ein und kann binnen eines Monats ablehnen. Waren beide Mieter, läuft der Vertrag mit dem Überlebenden weiter; er kann binnen eines Monats mit gesetzlicher Frist kündigen.'
+      en: 'A spouse living in the household enters the lease and may decline within one month. If both were tenants, the lease goes on with the survivor, who may terminate within one month with the statutory notice.'
+      ru: 'Супруг, живущий в квартире, вступает в договор аренды и может отказаться в течение месяца. Если арендаторами были оба, договор продолжается с пережившим, он может расторгнуть его в течение месяца с законным сроком.'
+    source: {label: '§ 563 BGB', url: 'https://www.gesetze-im-internet.de/bgb/__563.html', verified: false, checked: 2026-11-21}
+  - key: widows_pension
+    cite: '§§ 46, 67 Nr. 5–6, 99 Abs. 2 SGB VI'
+    title:
+      de: 'Witwenrente'
+      en: 'Widow''s pension'
+      ru: 'Пенсия по потере кормильца (Witwenrente)'
+    text:
+      de: 'Bei der Deutschen Rentenversicherung beantragen (allgemeine Wartezeit des Verstorbenen erfüllt, Ehe mindestens ein Jahr). Bis zum Ende des dritten Monats nach dem Sterbemonat gibt es die volle Rente des Verstorbenen (Sterbevierteljahr). Rückwirkend höchstens zwölf Kalendermonate vor dem Antragsmonat — nicht warten.'
+      en: 'Apply at the Deutsche Rentenversicherung (the deceased met the general waiting period; the marriage lasted at least a year). Until the end of the third month after the month of death the full pension of the deceased is paid (Sterbevierteljahr). It is paid back at most twelve calendar months before the month of the application — do not wait.'
+      ru: 'Подать в Deutsche Rentenversicherung (умерший выполнил allgemeine Wartezeit, брак длился не меньше года). До конца третьего месяца после месяца смерти платится полная пенсия умершего (Sterbevierteljahr). Задним числом — не больше двенадцати месяцев до месяца заявления, не откладывайте.'
+    source: {label: '§ 46 SGB VI', url: 'https://www.gesetze-im-internet.de/sgb_6/__46.html', verified: false, checked: 2026-11-21}
+  - key: residence_permit
+    cite: '§ 31 Abs. 1 Satz 1 Nr. 2, § 4 Abs. 1 Satz 3 AufenthG'
+    title:
+      de: 'Aufenthaltstitel'
+      en: 'Residence permit'
+      ru: 'ВНЖ'
+    text:
+      de: 'Hängt die eigene Aufenthaltserlaubnis am Ehepartner (Familiennachzug) und stirbt er, während die Ehe in Deutschland gelebt wurde, wird sie als eigenständiges Recht um ein Jahr verlängert — vorausgesetzt, der Verstorbene hatte bis zum Tod eine Aufenthaltserlaubnis, Niederlassungserlaubnis oder Erlaubnis zum Daueraufenthalt-EU (eine Blaue Karte zählt als Aufenthaltserlaubnis). Die Verlängerung muss man beantragen. Ausländerbehörde (Berlin: LEA) informieren; ein eigener Titel (z. B. Blaue Karte) bleibt unberührt.'
+      en: 'If your permit depends on your spouse''s (family reunification) and they die while you lived together in Germany, it is extended for one year as a right of your own, provided the deceased held a residence permit, settlement permit or EU long-term residence permit until death (a Blue Card counts as a residence permit). The extension has to be applied for. Tell the Ausländerbehörde (Berlin: LEA); an own permit (e.g. a Blue Card) is not affected.'
+      ru: 'Если ваш ВНЖ зависит от супруга (воссоединение семьи) и он умер, пока вы жили вместе в Германии, ВНЖ продлевается на год как самостоятельное право — при условии, что у умершего до смерти была Aufenthaltserlaubnis, Niederlassungserlaubnis или Daueraufenthalt-EU (Blue Card считается Aufenthaltserlaubnis). Продление нужно запросить. Сообщите в Ausländerbehörde (Берлин: LEA); собственный титул (например, Blue Card) не затрагивается.'
+    source: {label: '§ 31 AufenthG', url: 'https://www.gesetze-im-internet.de/aufenthg_2004/__31.html', verified: false, checked: 2026-11-21}
+  - key: tax
+    cite: '§ 32a Abs. 6 Satz 1 Nr. 1 EStG'
+    title:
+      de: 'Steuer'
+      en: 'Tax'
+      ru: 'Налоги'
+    text:
+      de: 'Für das Jahr nach dem Todesjahr gilt noch der Splittingtarif (Witwensplitting), wenn beide bei dessen Tod die Voraussetzungen der Zusammenveranlagung erfüllten.'
+      en: 'The splitting tariff still applies for the year after the year of death (Witwensplitting) if both met the conditions of joint assessment when your spouse died.'
+      ru: 'За год после года смерти ещё применяется Splittingtarif (Witwensplitting), если на момент смерти оба выполняли условия совместной декларации.'
+    source: {label: '§ 32a EStG', url: 'https://www.gesetze-im-internet.de/estg/__32a.html', verified: false, checked: 2026-11-21}

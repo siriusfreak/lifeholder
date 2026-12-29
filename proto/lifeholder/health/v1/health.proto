@@ -1,0 +1,235 @@
+syntax = "proto3";
+
+package lifeholder.health.v1;
+
+import "buf/validate/validate.proto";
+import "lifeholder/common/v1/money.proto";
+import "lifeholder/common/v1/rules.proto";
+
+// HealthService is «Бумаги и дела → Здоровье» (ARCHITECTURE.md §9.27, Этап 6): the caller's
+// Krankenkasse — the Zusatzbeitrag the payslips imply, the bonus programme checklist and the dental
+// Bonusheft. Everything is private to the caller: the spouse never sees, counts or changes any of
+// it, and no request names another person. The 7 operations of api/health.yaml, which stays until
+// the web app has moved over (ARCH-V2 §7.2). Field names are the REST API's JSON names, enum values
+// its strings; a euro amount is Money (a yearly difference in whole euros, as REST rounds it), a
+// rate in percent a decimal string, and an amount a person sends a decimal string as REST takes it.
+service HealthService {
+  // The caller's Krankenkasse state for a year.
+  rpc GetHealthOverview(GetHealthOverviewRequest) returns (GetHealthOverviewResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Saves the caller's insurer and settings.
+  rpc SaveHealthProfile(SaveHealthProfileRequest) returns (SaveHealthProfileResponse);
+  // Records a bonus programme activity by hand.
+  rpc AddHealthEntry(AddHealthEntryRequest) returns (AddHealthEntryResponse);
+  // Edits an activity, or confirms / dismisses a proposal from the calendar.
+  rpc UpdateHealthEntry(UpdateHealthEntryRequest) returns (UpdateHealthEntryResponse);
+  // Deletes a manual activity; a calendar one is dismissed (it would be proposed again).
+  rpc DeleteHealthEntry(DeleteHealthEntryRequest) returns (DeleteHealthEntryResponse);
+  // The hand-in date of a programme year and, optionally, its payout entered by hand.
+  rpc SaveHealthBonusYear(SaveHealthBonusYearRequest) returns (SaveHealthBonusYearResponse);
+  // Queues the caller's check now (calendar proposals, to-dos, payout match).
+  rpc CheckHealth(CheckHealthRequest) returns (CheckHealthResponse);
+}
+
+enum Kind {
+  KIND_UNSPECIFIED = 0;
+  KIND_DENTIST = 1;
+  KIND_CHECKUP = 2;
+  KIND_VACCINATION = 3;
+  KIND_SCREENING = 4;
+  KIND_SPORTS = 5;
+  KIND_COURSE = 6;
+  KIND_OTHER = 7;
+}
+
+enum EntrySource {
+  ENTRY_SOURCE_UNSPECIFIED = 0;
+  ENTRY_SOURCE_MANUAL = 1;
+  ENTRY_SOURCE_CALENDAR = 2;
+}
+
+enum EntryStatus {
+  ENTRY_STATUS_UNSPECIFIED = 0;
+  ENTRY_STATUS_PROPOSED = 1;
+  ENTRY_STATUS_CONFIRMED = 2;
+  ENTRY_STATUS_DISMISSED = 3;
+}
+
+message Profile {
+  string insurer_name = 1;
+  string insurer_iban = 2;
+  // Krankenversichertennummer (A123456789) or empty; identifies the payout on a joint account.
+  string member_no = 3;
+  bool watch_zusatz = 4;
+  bool bonus_programme = 5;
+  int32 bonus_deadline_month = 6;
+  int32 bonus_deadline_day = 7;
+  bool bonusheft = 8;
+  // False while the caller never saved settings (defaults shown).
+  bool saved = 9;
+}
+
+message Entry {
+  string id = 1;
+  Kind kind = 2;
+  string done_on = 3;
+  string title = 4;
+  EntrySource source = 5;
+  EntryStatus status = 6;
+}
+
+message BonusYear {
+  int32 year = 1;
+  optional string submitted_on = 2;
+  lifeholder.common.v1.Money payout_amount = 3;
+  optional string paid_on = 4;
+  repeated string payout_transaction_ids = 5;
+  bool payout_manual = 6;
+}
+
+message ZusatzMonth {
+  // The month's first day.
+  string period = 1;
+  string employer = 2;
+  lifeholder.common.v1.Money kv = 3;
+  lifeholder.common.v1.Money base = 4;
+  bool capped = 5;
+  // The employee's share in percent (three decimals).
+  string employee_rate = 6;
+  // The insurer's Zusatzbeitrag in percent.
+  string zusatz = 7;
+}
+
+message Zusatz {
+  repeated ZusatzMonth months = 1;
+  int32 skipped = 2;
+  ZusatzMonth current = 3;
+  optional string since = 4;
+  // The rate before the current one, in percent.
+  optional string previous = 5;
+  int32 average_year = 6;
+  // The year's average Zusatzbeitrag in percent.
+  string average = 7;
+  bool average_known = 8;
+  bool above_average = 9;
+  bool rose = 10;
+  // The employee's share of the difference over a year at the current base, in whole euros.
+  lifeholder.common.v1.Money per_year_vs_average = 11;
+  lifeholder.common.v1.Money per_year_change = 12;
+  optional string special_right_until = 13;
+  optional string membership_ends = 14;
+}
+
+message YearParams {
+  int32 year = 1;
+  // In percent.
+  string average_zusatz = 2;
+  lifeholder.common.v1.Money kv_bbg_month = 3;
+  string source = 4;
+}
+
+message Overview {
+  int32 year = 1;
+  Profile profile = 2;
+  Zusatz zusatz = 3;
+  repeated Entry entries = 4;
+  BonusYear bonus = 5;
+  string deadline = 6;
+  optional string dentist_on = 7;
+  repeated YearParams params = 8;
+}
+
+message GetHealthOverviewRequest {
+  int32 year = 1 [(buf.validate.field).int32 = {
+    gte: 2000
+    lte: 2100
+  }];
+}
+
+message GetHealthOverviewResponse {
+  Overview overview = 1;
+}
+
+message SaveHealthProfileRequest {
+  string insurer_name = 1 [(buf.validate.field).string.max_len = 120];
+  string insurer_iban = 2 [(buf.validate.field).string.max_len = 42];
+  string member_no = 3 [(buf.validate.field).string.max_len = 20];
+  bool watch_zusatz = 4;
+  bool bonus_programme = 5;
+  int32 bonus_deadline_month = 6 [(buf.validate.field).int32 = {
+    gte: 1
+    lte: 12
+  }];
+  int32 bonus_deadline_day = 7 [(buf.validate.field).int32 = {
+    gte: 1
+    lte: 31
+  }];
+  bool bonusheft = 8;
+}
+
+message SaveHealthProfileResponse {
+  Profile profile = 1;
+}
+
+message AddHealthEntryRequest {
+  Kind kind = 1 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).enum.defined_only = true
+  ];
+  string done_on = 2 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(lifeholder.common.v1.iso_date) = true
+  ];
+  optional string title = 3 [(buf.validate.field).string.max_len = 200];
+}
+
+message AddHealthEntryResponse {
+  Entry entry = 1;
+}
+
+message UpdateHealthEntryRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  optional Kind kind = 2 [
+    (buf.validate.field).enum.defined_only = true,
+    (buf.validate.field).enum.not_in = 0
+  ];
+  optional string done_on = 3 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  optional string title = 4 [(buf.validate.field).string.max_len = 200];
+  optional EntryStatus status = 5 [
+    (buf.validate.field).enum.defined_only = true,
+    (buf.validate.field).enum.not_in = 0
+  ];
+}
+
+message UpdateHealthEntryResponse {
+  Entry entry = 1;
+}
+
+message DeleteHealthEntryRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message DeleteHealthEntryResponse {}
+
+message SaveHealthBonusYearRequest {
+  int32 year = 1 [(buf.validate.field).int32 = {
+    gte: 2000
+    lte: 2100
+  }];
+  // Unset clears the hand-in date.
+  optional string submitted_on = 2 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+  // When true, payout_amount and paid_on (both or neither) replace the matched payout.
+  bool manual_payout = 3;
+  // A decimal string in euros.
+  optional string payout_amount = 4 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional string paid_on = 5 [(buf.validate.field).string.(lifeholder.common.v1.iso_date) = true];
+}
+
+message SaveHealthBonusYearResponse {
+  BonusYear bonus = 1;
+}
+
+message CheckHealthRequest {}
+
+message CheckHealthResponse {}

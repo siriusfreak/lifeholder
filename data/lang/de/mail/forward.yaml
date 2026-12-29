@@ -1,0 +1,25 @@
+# How German mail clients write a forwarded message (internal/mail/forward.go): see en/mail/forward.yaml.
+catalog: mail.forward
+schema: 1
+version: 2026-12-26
+entries:
+  - key: marker.weitergeleitete-nachricht
+    marker: weitergeleitete nachricht
+    style: dashed
+  - key: marker.urspruengliche-nachricht
+    marker: urspr(?:ü|ue)ngliche nachricht
+    style: dashed
+  - key: marker.anfang-der-weitergeleiteten
+    marker: "anfang der weitergeleiteten (?:nachricht|e-mail):"
+    style: line
+  - key: subject.wg
+    subject_prefix: wg
+  - key: subject.weitergeleitet
+    subject_prefix: weitergeleitet
+  - {key: header.von, header: von, field: from}
+  - {key: header.datum, header: datum, field: date}
+  - {key: header.gesendet, header: gesendet, field: date}
+  - {key: header.betreff, header: betreff, field: subject}
+  - {key: header.an, header: an, field: to}
+  - {key: header.kopie, header: kopie, field: to}
+  - {key: header.antwort-an, header: antwort an, field: to}

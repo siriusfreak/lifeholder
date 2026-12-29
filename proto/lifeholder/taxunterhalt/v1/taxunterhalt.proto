@@ -1,0 +1,526 @@
+syntax = "proto3";
+
+package lifeholder.taxunterhalt.v1;
+
+import "buf/validate/validate.proto";
+import "lifeholder/common/v1/money.proto";
+import "lifeholder/common/v1/rules.proto";
+import "lifeholder/common/v1/scope.proto";
+
+// UnterhaltService is the Unterhalt register (§9.35), a module of the German pack (ADR 0004 §6).
+// The donations moved to the tax core (lifeholder.tax.v1.DonationService); UpdateTaxDonation and
+// the overview's donations stay here for one release, as aliases. The 13 operations of
+// api/tax.yaml, which stays until the web app has moved over (ARCH-V2 §7.2). Field names are the
+// REST API's JSON names, enum values its strings (a set of values that are no identifiers, such as
+// categories or tax classes, is a string); an amount in euros is Money, a share, rate, area or
+// distance a decimal string as REST writes it, and an amount a person sends a decimal string as
+// REST takes it. The answers are the REST views (internal/tax views), so both APIs return the same.
+service UnterhaltService {
+  // GET /api/tax/years/{year}/unterhalt: The caller's own Unterhalt §33a register of the year
+  // (strictly private: supported persons, transfers, the calculation per household with
+  // Höchstbetrag, Ländergruppe, months, own income and Opfergrenze) and the donation candidates
+  // found on the caller's bookings.
+  rpc GetTaxUnterhalt(GetTaxUnterhaltRequest) returns (GetTaxUnterhaltResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // POST /api/tax/years/{year}/unterhalt/refresh: Detect transfers abroad and donations on the
+  // caller's own bookings now ("check now").
+  rpc RefreshTaxUnterhalt(RefreshTaxUnterhaltRequest) returns (RefreshTaxUnterhaltResponse);
+  // PUT /api/tax/years/{year}/unterhalt/settings: The caller's Opfergrenze inputs (net income
+  // override, children).
+  rpc SetTaxUnterhaltSettings(SetTaxUnterhaltSettingsRequest) returns (SetTaxUnterhaltSettingsResponse);
+  // POST /api/tax/years/{year}/unterhalt/recipients: Add a supported person by hand (confirmed).
+  rpc CreateTaxUnterhaltRecipient(CreateTaxUnterhaltRecipientRequest) returns (CreateTaxUnterhaltRecipientResponse);
+  // PATCH /api/tax/years/{year}/unterhalt/recipients/{id}: Classify or edit a recipient (relation,
+  // country, Ländergruppe, year of birth, household, status).
+  rpc UpdateTaxUnterhaltRecipient(UpdateTaxUnterhaltRecipientRequest) returns (UpdateTaxUnterhaltRecipientResponse);
+  // DELETE /api/tax/years/{year}/unterhalt/recipients/{id}: Delete a recipient added by hand (a
+  // detected one is dismissed instead).
+  rpc DeleteTaxUnterhaltRecipient(DeleteTaxUnterhaltRecipientRequest) returns (DeleteTaxUnterhaltRecipientResponse);
+  // PUT /api/tax/years/{year}/unterhalt/recipients/{id}/year: The recipient's own income, KV/PV
+  // paid, other supporters and the checklist for the year.
+  rpc SetTaxUnterhaltYear(SetTaxUnterhaltYearRequest) returns (SetTaxUnterhaltYearResponse);
+  // POST /api/tax/years/{year}/unterhalt/recipients/{id}/accept: Move the deductible amount of the
+  // recipient's household into the joint return (owner only): one household tax item ag.unterhalt
+  // with the amount only. 422 unterhalt_not_ready while facts are missing.
+  rpc AcceptTaxUnterhalt(AcceptTaxUnterhaltRequest) returns (AcceptTaxUnterhaltResponse);
+  // DELETE /api/tax/years/{year}/unterhalt/recipients/{id}/accept: Take the amount out of the joint
+  // return again.
+  rpc WithdrawTaxUnterhalt(WithdrawTaxUnterhaltRequest) returns (WithdrawTaxUnterhaltResponse);
+  // POST /api/tax/years/{year}/unterhalt/payments: Add a payment by hand (cash is kept but never
+  // counts from VZ 2025).
+  rpc CreateTaxUnterhaltPayment(CreateTaxUnterhaltPaymentRequest) returns (CreateTaxUnterhaltPaymentResponse);
+  // PATCH /api/tax/years/{year}/unterhalt/payments/{id}: Move a payment to another recipient, set
+  // its channel or exclude it.
+  rpc UpdateTaxUnterhaltPayment(UpdateTaxUnterhaltPaymentRequest) returns (UpdateTaxUnterhaltPaymentResponse);
+  // DELETE /api/tax/years/{year}/unterhalt/payments/{id}: Delete a payment added by hand.
+  rpc DeleteTaxUnterhaltPayment(DeleteTaxUnterhaltPaymentRequest) returns (DeleteTaxUnterhaltPaymentResponse);
+  // PATCH /api/tax/years/{year}/donations/{id}: Dismiss a donation candidate or bring it back.
+  // Deprecated: lifeholder.tax.v1.DonationService.UpdateTaxDonation (removed after one release).
+  rpc UpdateTaxDonation(UpdateTaxDonationRequest) returns (UpdateTaxDonationResponse) {
+    option deprecated = true;
+  }
+}
+
+message GetTaxUnterhaltRequest {
+  int32 year = 1 [(buf.validate.field).int32 = {
+    gte: 2020
+    lte: 2100
+  }];
+}
+
+enum UnterhaltRecipientMatch {
+  UNTERHALT_RECIPIENT_MATCH_UNSPECIFIED = 0;
+  UNTERHALT_RECIPIENT_MATCH_IBAN = 1;
+  UNTERHALT_RECIPIENT_MATCH_REMITTANCE = 2;
+  UNTERHALT_RECIPIENT_MATCH_MANUAL = 3;
+}
+
+enum UnterhaltRecipientStatus {
+  UNTERHALT_RECIPIENT_STATUS_UNSPECIFIED = 0;
+  UNTERHALT_RECIPIENT_STATUS_CANDIDATE = 1;
+  UNTERHALT_RECIPIENT_STATUS_CONFIRMED = 2;
+  UNTERHALT_RECIPIENT_STATUS_DISMISSED = 3;
+}
+
+enum UnterhaltRecipientState {
+  UNTERHALT_RECIPIENT_STATE_UNSPECIFIED = 0;
+  UNTERHALT_RECIPIENT_STATE_ELIGIBLE = 1;
+  UNTERHALT_RECIPIENT_STATE_PENDING = 2;
+  UNTERHALT_RECIPIENT_STATE_BLOCKED = 3;
+  UNTERHALT_RECIPIENT_STATE_NONE = 4;
+}
+
+message UnterhaltYearData {
+  lifeholder.common.v1.Money income = 1;
+  string income_kind = 2;
+  lifeholder.common.v1.Money kv_pv = 3;
+  lifeholder.common.v1.Money co_payers = 4;
+  bool erklaerung = 5;
+  optional string erklaerung_document_id = 6;
+  bool proof = 7;
+  bool beduerftig = 8;
+  bool erwerb_proof = 9;
+}
+
+enum UnterhaltRecipientChecklistMissing {
+  UNTERHALT_RECIPIENT_CHECKLIST_MISSING_UNSPECIFIED = 0;
+  UNTERHALT_RECIPIENT_CHECKLIST_MISSING_ERKLAERUNG = 1;
+  UNTERHALT_RECIPIENT_CHECKLIST_MISSING_PROOF = 2;
+  UNTERHALT_RECIPIENT_CHECKLIST_MISSING_BEDUERFTIG = 3;
+  UNTERHALT_RECIPIENT_CHECKLIST_MISSING_ERWERB = 4;
+}
+
+message UnterhaltRecipient {
+  string id = 1;
+  string label = 2;
+  UnterhaltRecipientMatch match = 3;
+  optional string iban_country = 4;
+  optional string iban_tail = 5;
+  optional string service = 6;
+  UnterhaltRecipientStatus status = 7;
+  string relation = 8;
+  string country = 9;
+  // The owner's choice (0 = from the country).
+  int32 laendergruppe = 10;
+  // The group of the country by the BMF letter (0 = not in the table).
+  int32 laendergruppe_auto = 11;
+  int32 birth_year = 12;
+  string exemption = 13;
+  bool kindergeld = 14;
+  optional bool assets_ok = 15;
+  string household_group = 16;
+  int32 household_size = 17;
+  UnterhaltRecipientState state = 18;
+  string reason = 19;
+  int32 from_month = 20;
+  int32 months = 21;
+  lifeholder.common.v1.Money paid = 22;
+  lifeholder.common.v1.Money hoechst = 23;
+  int32 payments_count = 24;
+  lifeholder.common.v1.Money paid_year = 25;
+  UnterhaltYearData year = 26;
+  repeated UnterhaltRecipientChecklistMissing checklist_missing = 27;
+}
+
+enum PaymentChannel {
+  PAYMENT_CHANNEL_UNSPECIFIED = 0;
+  PAYMENT_CHANNEL_BANK = 1;
+  PAYMENT_CHANNEL_REMITTANCE = 2;
+  PAYMENT_CHANNEL_CASH = 3;
+  PAYMENT_CHANNEL_EWALLET = 4;
+}
+
+enum UnterhaltPaymentSource {
+  UNTERHALT_PAYMENT_SOURCE_UNSPECIFIED = 0;
+  UNTERHALT_PAYMENT_SOURCE_DETECTED = 1;
+  UNTERHALT_PAYMENT_SOURCE_MANUAL = 2;
+}
+
+message UnterhaltPayment {
+  string id = 1;
+  string recipient_id = 2;
+  optional string transaction_id = 3;
+  string booking_date = 4;
+  lifeholder.common.v1.Money amount = 5;
+  PaymentChannel channel = 6;
+  bool excluded = 7;
+  UnterhaltPaymentSource source = 8;
+  bool counted = 9;
+}
+
+message UnterhaltGroup {
+  string key = 1;
+  repeated string recipient_ids = 2;
+  int32 size = 3;
+  int32 laendergruppe = 4;
+  lifeholder.common.v1.Money paid = 5;
+  lifeholder.common.v1.Money excluded = 6;
+  lifeholder.common.v1.Money paid_eligible = 7;
+  lifeholder.common.v1.Money hoechst = 8;
+  lifeholder.common.v1.Money free = 9;
+  lifeholder.common.v1.Money reduction = 10;
+  lifeholder.common.v1.Money cap = 11;
+  lifeholder.common.v1.Money deductible = 12;
+  lifeholder.common.v1.Money final = 13;
+  lifeholder.common.v1.Money potential = 14;
+  bool pending = 15;
+  // Estimated tax saving of the final amount (EUR).
+  lifeholder.common.v1.Money effect = 16;
+  optional string accepted_item_id = 17;
+  lifeholder.common.v1.Money accepted_amount = 18;
+}
+
+enum UnterhaltOverviewNetIncomeSource {
+  UNTERHALT_OVERVIEW_NET_INCOME_SOURCE_UNSPECIFIED = 0;
+  UNTERHALT_OVERVIEW_NET_INCOME_SOURCE_MANUAL = 1;
+  UNTERHALT_OVERVIEW_NET_INCOME_SOURCE_WAGES = 2;
+  UNTERHALT_OVERVIEW_NET_INCOME_SOURCE_NONE = 3;
+}
+
+enum DonationReason {
+  DONATION_REASON_UNSPECIFIED = 0;
+  DONATION_REASON_NAME = 1;
+  DONATION_REASON_PURPOSE = 2;
+  DONATION_REASON_IBAN = 3;
+}
+
+enum DonationStatus {
+  DONATION_STATUS_UNSPECIFIED = 0;
+  DONATION_STATUS_DETECTED = 1;
+  DONATION_STATUS_DISMISSED = 2;
+}
+
+message Donation {
+  string id = 1;
+  string transaction_id = 2;
+  string booking_date = 3;
+  lifeholder.common.v1.Money amount = 4;
+  string payee = 5;
+  DonationReason reason = 6;
+  DonationStatus status = 7;
+  lifeholder.common.v1.Visibility visibility = 8;
+  // Already in the return or in the purchase register.
+  bool covered = 9;
+  // Above the 300 € limit of §50 Abs. 4 EStDV.
+  bool needs_receipt = 10;
+  // A Zuwendungsbestätigung document of the amount exists.
+  bool has_receipt = 11;
+  // Booked on the caller's own account (only the booking's owner can dismiss it).
+  bool own = 12;
+}
+
+enum CitationKind {
+  CITATION_KIND_UNSPECIFIED = 0;
+  CITATION_KIND_LAW = 1;
+  CITATION_KIND_PARAM = 2;
+  CITATION_KIND_EVIDENCE = 3;
+  CITATION_KIND_SOURCE = 4;
+}
+
+message Citation {
+  CitationKind kind = 1;
+  string label = 2;
+  optional string url = 3;
+  // Evidence record as "<subject_kind>:<uuid>".
+  optional string ref = 4;
+  optional bool verified = 5;
+}
+
+message UnterhaltOverview {
+  int32 year = 1;
+  repeated UnterhaltRecipient recipients = 2;
+  repeated UnterhaltPayment payments = 3;
+  repeated UnterhaltGroup groups = 4;
+  lifeholder.common.v1.Money net_income = 5;
+  UnterhaltOverviewNetIncomeSource net_income_source = 6;
+  int32 children = 7;
+  string opfer_pct = 8;
+  lifeholder.common.v1.Money opfer_cap = 9;
+  bool opfer_capped = 10;
+  lifeholder.common.v1.Money total = 11;
+  lifeholder.common.v1.Money potential_total = 12;
+  lifeholder.common.v1.Money hoechstbetrag = 13;
+  lifeholder.common.v1.Money anrechnungsfrei = 14;
+  lifeholder.common.v1.Money vermoegensgrenze = 15;
+  lifeholder.common.v1.Money spenden_limit = 16;
+  // Deprecated: lifeholder.tax.v1.DonationService.ListTaxDonations (removed after one release).
+  repeated Donation donations = 17 [deprecated = true];
+  repeated Citation citations = 18;
+}
+
+message GetTaxUnterhaltResponse {
+  UnterhaltOverview overview = 1;
+}
+
+message RefreshTaxUnterhaltRequest {
+  int32 year = 1 [(buf.validate.field).int32 = {
+    gte: 2020
+    lte: 2100
+  }];
+}
+
+message RefreshTaxUnterhaltResponse {
+  UnterhaltOverview overview = 1;
+}
+
+message SetTaxUnterhaltSettingsRequest {
+  int32 year = 1 [(buf.validate.field).int32 = {
+    gte: 2020
+    lte: 2100
+  }];
+  // The verfügbares Nettoeinkommen for the Opfergrenze; null = from the wage data.
+  optional string net_income = 2 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  int32 children = 3 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 20
+  }];
+}
+
+message SetTaxUnterhaltSettingsResponse {
+  UnterhaltOverview overview = 1;
+}
+
+message CreateTaxUnterhaltRecipientRequest {
+  int32 year = 1 [(buf.validate.field).int32 = {
+    gte: 2020
+    lte: 2100
+  }];
+  string label = 2 [(buf.validate.field).string.max_len = 120];
+  optional string relation = 3 [(buf.validate.field).string = {
+    in: [
+      "",
+      "parent",
+      "grandparent",
+      "child",
+      "grandchild",
+      "parent_in_law",
+      "grandparent_in_law",
+      "sibling",
+      "other"
+    ]
+  }];
+  optional string country = 4 [(buf.validate.field).string.max_len = 2];
+}
+
+message CreateTaxUnterhaltRecipientResponse {
+  UnterhaltOverview overview = 1;
+}
+
+enum UpdateTaxUnterhaltRecipientRequestStatus {
+  UPDATE_TAX_UNTERHALT_RECIPIENT_REQUEST_STATUS_UNSPECIFIED = 0;
+  UPDATE_TAX_UNTERHALT_RECIPIENT_REQUEST_STATUS_CANDIDATE = 1;
+  UPDATE_TAX_UNTERHALT_RECIPIENT_REQUEST_STATUS_CONFIRMED = 2;
+  UPDATE_TAX_UNTERHALT_RECIPIENT_REQUEST_STATUS_DISMISSED = 3;
+}
+
+message UpdateTaxUnterhaltRecipientRequest {
+  int32 year = 1 [(buf.validate.field).int32 = {
+    gte: 2020
+    lte: 2100
+  }];
+  string id = 2 [(buf.validate.field).string.uuid = true];
+  optional string label = 3 [(buf.validate.field).string.max_len = 120];
+  optional UpdateTaxUnterhaltRecipientRequestStatus status = 4 [(buf.validate.field).enum = {defined_only: true}];
+  optional string relation = 5 [(buf.validate.field).string = {
+    in: [
+      "",
+      "parent",
+      "grandparent",
+      "child",
+      "grandchild",
+      "parent_in_law",
+      "grandparent_in_law",
+      "sibling",
+      "other"
+    ]
+  }];
+  optional string country = 6 [(buf.validate.field).string.max_len = 2];
+  optional int32 laendergruppe = 7 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 4
+  }];
+  optional int32 birth_year = 8 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 2100
+  }];
+  optional string exemption = 9 [(buf.validate.field).string = {
+    in: [
+      "",
+      "disability",
+      "illness",
+      "childcare",
+      "study",
+      "care"
+    ]
+  }];
+  optional bool kindergeld = 10;
+  // Own assets at most 15,500 €; send clear_assets to unset.
+  optional bool assets_ok = 11;
+  optional bool clear_assets = 12;
+  optional string household_group = 13 [(buf.validate.field).string.max_len = 60];
+  optional int32 household_size = 14 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 30
+  }];
+}
+
+message UpdateTaxUnterhaltRecipientResponse {
+  UnterhaltOverview overview = 1;
+}
+
+message DeleteTaxUnterhaltRecipientRequest {
+  int32 year = 1 [(buf.validate.field).int32 = {
+    gte: 2020
+    lte: 2100
+  }];
+  string id = 2 [(buf.validate.field).string.uuid = true];
+}
+
+message DeleteTaxUnterhaltRecipientResponse {
+  UnterhaltOverview overview = 1;
+}
+
+message SetTaxUnterhaltYearRequest {
+  int32 year = 1 [(buf.validate.field).int32 = {
+    gte: 2020
+    lte: 2100
+  }];
+  string id = 2 [(buf.validate.field).string.uuid = true];
+  optional string income = 3 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional string income_kind = 4 [(buf.validate.field).string = {
+    in: [
+      "",
+      "pension",
+      "wages",
+      "business",
+      "other"
+    ]
+  }];
+  optional string kv_pv = 5 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional string co_payers = 6 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  optional bool erklaerung = 7;
+  optional string erklaerung_document_id = 8 [(buf.validate.field).string.uuid = true];
+  optional bool clear_document = 9;
+  optional bool proof = 10;
+  optional bool beduerftig = 11;
+  optional bool erwerb_proof = 12;
+}
+
+message SetTaxUnterhaltYearResponse {
+  UnterhaltOverview overview = 1;
+}
+
+message AcceptTaxUnterhaltRequest {
+  int32 year = 1 [(buf.validate.field).int32 = {
+    gte: 2020
+    lte: 2100
+  }];
+  string id = 2 [(buf.validate.field).string.uuid = true];
+}
+
+message AcceptTaxUnterhaltResponse {
+  UnterhaltOverview overview = 1;
+}
+
+message WithdrawTaxUnterhaltRequest {
+  int32 year = 1 [(buf.validate.field).int32 = {
+    gte: 2020
+    lte: 2100
+  }];
+  string id = 2 [(buf.validate.field).string.uuid = true];
+}
+
+message WithdrawTaxUnterhaltResponse {
+  UnterhaltOverview overview = 1;
+}
+
+message CreateTaxUnterhaltPaymentRequest {
+  int32 year = 1 [(buf.validate.field).int32 = {
+    gte: 2020
+    lte: 2100
+  }];
+  string recipient_id = 2 [(buf.validate.field).string.uuid = true];
+  string booking_date = 3 [
+    (buf.validate.field).string.(lifeholder.common.v1.iso_date) = true,
+    (buf.validate.field).required = true
+  ];
+  string amount = 4 [(buf.validate.field).string.pattern = "^-?[0-9]+(\\.[0-9]+)?$"];
+  PaymentChannel channel = 5 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+}
+
+message CreateTaxUnterhaltPaymentResponse {
+  UnterhaltOverview overview = 1;
+}
+
+message UpdateTaxUnterhaltPaymentRequest {
+  int32 year = 1 [(buf.validate.field).int32 = {
+    gte: 2020
+    lte: 2100
+  }];
+  string id = 2 [(buf.validate.field).string.uuid = true];
+  optional string recipient_id = 3 [(buf.validate.field).string.uuid = true];
+  optional PaymentChannel channel = 4 [(buf.validate.field).enum = {defined_only: true}];
+  optional bool excluded = 5;
+}
+
+message UpdateTaxUnterhaltPaymentResponse {
+  UnterhaltOverview overview = 1;
+}
+
+message DeleteTaxUnterhaltPaymentRequest {
+  int32 year = 1 [(buf.validate.field).int32 = {
+    gte: 2020
+    lte: 2100
+  }];
+  string id = 2 [(buf.validate.field).string.uuid = true];
+}
+
+message DeleteTaxUnterhaltPaymentResponse {
+  UnterhaltOverview overview = 1;
+}
+
+enum UpdateTaxDonationRequestStatus {
+  UPDATE_TAX_DONATION_REQUEST_STATUS_UNSPECIFIED = 0;
+  UPDATE_TAX_DONATION_REQUEST_STATUS_DETECTED = 1;
+  UPDATE_TAX_DONATION_REQUEST_STATUS_DISMISSED = 2;
+}
+
+message UpdateTaxDonationRequest {
+  int32 year = 1 [(buf.validate.field).int32 = {
+    gte: 2020
+    lte: 2100
+  }];
+  string id = 2 [(buf.validate.field).string.uuid = true];
+  UpdateTaxDonationRequestStatus status = 3 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+}
+
+message UpdateTaxDonationResponse {
+  UnterhaltOverview overview = 1;
+}

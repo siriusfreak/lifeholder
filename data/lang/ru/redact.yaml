@@ -1,0 +1,26 @@
+# The Russian words of the redaction layer (sdk/llm, ADR 0004 §3, owner decision 14):
+# the labels a Russian passport, a residence permit and a tax number are printed under, the
+# series-and-number shapes of Russian passports, and the Russian trunk 8 of a bracketed phone
+# number. They label identifiers of every country (a German Steuer-ID under «ИНН» in an expat's
+# notes), so they are language data, active for a household whose content languages include ru.
+# Patterns are RE2, matched case-insensitively (labels) or as written (shapes).
+catalog: redaction
+schema: 1
+version: 2026-12-26
+language: ru
+source: {label: "the R1 redaction layer (sdk/llm/redact.go)", verified: false}
+entries:
+  - key: tax_id
+    labels: ['ИНН', 'налогов\S* номер']
+  - key: id_document
+    labels: ['паспорт\S*', 'загранпаспорт\S*', 'вид на жительство']
+    number_words: ['номер', 'серия']
+    # «45 12 345678», «серия 45 12 № 345678», «серия 4512, номер 345678»; a foreign passport
+    # «72 1234567».
+    values:
+      - '[0-9]{2} ?[0-9]{2}[\s,]*(?:(?:№|(?i:номер|nr\.?|no\.?))[\s:.]*)?[0-9]{6}'
+      - '[0-9]{2} ?[0-9]{7}'
+  - key: phone
+    labels: ['тел\.?', 'телефон']
+    # «8 (916) 123-45-67»: the trunk 8 before the bracketed area code.
+    bracket: ['8[ -]?\([0-9]{2,5}\) ?[0-9]{2,4}(?:[ .-]?[0-9]{2,4}){0,3}']

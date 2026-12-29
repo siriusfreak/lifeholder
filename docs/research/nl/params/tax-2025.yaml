@@ -1,0 +1,350 @@
+# Netherlands income tax parameters 2025: source table for packs/nl/tax (NL-1).
+# DRAFT of NL-R (2026-12-25), not read by code; conventions as in tax-2026.yaml and README.md.
+kind: nl.tax_params
+schema: 1
+version: 2026-12-25
+year: 2025
+entries:
+  # ---------------------------------------------------------------- box 1
+  - key: box1.brackets.below_aow
+    unit: EUR/rate
+    value:
+      - {upto: 38441, rate: 0.3582}
+      - {upto: 76817, rate: 0.3748}
+      - {upto: null, rate: 0.4950}
+    status: final
+    source:
+      label: "Belastingdienst, Fiscale informatie 2025, Belastingberekening (box 1)"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/fisin/fisin2025/belastingberekening
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+    note: >-
+      Closes the open bracket bounds of the research map (it had them as background knowledge). One secondary
+      table prints 76,814 for the second bound; the Belastingdienst prints 76,817.
+  - key: box1.brackets.aow_born_before_1946
+    unit: EUR/rate
+    value:
+      - {upto: 40502, rate: 0.1792}
+      - {upto: 76817, rate: 0.3748}
+      - {upto: null, rate: 0.4950}
+    status: final
+    source:
+      label: "Belastingdienst, Fiscale informatie 2025, Belastingberekening (AOW-leeftijd, geboren voor 1946)"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/fisin/fisin2025/belastingberekening
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+  - key: box1.brackets.aow_born_1946_or_later
+    unit: EUR/rate
+    value:
+      - {upto: 38441, rate: 0.1792}
+      - {upto: 76817, rate: 0.3748}
+      - {upto: null, rate: 0.4950}
+    status: final
+    source:
+      label: "Belastingdienst, Fiscale informatie 2025, Belastingberekening (AOW-leeftijd, geboren op of na 1 januari 1946)"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/fisin/fisin2025/belastingberekening
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+  - key: box1.bracket1.aow_reached_in_year
+    unit: rate
+    value: {jan: 0.1792, feb: 0.1941, mar: 0.2090, apr: 0.2239, may: 0.2388, jun: 0.2537,
+            jul: 0.2687, aug: 0.2836, sep: 0.2985, oct: 0.3134, nov: 0.3283, dec: 0.3432}
+    status: final
+    source:
+      label: "Belastingdienst, Fiscale informatie 2025, Belastingberekening (AOW-leeftijd bereikt in 2025)"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/fisin/fisin2025/belastingberekening
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+    note: >-
+      The reading of this table also gave 36.97 % for bracket 2 of people reaching AOW age in 2025, which matches no
+      other figure of the year (bracket 2 is 37.48 %). [V] re-read; not transcribed.
+  - key: box1.bracket1.components
+    unit: rate
+    value: {tax: 0.0817, aow: 0.1790, anw: 0.0010, wlz: 0.0965, total: 0.3582}
+    status: final
+    source:
+      label: "Belastingdienst, Fiscale informatie 2025, Heffingskortingen (belastingdeel en premiedelen)"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/fisin/fisin2025/heffingskortingen
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+    note: Credits split 8.17 / 35.82 (tax) and 27.65 / 35.82 (premiums).
+  - key: box1.deduction_rate_cap
+    unit: rate
+    value: 0.3748
+    status: final
+    source:
+      label: "Belastingdienst, Afbouw tarief aftrekposten bij hoog inkomen"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/nl/aftrek-en-kortingen/content/afbouw-tarief-aftrekposten-bij-hoog-inkomen
+      verified: false
+      checked: 2026-12-24
+      evidence: official
+    note: Research-map value (equals the bracket-2 rate), not re-read in NL-R.
+
+  # ---------------------------------------------------------------- credits
+  - key: credit.ahk.below_aow
+    unit: EUR
+    income: verzamelinkomen
+    value: {max: 3068, from: 28406, rate: -0.06337, zero_at: 76817}
+    status: final
+    source:
+      label: "Belastingdienst, Fiscale informatie 2025, Heffingskortingen (algemene heffingskorting)"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/fisin/fisin2025/heffingskortingen
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+    note: First year in which the phase-out runs on the verzamelinkomen instead of box 1 income.
+  - key: credit.ahk.full_year_aow
+    unit: EUR
+    income: verzamelinkomen
+    value: {max: 1536, from: 28406, rate: -0.03170, zero_at: 76817}
+    status: final
+    source:
+      label: "Belastingdienst, Fiscale informatie 2025, Heffingskortingen (algemene heffingskorting, AOW-leeftijd)"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/fisin/fisin2025/heffingskortingen
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+  - key: credit.ak.below_aow
+    unit: EUR
+    income: arbeidsinkomen
+    value:
+      - {upto: 12169, base: 0, rate: 0.08053, from: 0}
+      - {upto: 26288, base: 980, rate: 0.30030, from: 12169}
+      - {upto: 43071, base: 5220, rate: 0.02258, from: 26288}
+      - {upto: 129078, base: 5599, rate: -0.06510, from: 43071}
+      - {upto: null, base: 0, rate: 0, from: 129078}
+    status: final
+    source:
+      label: "Belastingdienst, Fiscale informatie 2025, Heffingskortingen (arbeidskorting)"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/fisin/fisin2025/heffingskortingen
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+    note: Band edges continuous to the euro (980, 5,220, 5,599, 0).
+  - key: credit.ak.full_year_aow
+    unit: EUR
+    income: arbeidsinkomen
+    value:
+      - {upto: 12169, base: 0, rate: 0.04029, from: 0}
+      - {upto: 26288, base: 491, rate: 0.15023, from: 12169}
+      - {upto: 43071, base: 2612, rate: 0.01130, from: 26288}
+      - {upto: 129078, base: 2802, rate: -0.03257, from: 43071}
+      - {upto: null, base: 0, rate: 0, from: 129078}
+    status: final
+    source:
+      label: "Belastingdienst, Fiscale informatie 2025, Heffingskortingen (arbeidskorting, AOW-leeftijd)"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/fisin/fisin2025/heffingskortingen
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+  - key: credit.iack.below_aow
+    unit: EUR
+    income: arbeidsinkomen
+    value: {min_income: 6145, rate: 0.1145, max: 2986, max_from: 32223}
+    conditions:
+      child_born_after: 2012-12-31
+      child_in_household_months: 6
+    status: final
+    source:
+      label: "Belastingdienst, Fiscale informatie 2025, Heffingskortingen (IACK)"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/fisin/fisin2025/heffingskortingen
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+  - key: credit.iack.full_year_aow
+    unit: EUR
+    income: arbeidsinkomen
+    value: {min_income: 6145, rate: 0.0573, max: 1495, max_from: 32223}
+    status: final
+    source:
+      label: "Belastingdienst, Fiscale informatie 2025, Heffingskortingen (IACK, AOW-leeftijd)"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/fisin/fisin2025/heffingskortingen
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+  - key: credit.ouderenkorting
+    unit: EUR
+    income: verzamelinkomen
+    value: {max: 2035, from: 45308, rate: -0.15, zero_at: 58875}
+    status: final
+    source:
+      label: "Belastingdienst, Fiscale informatie 2025, Heffingskortingen (ouderenkorting)"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/fisin/fisin2025/heffingskortingen
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+  - key: credit.alleenstaande_ouderenkorting
+    unit: EUR
+    value: 531
+    status: final
+    source:
+      label: "Belastingdienst, Fiscale informatie 2025, Heffingskortingen"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/fisin/fisin2025/heffingskortingen
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+  - key: credit.jonggehandicaptenkorting
+    unit: EUR
+    value: 909
+    status: final
+    source:
+      label: "Belastingdienst, Fiscale informatie 2025, Heffingskortingen"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/fisin/fisin2025/heffingskortingen
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+
+  # ---------------------------------------------------------------- box 2
+  - key: box2.brackets
+    unit: EUR/rate
+    value:
+      - {upto: 67804, rate: 0.245}
+      - {upto: null, rate: 0.31}
+    status: final
+    source:
+      label: "Belastingdienst, Fiscale veranderingen 2025 (toptarief box 2 boven 67.804 van 33 % naar 31 %)"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/nl/belastingaangifte/content/belastingplan-fiscale-veranderingen-2025
+      verified: false
+      checked: 2026-12-25
+      evidence: conflict
+    also:
+      - label: "KVK, Belastingtarieven en cijfers van 2025"
+        url: https://www.kvk.nl/geldzaken/belastingtarieven-2025/
+        verified: false
+        checked: 2026-12-25
+        evidence: secondary
+    note: >-
+      Conflict: the fisin2025 Belastingberekening page reads "tot een inkomen van 67.000 24,50 %" and "boven
+      67.000 is het tarief 33 %", which are the 2024 figures. The value above follows the Belastingdienst change
+      list and the KVK. [V].
+
+  # ---------------------------------------------------------------- box 3
+  - key: box3.return.bank
+    unit: rate
+    value: 0.0137
+    status: final
+    source:
+      label: "Regeling van de Staatssecretaris van Financien van 12 februari 2026, Stcrt. 2026, 3708"
+      url: https://zoek.officielebekendmakingen.nl/stcrt-2026-3708.html
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+    note: >-
+      Final rate for 2025 (was provisional 1.44 %), retroactive to 1 January 2025; amends art. 5.2 (2) Wet IB 2001
+      under art. 10.6ter. The Belastingdienst 2025 box 3 page uses it, but its step 1 still reads "Gebruik de
+      voorlopige rendementspercentages" (stale wording, seen again in review on 2026-12-25); the regulation, not that
+      sentence, sets the state.
+  - key: box3.return.other_assets
+    unit: rate
+    value: 0.0588
+    status: final
+    source:
+      label: "Belastingdienst, Hoe wordt het box 3-inkomen over 2025 berekend?"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/nl/box-3/content/berekening-box-3-inkomen-2025
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+  - key: box3.return.debts
+    unit: rate
+    value: 0.0270
+    status: final
+    source:
+      label: "Regeling van de Staatssecretaris van Financien van 12 februari 2026, Stcrt. 2026, 3708"
+      url: https://zoek.officielebekendmakingen.nl/stcrt-2026-3708.html
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+    note: Final rate for 2025 (was provisional 2.61 %; some secondary sources say 2.62 %).
+  - key: box3.allowance
+    unit: EUR
+    value: {per_person: 57684, fiscal_partners: 115368}
+    status: final
+    source:
+      label: "Belastingdienst, Hoe wordt het box 3-inkomen over 2025 berekend? (rekenvoorbeeld)"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/nl/box-3/content/berekening-box-3-inkomen-2025
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+  - key: box3.debt_threshold
+    unit: EUR
+    value: {per_person: 3800, fiscal_partners: 7600}
+    status: final
+    source:
+      label: "Belastingdienst, Hoe wordt het box 3-inkomen over 2025 berekend? (rekenvoorbeelden)"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/nl/box-3/content/berekening-box-3-inkomen-2025
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+  - key: box3.rate
+    unit: rate
+    value: 0.36
+    status: final
+    source:
+      label: "Belastingdienst, Hoe wordt het box 3-inkomen over 2025 berekend?"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/nl/box-3/content/berekening-box-3-inkomen-2025
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+
+  # ---------------------------------------------------------------- own home
+  - key: home.hillen_share
+    unit: rate
+    value: 0.76667
+    status: final
+    source:
+      label: "Derived: 2026 share 71.867 % plus the 4.8-point annual step (Belastingdienst eigenwoningforfait page)"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/nl/koopwoning/content/hoe-werkt-eigenwoningforfait
+      verified: false
+      checked: 2026-12-25
+      evidence: background
+    note: "[V] not printed for 2025 on the page read."
+
+  # ---------------------------------------------------------------- deductions
+  - key: deduction.public_transport
+    unit: EUR
+    value:
+      - {over: 10, upto: 15, amounts: [565, 424, 283, 142]}
+      - {over: 15, upto: 20, amounts: [750, 563, 375, 188]}
+      - {over: 20, upto: 30, amounts: [1248, 936, 624, 312]}
+      - {over: 30, upto: 40, amounts: [1548, 1161, 774, 387]}
+      - {over: 40, upto: 50, amounts: [2016, 1512, 1008, 504]}
+      - {over: 50, upto: 60, amounts: [2244, 1683, 1122, 561]}
+      - {over: 60, upto: 70, amounts: [2488, 1866, 1244, 622]}
+      - {over: 70, upto: 80, amounts: [2574, 1931, 1287, 644]}
+      - {over: 80, upto: 90, amounts: [2609, 1957, 1305, 653]}
+    over_90: {per_km_per_day: 0.29, max: 2609}
+    status: final
+    source:
+      label: "Belastingdienst, Fiscale informatie 2025, Reisaftrek openbaar vervoer"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/fisin/fisin2025/reisaftrek_openbaar_vervoer
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+    note: Amounts by days a week [4+, 3, 2, 1]; all cells follow the ceil(0.75/0.5/0.25 x 4-day) pattern.
+
+  # ---------------------------------------------------------------- expat ruling
+  - key: ruling.expat
+    unit: mixed
+    value: {max_allowance_rate: 0.30, salary_norm: 46660, salary_norm_young_master: 35468, max_term_months: 60}
+    status: final
+    source:
+      label: "Belastingdienst, Kan ik de expatregeling (30%-regeling) aanvragen als ik in Nederland kom werken?"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/nl/buitenland/content/ik-kom-in-nederland-werken-30-procent-regeling-aanvragen
+      verified: false
+      checked: 2026-12-25
+      evidence: official
+  - key: ruling.partial_non_resident
+    unit: text
+    value: Available only by transitional law to people who used the expat ruling before 2024 (2025 and 2026 returns).
+    status: final
+    source:
+      label: "Belastingdienst, Kan ik de expatregeling (30%-regeling) aanvragen als ik in Nederland kom werken?"
+      url: https://www.belastingdienst.nl/wps/wcm/connect/nl/buitenland/content/ik-kom-in-nederland-werken-30-procent-regeling-aanvragen
+      verified: false
+      checked: 2026-12-25
+      evidence: official

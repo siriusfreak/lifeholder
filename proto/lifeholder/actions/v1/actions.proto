@@ -1,0 +1,557 @@
+syntax = "proto3";
+
+package lifeholder.actions.v1;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/struct.proto";
+import "google/protobuf/timestamp.proto";
+import "lifeholder/common/v1/page.proto";
+import "lifeholder/common/v1/ref.proto";
+import "lifeholder/common/v1/rules.proto";
+
+// ActionsService is the decision queue «Решения» (AGENT-FIRST §2, §5а; fe-proposals_inbox): what
+// agents (MCP clients, the assistant, schedules), rules and people proposed, with the field diff the
+// server built from each plan's stored preview, the class the server computed, who decided and how
+// they agreed, and the revert with its report. It serves the queue on Home and in the Assistant hub,
+// the decision screen and the record history; GET /api/actions stays for the clients of today.
+//
+// Who sees what (§2.3): the caller's own plans in full; the spouse's plans on shared records as the
+// shared view only (the shared rows of the diff, author, class, state; never the agent's summary,
+// the params or the session), and a plan of a mail-tainted session not at all until its author
+// approved it. Only the author approves or rejects; the spouse objects, reverts a change of shared
+// records and, for C3 on shared records, gives the second approval or vetoes. With more members, the
+// household's approval policy says how many of the other adults approve such a plan and how many
+// vetoes stop it (ADR 0008 §2; Decision.approvals_needed). Every item says what the caller may do
+// with it (Decision.can).
+service ActionsService {
+  // The queue: open decisions (expiring first) or decided ones (newest first), filtered, with the
+  // class counts and groups over all matches.
+  rpc ListDecisions(ListDecisionsRequest) returns (ListDecisionsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // One decision with its whole diff.
+  rpc GetDecision(GetDecisionRequest) returns (GetDecisionResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // How many decisions wait for the caller (the badge).
+  rpc CountDecisions(CountDecisionsRequest) returns (CountDecisionsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // The author approves in the app (consent app). The class is assessed again first; a C3 plan on
+  // shared records then waits for the spouse's second approval.
+  rpc ApproveDecision(ApproveDecisionRequest) returns (ApproveDecisionResponse);
+  // The author rejects, with an optional reason the agent reads.
+  rpc RejectDecision(RejectDecisionRequest) returns (RejectDecisionResponse);
+  // The author replaces an open plan with their own edit of its params: a new plan (origin user),
+  // previewed and classed again; the original is superseded.
+  rpc EditDecision(EditDecisionRequest) returns (EditDecisionResponse);
+  // Approves several of the author's plans at once: only C1 and C2, never free text of an untrusted
+  // session, mail on shared records, a second approval or an objected plan (reported per id).
+  rpc BatchApproveDecisions(BatchApproveDecisionsRequest) returns (BatchApproveDecisionsResponse);
+  // The spouse objects to a shared plan before its author decides.
+  rpc ObjectDecision(ObjectDecisionRequest) returns (ObjectDecisionResponse);
+  // The spouse's second approval of a C3 plan on shared records.
+  rpc SecondApproveDecision(SecondApproveDecisionRequest) returns (SecondApproveDecisionResponse);
+  // The spouse's veto of a C3 plan on shared records waiting for the second approval.
+  rpc VetoDecision(VetoDecisionRequest) returns (VetoDecisionResponse);
+  // Reverts an applied plan now (the author's, or the spouse's on shared records only), with the
+  // report of what was set back, left alone and cannot be undone.
+  rpc RevertDecision(RevertDecisionRequest) returns (RevertDecisionResponse);
+  // Reverts every applied plan of one of the caller's agent sessions, the last applied first.
+  rpc RevertSession(RevertSessionRequest) returns (RevertSessionResponse);
+  // The household's approval policy, and the change of it waiting for approval, if any.
+  rpc GetApprovalPolicy(GetApprovalPolicyRequest) returns (GetApprovalPolicyResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Proposes a new approval policy. The change is itself a C3 plan on shared records under the
+  // policy in force, approved by the caller with this call: it applies once the approvals the
+  // current policy asks of the other adults are given (at once when it asks none, as in a
+  // one-member household), and a veto under the current policy stops it. The owner role does not
+  // bypass this. Every plan keeps the quorum it was made with, so a weaker policy applies only to
+  // plans made after it. One change waits at a time (conflict while another is open); agents
+  // cannot call it.
+  rpc SetApprovalPolicy(SetApprovalPolicyRequest) returns (SetApprovalPolicyResponse);
+}
+
+// RiskClass is a plan's class (AGENT-FIRST §1.2), computed by the server and only ever raised.
+enum RiskClass {
+  RISK_CLASS_UNSPECIFIED = 0;
+  RISK_CLASS_R = 1;
+  RISK_CLASS_P = 2;
+  RISK_CLASS_C1 = 3;
+  RISK_CLASS_C2 = 4;
+  RISK_CLASS_C3 = 5;
+  RISK_CLASS_X = 6;
+}
+
+// Approval is who may apply the plan.
+enum Approval {
+  APPROVAL_UNSPECIFIED = 0;
+  // An MCP client may apply it after the person agreed in its conversation.
+  APPROVAL_AGENT_APPLY = 1;
+  // Only its author, in the app, with the exact text shown.
+  APPROVAL_HUMAN_IN_APP = 2;
+}
+
+// Consent is how an applied plan was agreed to (§1.1).
+enum Consent {
+  CONSENT_UNSPECIFIED = 0;
+  // A person approved in the app; the server saw it.
+  CONSENT_APP = 1;
+  // An MCP client applied it after a "yes" in its own chat, which the server did not see.
+  CONSENT_CONVERSATION = 2;
+  // An autonomy policy applied it.
+  CONSENT_POLICY = 3;
+}
+
+enum DecisionStatus {
+  DECISION_STATUS_UNSPECIFIED = 0;
+  DECISION_STATUS_PROPOSED = 1;
+  DECISION_STATUS_APPROVED = 2;
+  DECISION_STATUS_REJECTED = 3;
+  DECISION_STATUS_EXECUTED = 4;
+  DECISION_STATUS_REVERTED = 5;
+  DECISION_STATUS_FAILED = 6;
+  DECISION_STATUS_SUPERSEDED = 7;
+}
+
+// Origin is what made the plan.
+enum Origin {
+  ORIGIN_UNSPECIFIED = 0;
+  ORIGIN_CHAT = 1;
+  ORIGIN_RULE = 2;
+  ORIGIN_AGENT = 3;
+  ORIGIN_MCP = 4;
+  ORIGIN_SCHEDULE = 5;
+  ORIGIN_USER = 6;
+}
+
+// Surface is where the agent that made the plan ran.
+enum Surface {
+  SURFACE_UNSPECIFIED = 0;
+  SURFACE_MCP = 1;
+  SURFACE_CHAT = 2;
+  SURFACE_SCHEDULE = 3;
+  SURFACE_RULE = 4;
+}
+
+// Whose narrows the queue by author.
+//
+// WHOSE_OTHERS is the name for households of any size (ADR 0008 §7); WHOSE_SPOUSE stays an alias.
+// Both names parse. The old name is declared first, so JSON and the short name ("spouse") stay as
+// clients of the previous release read them; the order flips in a later release.
+enum Whose {
+  // buf:lint:ignore ENUM_NO_ALLOW_ALIAS
+  option allow_alias = true;
+  // Both: the caller's and the other members' shared plans.
+  WHOSE_UNSPECIFIED = 0;
+  WHOSE_MINE = 1;
+  // The other members' shared plans.
+  WHOSE_SPOUSE = 2;
+  WHOSE_OTHERS = 2;
+}
+
+// GroupBy groups the queue.
+enum GroupBy {
+  GROUP_BY_UNSPECIFIED = 0;
+  // By agent session («по поручениям»); the spouse's plans form one group.
+  GROUP_BY_SESSION = 1;
+  GROUP_BY_KIND = 2;
+  GROUP_BY_RISK = 3;
+}
+
+// ApprovalQuorum is how many of the adults other than its author approve a C3 plan on shared
+// records (ADR 0008 §2), clamped to how many there are.
+enum ApprovalQuorum {
+  APPROVAL_QUORUM_UNSPECIFIED = 0;
+  // One of them (with one other adult, that one): the default.
+  APPROVAL_QUORUM_ANY_OTHER_ADULT = 1;
+  // Every one of them.
+  APPROVAL_QUORUM_ALL_ADULTS = 2;
+  // More than half of them.
+  APPROVAL_QUORUM_MAJORITY = 3;
+  // None: its author's approval completes it.
+  APPROVAL_QUORUM_NONE = 4;
+}
+
+// VetoRule is how many of the adults other than its author stop such a plan by a veto.
+enum VetoRule {
+  VETO_RULE_UNSPECIFIED = 0;
+  // One veto stops it: the default.
+  VETO_RULE_ANY = 1;
+  // Vetoes of more than half of them stop it.
+  VETO_RULE_MAJORITY = 2;
+  // Nobody vetoes (an objection still reaches the author).
+  VETO_RULE_NONE = 3;
+}
+
+// Reaction is the spouse's answer to a shared plan.
+enum ReactionKind {
+  REACTION_KIND_UNSPECIFIED = 0;
+  REACTION_KIND_OBJECTION = 1;
+  REACTION_KIND_APPROVAL = 2;
+  REACTION_KIND_VETO = 3;
+  REACTION_KIND_REVERT = 4;
+}
+
+// DiffRow is one field of one record the plan changes, built by the server from the stored
+// preview (or from the params of a proposal that cannot be previewed), never from agent text.
+message DiffRow {
+  // The record kind ("transaction", "task", "workday"); open, as not every kind has a RecordKind.
+  string entity = 1;
+  // The record id (empty for a record known by its label, e.g. a day).
+  string id = 2;
+  // The record, when its kind has a RecordKind (label and in-app link resolved for the author).
+  lifeholder.common.v1.Ref ref = 3;
+  // Display text of the record (author's view).
+  string label = 4;
+  string field = 5;
+  string before = 6;
+  string after = 7;
+  // The operation that changes it (set_category, snooze, ...).
+  string reason = 8;
+  // The spouse sees this record.
+  bool shared = 9;
+  // A value someone typed or an agent wrote: shown whole.
+  bool free_text = 10;
+}
+
+// Provenance is what the server knows about the text behind a plan (computed from its session).
+message Provenance {
+  bool read_untrusted = 1;
+  // mail, scan, statement, web, user.
+  repeated string sources = 2;
+  bool mail_taint = 3;
+  // For the spouse: the plan rests on the author's mail; nothing else about it is shown.
+  bool private_source = 4;
+}
+
+message Skipped {
+  // kind:id of the record left alone.
+  string ref = 1;
+  // changed_since, deleted, locked.
+  string reason = 2;
+}
+
+// RevertReport is what a revert did.
+message RevertReport {
+  int32 reverted = 1;
+  repeated Skipped skipped = 2;
+  // What reverting never takes back (calendar_notifications, ...).
+  repeated string not_undone = 3;
+}
+
+message Reaction {
+  ReactionKind kind = 1;
+  // The member's own words, plain text without links.
+  string note = 2;
+  bool by_me = 3;
+  google.protobuf.Timestamp at = 4;
+}
+
+// Abilities are what the caller may do with the decision now.
+message Abilities {
+  bool approve = 1;
+  bool reject = 2;
+  bool edit = 3;
+  bool object = 4;
+  bool second_approve = 5;
+  bool veto = 6;
+  bool revert = 7;
+}
+
+// Author is who made the plan, from the caller's side.
+message Author {
+  // The caller made it (their agent, rule or edit).
+  bool is_me = 1;
+  Surface surface = 2;
+  // The client's name the author gave it ("Ноутбук Анны"); empty for the spouse.
+  string client_label = 3;
+}
+
+message Decision {
+  string id = 1;
+  // The action kind (finance.bulk_edit, tasks.update, ...): the module's renderer key.
+  string kind = 2;
+  DecisionStatus status = 3;
+  Origin origin = 4;
+  Author author = 5;
+  // The agent's explanation, shown under the diff and signed «пояснение агента». Author only.
+  string summary = 6;
+  // The action's params, for the edit form. Author only.
+  google.protobuf.Struct params = 7;
+  // The kind's params JSON Schema, so the edit form shows typed fields (a list of choices, a
+  // number, a switch). Author only, open plans only.
+  google.protobuf.Struct params_schema = 36;
+  repeated DiffRow diff = 8;
+  // Distinct records the diff changes (rows may be cut).
+  int32 diff_records = 9;
+  RiskClass risk_class = 10;
+  // Why the class or approval is what it is: shared_record, many_records, free_text_untrusted,
+  // mail_taint_shared, app_only_kind, second_approval, visibility_unknown, no_diff. Author only.
+  repeated string risk_reasons = 11;
+  Approval approval = 12;
+  // C3 on shared records whose quorum asks other members: they approve too (approvals_needed > 0).
+  bool needs_second = 13;
+  // Deprecated: approvals_given > 0; filled for one more release (ADR 0008 §7).
+  bool spouse_approved = 14;
+  // Some record is shared; only_shared: every one is.
+  bool shared = 15;
+  bool only_shared = 16;
+  Provenance provenance = 17;
+  // instruction_id@version and rule ids the plan cites. Author only.
+  repeated string cites = 18;
+  // The agent session. Author only.
+  string session_id = 19;
+  // Who decided: the caller, or (decided_by_other) the other member. Neither: nobody did (the
+  // plan expired, was replaced or withdrawn, see error; or an older row without who).
+  bool decided_by_me = 20;
+  bool decided_by_other = 35;
+  Consent consent = 21;
+  // The person's reason for a rejection (to the agent). Author only.
+  string decision_note = 22;
+  // expired, stale_plan, discarded, edited, rejected_by_other, superseded, or a failed run's class.
+  string error = 23;
+  google.protobuf.Timestamp created_at = 24;
+  google.protobuf.Timestamp expires_at = 25;
+  google.protobuf.Timestamp author_approved_at = 26;
+  google.protobuf.Timestamp decided_at = 27;
+  google.protobuf.Timestamp executed_at = 28;
+  google.protobuf.Timestamp reverted_at = 29;
+  bool reverted_by_me = 30;
+  RevertReport revert_report = 31;
+  repeated Reaction reactions = 32;
+  Abilities can = 33;
+  // Why the plan is not part of a batch approval (empty when it can be): class_c3, class_x,
+  // free_text_untrusted, mail_taint_shared, second_approval, no_diff, objected, awaiting_second,
+  // not_open, not_yours.
+  string batch_block = 34;
+  // The approval quorum fixed when the plan was made (ADR 0008 §2): the approvals of other adults
+  // it needs besides its author's (0: none), those given so far, and the members who gave them.
+  int32 approvals_needed = 37;
+  int32 approvals_given = 38;
+  repeated string approved_by = 39;
+}
+
+message RiskCount {
+  RiskClass risk_class = 1;
+  int32 count = 2;
+}
+
+message DecisionGroup {
+  // The session id, action kind or class; empty for plans without a session, "spouse" for the
+  // spouse's.
+  string key = 1;
+  int32 count = 2;
+  repeated RiskCount by_risk = 3;
+  // How many of the group a batch approval takes.
+  int32 batchable = 4;
+  Surface surface = 5;
+  string client_label = 6;
+  bool is_mine = 7;
+}
+
+message ListDecisionsRequest {
+  // Empty: open ones (proposed), unless decided is set.
+  repeated DecisionStatus statuses = 1 [(buf.validate.field).repeated = {
+    max_items: 7
+    items: {
+      enum: {
+        defined_only: true
+        not_in: [0]
+      }
+    }
+  }];
+  bool decided = 2;
+  repeated RiskClass risk_classes = 3 [(buf.validate.field).repeated = {
+    max_items: 6
+    items: {
+      enum: {
+        defined_only: true
+        not_in: [0]
+      }
+    }
+  }];
+  repeated Origin origins = 4 [(buf.validate.field).repeated = {
+    max_items: 6
+    items: {
+      enum: {
+        defined_only: true
+        not_in: [0]
+      }
+    }
+  }];
+  repeated string kinds = 5 [(buf.validate.field).repeated = {
+    max_items: 50
+    items: {
+      string: {max_len: 64}
+    }
+  }];
+  string session_id = 6 [
+    (buf.validate.field).string.uuid = true,
+    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE
+  ];
+  Whose whose = 7 [(buf.validate.field).enum.defined_only = true];
+  GroupBy group_by = 8 [(buf.validate.field).enum.defined_only = true];
+  int32 page_size = 9 [(buf.validate.field).int32.(lifeholder.common.v1.page_size) = true];
+  string page_token = 10 [(buf.validate.field).string.(lifeholder.common.v1.page_token) = true];
+}
+
+message ListDecisionsResponse {
+  repeated Decision items = 1;
+  // All matches, over every page.
+  int32 total = 2;
+  repeated RiskCount by_risk = 3;
+  repeated DecisionGroup groups = 4;
+  lifeholder.common.v1.PageInfo page = 5;
+}
+
+message GetDecisionRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message GetDecisionResponse {
+  Decision decision = 1;
+}
+
+message CountDecisionsRequest {}
+
+message CountDecisionsResponse {
+  // What waits for the caller: their own open plans and the spouse's plans waiting for their
+  // second approval.
+  int32 total = 1;
+  repeated RiskCount by_risk = 2;
+  int32 second_approvals = 3;
+}
+
+message ApproveDecisionRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message ApproveDecisionResponse {
+  Decision decision = 1;
+}
+
+message RejectDecisionRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  // Why, for the agent: plain text, no links.
+  string note = 2 [(buf.validate.field).string.max_len = 500];
+}
+
+message RejectDecisionResponse {
+  Decision decision = 1;
+}
+
+message EditDecisionRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  // The action's params as the person edited them (the action's params schema).
+  google.protobuf.Struct params = 2 [(buf.validate.field).required = true];
+}
+
+message EditDecisionResponse {
+  // The new plan (origin user), waiting for approval.
+  Decision decision = 1;
+}
+
+message BatchApproveDecisionsRequest {
+  repeated string ids = 1 [(buf.validate.field).repeated = {
+    min_items: 1
+    max_items: 50
+    unique: true
+    items: {
+      string: {uuid: true}
+    }
+  }];
+}
+
+message BatchResult {
+  string id = 1;
+  DecisionStatus status = 2;
+  // Why it was not approved (a batch_block value, conflict, not_found); empty when approved.
+  string error = 3;
+}
+
+message BatchApproveDecisionsResponse {
+  repeated BatchResult results = 1;
+}
+
+message ObjectDecisionRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  string note = 2 [(buf.validate.field).string.max_len = 500];
+}
+
+message ObjectDecisionResponse {
+  Decision decision = 1;
+}
+
+message SecondApproveDecisionRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message SecondApproveDecisionResponse {
+  Decision decision = 1;
+}
+
+message VetoDecisionRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  string note = 2 [(buf.validate.field).string.max_len = 500];
+}
+
+message VetoDecisionResponse {
+  Decision decision = 1;
+}
+
+message RevertDecisionRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message RevertDecisionResponse {
+  RevertReport report = 1;
+  Decision decision = 2;
+}
+
+message RevertSessionRequest {
+  string session_id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message SessionRevertResult {
+  string id = 1;
+  RevertReport report = 2;
+  // The redacted class of a plan that could not be reverted.
+  string error = 3;
+}
+
+message RevertSessionResponse {
+  // The sum over the session's plans.
+  RevertReport report = 1;
+  repeated SessionRevertResult results = 2;
+}
+
+// ApprovalPolicy is the household's rule for C3 plans on shared records.
+message ApprovalPolicy {
+  ApprovalQuorum shared_c3 = 1;
+  VetoRule veto = 2;
+}
+
+message GetApprovalPolicyRequest {}
+
+message GetApprovalPolicyResponse {
+  ApprovalPolicy policy = 1;
+  // The change of the policy waiting for approval (any member's), if one does.
+  Decision pending = 2;
+}
+
+message SetApprovalPolicyRequest {
+  // Unspecified keeps the current rule.
+  ApprovalQuorum shared_c3 = 1 [(buf.validate.field).enum.defined_only = true];
+  VetoRule veto = 2 [(buf.validate.field).enum.defined_only = true];
+}
+
+message SetApprovalPolicyResponse {
+  // The policy in force after the call: the new one when it applied at once.
+  ApprovalPolicy policy = 1;
+  // The change as a decision; absent when the policy already was the one asked for.
+  Decision decision = 2;
+  // The change applied at once (the current policy asks no other member).
+  bool applied = 3;
+}

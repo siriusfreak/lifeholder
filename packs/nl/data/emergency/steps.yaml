@@ -1,0 +1,66 @@
+# The first steps of an emergency in the Netherlands for the emergency binder (internal/emergency/binder_texts.go):
+# what the partner, a helper or an official must know, each with its law. title and text per binder language (ru, en,
+# de, and nl for a Dutch notary, bank or helper; the core's binder languages are ru, en and de); cite is printed after
+# the text. Every step is [V]: read from background knowledge and the research map, not yet at the official URL.
+catalog: emergency.steps
+schema: 1
+version: 2026-12-27
+# The note under the steps, per binder language.
+disclaimer:
+  nl: 'Geen juridisch advies. Wetteksten: wetten.overheid.nl; nog niet door een tweede beoordelaar gecontroleerd.'
+  de: 'Keine Rechtsberatung. Gesetzestexte: wetten.overheid.nl; noch nicht von einem zweiten Prüfer kontrolliert.'
+  en: 'Not legal advice. Statutes: wetten.overheid.nl; not yet checked by a second reviewer.'
+  ru: 'Не юридическая консультация. Тексты законов — wetten.overheid.nl; ещё не проверено вторым рецензентом.'
+entries:
+  - key: hospital
+    cite: 'art. 7:465 lid 3 BW'
+    title:
+      nl: 'Ziekenhuis'
+      de: 'Krankenhaus'
+      en: 'Hospital'
+      ru: 'Больница'
+    text:
+      nl: 'Kan de patiënt zelf niet beslissen, dan treedt bij medische behandeling een mentor of curator op, anders de schriftelijk gemachtigde, en anders de echtgenoot, geregistreerd partner of levensgezel. Geldzaken vallen daar niet onder: daarvoor is een volmacht (levenstestament) nodig.'
+      de: 'Kann der Patient nicht selbst entscheiden, vertritt ihn bei der Behandlung ein Mentor oder Curator, sonst der schriftlich Bevollmächtigte, sonst der Ehegatte, eingetragene Partner oder Lebensgefährte. Geldangelegenheiten gehören nicht dazu: dafür braucht es eine Vollmacht (levenstestament).'
+      en: 'If the patient cannot decide, a court-appointed mentor or curator represents them in medical treatment, else the person they authorised in writing, else the spouse, registered partner or life partner. Money matters are not included: those take a power of attorney (levenstestament).'
+      ru: 'Если пациент не может решать сам, в вопросах лечения его представляет назначенный судом ментор или куратор, иначе — письменно уполномоченный, иначе — супруг, зарегистрированный партнёр или сожитель. Денежные дела сюда не входят: для них нужна доверенность (levenstestament).'
+    source: {label: 'art. 7:465 BW (WGBO)', url: 'https://wetten.overheid.nl/jci1.3:c:BWBR0005290&boek=7&artikel=465', verified: false, checked: 2026-12-27}
+  - key: death_report
+    cite: 'art. 1:19e BW; art. 16 Wet op de lijkbezorging'
+    title:
+      nl: 'Overlijden aangeven'
+      de: 'Todesfall melden'
+      en: 'Reporting a death'
+      ru: 'Сообщить о смерти'
+    text:
+      nl: 'Het overlijden wordt aangegeven bij de gemeente waar het plaatsvond, meestal door de uitvaartondernemer. Begraven of cremeren gebeurt op zijn vroegst 36 uur en uiterlijk zes werkdagen na het overlijden.'
+      de: 'Der Todesfall wird bei der Gemeinde des Sterbeorts angezeigt, meist durch den Bestatter. Beerdigung oder Einäscherung frühestens 36 Stunden und spätestens sechs Werktage nach dem Tod.'
+      en: 'The death is reported to the municipality where it happened, usually by the undertaker. Burial or cremation takes place no sooner than 36 hours and no later than six working days after the death.'
+      ru: 'О смерти заявляют в муниципалитет (gemeente) по месту смерти, обычно это делает похоронное бюро. Похороны или кремация — не раньше чем через 36 часов и не позже шести рабочих дней после смерти.'
+    source: {label: 'art. 16 Wet op de lijkbezorging', url: 'https://wetten.overheid.nl/BWBR0005009/', verified: false, checked: 2026-12-27}
+  - key: accounts
+    cite: 'art. 4:188 BW'
+    title:
+      nl: 'Rekeningen'
+      de: 'Konten'
+      en: 'Accounts'
+      ru: 'Счета'
+    text:
+      nl: 'Een rekening op naam van de overledene alleen geeft de bank meestal pas vrij op een verklaring van erfrecht van een notaris. Een en/of-rekening blijft bruikbaar. Of er een testament is, weet het Centraal Testamentenregister (via een notaris).'
+      de: 'Ein Konto allein auf den Namen des Verstorbenen gibt die Bank meist erst gegen eine verklaring van erfrecht eines Notars frei. Ein Oder-Konto (en/of-rekening) bleibt nutzbar. Ob es ein Testament gibt, weiß das Centraal Testamentenregister (über einen Notar).'
+      en: 'An account in the deceased''s name alone is usually released only against a notary''s verklaring van erfrecht (certificate of inheritance). A joint en/of account stays usable. Whether there is a will, the Centraal Testamentenregister knows (ask through a notary).'
+      ru: 'Счёт только на имя умершего банк обычно открывает лишь по verklaring van erfrecht нотариуса. Совместный счёт (en/of-rekening) остаётся доступен. Есть ли завещание, знает Centraal Testamentenregister (запрос через нотариуса).'
+    source: {label: 'art. 4:188 BW (verklaring van erfrecht)', url: 'https://wetten.overheid.nl/jci1.3:c:BWBR0002761&boek=4&artikel=188', verified: false, checked: 2026-12-27}
+  - key: emergency_numbers
+    cite: '112'
+    title:
+      nl: 'Noodnummers'
+      de: 'Notrufnummern'
+      en: 'Emergency numbers'
+      ru: 'Экстренные номера'
+    text:
+      nl: '112 voor ambulance, brandweer en politie bij spoed; 0900-8844 voor de politie zonder spoed; de huisartsenpost buiten kantooruren.'
+      de: '112 für Rettungsdienst, Feuerwehr und Polizei im Notfall; 0900-8844 für die Polizei ohne Notfall; außerhalb der Sprechzeiten die huisartsenpost.'
+      en: '112 for ambulance, fire brigade and police in an emergency; 0900-8844 for the police when it is not urgent; outside office hours the huisartsenpost (GP out-of-hours service).'
+      ru: '112 — скорая, пожарные и полиция в экстренном случае; 0900-8844 — полиция не в экстренных случаях; вне часов приёма — huisartsenpost (дежурные врачи общей практики).'
+    source: {label: 'Rijksoverheid, alarmnummer 112', url: 'https://www.rijksoverheid.nl/onderwerpen/alarmnummer-112', verified: false, checked: 2026-12-27}

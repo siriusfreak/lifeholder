@@ -1,0 +1,13 @@
+# PayPal (roadmap X7): the «Aktivitäten» download (CSV, German layout) as a statement format of
+# finance. The layout is data in the schema of the packs' statement profiles (statement.yaml); the
+# finish step is the plugin's Go code: the wallet's key from a digest of its own e-mail address, only
+# the account currency's rows, conversions named after their purchase, and only the booking's own
+# columns kept (no e-mail, postal address or phone of either side).
+id: paypal
+kind: plugin
+version: 1.0.0
+sdk: ">=0.1 <0.2"
+title: {en: "PayPal statements", de: "PayPal-Aktivitätendateien", ru: "Выписки PayPal"}
+licence: MIT
+requires: [{unit: finance}]
+provides: [finance.StatementFormat]

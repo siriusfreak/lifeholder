@@ -1,0 +1,23 @@
+syntax = "proto3";
+
+package lifeholder.common.v1;
+
+// ListScope narrows a list by ownership. The short names (mine, household, all) are the values the
+// REST API and the MCP tools take today, so the MCP adapter maps them one to one.
+enum ListScope {
+  // The list's own default (usually all).
+  LIST_SCOPE_UNSPECIFIED = 0;
+  // Records the viewer owns.
+  LIST_SCOPE_MINE = 1;
+  // Records shared with the household.
+  LIST_SCOPE_HOUSEHOLD = 2;
+  // Everything the viewer may see.
+  LIST_SCOPE_ALL = 3;
+}
+
+// Visibility of a record: private to its owner or shared with the household.
+enum Visibility {
+  VISIBILITY_UNSPECIFIED = 0;
+  VISIBILITY_PRIVATE = 1;
+  VISIBILITY_HOUSEHOLD = 2;
+}

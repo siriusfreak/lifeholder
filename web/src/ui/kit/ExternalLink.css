@@ -1,0 +1,33 @@
+/* ExternalLink (ExternalLink.tsx): ds.css .msg-link-ext. A button that reads as a link, with the
+   domain in mono after the text. */
+.kit-external-link {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: var(--space-0);
+  cursor: pointer;
+  outline: none;
+}
+
+.kit-external-link[data-focus-visible] {
+  border-radius: var(--radius-sm);
+  box-shadow: var(--focus-ring);
+}
+
+.kit-external-link-domain {
+  color: var(--text-3);
+  font-family: var(--font-mono);
+  text-decoration: none;
+}
+
+.kit-external-link-url {
+  display: block;
+  margin-top: var(--space-2);
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  word-break: break-all;
+}

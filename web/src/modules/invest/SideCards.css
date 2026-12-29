@@ -1,0 +1,22 @@
+/* Static layout of SideCards.tsx (moved out of inline styles). */
+.isc-sources {
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  border-top: 0;
+}
+.isc-source-details {
+  padding: var(--space-0) 0 6px 18px;
+}
+.isc-notes-empty {
+  margin: 0;
+}
+.isc-note {
+  margin: 0 0 var(--space-2);
+  line-height: 1.5;
+}
+.isc-tax-link {
+  margin-top: 10px;
+}
+.isc-strong {
+  font-weight: 600;
+}

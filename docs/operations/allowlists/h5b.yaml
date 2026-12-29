@@ -1,0 +1,13 @@
+# docs/operations/allowlists/h5b.yaml: H5b, the first-run setup form (docs/roadmap.md §6, ADR 0004 §4, ADR 0008 §8).
+#
+# Expected differences of `lifeholder verify` (ADR 0011 §3) between the build before H5b and H5b's.
+# - migrations/20270204190000_identity_household_setup.sql, core ledger: expand only. A new nullable column
+#   households.setup with a CHECK of its three values; no row is written, so every existing household reads NULL
+#   (never asked) and its behaviour is unchanged. Only the seeding of a fresh installation's first household and
+#   the owner's choice in the setup form write it.
+# - No backfill. GetMe, settings, packs, tax, wages, ledgers, retention, due dates, settle and net worth are
+#   unchanged: the setup never shows for a household that exists before the upgrade.
+# In the rollback comparison (A against C) only the ledger differs: the old build does not read the column.
+allow:
+  - path: /ledgers/goose_db_version/**
+    reason: H5b's migration 20270204190000_identity_household_setup (expand, a new nullable column)

@@ -1,0 +1,27 @@
+# The case references of German letters (internal/documents/references.go, §9.44): documents naming the same one
+# belong to one case («Vorgang»). Tried in this order; the first kind that reads a value keeps it. pattern is RE2,
+# its group the reference; tokens keeps only the leading tokens that belong to it («12 C 345/26 Datum ...» reads
+# «12 C 345/26»). Customer and contract numbers are left out on purpose: every bill repeats them.
+catalog: documents.case_refs
+schema: 1
+version: 2026-12-26
+entries:
+  # Aktenzeichen, Geschäftszeichen, «unser/Ihr Zeichen»
+  - key: aktenzeichen
+    pattern: '(?i)\b(?:aktenzeichen|az\.|gesch(?:ä|ae)ftszeichen|gz\.|unser\s+zeichen|ihr\s+zeichen)\s*[:#]?\s*([A-Z0-9][A-Z0-9 ./\-]{3,28}[A-Z0-9])'
+    tokens: true
+  # Schadennummer (an insurance claim)
+  - key: claim
+    pattern: '(?i)\b(?:schadens?[-\s]?(?:nummer|nr\.?)|schadensfall[-\s]?(?:nummer|nr\.?)|claim\s+(?:no\.?|number))\s*[:#]?\s*([A-Z0-9][A-Z0-9./\-]{3,28}[A-Z0-9])'
+  # Vorgangs-, Fall-, Ticketnummer
+  - key: file
+    pattern: '(?i)\b(?:vorgangs?[-\s]?(?:nummer|nr\.?)|fall[-\s]?(?:nummer|nr\.?)|ticket[-\s]?(?:nummer|nr\.?)|case\s+(?:no\.?|number|id))\s*[:#]?\s*([A-Z0-9][A-Z0-9./\-]{3,28}[A-Z0-9])'
+  # Kassenzeichen (a public payee's reference)
+  - key: kassenzeichen
+    pattern: '(?i)\bkassenzeichen\s*[:#]?\s*([A-Z0-9][A-Z0-9./\-]{3,28}[A-Z0-9])'
+  # Steuernummer
+  - key: tax_number
+    pattern: '(?i)\b(?:steuer[-\s]?(?:nummer|nr)|st\.?[-\s]?nr)\.?\s*[:#]?\s*(\d{2,3}/\d{3,4}/\d{4,5}|\d{10,13})\b'
+  # Rentenversicherungsnummer
+  - key: pension_number
+    pattern: '(?i)\b(?:versicherungsnummer|rentenversicherungsnummer|vsnr\.?)\s*[:#]?\s*(\d{2}\s?\d{6}\s?[A-Z]\s?\d{3})\b'
